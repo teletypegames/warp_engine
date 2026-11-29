@@ -11,15 +11,29 @@ RSpec.describe "The electron pipeline" do
   let(:yaml) { render }
   let(:steps) { YAML.safe_load(yaml)["steps"].to_h { |step| [ step["name"], step ] } }
 
-  it "builds Linux, then Windows, in the builder image, then uploads, publishes and tags, with its npm check in place of make check" do
+  it "builds Linux, then Windows, in the builder image, then uploads, publishes and tags, without a check step by default" do
     expect(steps.keys).to eq(%w[version binaries docs upload publish tag])
     expect(steps["binaries"]).to include("image" => "registry.example/electron-builder:1", "pull" => true)
   end
 
-  it "runs the app's own build and packages with the project's electron-builder" do
-    expect(yaml).to include("npm run check --if-present", "npm run build --if-present", "npx --no-install electron-builder --linux AppImage --x64",
+  it "runs none of the app's scripts or build hooks, and packages with the project's electron-builder" do
+    expect(yaml).not_to include("npm run")
+    expect(yaml).to include("npm ci --ignore-scripts", "--config .warp-builder.json", "delete config[key]", "npx --no-install electron-builder --linux AppImage --x64",
                             "electron-builder --win nsis --x64", "warp_target '-linux-x64.zip' required electron_linux",
                             "warp_target '-win-x64.zip' optional electron_windows")
+  end
+
+  it "compiles with tsc and bundles the preload and the renderer with esbuild for entry: tsc" do
+    commands = YAML.safe_load(render(options: { "entry" => "tsc" }))["steps"].find { |step| step["name"] == "binaries" }["commands"].join
+
+    expect(commands).to include("npx --no-install tsc -p tsconfig.build.json", "esbuild src/preload/preload.ts", "esbuild src/renderer/main.ts")
+    expect(yaml).not_to include("tsconfig.build.json")
+  end
+
+  it "checks with tsc and eslint when the marker asks" do
+    check = YAML.safe_load(render(options: { "typecheck" => "tsc", "lint" => "eslint" }))["steps"].find { |step| step["name"] == "check" }
+
+    expect(check["commands"].join).to include("npm ci --ignore-scripts", "npx --no-install tsc --noEmit -p tsconfig.json", "npx --no-install eslint .")
   end
 
   it "leaves the Windows installer out where Wine cannot start" do

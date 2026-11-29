@@ -663,19 +663,22 @@ adapter's renderer (`CI::Woodpecker::Renderer`, `CI::Gitlab::Renderer`) writes t
 and the shared steps around them — in its YAML dialect:
 
 ```yaml
-check: false                         # optional: the template runs its own checks, no make check
+check:                               # optional: the check step's commands (none: no check step)
+<%- if options["format"] == "clang-format" -%>
+  - clang-format --dry-run -Werror $(find src -name '*.c')
+<%- end -%>
 steps:
   - name: build
     image: <%= builder %>            # the builder and exporter images are pulled on every run
     artifacts: [ "*.prg" ]           # what a GitLab job hands to the later stages
     environment: { KEY: value }
     commands:
-      - make <%= name %>.prg
+      - acme -f cbm -o <%= name %>.prg main.asm
   - name: package
     release: true                    # only a release build runs it (on tags, when releases follow tags)
     image: <%= builder %>
     commands:
-      - make dist
+      - mkdir -p dist && zip -j dist/game.zip <%= name %>.prg
 upload:                              # optional
   packages: [ jq ]                   # what the upload needs from apk without a tools image
   prepare: |                         # shell lines run before the upload
@@ -702,15 +705,40 @@ image has none) and removes the folder. When the function fails, a target whose 
 neither required nor optional) fails the step. A template must not use `${…}`:
 Woodpecker substitutes it before the shell runs.
 
-Keys of the marker besides `platform` and `name` are **options** the platform's
-template may read (letters, digits, `_ . -` only; anything else is dropped). A
-platform declares the ones it reads with `option` (`option :media, values: %w[prg d64],
-description: "…"`); a value outside them does not reach the template, and the
-platform description lists them for the developer tools. `release` (every platform
-that does not force it) and `app` (a platform with variants) are listed there too. The
-generated pipeline takes the marker file's place; the repo's **other** config
-files (`.woodpecker/*.yaml`) are passed back unchanged, so a repo can keep a
-workflow of its own — a server deploy, say — next to the generated one.
+Every command of the pipeline is the engine's own. The repository says which
+platform it is and picks among the values the platform declares; it never names a
+command, a script or a path, none of its own scripts (a Makefile, `package.json`
+scripts, a `build.sh`) runs, and its **other** config files (`.woodpecker/*.yaml`)
+do not run either: the generated pipeline is the whole response.
+
+Keys of the marker besides `platform` and `name` are **options**. A platform declares
+the ones it takes with `option`: a list of values (`option :media, values: %w[prg d64],
+description: "…"`), or a pattern and a count for names
+(`option :programs, pattern: /\A[A-Z0-9_]{1,8}\z/, list: 4, description: "…"`). Besides
+them every platform takes `release` (unless it forces it), `app` (with variants) and
+`disable`. A key the platform does not take, or a value it does not allow, is
+refused: `POST /build/config` and `GET /build/config` answer `422` with the list of
+`problems` (`CI::InvalidMarker`), and the pipeline does not start. The platform
+description lists the options for the developer tools.
+
+| Platform | Option | Values | What the pipeline does |
+| --- | --- | --- | --- |
+| `c64`, `plus4` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64` and `plus4` platforms* |
+| `c64` | `optimize`, `outline`, `net` | `0`–`3`, `size`; `on`; `ip65` | Oscar64 `-O…`, `-Oo`; cc65 links ip65 |
+| `c64`, `plus4` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program |
+| `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
+| `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
+| `dos` | `programs` | 1–4 upper-case 8.3 names | the executables `dos-build` builds |
+| `dos` | `format`, `test` | `clang-format`; `host` | check: the code style; the unit tests on the host |
+| `phaser` | `bundler` | `none` (default), `vite` | `src/*.js` joined, or `vite build` |
+| `electron` | `entry` | `js` (default), `tsc` | none, or `tsc` + esbuild bundles |
+| `phaser`, `electron` | `typecheck`, `lint` | `tsc`; `eslint` | check: `tsc --noEmit`; `eslint .` |
+| `golang`, `ebitengine` | `lint` | `go-vet` | check: `go vet ./...` |
+| `bevy` | `lint` | `clippy` | check: `cargo clippy --all-targets` |
+
+npm packages are always installed with `npm ci --ignore-scripts`, and
+electron-builder runs from a copy of the app's `build` config without its hooks
+(`afterPack` and the like), `extends` and native rebuilds.
 
 #### Steps every pipeline shares
 
@@ -728,9 +756,8 @@ Their shell scripts are plain `sh` files, linted by shellcheck: `lib/warp_engine
   `dev-<version>-<branch>`, and on a `dev-<branch>` tag likewise; with no version at
   all the build is `dev-<commit>`, which is never the latest. It writes `.version`,
   which every later step reads.
-- **`check`**, second, in the builder image: `make check` when the repo's Makefile has
-  a `check` target, nothing otherwise. A template with `check: false` runs its own
-  checks instead (electron: the app's `npm run check`).
+- **`check`**, second, in the builder image, when the marker turns a check on: the
+  template's `check` commands (the options above). Without one there is no check step.
 - **`upload`** and **`publish`**, after the platform's steps, generated from the
   platform's kinds: the upload sends `<name>-<version>` plus the suffix of every kind
   the pipeline always builds (a required kind, or one declared `always: true`) and of
@@ -852,6 +879,21 @@ platform: c64
 media: d64
 ```
 
+The tests follow the layout, so the marker only says `test: host` or `test: all`:
+
+- **host tests** (`host` and `all`): every `test/*_test.c` is one program with its own
+  `main`, built with `cc -std=c99 -Wall -Wextra -Werror -O1 -DHOST_TEST -Isrc -Itest`
+  (with `--gc-sections`) from the test, every `test/support/**/*.c`, and every
+  `src/**/*.c` except `src/main.c`, `src/app/` and `src/platform/<machine>/` (the
+  hardware layer; its host side lives in `host/` folders, which are linked). It runs from
+  the repository's root with `TEST_ROOT` set to an empty folder; exit 0 passes.
+- **emulator tests** (`all`): every `test/*_sim.c` runs on Oscar64's 6502 emulator
+  (`oscar64 -tm=<machine> -O1 -dNOFLOAT -dNOLONG -dSIM_TEST -i=src -i=test -e`), with
+  every `test/sim/**/*.c` and the same sources without the `host/` folders.
+
+`format: clang-format` checks every `.c` and `.h` under `src/` and `test/` with the
+builder image's pinned clang-format and the repository's `.clang-format`.
+
 A repo with C sources under `src/` (Oscar64, cc65) also gets the docs of every
 release: the `docs` step runs Doxygen over `src/` with `README.md` as the main
 page and the source browser on, and uploads `<name>-<version>-docs.zip`, which
@@ -868,10 +910,25 @@ tag. Like every other platform, the repo holds a `platform: dos` marker and a
 `metadata.json`; the steps are commands of the builder image (`build/dos-tools`,
 `git.teletypegames.org/build/dos-builder`): `dos-check`, `dos-build` and
 `dos-test` on every event, `dos-pack` on a tag (it lists the release zips and
-executables in `.release-assets` for the shared release step). The repo's side of the contract is `SOURCE/build.sh` (Open Watcom
-in `$WATCOM`), its tests where the commands look for them (`SOURCE/test/unit/run.sh`,
-`SOURCE/test/run.sh`, `runw32.sh`, `run.py`, `server/test`), and the `dos` block of
-`metadata.json`, which says what a release holds:
+executables in `.release-assets` for the shared release step). The commands are fixed and
+run nothing of the repo's: the repo's side of the contract is the layout of `SOURCE/`
+and the `dos` block of `metadata.json`. The marker passes `programs` (`PROGRAMS`, the
+executables; without it the `.EXE` files of the `dos` block), `format` and `test`
+(`FORMAT`, `TEST`) to them:
+
+- `dos-build` builds every program from `SOURCE/main_<name>.cpp` (or `.c`; `SOURCE/main.cpp`
+  for a single program) and a library of every other source under `SOURCE/` (vendored
+  upper-case folders, `build/`, `lib/tools/`, `test/` and `host/` left out; `win32/` for
+  DOS, `dos/` for Win32), with fixed Open Watcom flags: a 16-bit large-model DOS program,
+  or a Win32 console program for a name ending in `W`. `SOURCE/MTCP` is built with a fixed
+  mTCP recipe and `SOURCE/STACK.CFG`.
+- `dos-check` runs clang-format `--dry-run -Werror` over `SOURCE/` (`format: clang-format`)
+  and builds and runs the host unit tests, `SOURCE/test/unit/*.cpp` with every source but the
+  `dos/`, `win32/` and `watcom/` folders (`test: host`).
+- `dos-test` does nothing: the DOSBox and Wine end-to-end tests run by hand.
+
+The `build/dos-tools` README has the full rules. The `dos` block of `metadata.json` says
+what a release holds:
 
 ```json
 { "name": "we-dos", "title": "WEDOS", "category": "tool",
@@ -908,8 +965,12 @@ Electron project with `electron-builder` in its `devDependencies`, plus the
 `platform: electron` marker and a `metadata.json`. The version comes from `package.json`.
 
 The builder image (`git.teletypegames.org/build/electron-builder`, `electronuserland/builder:22-wine`
-unchanged) runs one `binaries` step: `npm ci`, then the app's own `check` script (tests
-that need no display, in place of `make check`) and `build` script when it has them, then
+unchanged) runs one `binaries` step: `npm ci --ignore-scripts`; with `entry: tsc`,
+`tsc -p tsconfig.build.json` for the main process and esbuild bundles of
+`src/preload/preload.ts` (node, CommonJS, `electron` external, to
+`build/preload/preload.js`) and `src/renderer/main.ts` (browser, IIFE, to
+`build/renderer/app.js`), with the HTML and CSS of `src/renderer` copied next to them;
+then, without the app's build hooks,
 
 - `electron-builder --linux AppImage --x64`: the AppImage is the required `linux_x64`
   (`<name>-<version>-linux-x64.zip`);
@@ -1811,9 +1872,13 @@ host code), and `software_images.image_id` still points at the same rows.
 program that puts this catalog's games on a Batocera box or into RetroArch's
 library (`we-batocera`, `we-retroarch`). A release is one `.tar.gz` (the
 `package` kind) holding the engine, the shared core and the engine's own
-`install.sh`; the `store_engine` pipeline runs the repository's
-`scripts/ci-test.sh` and `scripts/pack.sh` (which writes `dist/release.tar.gz`)
-and releases on tags. Its `docs` step (the kind is optional) runs a pinned
+`install.sh`; the `store_engine` pipeline checks and packs it with its own commands
+and releases on tags. The engine is the one Python file at the repository's root: the
+check compiles it, wants its `VERSION` to match `metadata.json` and `CORE_VERSION` to
+be a we-core tag, and runs shellcheck on `install.sh` and `uninstall.sh`; the package
+step writes `dist/release.tar.gz` with the engine, `install.sh`, `uninstall.sh`,
+`config.example.json`, `README.md`, `LICENSE` and the `warpstore.py` of the pinned
+we-core. Its `docs` step (the kind is optional) runs a pinned
 [pdoc](https://pdoc.dev) over the Python modules the archive packs, the engine
 and the core it pins, and uploads `<name>-<version>-docs.zip`.
 
@@ -2588,6 +2653,31 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 8.0
+
+The served pipelines run only the engine's own commands. A repository's marker says the
+platform and picks among the values the platform declares; nothing of the repository runs
+as a step:
+
+- the repository's other CI configs (`.woodpecker/*.yaml` next to the marker) no longer
+  run: move a server deploy or any workflow of its own elsewhere;
+- a marker with a key the platform does not take, or a value it does not allow, is refused
+  (`422` with `problems`, `CI::InvalidMarker`) instead of being dropped;
+- the `check` step no longer runs `make check`: it runs only what the marker turns on
+  (`format`, `test`, `lint`, `typecheck`, see *Pipeline configs*), and without one there is
+  no check step. A template lists its check commands under `check`; `check: false` is gone;
+- npm packages are installed with `--ignore-scripts`; electron runs no `npm run` script
+  (`entry: tsc` builds a TypeScript app) and packages without the app's electron-builder
+  hooks; phaser builds a bundled project only with `bundler: vite`;
+- the store engines are checked and packed by the template (`scripts/ci-test.sh` and
+  `scripts/pack.sh` are no longer run);
+- `dos` builds by the source conventions of the `build/dos-tools` image (`programs`,
+  `format`, `test`); `SOURCE/build.sh` and the test scripts no longer run in the CI;
+- the c64 tests follow the layout (`test/*_test.c`, `test/*_sim.c`, `test: host|all`).
+
+`option` takes `pattern:` and `list:` for a key that takes names; `MarkerOption` has
+`pattern` and `list`, and the platform description lists them.
 
 ## Upgrading to 7.0
 

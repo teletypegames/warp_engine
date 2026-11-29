@@ -34,13 +34,18 @@ RSpec.describe "Build platforms endpoint", type: :request do
     get "/build/platforms/c64"
     options = JSON.parse(response.body)["options"].to_h { |option| [ option["name"], option["values"] ] }
     expect(options).to eq("release" => %w[push tag], "disable" => %w[docs win_x64 linux_x64 mac_arm64 web stores], "build" => %w[acme oscar64 cc65],
-                          "optimize" => %w[0 1 2 3 size], "outline" => %w[on], "net" => %w[ip65], "media" => %w[prg d64])
+                          "optimize" => %w[0 1 2 3 size], "outline" => %w[on], "net" => %w[ip65], "media" => %w[prg d64],
+                          "format" => %w[clang-format], "test" => %w[host all])
 
     get "/build/platforms/golang"
-    expect(JSON.parse(response.body)["options"].map { |option| option["name"] }).to eq(%w[release app disable])
+    expect(JSON.parse(response.body)["options"].map { |option| option["name"] }).to eq(%w[release app disable lint])
 
     get "/build/platforms/dos"
-    expect(JSON.parse(response.body)["options"].to_h { |option| [ option["name"], option["values"] ] }).to eq("disable" => %w[win_x86 docs web])
+    programs = JSON.parse(response.body)["options"].find { |option| option["name"] == "programs" }
+    expect(programs).to include("values" => [], "pattern" => "\\A[A-Z0-9_]{1,8}\\z", "list" => 4)
+
+    get "/build/platforms/dos"
+    expect(JSON.parse(response.body)["options"].to_h { |option| [ option["name"], option["values"] ] }).to eq("disable" => %w[win_x86 docs web], "programs" => [], "format" => %w[clang-format], "test" => %w[host])
   end
 
   it "tells a platform whose version comes from a command and whose metadata is Lua" do

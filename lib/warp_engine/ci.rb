@@ -11,6 +11,19 @@ module WarpEngine
     # Base class of every error raised by a CI adapter or client.
     class Error < WarpEngine::Error; end
 
+    # Raised by PipelineConfig#render for a marker with a key the platform does
+    # not take or a value it does not allow; #problems lists them, one String each.
+    class InvalidMarker < Error
+      # The problems of the marker, one String each.
+      attr_reader :problems
+
+      # [problems] the problems of the marker, one String each
+      def initialize(problems)
+        @problems = problems
+        super("Invalid marker: #{problems.join('; ')}")
+      end
+    end
+
     # Raised when the CI server cannot be reached (refused connection, timeout, DNS failure).
     class ConnectionError < Error; end
 

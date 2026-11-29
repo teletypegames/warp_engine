@@ -10,13 +10,33 @@ RSpec.describe "store engine pipelines" do
           .render(platform: host, name: "we-#{host}", update_server: "https://games.example")
       end
 
-      it "tests and packs with the repository's scripts, and releases on tags" do
+      it "tests and packs with its own commands, never the repository's scripts, and releases on tags" do
         yaml = render(host)
         steps = YAML.safe_load(yaml)["steps"].to_h { |step| [ step["name"], step ] }
 
-        expect(steps.keys).to eq(%w[version check test package docs upload publish tag])
-        expect(yaml).to include("sh scripts/ci-test.sh", "sh scripts/pack.sh", "PLATFORM='#{host}'")
+        expect(steps.keys).to eq(%w[version check package docs upload publish tag])
+        expect(yaml).to include("python3 -m py_compile \"$ENGINE\"", "tar -C dist -czf dist/release.tar.gz \"we-#{host}\"", "PLATFORM='#{host}'")
+        expect(yaml).not_to include("scripts/")
         expect(steps.values_at("package", "docs", "upload", "publish").map { |step| step["when"] }).to all(eq([ { "event" => "tag" } ]))
+      end
+
+      it "packs the engine, its files and the pinned we-core into the release archive" do
+        script = step_script(render(host), "package")
+        bin = Dir.mktmpdir
+        File.write(File.join(bin, "curl"), "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -o ] && { echo 'VERSION = \"1\"' > \"$2\"; shift; }; shift; done\n")
+        FileUtils.chmod("+x", File.join(bin, "curl"))
+
+        Dir.mktmpdir do |dir|
+          %w[store.py install.sh uninstall.sh config.example.json README.md LICENSE].each { |file| File.write(File.join(dir, file), "x = 1\n") }
+          File.write(File.join(dir, "CORE_VERSION"), "v1.2.3\n")
+          output, status = Open3.capture2e({ "PATH" => "#{bin}:#{ENV.fetch('PATH')}" }, "sh", "-c", "set -e\n#{script}", chdir: dir)
+
+          expect(status).to be_success, output
+          listing = IO.popen([ "tar", "-tzf", File.join(dir, "dist/release.tar.gz") ], &:read).split
+          expect(listing).to include("we-#{host}/store.py", "we-#{host}/warpstore.py", "we-#{host}/install.sh")
+        end
+      ensure
+        FileUtils.rm_rf(bin)
       end
 
       it "uploads the packed archive under the release name" do

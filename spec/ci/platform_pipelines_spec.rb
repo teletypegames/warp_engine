@@ -62,30 +62,31 @@ RSpec.describe "Every platform's pipeline" do
   end
 
   describe "the check step" do
-    let(:yaml) do
-      WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "godot" => { builder: builder } })
-                                              .render(platform: "godot", name: "game", update_server: "u")
+    define_method(:builder) { builder }
+
+    def render(platform, options = {})
+      WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: builder } })
+                                              .render(platform: platform, name: "game", update_server: "u", options: options)
     end
 
-    it "runs after the version, in the builder image" do
-      steps = YAML.safe_load(yaml)["steps"]
+    it "runs after the version, in the builder image, when the marker turns a check on" do
+      steps = YAML.safe_load(render("golang", { "lint" => "go-vet" }))["steps"]
 
       expect(steps.map { |step| step["name"] }.first(2)).to eq(%w[version check])
       expect(steps[1]).to include("image" => builder, "pull" => true)
+      expect(steps[1]["commands"].join).to include("go vet ./...")
     end
 
-    it "runs make check when the Makefile has that target, and passes without one" do
-      skip "no make here" unless system("command -v make >/dev/null 2>&1")
-      script = step_script(yaml, "check")
+    it "is left out when no check is turned on, and never runs the repository's make check" do
+      WarpEngine::Platform.names.each do |platform|
+        yaml = render(platform)
+        next if yaml.nil?
 
-      _, status = run_with_fake_curl(script, files: { "Makefile" => "check:\n\tfalse\n" })
-      expect(status).not_to be_success
-      _, status = run_with_fake_curl(script, files: { "Makefile" => "check:\n\ttrue\n" })
-      expect(status).to be_success
-      _, status = run_with_fake_curl(script, files: { "Makefile" => "build:\n\ttrue\n" })
-      expect(status).to be_success
-      _, status = run_with_fake_curl(script)
-      expect(status).to be_success
+        expect(yaml).not_to include("make check")
+        next if %w[batocera retroarch].include?(platform)
+
+        expect(YAML.safe_load(yaml)["steps"].map { |step| step["name"] }).not_to include("check"), platform
+      end
     end
   end
 
@@ -135,9 +136,24 @@ RSpec.describe "Every platform's pipeline" do
   describe "marker options" do
     let(:config) { WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: builder, exporter: exporter } }) }
 
-    it "keeps a declared option's allowed value and drops any other" do
+    it "keeps a declared option's allowed value and refuses any other value or key" do
       expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "d64" })).to include("cc1541 -q -n 'game' -i 00 -f 'game' -w game.prg game.d64")
-      expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "tap" })).to include("acme -f cbm")
+      expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "tap" }) }
+        .to raise_error(WarpEngine::CI::InvalidMarker) { |error| expect(error.problems).to eq([ "media: \"tap\" is not a value it takes" ]) }
+      expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "build" => "make", "script" => "x" }) }
+        .to raise_error(WarpEngine::CI::InvalidMarker) { |error| expect(error.problems).to eq([ "build: \"make\" is not a value it takes", "script: c64 has no such option" ]) }
+      expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "disable" => "web html" }) }
+        .to raise_error(WarpEngine::CI::InvalidMarker, /cannot turn off html/)
+    end
+
+    it "takes names for an option with a pattern, as a string or a YAML list" do
+      dos = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: builder } })
+
+      expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => %w[GAME GAMEW] }) }.not_to raise_error
+      expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => "GAME; rm -rf" }) }
+        .to raise_error(WarpEngine::CI::InvalidMarker)
+      expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => "A B C D E" }) }
+        .to raise_error(WarpEngine::CI::InvalidMarker)
     end
   end
 end

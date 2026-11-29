@@ -1,8 +1,15 @@
+<%- env = { "PROGRAMS" => options["programs"], "FORMAT" => options["format"], "TEST" => options["test"] }.compact -%>
 steps:
   - name: test
     artifacts: [ "*.EXE", "*.COM" ]
     image: <%= builder %>
     pull: true
+<%- if env.any? -%>
+    environment:
+<%- env.each do |key, value| -%>
+      <%= key %>: "<%= value %>"
+<%- end -%>
+<%- end -%>
     commands:
       - dos-check
       - dos-build
@@ -23,6 +30,10 @@ steps:
     release: true
     artifacts: [ dist/, .release-assets ]
     image: <%= builder %>
+<%- if env.key?("PROGRAMS") -%>
+    environment:
+      PROGRAMS: "<%= env["PROGRAMS"] %>"
+<%- end -%>
     commands:
       - dos-pack
 

@@ -9,9 +9,9 @@ module WarpEngine
     # (<tt>platform: godot</tt>). A pipeline is a list of CI::Step objects:
     #
     # 1. +version+, which writes <tt>.version</tt> (<tt>scripts/version.sh</tt>);
-    # 2. +check+, which runs <tt>make check</tt> in the builder image when the
-    #    repository's Makefile has that target (a template with
-    #    <tt>check: false</tt> runs its own checks instead);
+    # 2. +check+, in the builder image, when the template lists +check+
+    #    commands (the checks the marker turns on: <tt>format: clang-format</tt>,
+    #    <tt>test: host</tt>…);
     # 3. the platform's own steps, from its CI-neutral template
     #    (<tt>lib/warp_engine/ci/platforms/<template>.yaml.erb</tt>, or the
     #    host's, see WarpEngine::Platform::Builder#ci). A step on the builder
@@ -36,13 +36,21 @@ module WarpEngine
     # +image+, +commands+, optionally +environment+, +artifacts+, +pull+ and
     # +release+: true for a step that only a release build runs), an optional
     # +upload+ (+prepare+: shell lines run before the upload, +packages+: what
-    # the upload needs from apk without a tools image) and an optional
-    # <tt>check: false</tt>.
+    # the upload needs from apk without a tools image) and an optional +check+
+    # list of commands.
+    #
+    # Every command is the engine's own: the marker picks among the values a
+    # platform declares (WarpEngine::Platform::MarkerOption) and never names a
+    # command, a script or a path, and a repository's other CI configs are not
+    # run. A marker with any other key or value is refused (CI::InvalidMarker).
     class PipelineConfig
       # The pattern a platform name must match before its template is looked up.
       PLATFORM_FORMAT = /\A[a-z0-9_-]+\z/
       # The pattern both the key and the value of a marker option must match to reach the template.
       OPTION_FORMAT = /\A[A-Za-z0-9_.-]{1,64}\z/
+      # The pattern the value of a marker option that takes names must match
+      # (names separated by spaces or commas).
+      LIST_FORMAT = /\A[A-Za-z0-9_., -]{1,128}\z/
       # The directory of the builtin CI-neutral platform templates.
       TEMPLATES_DIR = Pathname.new(__dir__).join("platforms")
       # The shared steps that release a build and run on tags only when releases follow tags.
@@ -56,14 +64,6 @@ module WarpEngine
                          "warp_gddoc" => "gddoc" }.freeze
       # The kinds that are native programs: built for one system and packed by +warp_target+.
       NATIVE_KIND = /\A(?:cli_)?(?:win|linux|mac)_/
-      # The commands of the +check+ step.
-      CHECK_SCRIPT = <<~'SH'.chomp.freeze
-        if command -v make >/dev/null 2>&1 && [ -f Makefile ] && make -n check >/dev/null 2>&1; then
-          make check
-        else
-          echo "==> No make check target: nothing to check"
-        fi
-      SH
       # The marker key that lists the kinds a software turns off
       # (WarpEngine::Software#disabled_kinds): a YAML list, or names separated by
       # commas or spaces (<tt>disable: web win_x64</tt>).
@@ -99,7 +99,7 @@ module WarpEngine
       # [platform]      the platform name from the marker
       # [name]          the software name the release is published under
       # [update_server] the base URL of the catalog the pipeline uploads to
-      # [options]       the marker's other keys; invalid ones are dropped (#clean_options);
+      # [options]       the marker's other keys (#marker_problems lists what is wrong with them);
       #                 +app+ picks the variant of a platform with variants;
       #                 +disable+ (DISABLE_OPTION) the kinds the pipeline leaves
       #                 out (WarpEngine::Platform#without), sent on to the
@@ -108,17 +108,21 @@ module WarpEngine
       # Returns the pipeline YAML String, or +nil+ when the platform name is
       # malformed, not configured, has no template, or has no such +app+. A legacy template that
       # does not render to a YAML mapping is returned as rendered, without the
-      # shared steps.
+      # shared steps. Raises CI::InvalidMarker when an option is not one the
+      # platform takes.
       def render(platform:, name:, update_server:, options: {})
         platform_name = platform.to_s
         return nil unless platform_name.match?(PLATFORM_FORMAT)
 
         spec = @platforms[platform_name]
         options = clean_options(options)
-        found = WarpEngine::Platform.find(platform_name, app: options["app"])&.without(options[DISABLE_OPTION])
-        return nil if spec.nil? || found.nil?
+        base = WarpEngine::Platform.find(platform_name, app: options["app"])
+        return nil if spec.nil? || base.nil?
 
-        options = allowed_options(found, options)
+        problems = marker_problems(base, options)
+        raise InvalidMarker, problems if problems.any?
+
+        found = base.without(options[DISABLE_OPTION])
 
         body = found.legacy? ? legacy_steps(found, spec, name, update_server, options) : platform_steps(found, spec, name, update_server, options)
         return body unless body.is_a?(Array)
@@ -143,31 +147,47 @@ module WarpEngine
         RELEASE_RULES.include?(chosen) ? chosen : "tag"
       end
 
-      # Returns the marker +options+ as a Hash of Strings, without +platform+ and
-      # +name+ and without any pair whose key or value does not match OPTION_FORMAT.
-      # The +disable+ key (DISABLE_OPTION) takes a list: its names that match
-      # KIND_FORMAT are kept, joined by commas.
+      # Returns the marker +options+ as a Hash of Strings, without +platform+
+      # and +name+. A YAML list becomes its items joined by spaces, a YAML boolean
+      # (<tt>outline: on</tt> reads as +true+) +on+ or +off+; the +disable+ key
+      # (DISABLE_OPTION) becomes its kind names joined by commas.
       def clean_options(options)
         options.to_h.each_with_object({}) do |(key, value), clean|
           key = key.to_s
           next if %w[platform name].include?(key)
 
-          if key == DISABLE_OPTION
-            kinds = WarpEngine::Platform.kind_list(value).grep(KIND_FORMAT)
-            clean[key] = kinds.join(",") if kinds.any?
-            next
+          clean[key] = if key == DISABLE_OPTION
+            WarpEngine::Platform.kind_list(value).join(",")
+          elsif value.is_a?(Array)
+            value.map(&:to_s).join(" ")
+          elsif value == true || value == false
+            value ? "on" : "off"
+          else
+            value.to_s
           end
-          next unless key.match?(OPTION_FORMAT) && value.to_s.match?(OPTION_FORMAT)
-
-          clean[key] = value.to_s
         end
       end
 
-      # Returns +options+ without a value +platform+ declares a MarkerOption
-      # for and does not allow.
-      def allowed_options(platform, options)
+      # Returns what is wrong with the cleaned marker +options+ for +platform+,
+      # one String per problem: a key the platform does not take, a value it
+      # does not allow, a kind it cannot turn off. Empty when nothing is.
+      def marker_problems(platform, options)
         declared = platform.options.index_by(&:name)
-        options.select { |key, value| declared[key].nil? || declared[key].allows?(value) }
+        options.filter_map do |key, value|
+          if key == DISABLE_OPTION
+            unknown = WarpEngine::Platform.kind_list(value) - platform.disableable_kinds
+            "disable: #{platform.name} cannot turn off #{unknown.join(', ')}" if unknown.any?
+          elsif key == "release"
+            "release: #{value.inspect} is not one of #{RELEASE_RULES.join(', ')}" unless RELEASE_RULES.include?(value)
+          elsif key == "app"
+            nil
+          elsif (option = declared[key])
+            format = option.pattern ? LIST_FORMAT : OPTION_FORMAT
+            "#{key}: #{value.inspect} is not a value it takes" unless value.match?(format) && option.allows?(value)
+          else
+            "#{key}: #{platform.name} has no such option"
+          end
+        end
       end
 
       # Returns the native kinds the pipeline of +platform+ builds, as a Hash
@@ -264,7 +284,8 @@ module WarpEngine
         document = YAML.safe_load(evaluate(path, locals(platform, spec, name, update_server, options)))
         moving = [ spec[:builder], spec[:exporter] ].compact
         steps = Array(document["steps"]).map { |step| template_step(Step.from_template(step), moving, name.to_s) }
-        steps.unshift(check_step(spec)) unless document["check"] == false
+        checks = Array(document["check"]).map(&:to_s).reject(&:empty?)
+        steps.unshift(check_step(spec, checks)) if checks.any?
         upload = document["upload"].to_h
         [ steps + [ upload_step(platform, spec, name.to_s, update_server.to_s, upload),
                     publish_step(platform, spec, name.to_s, update_server.to_s) ], {} ]
@@ -278,9 +299,9 @@ module WarpEngine
         step.with(commands: [ Scripts.assign(NAME: name) + scripts.map { |script| Scripts.read(script) }.join ] + step.commands)
       end
 
-      def check_step(spec)
+      def check_step(spec, commands)
         image = spec[:builder] || spec[:tools] || "alpine"
-        Step.new(name: "check", image: image, pull: image == spec[:builder], commands: [ CHECK_SCRIPT ])
+        Step.new(name: "check", image: image, pull: image == spec[:builder], commands: commands)
       end
 
       def legacy_steps(platform, spec, name, update_server, options)

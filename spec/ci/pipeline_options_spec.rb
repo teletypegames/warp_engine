@@ -8,7 +8,7 @@ RSpec.describe "Generated pipeline options" do
 
   describe "release: tag" do
     it "runs the Woodpecker release steps on tags only and leaves the build to every event" do
-      steps = YAML.safe_load(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag" }))["steps"]
+      steps = YAML.safe_load(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag", "format" => "clang-format" }))["steps"]
       by_name = steps.to_h { |step| [ step["name"], step ] }
 
       expect(by_name.values_at("upload", "publish").map { |step| step["when"] }).to all(eq([ { "event" => "tag" } ]))

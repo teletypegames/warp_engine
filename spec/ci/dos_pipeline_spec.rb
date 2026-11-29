@@ -11,7 +11,7 @@ shared_examples "dos pipeline" do |config_class, jobs_of|
     yaml = render(config_class, {})
     jobs = jobs_of.call(YAML.safe_load(yaml))
 
-    expect(jobs.keys).to eq(%w[version check test docs package upload publish tag])
+    expect(jobs.keys).to eq(%w[version test docs package upload publish tag])
     expect(yaml).not_to include("ssh", "dist/store", "store_secret")
   end
 
@@ -26,6 +26,13 @@ shared_examples "dos pipeline" do |config_class, jobs_of|
 
     expect(yaml).to include("dos-check", "dos-build", "dos-test", "dos-pack")
     expect(yaml).not_to include("scripts/ci-", "dos-release")
+  end
+
+  it "hands the marker's programs and checks to the builder image's commands" do
+    yaml = render(config_class, {}, options: { "programs" => "TTGWIKI TTGWIKIW", "format" => "clang-format", "test" => "host" })
+
+    expect(yaml).to include("TTGWIKI TTGWIKIW", "clang-format")
+    expect(yaml).not_to include("SOURCE/build.sh")
   end
 
   it "uploads the program folder and the Win32 folder under WarpEngine names, with the dos block kept for the directory" do
@@ -69,7 +76,7 @@ RSpec.describe WarpEngine::CI::Gitlab::PipelineConfig do
     document = YAML.safe_load(described_class.new(platforms: { "dos" => { builder: "b", scm_release: true } })
                                              .render(platform: "dos", name: "x", update_server: "u"))
 
-    expect(document["stages"]).to eq(%w[version check test docs package upload publish tag release])
+    expect(document["stages"]).to eq(%w[version test docs package upload publish tag release])
     expect(document.keys.first(2)).to eq(%w[stages version])
   end
 end

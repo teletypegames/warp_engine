@@ -17,12 +17,8 @@ RSpec.describe "Commodore pipelines" do
         expect { YAML.safe_load(yaml) }.not_to raise_error
       end
 
-      it "never runs the repository's Makefile, whatever the marker says" do
-        yaml = render(config_class, { "build" => "make", "media" => "d64" })
-
-        build = step_script(yaml, "build")
-        expect(build).not_to match(/^\s*make\b/)
-        expect(build).to include("acme -f cbm -o we-c64.prg main.asm")
+      it "refuses a marker that asks for the repository's Makefile" do
+        expect { render(config_class, { "build" => "make" }) }.to raise_error(WarpEngine::CI::InvalidMarker)
       end
 
       it "writes the disk image with cc1541 around the program when the marker says media: d64" do
@@ -142,8 +138,43 @@ RSpec.describe "Commodore pipelines" do
       expect(render({ "build" => "oscar64", "optimize" => "size" })).to include("oscar64 -tm=c64 -Os -i=src")
     end
 
-    it "drops an optimisation value it does not know" do
-      expect(render({ "build" => "oscar64", "optimize" => "9" })).to include("oscar64 -tm=c64 -i=src -o=ucmd.prg")
+    it "reads outline: on from the YAML marker, where it is a boolean" do
+      expect(render(YAML.safe_load("build: oscar64\noptimize: 1\noutline: on\n"))).to include("oscar64 -tm=c64 -O1 -Oo -i=src")
+    end
+
+    it "refuses an optimisation value it does not know" do
+      expect { render({ "build" => "oscar64", "optimize" => "9" }) }.to raise_error(WarpEngine::CI::InvalidMarker)
+    end
+
+    it "checks the format and runs the tests by the layout convention when the marker asks" do
+      yaml = render({ "build" => "oscar64", "format" => "clang-format", "test" => "all" })
+      check = step_script(yaml, "check")
+
+      expect(check).to include("clang-format --dry-run -Werror", "for t in test/*_test.c", "TEST_ROOT=", "-DHOST_TEST",
+                               "-not -path 'src/platform/c64/*'", "for t in test/*_sim.c", "-dSIM_TEST", "-not -path '*/host/*'")
+      expect(check).not_to include("make", "scripts/")
+      expect(step_script(render({ "test" => "host" }), "check")).not_to include("oscar64")
+    end
+
+    it "runs the host tests and fails when one fails" do
+      script = step_script(render({ "test" => "host" }), "check")
+      skip "no cc here" unless system("command -v cc >/dev/null 2>&1")
+
+      Dir.mktmpdir do |dir|
+        FileUtils.mkdir_p(%w[src/model src/platform/c64 src/platform/host test].map { |d| File.join(dir, d) })
+        File.write(File.join(dir, "src/model/add.c"), "int add(int a, int b) { return a + b; }\n")
+        File.write(File.join(dir, "src/platform/c64/io.c"), "#error not on the host\n")
+        File.write(File.join(dir, "src/platform/host/io.c"), "int io(void) { return 1; }\n")
+        File.write(File.join(dir, "src/main.c"), "#error not in a test\n")
+        File.write(File.join(dir, "test/add_test.c"), "#include <stdlib.h>\nint add(int, int);\nint io(void);\n" \
+                                                    "int main(void) { return add(2, 2) == 4 && io() && getenv(\"TEST_ROOT\") ? 0 : 1; }\n")
+        _, status = Open3.capture2e("sh", "-c", "set -e\n#{script}", chdir: dir)
+        expect(status).to be_success
+
+        File.write(File.join(dir, "test/bad_test.c"), "int main(void) { return 1; }\n")
+        _, status = Open3.capture2e("sh", "-c", "set -e\n#{script}", chdir: dir)
+        expect(status).not_to be_success
+      end
     end
 
     it "compiles with cc65 and links ip65 from the builder image when the marker says net: ip65" do

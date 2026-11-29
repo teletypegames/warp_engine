@@ -49,11 +49,21 @@ module WarpEngine
     # One key the CI marker of a platform may set (<tt>media: d64</tt>).
     #
     # [name]        the key
-    # [values]      the values it takes
+    # [values]      the values it takes; empty for a key that takes names
     # [description] what it changes, for the developer tools
-    MarkerOption = ::Data.define(:name, :values, :description) do
-      # Returns +true+ when +value+ is one of #values.
-      def allows?(value) = values.include?(value.to_s)
+    # [pattern]     the Regexp every name must match, for a key that takes
+    #               names (<tt>programs: GAME GAMEW</tt>) instead of #values
+    # [list]        how many names it takes at most (1: a single value)
+    MarkerOption = ::Data.define(:name, :values, :description, :pattern, :list) do
+      # Returns +true+ when +value+ is one of #values, or, for a key with a
+      # #pattern, 1 to #list names (separated by spaces or commas) that all
+      # match it.
+      def allows?(value)
+        return values.include?(value.to_s) unless pattern
+
+        names = value.to_s.split(/[\s,]+/).reject(&:empty?)
+        names.size.between?(1, list) && names.all? { |name| name.match?(pattern) }
+      end
     end
 
     # The libretro core a platform's releases run on: its +key+ (the core's
@@ -202,11 +212,12 @@ module WarpEngine
         @kind_specs = shared
       end
 
-      # Declares the CI marker key +name+ taking one of +values+; a marker
-      # value outside them does not reach the template. +description+ tells
-      # the developer tools what it changes.
-      def option(name, values:, description:)
-        @options << MarkerOption.new(name: name.to_s, values: Array(values).map(&:to_s).freeze, description: description.to_s)
+      # Declares the CI marker key +name+ taking one of +values+, or with
+      # +pattern+ up to +list+ names matching it; a marker with any other
+      # value is refused. +description+ tells the developer tools what it changes.
+      def option(name, description:, values: [], pattern: nil, list: 1)
+        @options << MarkerOption.new(name: name.to_s, values: Array(values).map(&:to_s).freeze, description: description.to_s,
+                                     pattern: pattern, list: list)
       end
 
       # Sets where the metadata is read: +:json+ (default), +:lua+ or a callable.

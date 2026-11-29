@@ -1,20 +1,40 @@
-# A WarpEngine store engine for <%= host %>. The repository tests itself (scripts/ci-test.sh) and packs
-# its release (scripts/pack.sh writes dist/release.tar.gz: the engine, the shared core it pins and its
-# installers); the catalog serves that archive to the machines (/api/stores/<%= host %>/*). The docs step
-# documents the packed modules, the engine and the core it pins, with pdoc.
+# A WarpEngine store engine for <%= host %>. The pipeline tests and packs it with its own commands:
+# the engine is the one Python file at the repository's root, its VERSION must match metadata.json,
+# CORE_VERSION pins a we-core tag, and the release (dist/release.tar.gz) is the engine, install.sh,
+# uninstall.sh, config.example.json, README.md, LICENSE and the we-core it pins; the catalog serves that
+# archive to the machines (/api/stores/<%= host %>/*). The docs step documents the packed modules, the
+# engine and the core it pins, with pdoc.
+check:
+  - |
+    set -- *.py
+    [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "ERROR: one Python file at the root is the engine; found: $*" >&2; exit 1; }
+    ENGINE=$1
+    python3 -m py_compile "$ENGINE"
+    ENGINE_VERSION=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' "$ENGINE")
+    META_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' metadata.json | head -n 1)
+    [ "$ENGINE_VERSION" = "$META_VERSION" ] || { echo "ERROR: $ENGINE says $ENGINE_VERSION, metadata.json $META_VERSION" >&2; exit 1; }
+    shellcheck install.sh uninstall.sh
+    grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' CORE_VERSION || { echo "ERROR: CORE_VERSION is not a we-core tag" >&2; exit 1; }
+    echo "ok: $ENGINE $ENGINE_VERSION, we-core $(cat CORE_VERSION)"
 steps:
-  - name: test
-    image: <%= builder %>
-    pull: true
-    commands:
-      - sh scripts/ci-test.sh
-
   - name: package
     release: true
     artifacts: [ dist/ ]
     image: <%= builder %>
     commands:
-      - sh scripts/pack.sh
+      - |
+        set -- *.py
+        ENGINE=$1
+        CORE_VERSION=$(cat CORE_VERSION)
+        grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' CORE_VERSION || { echo "ERROR: CORE_VERSION is not a we-core tag" >&2; exit 1; }
+        rm -rf dist
+        mkdir -p "dist/<%= name %>"
+        cp "$ENGINE" install.sh uninstall.sh config.example.json README.md LICENSE "dist/<%= name %>/"
+        curl -fsSL --retry 3 "https://git.teletypegames.org/engines/we-core/raw/tag/$CORE_VERSION/warpstore.py" -o "dist/<%= name %>/warpstore.py"
+        python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "dist/<%= name %>/warpstore.py"
+        chmod 0755 "dist/<%= name %>/$ENGINE" "dist/<%= name %>/warpstore.py" "dist/<%= name %>/install.sh" "dist/<%= name %>/uninstall.sh"
+        tar -C dist -czf dist/release.tar.gz "<%= name %>"
+        echo "packed dist/release.tar.gz: <%= name %> + we-core $CORE_VERSION"
 <%- if kinds.include?("docs") -%>
 
   - name: docs

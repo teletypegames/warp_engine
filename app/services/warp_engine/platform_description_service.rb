@@ -63,7 +63,8 @@ module WarpEngine
     # [apps]           the variants (empty without): +name+, +default+, +marker+
     #                  (the marker line that picks it) and +kinds+ as above
     # [options]        the CI marker keys besides +platform+ and +name+:
-    #                  +name+, +values+ and +description+ (+release+ unless the
+    #                  +name+, +values+ and +description+, and +pattern+ and +list+ for a
+    #                  key that takes names (+release+ unless the
     #                  platform forces it, +app+ with variants, then the
     #                  platform's own WarpEngine::Platform::MarkerOption list)
     # [releaseRule]    the forced CI release rule (+tag+), or +nil+
@@ -168,7 +169,12 @@ module WarpEngine
       else
         []
       end
-      common + app + disable + platform.options.map { |option| { "name" => option.name, "values" => option.values, "description" => option.description } }
+      common + app + disable + platform.options.map { |option| option_entry(option) }
+    end
+
+    def option_entry(option)
+      entry = { "name" => option.name, "values" => option.values, "description" => option.description }
+      option.pattern ? entry.merge("pattern" => option.pattern.source, "list" => option.list) : entry
     end
 
     def metadata(platform)

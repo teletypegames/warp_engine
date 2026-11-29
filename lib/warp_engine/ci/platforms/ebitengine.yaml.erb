@@ -1,6 +1,12 @@
 <%- go = { "win_x86" => %w[windows 386 0 .exe], "win_x64" => %w[windows amd64 0 .exe],
            "linux_x64" => [ "linux", "amd64", "1", "" ], "linux_arm64" => [ "linux", "arm64", "1", "", "aarch64-linux-gnu-gcc" ] } -%>
 <%- (targets.keys - go.keys).each { |kind| raise ArgumentError, "ebitengine template cannot build #{kind}" } -%>
+<%- if options["lint"] == "go-vet" -%>
+check:
+  - |
+    echo "==> go vet ./..."
+    go vet ./...
+<%- end -%>
 steps:
   - name: build
     artifacts: [ "*.zip" ]

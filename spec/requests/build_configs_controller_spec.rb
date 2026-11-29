@@ -131,7 +131,7 @@ RSpec.describe "Build configs endpoint", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "passes the marker's options to the pipeline and the repo's other configs through" do
+    it "passes the marker's options to the pipeline and runs none of the repo's other configs" do
       serving(woodpecker(platforms: { "c64" => { builder: "registry.example/c64-builder:1" } }))
       payload = {
         repo: { name: "ttgwiki" },
@@ -144,9 +144,18 @@ RSpec.describe "Build configs endpoint", type: :request do
       post "/build/config", params: payload, headers: signed_headers(payload)
 
       configs = response.parsed_body["configs"]
-      expect(configs.map { |config| config["name"] }).to eq([ "c64", ".woodpecker/deploy.yaml" ])
+      expect(configs.map { |config| config["name"] }).to eq([ "c64" ])
       expect(configs.first["data"]).to include("oscar64 -tm=c64 -i=src -o=ttgwiki.prg", "ttgwiki-$VERSION.prg")
-      expect(configs.last["data"]).to eq("steps:\n  - name: deploy\n    image: alpine\n")
+    end
+
+    it "refuses a marker with an option the platform does not take" do
+      serving(woodpecker(platforms: { "c64" => { builder: "b" } }))
+      payload = extension_payload("platform: c64\nbuild: make\nrun: ./evil.sh\n")
+
+      post "/build/config", params: payload, headers: signed_headers(payload)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["problems"]).to eq([ "build: \"make\" is not a value it takes", "run: c64 has no such option" ])
     end
 
     it "previews a pipeline with options" do

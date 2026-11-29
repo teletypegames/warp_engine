@@ -1,20 +1,52 @@
 <%- (targets.keys - %w[linux_x64 win_x64]).each { |kind| raise ArgumentError, "electron template cannot build #{kind}" } -%>
-# An Electron app with electron-builder in its devDependencies. The app's own
-# "check" script (tests that need no display) and "build" script run first when
-# it has them; electron-builder then packages the AppImage and the NSIS
-# installer. A dev or other non-semver build version leaves package.json's
-# version in the app. The Windows installer needs Wine: on an agent where it
-# does not start, the optional win_x64 is left out.
-check: false
+# An Electron app with electron-builder in its devDependencies. The packages are
+# installed without their scripts, and none of the app's npm scripts run. With
+# entry: tsc the main process is compiled with tsc -p tsconfig.build.json, and
+# esbuild bundles src/preload/preload.ts (node, CommonJS, electron external) and
+# src/renderer/main.ts (browser, IIFE) into build/, next to the HTML and CSS of
+# src/renderer. electron-builder then packages the AppImage and the NSIS
+# installer, with none of the app's build hooks. A dev or other non-semver build
+# version leaves package.json's version in the app. The Windows installer needs
+# Wine: on an agent where it does not start, the optional win_x64 is left out.
+<%- if options["typecheck"] || options["lint"] -%>
+check:
+  - |
+    npm ci --ignore-scripts --no-audit --no-fund
+<%- if options["typecheck"] == "tsc" -%>
+    echo "==> tsc --noEmit"
+    npx --no-install tsc --noEmit -p tsconfig.json
+<%- end -%>
+<%- if options["lint"] == "eslint" -%>
+    echo "==> eslint"
+    npx --no-install eslint .
+<%- end -%>
+<%- end -%>
 steps:
   - name: binaries
     artifacts: [ "*.zip" ]
     image: <%= builder %>
     commands:
       - |
-        npm ci --no-audit --no-fund
-        npm run check --if-present
-        npm run build --if-present
+        npm ci --ignore-scripts --no-audit --no-fund
+<%- if options["entry"] == "tsc" -%>
+        npx --no-install tsc -p tsconfig.build.json
+        if [ -f src/preload/preload.ts ]; then
+          npx --no-install esbuild src/preload/preload.ts --bundle --platform=node --format=cjs --external:electron \
+            --target=es2023 --log-level=warning --outfile=build/preload/preload.js
+        fi
+        if [ -f src/renderer/main.ts ]; then
+          npx --no-install esbuild src/renderer/main.ts --bundle --platform=browser --format=iife \
+            --target=es2023 --log-level=warning --outfile=build/renderer/app.js
+        fi
+        mkdir -p build/renderer
+        for f in src/renderer/*.html src/renderer/*.css; do [ -e "$f" ] && cp "$f" build/renderer/; done
+<%- end -%>
+        node -e 'const fs = require("fs"); const config = JSON.parse(fs.readFileSync("package.json", "utf8")).build || {};
+          for (const key of ["extends", "beforePack", "afterPack", "afterSign", "beforeBuild", "afterAllArtifactBuild", "afterExtract",
+                             "onNodeModuleFile", "artifactBuildStarted", "artifactBuildCompleted", "electronDist", "electronDownload"]) delete config[key];
+          config.npmRebuild = false;
+          fs.writeFileSync(".warp-builder.json", JSON.stringify(config));'
+        BUILDER_CONFIG="--config .warp-builder.json"
         builder_version() {
           if printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
             printf '%s' "-c.extraMetadata.version=$VERSION"
@@ -22,14 +54,14 @@ steps:
         }
         electron_linux() {
           rm -rf .warp-dist
-          npx --no-install electron-builder --linux AppImage --x64 --publish never -c.directories.output=.warp-dist $(builder_version)
+          npx --no-install electron-builder --linux AppImage --x64 --publish never -c.directories.output=.warp-dist $BUILDER_CONFIG $(builder_version)
           cp .warp-dist/*.AppImage "$PKG_DIR/"
           rm -rf .warp-dist
         }
         electron_windows() {
           wine cmd /c exit >/dev/null 2>&1
           rm -rf .warp-dist
-          npx --no-install electron-builder --win nsis --x64 --publish never -c.directories.output=.warp-dist $(builder_version)
+          npx --no-install electron-builder --win nsis --x64 --publish never -c.directories.output=.warp-dist $BUILDER_CONFIG $(builder_version)
           cp .warp-dist/*.exe "$PKG_DIR/"
           rm -rf .warp-dist
         }
@@ -42,6 +74,6 @@ steps:
     artifacts: [ "*-docs.zip" ]
     image: <%= builder %>
     commands:
-      - npm ci --no-audit --no-fund
+      - npm ci --ignore-scripts --no-audit --no-fund
       - warp_tsdoc
 <%- end -%>

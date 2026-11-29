@@ -60,6 +60,7 @@ module WarpEngine
       kind :docs, optional: true
       kind :mac_x64, built: false
       kind :mac_arm64, built: false
+      option :lint, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
     end
 
     define :love do
@@ -87,6 +88,11 @@ module WarpEngine
           option :net, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
         end
         option :media, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
+        if machine == :c64
+          option :format, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over src/ and test/ (the repo's .clang-format)"
+          option :test, values: %w[host all],
+                        description: "host: the check step builds and runs every test/*_test.c with gcc; all: also every test/*_sim.c on the Oscar64 emulator"
+        end
       end
     end
 
@@ -102,12 +108,16 @@ module WarpEngine
       kind :html, required: true
       kinds :win_x64, :linux_x64, :linux_arm64
       kind :docs, optional: true
+      option :lint, values: %w[clippy], description: "clippy: the check step runs cargo clippy --all-targets (a compile error fails it, a lint warns)"
     end
 
     define :phaser do
       label "Phaser"
       kind :html, required: true
       kind :docs, optional: true
+      option :bundler, values: %w[none vite], description: "none (default): src/*.js joined into game.js; vite: npm ci --ignore-scripts, then vite build"
+      option :typecheck, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
+      option :lint, values: %w[eslint], description: "eslint: the check step runs eslint ."
     end
 
     define :electron do
@@ -119,6 +129,10 @@ module WarpEngine
       kind :mac_arm64, built: false
       version_source "sed -n 's/^[[:space:]]*\"version\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' package.json 2>/dev/null | head -n 1",
                      file: "package.json"
+      option :entry, values: %w[js tsc],
+                     description: "js (default): the app ships as written; tsc: tsc -p tsconfig.build.json, then esbuild bundles src/preload/preload.ts and src/renderer/main.ts"
+      option :typecheck, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
+      option :lint, values: %w[eslint], description: "eslint: the check step runs eslint ."
     end
 
     define :golang do
@@ -140,6 +154,7 @@ module WarpEngine
         kind :mac_x64, built: false
         kind :mac_arm64, built: false
       end
+      option :lint, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
     end
 
     define :dos do
@@ -151,6 +166,10 @@ module WarpEngine
       web :emulatorjs, core: :libretro, launcher: "dos", isolated: true, controls: DOS_CONTROLS
       release_rule :tag
       directory_folder DosFolder
+      option :programs, pattern: /\A[A-Z0-9_]{1,8}\z/, list: 4,
+                        description: "the executables to build (upper-case 8.3 base names, at most 4); a name ending in W is the Win32 console build"
+      option :format, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over SOURCE/"
+      option :test, values: %w[host], description: "host: the check step builds and runs the unit tests (SOURCE/test/unit) on the host"
     end
 
     { batocera: "Batocera", retroarch: "RetroArch" }.each do |host, name|

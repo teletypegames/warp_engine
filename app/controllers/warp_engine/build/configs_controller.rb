@@ -15,41 +15,45 @@ module WarpEngine
       param :options, Hash, required: false, desc: "Marker options the platform's pipeline reads (e.g. build, release)"
       returns code: 200, desc: "Pipeline YAML (text/yaml)"
       error code: 404, desc: "Unknown platform"
+      error code: 422, desc: "An option the platform does not take"
       # <tt>GET /build/config</tt>.
       #
       # [platform] the platform whose pipeline to render
       # [name]     the software name to put in it, +example+ by default
       # [options]  marker options the platform's pipeline reads
       #
-      # Renders the generated pipeline as <tt>text/yaml</tt>, or 404 for a
-      # platform the CI adapter does not serve.
+      # Renders the generated pipeline as <tt>text/yaml</tt>, 404 for a
+      # platform the CI adapter does not serve, or 422 with the problems of
+      # +options+ (CI::InvalidMarker).
       def show
         config = render_config(platform: params[:platform], name: params[:name].presence || "example",
                                options: params[:options].respond_to?(:to_unsafe_h) ? params[:options].to_unsafe_h : {})
         return render json: { error: "Unknown platform" }, status: :not_found if config.nil?
 
         render plain: config, content_type: "text/yaml"
+      rescue WarpEngine::CI::InvalidMarker => e
+        render json: { error: e.message, problems: e.problems }, status: :unprocessable_entity
       end
 
       api :POST, "/build/config", "CI configuration extension endpoint"
       description <<~DESC
         Called by the CI server on every pipeline start (a signed request the CI adapter
         verifies). If the repo's config is a marker (has a `platform:` key), responds with
-        the generated pipeline in its place, and the repo's other config files as they are;
-        otherwise responds 204 so the repo's own config runs. Keys of the marker besides
-        `platform` and `name` are options the platform's pipeline may read.
+        the generated pipeline alone: the repo's other config files do not run. Otherwise
+        responds 204 so the repo's own config runs. Keys of the marker besides `platform`
+        and `name` are options the platform declares; any other key or value is refused.
       DESC
       returns code: 200, desc: %(JSON: the adapter's config response — for Woodpecker {"configs": [{"name": ..., "data": "<pipeline YAML>"}]})
       returns code: 204, desc: "Not a marker config — keep the repo's own configuration"
       error code: 403, desc: "Missing or invalid request signature"
-      error code: 422, desc: "Marker requests an unknown platform"
+      error code: 422, desc: "Marker requests an unknown platform, or an option the platform does not take"
       # <tt>POST /build/config</tt>, the CI server's configuration extension.
       #
       # Responds 403 when the CI adapter rejects the request signature, and 204
       # when the repo's config is not a marker, so the repo's own config runs.
       # For a marker, renders the adapter's config response with the generated
-      # pipeline in place of the marker (and the repo's other config files as they
-      # are), or 422 when the marker names an unknown platform.
+      # pipeline alone (the repo's other config files are dropped), or 422 when the
+      # marker names an unknown platform or an option the platform does not take.
       def create
         unless ci.verify_config_request(request)
           return render json: { error: "Invalid signature" }, status: :forbidden
@@ -63,12 +67,9 @@ module WarpEngine
           return render json: { error: "Unknown platform: #{marker[:platform]}" }, status: :unprocessable_entity
         end
 
-        response = if marker[:others].present?
-          ci.config_response(platform: marker[:platform], config: config, others: marker[:others])
-        else
-          ci.config_response(platform: marker[:platform], config: config)
-        end
-        render json: response
+        render json: ci.config_response(platform: marker[:platform], config: config)
+      rescue WarpEngine::CI::InvalidMarker => e
+        render json: { error: e.message, problems: e.problems }, status: :unprocessable_entity
       end
 
       private

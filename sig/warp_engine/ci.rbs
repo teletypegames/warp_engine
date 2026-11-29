@@ -3,6 +3,12 @@ module WarpEngine
     class Error < WarpEngine::Error
     end
 
+    class InvalidMarker < Error
+      attr_reader problems: Array[String]
+
+      def initialize: (Array[String] problems) -> void
+    end
+
     class ConnectionError < Error
     end
 
