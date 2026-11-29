@@ -40,6 +40,9 @@ RSpec.describe "Build platforms endpoint", type: :request do
     get "/build/platforms/golang"
     expect(JSON.parse(response.body)["options"].map { |option| option["name"] }).to eq(%w[release app disable lint])
 
+    labelled = JSON.parse(response.body)["options"].to_h { |option| [ option["name"], option.values_at("label", "group") ] }
+    expect(labelled).to include("release" => %w[Release release], "app" => [ "Program kind", "build" ], "lint" => %w[Lint check])
+
     get "/build/platforms/dos"
     programs = JSON.parse(response.body)["options"].find { |option| option["name"] == "programs" }
     expect(programs).to include("values" => [], "pattern" => "\\A[A-Z0-9_]{1,8}\\z", "list" => 4)

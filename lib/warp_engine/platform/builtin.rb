@@ -60,7 +60,7 @@ module WarpEngine
       kind :docs, optional: true
       kind :mac_x64, built: false
       kind :mac_arm64, built: false
-      option :lint, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
+      option :lint, label: "Lint", group: :check, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
     end
 
     define :love do
@@ -80,17 +80,17 @@ module WarpEngine
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }, joystick: COMMODORE_JOYSTICK,
                         controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
-        option :build, values: machine == :c64 ? %w[acme oscar64 cc65] : %w[acme],
+        option :build, label: "Toolchain", group: :build, values: machine == :c64 ? %w[acme oscar64 cc65] : %w[acme],
                        description: "acme (default): ACME on main.asm; oscar64: Oscar64 on src/**/*.c; cc65: cl65 on src/**/*.c and *.s (host/ folders left out)"
         if machine == :c64
-          option :optimize, values: %w[0 1 2 3 size], description: "oscar64: the optimisation level (-O0…-O3, size: -Os); the compiler's default without it"
-          option :outline, values: %w[on], description: "oscar64: on adds -Oo (the outliner, smaller code)"
-          option :net, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
+          option :optimize, label: "Optimisation", group: :build, values: %w[0 1 2 3 size], description: "oscar64: the optimisation level (-O0…-O3, size: -Os); the compiler's default without it"
+          option :outline, label: "Outliner", group: :build, values: %w[on], description: "oscar64: on adds -Oo (the outliner, smaller code)"
+          option :net, label: "Network stack", group: :build, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
         end
-        option :media, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
+        option :media, label: "Release medium", group: :build, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
         if machine == :c64
-          option :format, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over src/ and test/ (the repo's .clang-format)"
-          option :test, values: %w[host all],
+          option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over src/ and test/ (the repo's .clang-format)"
+          option :test, label: "Tests", group: :check, values: %w[host all],
                         description: "host: the check step builds and runs every test/*_test.c with gcc; all: also every test/*_sim.c on the Oscar64 emulator"
         end
       end
@@ -108,16 +108,16 @@ module WarpEngine
       kind :html, required: true
       kinds :win_x64, :linux_x64, :linux_arm64
       kind :docs, optional: true
-      option :lint, values: %w[clippy], description: "clippy: the check step runs cargo clippy --all-targets (a compile error fails it, a lint warns)"
+      option :lint, label: "Lint", group: :check, values: %w[clippy], description: "clippy: the check step runs cargo clippy --all-targets (a compile error fails it, a lint warns)"
     end
 
     define :phaser do
       label "Phaser"
       kind :html, required: true
       kind :docs, optional: true
-      option :bundler, values: %w[none vite], description: "none (default): src/*.js joined into game.js; vite: npm ci --ignore-scripts, then vite build"
-      option :typecheck, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
-      option :lint, values: %w[eslint], description: "eslint: the check step runs eslint ."
+      option :bundler, label: "Bundler", group: :build, values: %w[none vite], description: "none (default): src/*.js joined into game.js; vite: npm ci --ignore-scripts, then vite build"
+      option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
+      option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
     end
 
     define :electron do
@@ -129,10 +129,10 @@ module WarpEngine
       kind :mac_arm64, built: false
       version_source "sed -n 's/^[[:space:]]*\"version\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' package.json 2>/dev/null | head -n 1",
                      file: "package.json"
-      option :entry, values: %w[js tsc],
+      option :entry, label: "Entry", group: :build, values: %w[js tsc],
                      description: "js (default): the app ships as written; tsc: tsc -p tsconfig.build.json, then esbuild bundles src/preload/preload.ts and src/renderer/main.ts"
-      option :typecheck, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
-      option :lint, values: %w[eslint], description: "eslint: the check step runs eslint ."
+      option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
+      option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
     end
 
     define :golang do
@@ -154,7 +154,7 @@ module WarpEngine
         kind :mac_x64, built: false
         kind :mac_arm64, built: false
       end
-      option :lint, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
+      option :lint, label: "Lint", group: :check, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
     end
 
     define :dos do
@@ -166,10 +166,10 @@ module WarpEngine
       web :emulatorjs, core: :libretro, launcher: "dos", isolated: true, controls: DOS_CONTROLS
       release_rule :tag
       directory_folder DosFolder
-      option :programs, pattern: /\A[A-Z0-9_]{1,8}\z/, list: 4,
+      option :programs, label: "Programs", group: :build, pattern: /\A[A-Z0-9_]{1,8}\z/, list: 4,
                         description: "the executables to build (upper-case 8.3 base names, at most 4); a name ending in W is the Win32 console build"
-      option :format, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over SOURCE/"
-      option :test, values: %w[host], description: "host: the check step builds and runs the unit tests (SOURCE/test/unit) on the host"
+      option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over SOURCE/"
+      option :test, label: "Tests", group: :check, values: %w[host], description: "host: the check step builds and runs the unit tests (SOURCE/test/unit) on the host"
     end
 
     { batocera: "Batocera", retroarch: "RetroArch" }.each do |host, name|

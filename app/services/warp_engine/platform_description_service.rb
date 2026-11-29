@@ -18,7 +18,7 @@ module WarpEngine
 
     # The marker keys every platform takes, with what they change.
     COMMON_OPTIONS = [
-      { "name" => "release", "values" => WarpEngine::CI::PipelineConfig::RELEASE_RULES,
+      { "name" => "release", "label" => "Release", "group" => "release", "values" => WarpEngine::CI::PipelineConfig::RELEASE_RULES,
         "description" => "tag (default): a new version is released by the tag the pipeline sets; push: every push to the default branch releases" }
     ].freeze
 
@@ -63,7 +63,8 @@ module WarpEngine
     # [apps]           the variants (empty without): +name+, +default+, +marker+
     #                  (the marker line that picks it) and +kinds+ as above
     # [options]        the CI marker keys besides +platform+ and +name+:
-    #                  +name+, +values+ and +description+, and +pattern+ and +list+ for a
+    #                  +name+, +label+ (a form's caption), +group+ (+build+, +check+ or
+    #                  +release+: a form's section), +values+ and +description+, and +pattern+ and +list+ for a
     #                  key that takes names (+release+ unless the
     #                  platform forces it, +app+ with variants, then the
     #                  platform's own WarpEngine::Platform::MarkerOption list)
@@ -159,12 +160,13 @@ module WarpEngine
     def options(platform)
       common = platform.release_rule ? [] : COMMON_OPTIONS
       app = if platform.apps.any?
-        [ { "name" => "app", "values" => platform.apps, "description" => "The kind of program; #{platform.apps.first} when missing" } ]
+        [ { "name" => "app", "label" => "Program kind", "group" => "build", "values" => platform.apps, "description" => "The kind of program; #{platform.apps.first} when missing" } ]
       else
         []
       end
       disable = if platform.disableable_kinds.any?
-        [ { "name" => WarpEngine::CI::PipelineConfig::DISABLE_OPTION, "values" => platform.disableable_kinds,
+        [ { "name" => WarpEngine::CI::PipelineConfig::DISABLE_OPTION, "label" => "Turned off", "group" => "release",
+            "values" => platform.disableable_kinds,
             "description" => "The kinds the software turns off, separated by spaces: not built, not uploaded, left out of the catalog; web: no web play" } ]
       else
         []
@@ -173,7 +175,8 @@ module WarpEngine
     end
 
     def option_entry(option)
-      entry = { "name" => option.name, "values" => option.values, "description" => option.description }
+      entry = { "name" => option.name, "label" => option.label, "group" => option.group, "values" => option.values,
+                "description" => option.description }
       option.pattern ? entry.merge("pattern" => option.pattern.source, "list" => option.list) : entry
     end
 

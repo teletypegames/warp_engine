@@ -117,6 +117,9 @@ module WarpEngine
           add(platform.name, :error, "option_reserved", "marker option #{option.name} is a key the engine reads itself")
         end
         add(platform.name, :error, "option_values", "marker option #{option.name} takes no value") if option.values.empty? && option.pattern.nil?
+        unless WarpEngine::Platform::MarkerOption::GROUPS.include?(option.group)
+          add(platform.name, :error, "option_group", "marker option #{option.name}: group #{option.group.inspect} is not one of #{WarpEngine::Platform::MarkerOption::GROUPS.join(', ')}")
+        end
         option.values.reject { |value| value.match?(WarpEngine::CI::PipelineConfig::OPTION_FORMAT) }.each do |value|
           add(platform.name, :error, "option_value_format", "marker option #{option.name}: #{value.inspect} can never reach the template")
         end

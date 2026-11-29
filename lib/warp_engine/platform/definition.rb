@@ -54,7 +54,10 @@ module WarpEngine
     # [pattern]     the Regexp every name must match, for a key that takes
     #               names (<tt>programs: GAME GAMEW</tt>) instead of #values
     # [list]        how many names it takes at most (1: a single value)
-    MarkerOption = ::Data.define(:name, :values, :description, :pattern, :list) do
+    # [label]       the short name a form shows for it (<tt>Toolchain</tt>)
+    # [group]       the part of the pipeline it changes, one of GROUPS: a
+    #               form's section
+    MarkerOption = ::Data.define(:name, :values, :description, :pattern, :list, :label, :group) do
       # Returns +true+ when +value+ is one of #values, or, for a key with a
       # #pattern, 1 to #list names (separated by spaces or commas) that all
       # match it.
@@ -65,6 +68,10 @@ module WarpEngine
         names.size.between?(1, list) && names.all? { |name| name.match?(pattern) }
       end
     end
+
+    # The parts of the pipeline a MarkerOption changes: what is built, what is
+    # checked, what is released.
+    MarkerOption::GROUPS = %w[build check release].freeze
 
     # The libretro core a platform's releases run on: its +key+ (the core's
     # name, e.g. +vice_x64sc+; the web runtimes load it by that name, and
@@ -214,10 +221,12 @@ module WarpEngine
 
       # Declares the CI marker key +name+ taking one of +values+, or with
       # +pattern+ up to +list+ names matching it; a marker with any other
-      # value is refused. +description+ tells the developer tools what it changes.
-      def option(name, description:, values: [], pattern: nil, list: 1)
+      # value is refused. +description+ tells the developer tools what it
+      # changes, +label+ is the short name a form shows (the key when missing),
+      # +group+ the part of the pipeline it changes (MarkerOption::GROUPS).
+      def option(name, description:, values: [], pattern: nil, list: 1, label: nil, group: :build)
         @options << MarkerOption.new(name: name.to_s, values: Array(values).map(&:to_s).freeze, description: description.to_s,
-                                     pattern: pattern, list: list)
+                                     pattern: pattern, list: list, label: (label || name).to_s, group: group.to_s)
       end
 
       # Sets where the metadata is read: +:json+ (default), +:lua+ or a callable.

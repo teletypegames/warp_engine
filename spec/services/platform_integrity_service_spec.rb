@@ -52,15 +52,16 @@ RSpec.describe WarpEngine::PlatformIntegrityService do
     expect(codes(described_class.new.check(names: %w[amiga], data: false), "amiga")).to eq(%w[ci_template_missing])
   end
 
-  it "reports a marker option the engine reads itself and one that takes no value" do
+  it "reports a marker option the engine reads itself one that takes no value and one in an unknown group" do
     register("amiga") do
       label "Amiga"
       kind :package, ext: ".adf", required: true
       option :disable, values: %w[web], description: "taken"
       option :media, values: [], description: "empty"
+      option :disk, values: %w[adf], description: "a disk", group: :deploy
     end
 
-    expect(codes(described_class.new.check(names: %w[amiga], data: false), "amiga")).to include("option_reserved", "option_values")
+    expect(codes(described_class.new.check(names: %w[amiga], data: false), "amiga")).to include("option_reserved", "option_values", "option_group")
   end
 
   describe "the catalog's records" do

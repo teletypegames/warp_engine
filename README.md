@@ -716,7 +716,11 @@ the ones it takes with `option`: a list of values (`option :media, values: %w[pr
 description: "…"`), or a pattern and a count for names
 (`option :programs, pattern: /\A[A-Z0-9_]{1,8}\z/, list: 4, description: "…"`). Besides
 them every platform takes `release` (unless it forces it), `app` (with variants) and
-`disable`. A key the platform does not take, or a value it does not allow, is
+`disable`. Each option also has a `label:` (the short name a form shows) and a
+`group:` (`build`, `check` or `release`: the part of the pipeline it changes, a form's
+section); the platform description lists them with the values, so a developer tool
+(the Toolbox's CI settings form) builds its form from the description alone. A key the
+platform does not take, or a value it does not allow, is
 refused: `POST /build/config` and `GET /build/config` answer `422` with the list of
 `problems` (`CI::InvalidMarker`), and the pipeline does not start. The platform
 description lists the options for the developer tools.
@@ -2653,6 +2657,14 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 8.1
+
+Nothing to migrate. A marker option has a `label` and a `group` (`build`, `check`,
+`release`): `option` takes `label:` (the key when missing) and `group:` (`build` when
+missing), and the platform description lists both for every option, the common
+`release`, `app` and `disable` too. `rake warp_engine:platforms:check` reports an
+unknown group.
 
 ## Upgrading to 8.0
 
