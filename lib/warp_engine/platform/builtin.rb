@@ -79,8 +79,14 @@ module WarpEngine
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }, joystick: COMMODORE_JOYSTICK,
                         controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
-        option :build, values: %w[make], description: "make: the repository's Makefile builds <name>.prg (or .d64) instead of ACME on main.asm"
-        option :media, values: %w[prg d64], description: "d64: the release is a disk image the Makefile builds; prg (default): a program file"
+        option :build, values: machine == :c64 ? %w[acme oscar64 cc65] : %w[acme],
+                       description: "acme (default): ACME on main.asm; oscar64: Oscar64 on src/**/*.c; cc65: cl65 on src/**/*.c and *.s (host/ folders left out)"
+        if machine == :c64
+          option :optimize, values: %w[0 1 2 3 size], description: "oscar64: the optimisation level (-O0…-O3, size: -Os); the compiler's default without it"
+          option :outline, values: %w[on], description: "oscar64: on adds -Oo (the outliner, smaller code)"
+          option :net, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
+        end
+        option :media, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
       end
     end
 

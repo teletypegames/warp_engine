@@ -808,14 +808,27 @@ platforms: {
 
 #### The `c64` and `plus4` platforms
 
-The pipeline assembles `main.asm` with ACME into `<name>.prg`. A marker with
-`build: make` hands that step to the repo's Makefile instead: it runs
-`make <name>.prg` in the builder image, and the rest — packaging the players,
-upload, publish — is the same. WE64, written in C with cc65, is built this way:
+The pipeline builds `<name>.prg` with a fixed command; the marker picks the
+toolchain, never the command, and the repo's Makefile is not run:
+
+| `build:` | Command |
+|---|---|
+| `acme` (default) | `acme -f cbm -o <name>.prg main.asm` |
+| `oscar64` (c64) | `oscar64 -tm=c64 [-O…] -i=src -o=<name>.prg` over every `src/**/*.c` |
+| `cc65` (c64) | `cl65 -t c64 -O -I src -o <name>.prg` over every `src/**/*.c` and `*.s` |
+
+The C toolchains leave out every `host/` folder under `src/`: code that only runs
+on the development machine (test stubs, host drivers) goes there. Oscar64 takes
+`optimize: 0|1|2|3|size` (`-O0`…`-O3`, `-Os`; the compiler's default without it)
+and `outline: on` (`-Oo`). cc65 takes `net: ip65`, which links the builder
+image's ip65 (TCP/IP stack and C64 drivers, `/usr/local/share/ip65`). A cc65
+program sets its C stack size in an `.s` file under `src/`
+(`.export __STACKSIZE__ : absolute = $0600`). WE64 is built this way:
 
 ```yaml
 platform: c64
-build: make
+build: cc65
+net: ip65
 ```
 
 The `exporter` image packages the players. Its contract is one command,
@@ -827,15 +840,15 @@ the players still publishes, and only the players that were built are uploaded. 
 the web a C64 or Plus/4 release plays in the EmulatorJS runtime (see *Runtimes*),
 so the platforms take no `html` build.
 
-A program too big for one PRG ships on a disk: with `media: d64` the build step runs
-`make <name>.d64` (the Makefile writes the image, with `c1541` or `oscar64 -d64=`),
-and the `.d64` is the release's `package` in place of the PRG. Everything else is
-the same: `commodore-pack` puts the disk next to the players, and EmulatorJS
-autostarts it. A flat directory of `.PRG` files leaves such a title out.
+A program too big for one PRG ships on a disk: with `media: d64` the build step
+writes `<name>.d64` around the program with `cc1541` (disk and file name: the
+first 16 characters of the name), and the `.d64` is the release's `package` in
+place of the PRG. Everything else is the same: `commodore-pack` puts the disk
+next to the players, and EmulatorJS autostarts it. A flat directory of `.PRG`
+files leaves such a title out.
 
 ```yaml
 platform: c64
-build: make
 media: d64
 ```
 
@@ -1007,7 +1020,7 @@ changes:
 
 ```yaml
 platform: c64
-build: make
+build: oscar64
 disable: web win_x64 linux_x64 mac_arm64
 ```
 
@@ -2575,6 +2588,17 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 7.0
+
+The `c64` and `plus4` pipelines no longer run the repository's Makefile: the
+`build: make` marker option is gone, and a marker that still says it builds with
+ACME. Pick the toolchain instead (`build: acme|oscar64|cc65`, with `optimize`,
+`outline` and `net: ip65`, see *The `c64` and `plus4` platforms*). Code that
+only runs on the development machine moves to a `host/` folder under `src/`.
+`media: d64` needs no Makefile either: the pipeline writes the disk with `cc1541`.
+The builder images need `cc1541` (both) and, for `net: ip65`, ip65 in
+`/usr/local/share/ip65`.
 
 ## Upgrading to 6.2
 

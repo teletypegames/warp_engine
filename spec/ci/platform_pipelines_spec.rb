@@ -136,7 +136,7 @@ RSpec.describe "Every platform's pipeline" do
     let(:config) { WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: builder, exporter: exporter } }) }
 
     it "keeps a declared option's allowed value and drops any other" do
-      expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "d64" })).to include("make game.d64")
+      expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "d64" })).to include("cc1541 -q -n 'game' -i 00 -f 'game' -w game.prg game.d64")
       expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "tap" })).to include("acme -f cbm")
     end
   end

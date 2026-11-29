@@ -1,6 +1,11 @@
 <%- disk = options["media"] == "d64" -%>
 <%# C sources (Oscar64, cc65) under src/ get Doxygen docs (warp_cdoc). -%>
+<%# The build commands are fixed here: the repository picks a toolchain, never a command. -%>
 <%- file = disk ? "#{name}.d64" : "#{name}.prg" -%>
+<%- sources = ->(*globs) { "$(find src \\( #{globs.map { |g| "-name '#{g}'" }.join(' -o ')} \\) -not -path '*/host/*' | LC_ALL=C sort)" } -%>
+<%- oscar_flags = [ ({ "size" => "-Os" }[options["optimize"]] || (options["optimize"] && "-O#{options["optimize"]}")), ("-Oo" if options["outline"] == "on") ].compact -%>
+<%- ip65 = options["net"] == "ip65" -%>
+<%- label = name.to_s[0, 16] -%>
 steps:
   - name: build
     artifacts: [ "*.prg", "*.d64", "*.metadata.json" ]
@@ -9,10 +14,16 @@ steps:
     commands:
       - |
         VERSION=$(cat .version)
-<%- if options["build"] == "make" || disk -%>
-        make <%= file %>
+<%- case options["build"] -%>
+<%- when "oscar64" -%>
+        oscar64 -tm=<%= machine %> <%= (oscar_flags + [ "-i=src" ]).join(" ") %> -o=<%= name %>.prg <%= sources.call("*.c") %>
+<%- when "cc65" -%>
+        cl65 -t <%= machine %> -O -I src<%= " -I /usr/local/share/ip65/inc" if ip65 %> -o <%= name %>.prg <%= sources.call("*.c", "*.s") %><%= " /usr/local/share/ip65/ip65_tcp.lib /usr/local/share/ip65/ip65_c64.lib" if ip65 %>
 <%- else -%>
-        acme -f cbm -o <%= file %> main.asm
+        acme -f cbm -o <%= name %>.prg main.asm
+<%- end -%>
+<%- if disk -%>
+        cc1541 -q -n '<%= label %>' -i 00 -f '<%= label %>' -w <%= name %>.prg <%= file %>
 <%- end -%>
         echo "==> Creating versioned files for $VERSION"
         cp <%= file %> <%= name %>-$VERSION.<%= disk ? "d64" : "prg" %>

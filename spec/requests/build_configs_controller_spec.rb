@@ -137,7 +137,7 @@ RSpec.describe "Build configs endpoint", type: :request do
         repo: { name: "ttgwiki" },
         configuration: [
           { name: ".woodpecker/deploy.yaml", data: "steps:\n  - name: deploy\n    image: alpine\n" },
-          { name: ".woodpecker/warp.yaml", data: "platform: c64\nbuild: make\n" }
+          { name: ".woodpecker/warp.yaml", data: "platform: c64\nbuild: oscar64\n" }
         ]
       }.to_json
 
@@ -145,16 +145,16 @@ RSpec.describe "Build configs endpoint", type: :request do
 
       configs = response.parsed_body["configs"]
       expect(configs.map { |config| config["name"] }).to eq([ "c64", ".woodpecker/deploy.yaml" ])
-      expect(configs.first["data"]).to include("make ttgwiki.prg", "ttgwiki-$VERSION.prg")
+      expect(configs.first["data"]).to include("oscar64 -tm=c64 -i=src -o=ttgwiki.prg", "ttgwiki-$VERSION.prg")
       expect(configs.last["data"]).to eq("steps:\n  - name: deploy\n    image: alpine\n")
     end
 
     it "previews a pipeline with options" do
       serving(woodpecker(platforms: { "c64" => { builder: "b" } }))
 
-      get "/build/config", params: { platform: "c64", name: "ttgwiki", options: { build: "make" } }
+      get "/build/config", params: { platform: "c64", name: "ttgwiki", options: { build: "cc65" } }
 
-      expect(response.body).to include("make ttgwiki.prg")
+      expect(response.body).to include("cl65 -t c64 -O -I src -o ttgwiki.prg")
     end
 
     it "returns 204 for a non-marker config" do
