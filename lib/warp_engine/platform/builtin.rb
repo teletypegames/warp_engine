@@ -1,4 +1,6 @@
 require "warp_engine/platform/dos_folder"
+require "warp_engine/platform/graphics/tic80"
+require "warp_engine/platform/graphics/c64"
 
 module WarpEngine
   # The platforms the engine ships, each declared once with the Platform::Builder
@@ -50,6 +52,7 @@ module WarpEngine
       metadata :lua
       libretro "tic80", name: "TIC-80"
       web :tic80, controls: TIC80_CONTROLS
+      graphics :tic80
       version_source "sed -n 's/^-- version: //p' inc/meta/meta.header.lua 2>/dev/null | head -n 1 | tr -d '[:space:]'"
     end
 
@@ -77,6 +80,7 @@ module WarpEngine
         kind :docs, optional: true
         kinds :win_x64, :linux_x64, :mac_arm64
         libretro core, name: core_name
+        graphics :c64 if machine == :c64
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }, joystick: COMMODORE_JOYSTICK,
                         controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s

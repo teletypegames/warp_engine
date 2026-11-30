@@ -109,13 +109,15 @@ module WarpEngine
     #                  +name+, +release+ and +app+ the CI marker may set
     # [libretro]       the LibretroCore its releases run on, or +nil+: the one
     #                  place the web runtimes and the store engines take it from
+    # [graphics]       the GraphicsReference that turns WarpEngine Paint on for
+    #                  the platform, or +nil+ (Paint off)
     Definition = ::Data.define(:name, :label, :kind_specs, :metadata, :release_rule, :directory_folder,
                                :ci_template, :ci_variables, :version_source, :web_bindings,
-                               :version_file, :variants, :default_app, :app, :options, :libretro) do
+                               :version_file, :variants, :default_app, :app, :options, :libretro, :graphics) do
       # Builds a Definition; +web_bindings+, +variants+ and +options+ default
-      # to none, +version_file+, +default_app+, +app+ and +libretro+ to +nil+.
+      # to none, +version_file+, +default_app+, +app+, +libretro+ and +graphics+ to +nil+.
       def initialize(web_bindings: [], version_file: nil, variants: {}, default_app: nil, app: nil, options: [], libretro: nil,
-                     **attributes) = super
+                     graphics: nil, **attributes) = super
 
       # Returns the variant names, the default first; empty without variants.
       def apps = variants.keys
@@ -229,6 +231,12 @@ module WarpEngine
                                      pattern: pattern, list: list, label: (label || name).to_s, group: group.to_s)
       end
 
+      # Turns WarpEngine Paint on for the platform with the graphics profile
+      # +name+ (WarpEngine::Platform.graphics); +meta+ is the animation data
+      # its exports add (<tt>:aseprite_json</tt>, <tt>:godot_tres</tt>,
+      # <tt>:love_lua</tt>). Without this line the platform has no Paint.
+      def graphics(name, meta: nil) = @graphics = GraphicsReference.new(name: name.to_s, meta: meta&.to_s)
+
       # Sets where the metadata is read: +:json+ (default), +:lua+ or a callable.
       def metadata(reader) = @metadata = reader
 
@@ -292,7 +300,7 @@ module WarpEngine
                               release_rule: @release_rule, directory_folder: @directory_folder, ci_template: @ci[:template],
                               ci_variables: @ci[:variables], version_source: @version_source, version_file: @version_file,
                               web_bindings: Platform.with_default(@web_bindings).freeze, variants: variants,
-                              default_app: @default_app, options: @options.freeze, libretro: @libretro)
+                              default_app: @default_app, options: @options.freeze, libretro: @libretro, graphics: @graphics)
         base.variants? ? base.variant(nil) : base
       end
     end

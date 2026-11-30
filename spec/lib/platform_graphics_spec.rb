@@ -1,0 +1,59 @@
+require "rails_helper"
+
+RSpec.describe WarpEngine::Platform::Graphics do
+  def describe_platform(name) = WarpEngine::PlatformDescriptionService.new.find(name)
+
+  it "turns WarpEngine Paint on for TIC-80 and the C64 only" do
+    on = WarpEngine::Platform::BUILTIN.select { |name| WarpEngine::Platform.find!(name).graphics_profile }
+
+    expect(on).to eq(%w[tic80 c64])
+  end
+
+  it "describes the C64 profile with its fixed palettes, presets and exports" do
+    graphics = describe_platform("c64")["graphics"]
+
+    expect(graphics["palettes"].map { |palette| [ palette["key"], palette["fixed"], palette["colors"].size ] }).to eq([ [ "pepto", true, 16 ], [ "colodore", true, 16 ] ])
+    multicolor = graphics["presets"].find { |preset| preset["key"] == "sprite_multicolor" }
+    expect(multicolor).to include("width" => 12, "height" => 21, "pixelRatio" => [ 2, 1 ], "export" => "sprite_multicolor")
+    expect(multicolor["colors"]).to eq("max" => 4, "transparent" => true, "slots" => %w[transparent shared_d025 own_d027 shared_d026])
+    koala = graphics["presets"].find { |preset| preset["key"] == "bitmap_multicolor" }
+    expect(koala["cell"]).to eq("width" => 4, "height" => 8, "max" => 4, "global" => 1)
+    expect(graphics["exports"]["sprite_hires"]).to eq("bpp" => 1, "order" => "msb", "layout" => { "kind" => "rows" }, "padTo" => 64,
+                                                       "wrappers" => %w[bin acme c], "dir" => "gfx")
+  end
+
+  it "describes the TIC-80 tile layout and leaves Paint off elsewhere" do
+    expect(describe_platform("tic80")["graphics"]["exports"]["cart"]["layout"]).to eq("kind" => "tiles", "width" => 8, "height" => 8)
+    expect(describe_platform("plus4")["graphics"]).to be_nil
+  end
+
+  it "finds nothing wrong with the builtin profiles" do
+    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64], data: false).findings
+
+    expect(findings.select { |finding| finding.code.start_with?("graphics") }).to be_empty
+  end
+
+  context "with a broken profile" do
+    let(:config) { WarpEngine::Configuration.new }
+
+    before do
+      WarpEngine::Platform.graphics :broken_spec do
+        palette :bad, "Bad", colors: %w[123 ffffff]
+        preset :big, "Big", size: [ 8, 8 ], colors: 9, slots: %i[a b], export: :missing
+      end
+      config.register_platform "graphicsspec" do
+        kind :package, ext: ".bin", required: true
+        graphics :broken_spec, meta: :unknown
+      end
+      allow(WarpEngine).to receive(:config).and_return(config)
+    end
+
+    after { WarpEngine::Platform.graphics_profiles.delete("broken_spec") }
+
+    it "reports the bad color, the missing export, too many colors, the slots and the meta" do
+      codes = WarpEngine::PlatformIntegrityService.new.check(names: %w[graphicsspec], data: false).findings.map(&:code)
+
+      expect(codes).to include("graphics_color", "graphics_export", "graphics_colors", "graphics_slots", "graphics_meta")
+    end
+  end
+end

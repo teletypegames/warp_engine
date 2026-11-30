@@ -1171,7 +1171,8 @@ in `uploads`, `required`, `optional`,
 edits and the keys a publish reads), where the `version` comes from, the forced
 `releaseRule`, the enabled `web` bindings with their runtime parameters, the `ci` side
 (adapter, the marker file and its content, the builder image, whether the adapter builds
-it), the marker `options` (`name`, `values`, `description`) and the host's `tooling`.
+it), the marker `options` (`name`, `values`, `description`), the host's `tooling` and the
+`graphics` profile of WarpEngine Paint (`null` where Paint is off; see below).
 
 The schema has every key `MetadataReader` reads (a `license` is an SPDX id or
 expression: `MIT`, not `MIT License`), `version` where the pipeline reads it
@@ -1187,6 +1188,42 @@ WarpEngine.configure do
                          demo: "https://git.example/demos/c64-demo"
 end
 ```
+
+### Graphics profiles (WarpEngine Paint)
+
+WarpEngine Paint, the sprite editor of the WarpEngine Toolbox, knows nothing of a platform's
+graphics itself: the engine describes them. A profile is declared once with a small DSL —
+the palettes, the canvases a new sprite starts from (size, pixel ratio, color limits, per-cell
+rules), the free size besides them, and the parameters of the encoders that export a sprite
+for the platform. The builtin profiles are one file each in `lib/warp_engine/platform/graphics/`:
+
+```ruby
+WarpEngine::Platform.graphics :c64 do
+  palette :pepto, "Pepto", fixed: true, colors: %w[000000 ffffff 68372b ...]   # the first is the default
+  preset :sprite_hires,      "Sprite (hires)",      size: [ 24, 21 ], colors: 2, transparent: true, export: :sprite_hires
+  preset :sprite_multicolor, "Sprite (multicolor)", size: [ 12, 21 ], ratio: [ 2, 1 ], colors: 4, transparent: true,
+                             slots: %i[transparent shared_d025 own_d027 shared_d026], export: :sprite_multicolor
+  preset :bitmap_multicolor, "Bitmap (Koala)", size: [ 160, 200 ], ratio: [ 2, 1 ],
+                             cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :koala
+  export :sprite_hires, bpp: 1, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
+end
+```
+
+| DSL | What it sets |
+|---|---|
+| `palette key, label, colors:, fixed:` | a palette (`rrggbb`, the transparent entry left out: Paint puts it at index 0); `fixed: true` for hardware colors the user cannot edit |
+| `preset key, label, size:, export:, ratio:, colors:, transparent:, slots:, cell:` | a canvas *New Sprite…* offers; `colors` the most colors on the canvas, `slots` the hardware color slots in bit-pattern order, `cell` the per-cell limit (`size`, `colors`, `global`: the colors every cell shares) |
+| `free_size max: [w, h]` | any size up to `max` besides the presets |
+| `export key, **params` | the encoder parameters (`bpp`, `order`, `layout`: `:rows` or `[:tiles, w, h]`, `pad_to`, `index_offset`, `transparent_as`, `encoder`, `wrappers`, `dir`, `format`, …), handed to the tools as camelCase JSON |
+
+**Paint is off unless a platform names a profile.** One line in the platform's definition turns
+it on — `graphics :c64`, or for an engine with its own animation data
+`graphics :modern, meta: :godot_tres` (`aseprite_json`, `godot_tres`, `love_lua`). A profile that
+no platform names turns nothing on, so it can be written before it goes live. The builtin
+platforms with Paint are `tic80` and `c64`. A host declares a profile the same way and names it in
+its own `register_platform` block. `rake warp_engine:platforms:check` reports a profile that is not
+declared, a color that is not `rrggbb`, a preset that writes an export the profile lacks or allows
+more colors than the palette has, slots that do not match the colors, and an unknown `meta`.
 
 ### Checking a publish before the push
 
@@ -2653,6 +2690,13 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.1
+
+Nothing to migrate. Platform descriptions (`GET /build/platforms`) gain `graphics`: the
+WarpEngine Paint profile of the platform, `null` where Paint is off. The builtin `tic80` and
+`c64` have one; a host platform gets one with `graphics :<profile>` in its `register_platform`
+block (see *Graphics profiles*).
 
 ## Upgrading to 9.0
 

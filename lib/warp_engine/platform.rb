@@ -1,6 +1,7 @@
 require "warp_engine/asset_kind"
 require "warp_engine/platform/web_binding"
 require "warp_engine/platform/definition"
+require "warp_engine/platform/graphics"
 
 module WarpEngine
   # A platform a software is built for (TIC-80, Godot, C64, ...): the builtin
@@ -182,6 +183,13 @@ module WarpEngine
 
     # Returns the Definition::LibretroCore the platform's releases run on, or +nil+.
     def libretro = definition.libretro
+
+    # Returns the GraphicsReference that turns WarpEngine Paint on, or +nil+.
+    def graphics = definition.graphics
+
+    # Returns the Graphics profile the platform names, or +nil+ when Paint is
+    # off for it or the profile is not declared.
+    def graphics_profile = graphics && self.class.graphics_profiles[graphics.name]
 
     # Returns the KindSpec list, without the disabled kinds.
     def kind_specs = definition.kind_specs.reject { |spec| disabled?(spec.name) }

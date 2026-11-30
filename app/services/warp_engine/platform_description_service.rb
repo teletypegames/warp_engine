@@ -78,6 +78,9 @@ module WarpEngine
     # [ci]             +adapter+, +marker+ (file and content), +builder+ image,
     #                  +served+ (whether the adapter builds the platform)
     # [tooling]        what the host set with WarpEngine::Configuration#platform_tooling
+    # [graphics]       the WarpEngine Paint profile (WarpEngine::Platform::Graphics#to_h:
+    #                  +profile+, +meta+, +palettes+, +presets+, +freeSize+,
+    #                  +exports+), or +nil+ when Paint is off for the platform
     def describe(platform)
       {
         "name" => platform.name,
@@ -91,7 +94,8 @@ module WarpEngine
         "libretro" => platform.libretro&.then { |core| { "key" => core.key, "file" => core.file, "name" => core.name } },
         "web" => platform.web_bindings.map { |binding| web_binding(binding) },
         "ci" => ci(platform),
-        "tooling" => WarpEngine.config.platform_toolings.fetch(platform.name, {}).deep_stringify_keys
+        "tooling" => WarpEngine.config.platform_toolings.fetch(platform.name, {}).deep_stringify_keys,
+        "graphics" => platform.graphics_profile&.to_h(meta: platform.graphics.meta)
       }
     end
 

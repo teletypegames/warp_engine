@@ -39,6 +39,9 @@ module WarpEngine
     # must not take.
     RESERVED_OPTIONS = (%w[platform name release app] + [ WarpEngine::CI::PipelineConfig::DISABLE_OPTION ]).freeze
 
+    # The animation data a platform's graphics exports may add (Builder#graphics +meta+).
+    GRAPHICS_META = %w[aseprite_json godot_tres love_lua].freeze
+
     # The CI adapters whose pipeline renderers every template is rendered with.
     RENDERERS = [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].freeze
 
@@ -84,6 +87,7 @@ module WarpEngine
       check_version(platform)
       check_web(platform, data: data)
       check_template(platform)
+      check_graphics(platform)
     end
 
     def variants(platform)
@@ -124,6 +128,41 @@ module WarpEngine
           add(platform.name, :error, "option_value_format", "marker option #{option.name}: #{value.inspect} can never reach the template")
         end
       end
+    end
+
+    def check_graphics(platform)
+      reference = platform.graphics
+      return if reference.nil?
+
+      profile = platform.graphics_profile
+      return add(platform.name, :error, "graphics_unknown", "names the graphics profile #{reference.name}, which is not declared") if profile.nil?
+
+      unless reference.meta.nil? || GRAPHICS_META.include?(reference.meta)
+        add(platform.name, :error, "graphics_meta", "graphics meta #{reference.meta.inspect} is not one of #{GRAPHICS_META.join(', ')}")
+      end
+      check_graphics_palettes(platform, profile)
+      profile.presets.each { |preset| check_graphics_preset(platform, profile, preset) }
+    end
+
+    def check_graphics_palettes(platform, profile)
+      add(platform.name, :error, "graphics_palette", "graphics profile #{profile.name} has no palette") if profile.palettes.empty?
+      profile.palettes.each do |palette|
+        palette.colors.reject { |color| color.match?(/\A\h{6}\z/) }.each do |color|
+          add(platform.name, :error, "graphics_color", "graphics palette #{palette.key}: #{color.inspect} is not an rrggbb color")
+        end
+      end
+    end
+
+    def check_graphics_preset(platform, profile, preset)
+      where = "graphics preset #{preset.key}"
+      add(platform.name, :error, "graphics_export", "#{where} writes the export #{preset.export}, which the profile does not declare") unless profile.exports.key?(preset.export)
+      add(platform.name, :error, "graphics_size", "#{where} has no size") unless preset.width.to_i.positive? && preset.height.to_i.positive?
+      if preset.colors && preset.colors > profile.palette_size + (preset.transparent ? 1 : 0)
+        add(platform.name, :error, "graphics_colors", "#{where} allows #{preset.colors} colors, more than the palette has")
+      end
+      return if preset.slots.empty? || preset.slots.size == preset.colors
+
+      add(platform.name, :error, "graphics_slots", "#{where} names #{preset.slots.size} color slots for #{preset.colors.inspect} colors")
     end
 
     def check_version(platform)
