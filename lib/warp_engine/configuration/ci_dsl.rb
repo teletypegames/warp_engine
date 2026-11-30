@@ -26,7 +26,7 @@ module WarpEngine
       }.freeze
 
       # The keys a +platform+ line accepts.
-      PLATFORM_KEYS = %i[builder exporter tools web_shell bundle_id_prefix scm_release].freeze
+      PLATFORM_KEYS = %i[builder exporter tools web_shell bundle_id_prefix scm_release paint].freeze
 
       # Evaluates +block+ for the adapter +kind+ and returns the built adapter.
       def self.build(kind, &block)
@@ -56,6 +56,17 @@ module WarpEngine
 
       # Sets the default +tools+ image of every platform that names none.
       def tools(image) = @defaults[:tools] = image
+
+      # Turns on the Paint check of the pipelines whose platform has a graphics
+      # profile (WarpEngine::Platform#graphics): a +paint+ step downloads the
+      # WarpEngine Toolbox's command line from +cli+ (the URL of
+      # <tt>warpengine-paint.cjs</tt>, pinned to a release) and runs
+      # <tt>warpengine-paint check</tt> in +image+, failing the build when a
+      # committed graphics export is not what Paint writes from its
+      # <tt>.aseprite</tt> source; without an +image+ it runs in
+      # WarpEngine::CI::PipelineConfig::PAINT_IMAGE. A platform line may name
+      # its own +paint+.
+      def paint(cli:, image: nil) = @defaults[:paint] = { cli: cli.to_s, image: image&.to_s }.compact.freeze
 
       # Configures one platform for the adapter; +spec+ takes the PLATFORM_KEYS,
       # +builder+ being required. Raises ArgumentError on an unknown key or a

@@ -572,6 +572,7 @@ ci :woodpecker do
   public_key_url "https://ci.example.org/api/signature/public-key"
   update_server  "https://catalog.example.org"
   tools          "registry.example/ci-tools:latest"   # every platform's, unless it names its own
+  paint          cli: "https://forge.example.org/tools/warp-engine-toolbox/releases/download/v2.7.0/warpengine-paint.cjs"
 
   platform :godot,  builder: "registry.example/godot-builder:4.6"
   platform :phaser, builder: "registry.example/phaser-builder:latest",
@@ -588,7 +589,9 @@ A Woodpecker adapter takes `url`, `api_token`, `repo_owner`, `public_key` or
 `public_key_url`, and `update_server`; `ci :gitlab` takes `url`, `api_token`,
 `webhook_secret` and `update_server`. Settings left out come from ENV, as before.
 A `platform` needs a `builder` and may name an `exporter`, `tools`, `web_shell`,
-`bundle_id_prefix` and `scm_release`. Any object with the adapter's methods
+`bundle_id_prefix`, `scm_release` and its own `paint`. `paint cli: <url>` (and optionally `image:`, by default
+`node:22-alpine`) turns on the Paint check of every platform with a graphics profile: the URL of the WarpEngine
+Toolbox's `warpengine-paint.cjs`, pinned to a release. Any object with the adapter's methods
 works as well: `ci MyCI::Adapter.new`. The block builds
 `WarpEngine::CI::Woodpecker::Adapter.new(url:, ..., platforms: { "godot" => { builder: ... } })`
 into `config.ci_adapter`.
@@ -759,7 +762,12 @@ Their shell scripts are plain `sh` files, linted by shellcheck: `lib/warp_engine
   `dev-<version>-<branch>`, and on a `dev-<branch>` tag likewise; with no version at
   all the build is `dev-<commit>`, which is never the latest. It writes `.version`,
   which every later step reads.
-- **`check`**, second, in the builder image, when the marker turns a check on: the
+- **`paint`**, when the host names a `paint` CLI and the platform has a graphics profile:
+  `warpengine-paint check` (`scripts/paint.sh`) fails the build when a committed graphics export
+  (`gfx/*`, a TIC-80 cart's tile and map sections, `assets/*.png`) is not what WarpEngine Paint
+  writes from its `.aseprite` source, or a source still needs an answer. A repository without
+  `.aseprite` sources passes without downloading anything.
+- **`check`**, in the builder image, when the marker turns a check on: the
   template's `check` commands (the options above). Without one there is no check step.
 - **`upload`** and **`publish`**, after the platform's steps, generated from the
   platform's kinds: the upload sends `<name>-<version>` plus the suffix of every kind
@@ -2693,6 +2701,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.6
+
+Nothing to migrate. To check the games' graphics in CI, name the Paint command line in the CI adapter:
+`paint cli: "<url of warpengine-paint.cjs>"` (WarpEngine Toolbox 2.7 or later, attached to its releases). Every
+pipeline of a platform with a graphics profile then gets a `paint` step; without the setting nothing changes.
 
 ## Upgrading to 9.4
 

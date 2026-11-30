@@ -169,6 +169,24 @@ RSpec.describe WarpEngine::Configuration::DSL do
       )
     end
 
+    it "turns the Paint check on for every platform, in the default image unless one is named" do
+      apply do
+        ci :woodpecker do
+          url       "https://ci.example.org"
+          api_token "secret"
+          paint     cli: "https://forge.example/warpengine-paint.cjs"
+
+          platform :c64, builder: "registry.example/c64"
+          platform :tic80, builder: "registry.example/tic80", paint: { cli: "https://forge.example/p.cjs", image: "node:22" }
+        end
+      end
+
+      expect(config.ci_adapter.platforms).to eq(
+        "c64"   => { paint: { cli: "https://forge.example/warpengine-paint.cjs" }, builder: "registry.example/c64" },
+        "tic80" => { paint: { cli: "https://forge.example/p.cjs", image: "node:22" }, builder: "registry.example/tic80" }
+      )
+    end
+
     it "builds a GitLab adapter" do
       apply { ci(:gitlab) { webhook_secret "x" } }
 

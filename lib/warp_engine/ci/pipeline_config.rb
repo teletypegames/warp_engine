@@ -9,7 +9,13 @@ module WarpEngine
     # (<tt>platform: godot</tt>). A pipeline is a list of CI::Step objects:
     #
     # 1. +version+, which writes <tt>.version</tt> (<tt>scripts/version.sh</tt>);
-    # 2. +check+, in the builder image, when the template lists +check+
+    # 2. +paint+, when the host turns the Paint check on (+paint+ in the
+    #    platform's settings, see WarpEngine::Configuration::CIDSL#paint) and the
+    #    platform has a graphics profile: <tt>warpengine-paint check</tt>
+    #    (<tt>scripts/paint.sh</tt>) fails the build when a committed graphics
+    #    export is not what WarpEngine Paint writes from its source; a
+    #    repository without <tt>.aseprite</tt> sources passes;
+    #    then +check+, in the builder image, when the template lists +check+
     #    commands (the checks the marker turns on: <tt>format: clang-format</tt>,
     #    <tt>test: host</tt>…);
     # 3. the platform's own steps, from its CI-neutral template
@@ -55,6 +61,8 @@ module WarpEngine
       TEMPLATES_DIR = Pathname.new(__dir__).join("platforms")
       # The shared steps that release a build and run on tags only when releases follow tags.
       RELEASE_STEPS = %w[upload publish release].freeze
+      # The image the +paint+ step runs in unless the host names another: Node 22 with +find+.
+      PAINT_IMAGE = "node:22-alpine".freeze
       # The step name a legacy template's tag-only step has.
       LEGACY_RELEASE_STEPS = %w[package].freeze
       # The shell functions a template step may call, each with the script in
@@ -286,6 +294,7 @@ module WarpEngine
         steps = Array(document["steps"]).map { |step| template_step(Step.from_template(step), moving, name.to_s) }
         checks = Array(document["check"]).map(&:to_s).reject(&:empty?)
         steps.unshift(check_step(spec, checks)) if checks.any?
+        steps.unshift(paint_step(spec, update_server.to_s)) if spec[:paint] && platform.graphics
         upload = document["upload"].to_h
         [ steps + [ upload_step(platform, spec, name.to_s, update_server.to_s, upload),
                     publish_step(platform, spec, name.to_s, update_server.to_s) ], {} ]
@@ -302,6 +311,12 @@ module WarpEngine
       def check_step(spec, commands)
         image = spec[:builder] || spec[:tools] || "alpine"
         Step.new(name: "check", image: image, pull: image == spec[:builder], commands: commands)
+      end
+
+      def paint_step(spec, update_server)
+        paint = spec[:paint].to_h.symbolize_keys
+        Step.new(name: "paint", image: paint[:image] || PAINT_IMAGE, environment: { "UPDATE_SERVER" => update_server },
+                 commands: [ Scripts.assign(PAINT_CLI: paint[:cli]) + Scripts.read("paint") ])
       end
 
       def legacy_steps(platform, spec, name, update_server, options)
