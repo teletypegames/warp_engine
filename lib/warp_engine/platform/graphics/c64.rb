@@ -5,6 +5,19 @@ module WarpEngine
   # and a character background (a character set, a screen and a color map).
   # A sprite goes into a generated include file of its own (an ACME
   # <tt>!byte</tt> block, a binary or a C array) the game pulls in.
+  #
+  # Two packed forms are for games that draw cell by cell (any size in whole
+  # cells; hires 8x8, multicolor 4x8 at 2:1): a packed picture is the count
+  # of its distinct cells (0 for 256), their bitmaps in ascending order and
+  # one run-length packed stream (a byte below $80: that many plus one
+  # literal bytes follow; $80 or more: the next byte repeated b - $7D
+  # times) of each cell's dictionary index, color pair and (multicolor)
+  # color RAM value. A cell figure is its width and height in cells, then
+  # per cell 0 (empty) or the cell: multicolor 1, the bitmap (%00
+  # see-through), the color pair and the color RAM value; hires 1, the
+  # bitmap and the color pair, or 2, a mask, the bitmap and the color pair
+  # when the cell has see-through pixels. A cell's colors take their slots
+  # by pixel count, the first one in the high nibble.
   Platform.graphics :c64 do
     palette :pepto, "Pepto", fixed: true, colors: %w[
       000000 ffffff 68372b 70a4b2 6f3d86 588d43 352879 b8c76f
@@ -23,12 +36,18 @@ module WarpEngine
     preset :bitmap_hires,       "Bitmap (hires)",       size: [ 320, 200 ], cell: { size: [ 8, 8 ], colors: 2 }, export: :bitmap_hires
     preset :background_chars,   "Background (characters)", size: [ 320, 200 ], cell: { size: [ 8, 8 ], colors: 2, global: 1 }, export: :charscreen
     preset :bitmap_multicolor,  "Bitmap (Koala)",       size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :koala
+    preset :packed_hires,       "Packed picture (hires)",      size: [ 320, 200 ], cell: { size: [ 8, 8 ], colors: 2 }, export: :packed_picture
+    preset :packed_multicolor,  "Packed picture (multicolor)", size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :packed_picture
+    preset :figure_hires,       "Cell figure (hires)",         size: [ 64, 64 ], transparent: true, cell: { size: [ 8, 8 ], colors: 2 }, export: :cell_figure
+    preset :figure_multicolor,  "Cell figure (multicolor)",    size: [ 32, 64 ], ratio: [ 2, 1 ], transparent: true, cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :cell_figure
 
     export :sprite_hires,      bpp: 1, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
     export :sprite_multicolor, bpp: 2, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
     export :charset,           bpp: 1, order: :msb, layout: [ :tiles, 8, 8 ], wrappers: %i[bin acme c], dir: "gfx"
     export :bitmap_hires,      encoder: :cell_attributes, layout: :c64_hires, wrappers: %i[bin acme], dir: "gfx"
     export :koala,             encoder: :cell_attributes, layout: :koala, load_address: 0x6000, wrappers: %i[bin], dir: "gfx"
+    export :packed_picture,    encoder: :cell_dictionary, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
+    export :cell_figure,       encoder: :cell_figure, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :charscreen,        encoder: :tilemap, bpp: 1, order: :msb, layout: [ :tiles, 8, 8 ], wrappers: %i[acme c bin], dir: "gfx"
   end
 end

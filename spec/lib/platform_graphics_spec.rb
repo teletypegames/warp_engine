@@ -27,6 +27,8 @@ RSpec.describe WarpEngine::Platform::Graphics do
     expect(koala["cell"]).to eq("width" => 4, "height" => 8, "max" => 4, "global" => 1)
     expect(graphics["exports"]["sprite_hires"]).to eq("bpp" => 1, "order" => "msb", "layout" => { "kind" => "rows" }, "padTo" => 64,
                                                        "wrappers" => %w[bin acme c], "dir" => "gfx")
+    expect(graphics["presets"].find { |preset| preset["key"] == "figure_multicolor" }).to include("pixelRatio" => [ 2, 1 ], "export" => "cell_figure")
+    expect(graphics["exports"]["packed_picture"]).to include("encoder" => "cell_dictionary", "layout" => { "kind" => "cells" })
   end
 
   it "describes the TIC-80 tile layout" do
