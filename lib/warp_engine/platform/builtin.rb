@@ -1,6 +1,7 @@
 require "warp_engine/platform/dos_folder"
 require "warp_engine/platform/graphics/tic80"
 require "warp_engine/platform/graphics/c64"
+require "warp_engine/platform/graphics/modern"
 
 module WarpEngine
   # The platforms the engine ships, each declared once with the Platform::Builder
@@ -64,6 +65,7 @@ module WarpEngine
       kind :mac_x64, built: false
       kind :mac_arm64, built: false
       option :lint, label: "Lint", group: :check, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
+      graphics :modern, meta: :aseprite_json
     end
 
     define :love do
@@ -71,6 +73,7 @@ module WarpEngine
       kind :html, required: true
       kinds :win_x64, :linux_x64, :mac_universal
       kind :docs, optional: true
+      graphics :modern, meta: :love_lua
     end
 
     { c64: [ "C64", "vice_x64sc", "VICE x64sc" ], plus4: [ "Plus/4", "vice_xplus4", "VICE xplus4" ] }.each do |machine, (name, core, core_name)|
@@ -105,6 +108,7 @@ module WarpEngine
       kind :html, required: true
       kinds :win_x86, :win_x64, :linux_x64, :mac_universal
       kind :docs, optional: true
+      graphics :modern, meta: :godot_tres
     end
 
     define :phaser do
@@ -114,6 +118,7 @@ module WarpEngine
       option :bundler, label: "Bundler", group: :build, values: %w[none vite], description: "none (default): src/*.js joined into game.js; vite: npm ci --ignore-scripts, then vite build"
       option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
       option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
+      graphics :modern, meta: :aseprite_json
     end
 
     define :electron do
@@ -129,6 +134,7 @@ module WarpEngine
                      description: "js (default): the app ships as written; tsc: tsc -p tsconfig.build.json, then esbuild bundles src/preload/preload.ts and src/renderer/main.ts"
       option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
       option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
+      graphics :modern, meta: :aseprite_json
     end
 
     define :golang do

@@ -1220,7 +1220,8 @@ end
 it on — `graphics :c64`, or for an engine with its own animation data
 `graphics :modern, meta: :godot_tres` (`aseprite_json`, `godot_tres`, `love_lua`). A profile that
 no platform names turns nothing on, so it can be written before it goes live. The builtin
-platforms with Paint are `tic80` and `c64`. A host declares a profile the same way and names it in
+platforms with Paint are `tic80`, `c64` and, with the `modern` profile, `phaser`, `electron`,
+`ebitengine` (Aseprite JSON), `godot` (`SpriteFrames` `.tres`) and `love` (a Lua module). A host declares a profile the same way and names it in
 its own `register_platform` block. `rake warp_engine:platforms:check` reports a profile that is not
 declared, a color that is not `rrggbb`, a preset that writes an export the profile lacks or allows
 more colors than the palette has, slots that do not match the colors, and an unknown `meta`.
@@ -2690,6 +2691,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.2
+
+Nothing to migrate. The `modern` graphics profile turns WarpEngine Paint on for `phaser`, `electron`,
+`ebitengine`, `godot` and `love`: an editable palette, 16/32/64 presets and any size up to 2048×2048,
+exported as a sprite sheet with the engine's animation data (`meta`).
 
 ## Upgrading to 9.1
 

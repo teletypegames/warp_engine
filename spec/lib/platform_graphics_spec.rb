@@ -3,10 +3,17 @@ require "rails_helper"
 RSpec.describe WarpEngine::Platform::Graphics do
   def describe_platform(name) = WarpEngine::PlatformDescriptionService.new.find(name)
 
-  it "turns WarpEngine Paint on for TIC-80 and the C64 only" do
+  it "turns WarpEngine Paint on for TIC-80, the C64 and the modern engines" do
     on = WarpEngine::Platform::BUILTIN.select { |name| WarpEngine::Platform.find!(name).graphics_profile }
 
-    expect(on).to eq(%w[tic80 c64])
+    expect(on).to eq(%w[tic80 ebitengine love c64 godot phaser electron])
+  end
+
+  it "describes the modern profile with a free size and the engine's animation data" do
+    graphics = describe_platform("godot")["graphics"]
+
+    expect(graphics).to include("profile" => "modern", "meta" => "godot_tres", "freeSize" => { "maxWidth" => 2048, "maxHeight" => 2048 })
+    expect(describe_platform("love")["graphics"]["meta"]).to eq("love_lua")
   end
 
   it "describes the C64 profile with its fixed palettes, presets and exports" do
@@ -25,6 +32,7 @@ RSpec.describe WarpEngine::Platform::Graphics do
   it "describes the TIC-80 tile layout and leaves Paint off elsewhere" do
     expect(describe_platform("tic80")["graphics"]["exports"]["cart"]["layout"]).to eq("kind" => "tiles", "width" => 8, "height" => 8)
     expect(describe_platform("plus4")["graphics"]).to be_nil
+    expect(describe_platform("dos")["graphics"]).to be_nil
   end
 
   it "finds nothing wrong with the builtin profiles" do
