@@ -1220,7 +1220,9 @@ end
 it on — `graphics :c64`, or for an engine with its own animation data
 `graphics :modern, meta: :godot_tres` (`aseprite_json`, `godot_tres`, `love_lua`). A profile that
 no platform names turns nothing on, so it can be written before it goes live. The builtin
-platforms with Paint are `tic80`, `c64` and, with the `modern` profile, `phaser`, `electron`,
+platforms with Paint are `tic80`, `c64`, `plus4` (the 128 TED colors; character sets and attribute bitmaps,
+`encoder: :ted_attributes`), `dos` (the VGA palette, 5:6 pixels, linear 8-bit with a `.pal`,
+`encoder: :vga_linear`) and, with the `modern` profile, `phaser`, `electron`,
 `ebitengine` (Aseprite JSON), `godot` (`SpriteFrames` `.tres`) and `love` (a Lua module). A host declares a profile the same way and names it in
 its own `register_platform` block. `rake warp_engine:platforms:check` reports a profile that is not
 declared, a color that is not `rrggbb`, a preset that writes an export the profile lacks or allows
@@ -2691,6 +2693,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.4
+
+Nothing to migrate. WarpEngine Paint is on for `plus4` (the `plus4` profile: Colodore and YAPE TED palettes,
+hires and multicolor character sets and bitmaps) and `dos` (the `dos` profile: the VGA mode 13h palette, 16×16 and
+32×32 sprites and the 320×200 screen at a 5:6 pixel ratio).
 
 ## Upgrading to 9.3
 

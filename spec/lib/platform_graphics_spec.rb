@@ -3,10 +3,10 @@ require "rails_helper"
 RSpec.describe WarpEngine::Platform::Graphics do
   def describe_platform(name) = WarpEngine::PlatformDescriptionService.new.find(name)
 
-  it "turns WarpEngine Paint on for TIC-80, the C64 and the modern engines" do
+  it "turns WarpEngine Paint on for TIC-80, the C64, the Plus/4, DOS and the modern engines" do
     on = WarpEngine::Platform::BUILTIN.select { |name| WarpEngine::Platform.find!(name).graphics_profile }
 
-    expect(on).to eq(%w[tic80 ebitengine love c64 godot phaser electron])
+    expect(on).to match_array(%w[tic80 ebitengine love c64 plus4 godot phaser electron dos])
   end
 
   it "describes the modern profile with a free size and the engine's animation data" do
@@ -29,14 +29,28 @@ RSpec.describe WarpEngine::Platform::Graphics do
                                                        "wrappers" => %w[bin acme c], "dir" => "gfx")
   end
 
-  it "describes the TIC-80 tile layout and leaves Paint off elsewhere" do
+  it "describes the TIC-80 tile layout" do
     expect(describe_platform("tic80")["graphics"]["exports"]["cart"]["layout"]).to eq("kind" => "tiles", "width" => 8, "height" => 8)
-    expect(describe_platform("plus4")["graphics"]).to be_nil
-    expect(describe_platform("dos")["graphics"]).to be_nil
+  end
+
+  it "describes the Plus/4 with the 128 TED colors and its attribute bitmaps" do
+    graphics = describe_platform("plus4")["graphics"]
+
+    expect(graphics["palettes"].map { |palette| [ palette["key"], palette["fixed"], palette["colors"].size ] }).to eq([ [ "colodore", true, 128 ], [ "yape", true, 128 ] ])
+    expect(graphics["exports"]["bitmap_multicolor"]).to include("encoder" => "ted_attributes", "layout" => { "kind" => "ted_multicolor" })
+  end
+
+  it "describes DOS with the VGA palette, the 5:6 screen and linear 8-bit exports" do
+    graphics = describe_platform("dos")["graphics"]
+
+    expect(graphics["palettes"].first).to include("key" => "vga", "fixed" => false)
+    expect(graphics["palettes"].first["colors"].first(2)).to eq(%w[000000 0000aa])
+    expect(graphics["presets"].find { |preset| preset["key"] == "screen" }).to include("width" => 320, "height" => 200, "pixelRatio" => [ 5, 6 ])
+    expect(graphics["exports"]["linear"]).to include("encoder" => "vga_linear", "bpp" => 8)
   end
 
   it "finds nothing wrong with the builtin profiles" do
-    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64], data: false).findings
+    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64 plus4 dos], data: false).findings
 
     expect(findings.select { |finding| finding.code.start_with?("graphics") }).to be_empty
   end

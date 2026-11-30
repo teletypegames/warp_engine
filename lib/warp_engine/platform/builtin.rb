@@ -2,6 +2,8 @@ require "warp_engine/platform/dos_folder"
 require "warp_engine/platform/graphics/tic80"
 require "warp_engine/platform/graphics/c64"
 require "warp_engine/platform/graphics/modern"
+require "warp_engine/platform/graphics/plus4"
+require "warp_engine/platform/graphics/dos"
 
 module WarpEngine
   # The platforms the engine ships, each declared once with the Platform::Builder
@@ -83,7 +85,7 @@ module WarpEngine
         kind :docs, optional: true
         kinds :win_x64, :linux_x64, :mac_arm64
         libretro core, name: core_name
-        graphics :c64 if machine == :c64
+        graphics machine
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }, joystick: COMMODORE_JOYSTICK,
                         controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
@@ -165,6 +167,7 @@ module WarpEngine
       kind :win_x86, optional: true
       kind :docs, optional: true
       libretro "dosbox_pure", name: "DOSBox Pure"
+      graphics :dos
       web :emulatorjs, core: :libretro, launcher: "dos", isolated: true, controls: DOS_CONTROLS
       release_rule :tag
       directory_folder DosFolder
