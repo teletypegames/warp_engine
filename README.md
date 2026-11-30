@@ -2692,6 +2692,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.3
+
+Nothing to migrate. The `tic80` profile gains a 240×136 `background` preset exported as tiles and a map
+(`encoder: :tilemap`), the `c64` profile a 320×200 `background_chars` preset exported as a character set,
+a screen and a color map.
+
 ## Upgrading to 9.2
 
 Nothing to migrate. The `modern` graphics profile turns WarpEngine Paint on for `phaser`, `electron`,
