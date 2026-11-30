@@ -47,7 +47,7 @@ RSpec.describe "Generated pipeline options" do
 
   [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].each do |config_class|
     describe "#{config_class} host values" do
-      %w[bevy ebitengine phaser].each do |platform|
+      %w[ebitengine phaser].each do |platform|
         it "takes the #{platform} web shell from the host, or the repo's web/index.html" do
           expect(render(config_class, platform, spec: { web_shell: "https://shell.example/index.html" }))
             .to include("curl -fsSL https://shell.example/index.html")

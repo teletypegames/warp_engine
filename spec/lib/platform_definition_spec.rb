@@ -10,7 +10,6 @@ RSpec.describe WarpEngine::Platform do
       "c64"        => [ %w[package docs win_x64 linux_x64 mac_arm64], %w[package] ],
       "plus4"      => [ %w[package docs win_x64 linux_x64 mac_arm64], %w[package] ],
       "godot"      => [ %w[html win_x86 win_x64 linux_x64 mac_universal docs], %w[html] ],
-      "bevy"       => [ %w[html win_x64 linux_x64 linux_arm64 docs], %w[html] ],
       "phaser"     => [ %w[html docs], %w[html] ],
       "dos"        => [ %w[package win_x86 docs], %w[package] ]
     }.each do |name, (expected, required)|
@@ -29,7 +28,7 @@ RSpec.describe WarpEngine::Platform do
     end
 
     it "names every builtin and only them in BUILTIN" do
-      expect(described_class::BUILTIN).to eq(%w[tic80 ebitengine love c64 plus4 godot bevy phaser electron golang dos batocera retroarch])
+      expect(described_class::BUILTIN).to eq(%w[tic80 ebitengine love c64 plus4 godot phaser electron golang dos batocera retroarch])
     end
   end
 

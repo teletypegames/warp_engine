@@ -31,7 +31,7 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
 - **CI-callable updater**: your build pipeline uploads artifacts over HTTP
   and calls one endpoint — WarpEngine extracts archives, parses metadata
   and upserts the catalog records. Supported platforms out of the
-  box: TIC-80, Ebitengine, LÖVE, C64, Plus/4, Godot, Bevy, Phaser. Authenticated by
+  box: TIC-80, Ebitengine, LÖVE, C64, Plus/4, Godot, Phaser. Authenticated by
   a shared secret or by per-owner database tokens with expiry and scopes
   (`ApplicationToken`, managed in the admin).
 - **Pluggable access**: a host supplies a policy and the catalog gains prices,
@@ -738,7 +738,6 @@ description lists the options for the developer tools.
 | `electron` | `entry` | `js` (default), `tsc` | none, or `tsc` + esbuild bundles |
 | `phaser`, `electron` | `typecheck`, `lint` | `tsc`; `eslint` | check: `tsc --noEmit`; `eslint .` |
 | `golang`, `ebitengine` | `lint` | `go-vet` | check: `go vet ./...` |
-| `bevy` | `lint` | `clippy` | check: `cargo clippy --all-targets` |
 
 npm packages are always installed with `npm ci --ignore-scripts`, and
 electron-builder runs from a copy of the app's `build` config without its hooks
@@ -823,16 +822,16 @@ then a marker cannot turn that off. `dos` is such a platform.
 A platform's entry may carry values that differ from host to host; the templates
 hold no host's addresses:
 
-- `web_shell:` — the bevy, ebitengine and phaser browser builds wrap the game in an
+- `web_shell:` — the ebitengine and phaser browser builds wrap the game in an
   `index.html` page. With a URL here the pipeline downloads it (and fails when it
-  cannot); without one it takes the repo's own `web/index.html`, and bevy and
-  ebitengine generate a minimal page where the repo has none.
+  cannot); without one it takes the repo's own `web/index.html`, and
+  ebitengine generates a minimal page where the repo has none.
 - `bundle_id_prefix:` — the LÖVE macOS app's bundle id is `<prefix>.<name>`
   (default `org.warpengine`).
 
 ```ruby
 platforms: {
-  "bevy" => { builder: "registry.example/bevy-builder:1", web_shell: "https://example.org/bevy/index.html" },
+  "ebitengine" => { builder: "registry.example/ebitengine-builder:1", web_shell: "https://example.org/ebitengine/index.html" },
   "love" => { builder: "registry.example/love-builder:1", bundle_id_prefix: "com.example" }
 }
 ```
@@ -997,7 +996,7 @@ app's `tsconfig.json`, `README.md` as the front page and the title and version o
 pages, and uploads `<name>-<version>-docs.zip`. A `typedoc.json` in the repo takes over
 the other settings. Without TypeScript sources there are no docs; the kind is optional.
 
-#### Docs of the `love`, `bevy`, `phaser` and `godot` platforms
+#### Docs of the `love`, `phaser` and `godot` platforms
 
 Each gives every release its source docs in a `docs` step, the kind optional on each:
 
@@ -1007,9 +1006,6 @@ Each gives every release its source docs in a `docs` step, the kind optional on 
   above a function documents it, and `---` comments stay as they are. Every function is
   listed, local ones and those with no comment too. A `config.ld` in the repo takes over
   the settings. The step runs in the `tools` image, or installs LDoc in `alpine`.
-- **bevy**: `cargo doc --no-deps --document-private-items` in the builder image, since a
-  game is a binary crate with no public API; the comments are the usual `///` and `//!`
-  ones, and an `index.html` at the top leads to the crate's page.
 - **phaser**: the same pinned TypeDoc as the electron docs, in the builder image after
   `npm ci` when there is a `package.json`. A bundled TypeScript project uses its
   `tsconfig.json`; a plain JavaScript one gets a temporary one with `allowJs`, and the
@@ -2658,6 +2654,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.0
+
+One builtin platform is gone from `WarpEngine::Platform::BUILTIN`. Before deploying, remove the
+softwares and platform links on a platform the engine no longer has, and drop its `platform`
+entry from the CI adapter's configuration. `rake warp_engine:platforms:check` lists the rest.
+
 ## Upgrading to 8.1
 
 Nothing to migrate. A marker option has a `label` and a `group` (`build`, `check`,
@@ -2791,7 +2793,7 @@ Nothing to migrate. Every generated pipeline changes in ways a repo may notice:
   target — a repo whose `check` target needs more than the builder image has must fix
   it or rename it;
 - native targets are packed by the shared `warp_target`: each zip now has the repo's
-  `LICENSE` and `README` (bevy, tic80, LÖVE and electron had none), the golang cli zips'
+  `LICENSE` and `README` (tic80, LÖVE and electron had none), the golang cli zips'
   root folder ends in `-cli`, and a target whose kind is neither required nor
   optional fails the build when it does not compile;
 - electron's `win_x64` is optional, and its two steps are one, `binaries`;
@@ -2799,7 +2801,7 @@ Nothing to migrate. Every generated pipeline changes in ways a repo may notice:
   `dos` and store-engine `package` steps (`release: true`) wait for the tag;
 - every step on the builder or exporter image pulls it;
 - a `web_shell` that cannot be downloaded fails the build instead of packing an error
-  page; bevy and ebitengine generate an `index.html` where the repo has none;
+  page; ebitengine generates an `index.html` where the repo has none;
 - `web.enabled: false` keeps a release off the web even when it has an `html` folder.
 
 A template of the host's own gets `targets` and may use `warp_target`, `release: true`
@@ -3180,7 +3182,7 @@ Nothing a host has to change; the internals moved apart.
 
 ## Upgrading to 1.5
 
-- **The templates hold no host's addresses.** The bevy, ebitengine and phaser browser
+- **The templates hold no host's addresses.** The ebitengine and phaser browser
   builds took their `index.html` from Teletype Games' forge; now they take the
   platform entry's `web_shell:` URL, or the repo's own `web/index.html` without one.
   The LÖVE macOS bundle id is `<bundle_id_prefix>.<name>`, `org.warpengine` by default

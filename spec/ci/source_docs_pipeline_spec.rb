@@ -8,7 +8,6 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
     "electron" => { call: "warp_tsdoc", helper: "warp_tsdoc() {", image: "registry.example/builder:1",
                     skip: "No TypeScript sources under src/: no docs" },
     "love" => { call: "warp_ldoc", helper: "warp_ldoc() {", image: "registry.example/ci-tools:1", skip: "No Lua sources: no docs" },
-    "bevy" => { call: "warp_rustdoc", helper: "warp_rustdoc() {", image: "registry.example/builder:1", skip: "No Cargo.toml: no docs" },
     "phaser" => { call: "warp_tsdoc", helper: "warp_tsdoc() {", image: "registry.example/builder:1",
                   skip: "No TypeScript sources under src/: no docs" },
     "godot" => { call: "warp_gddoc", helper: "warp_gddoc() {", image: "registry.example/builder:1",
@@ -70,7 +69,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
     expect(uploaded_files(calls)).to include("game-1.0-docs.zip", "game-1.0-linux-x64.zip")
   end
 
-  %w[love bevy phaser godot].each do |platform|
+  %w[love phaser godot].each do |platform|
     it "uploads the #{platform} docs when the build made them" do
       yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: "b" } })
                                                        .render(platform: platform, name: "game", update_server: "https://games.example")

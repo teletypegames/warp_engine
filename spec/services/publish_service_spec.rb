@@ -8,7 +8,7 @@ RSpec.describe WarpEngine::PublishService do
       expect { described_class.new.publish(input) }.to raise_error(ArgumentError, /Unsupported platform/)
     end
 
-    %w[tic80 godot bevy phaser].each do |name|
+    %w[tic80 godot phaser].each do |name|
       it "publishes #{name} through its platform" do
         input = WarpEngine::PublishInputDto.new(platform: name, name: "game", version: "1.0")
         allow(WarpEngine::Publish::Publisher).to receive(:new).and_call_original

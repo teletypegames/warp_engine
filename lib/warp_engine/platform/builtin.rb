@@ -103,14 +103,6 @@ module WarpEngine
       kind :docs, optional: true
     end
 
-    define :bevy do
-      label "Bevy"
-      kind :html, required: true
-      kinds :win_x64, :linux_x64, :linux_arm64
-      kind :docs, optional: true
-      option :lint, label: "Lint", group: :check, values: %w[clippy], description: "clippy: the check step runs cargo clippy --all-targets (a compile error fails it, a lint warns)"
-    end
-
     define :phaser do
       label "Phaser"
       kind :html, required: true

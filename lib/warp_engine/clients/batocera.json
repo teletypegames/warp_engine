@@ -59,16 +59,6 @@
       "ext": ".zip",
       "enabled": true
     },
-    "bevy": {
-      "system": "ports",
-      "install": "port",
-      "kind": {
-        "x86_64": "linux_x64",
-        "aarch64": "linux_arm64"
-      },
-      "ext": ".zip",
-      "enabled": true
-    },
     "godot": {
       "system": "ports",
       "install": "port",
