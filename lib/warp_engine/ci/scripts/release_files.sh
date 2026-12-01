@@ -10,7 +10,7 @@ collect_release_files() {
     FILES=$(find . -maxdepth 1 -type f \( -name "$NAME-$VERSION.*" -o -name "$NAME-$VERSION-*" \) ! -name '*.metadata.json' | sed 's|^\./||' | sort)
   fi
   [ -n "$FILES" ] || { echo "ERROR: nothing to attach to the release"; exit 1; }
-  TITLE=$(jq -r '.title // .name // empty' metadata.json 2>/dev/null || true)
+  TITLE=$(jq -r '.title // .name // empty' "$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)" 2>/dev/null || true)
   if [ -z "$TITLE" ]; then TITLE="$NAME"; fi
   NOTES=""
   if [ -f RELEASE_NOTES.md ]; then NOTES=$(cat RELEASE_NOTES.md); fi

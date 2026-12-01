@@ -219,7 +219,7 @@ module WarpEngine
     def release_rule = definition.release_rule
 
     # Returns the shell command that prints the version of the source, or +nil+
-    # for the default (the +version+ of <tt>metadata.json</tt>).
+    # for the default (the +version+ of <tt>we.metadata.json</tt>).
     def version_source = legacy_registration&.version_source.presence || definition.version_source
 
     # Returns the JSON file the version source reads (Definition#version_file),

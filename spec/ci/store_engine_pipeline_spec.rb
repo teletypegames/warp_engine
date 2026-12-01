@@ -43,7 +43,7 @@ RSpec.describe "store engine pipelines" do
         yaml = render(host)
         skip "the upload's prepare lines need jq" unless system("command -v jq >/dev/null 2>&1")
 
-        files = { "metadata.json" => %({"name": "we-#{host}"}), "dist/release.tar.gz" => "archive" }
+        files = { "we.metadata.json" => %({"name": "we-#{host}"}), "dist/release.tar.gz" => "archive" }
         calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "1.3.0")
 
         expect(status).to be_success

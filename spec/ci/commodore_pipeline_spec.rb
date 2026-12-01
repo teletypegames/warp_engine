@@ -56,7 +56,7 @@ RSpec.describe "Commodore pipelines" do
       it "uploads the docs when the build made them" do
         script = step_script(render(config_class, { "build" => "acme" }), "upload")
 
-        calls, status = run_with_fake_curl(script, files: { "we-c64-1.0.prg" => "prg", "we-c64-1.0-docs.zip" => "z", "metadata.json" => "{}" })
+        calls, status = run_with_fake_curl(script, files: { "we-c64-1.0.prg" => "prg", "we-c64-1.0-docs.zip" => "z", "we.metadata.json" => "{}" })
         expect(status).to be_success
         expect(uploaded_files(calls)).to contain_exactly("we-c64-1.0.prg", "we-c64-1.0-docs.zip", "we-c64-1.0.metadata.json")
       end
@@ -68,7 +68,7 @@ RSpec.describe "Commodore pipelines" do
         expect(yaml).to include("doxygen -")
         expect(step_script(yaml, "publish")).to include("DISABLE='web,win_x64,linux_x64,mac_arm64'")
         calls, = run_with_fake_curl(step_script(yaml, "upload"),
-                                    files: { "we-c64-1.0.prg" => "p", "we-c64-1.0-docs.zip" => "z", "we-c64-1.0-win-x64.zip" => "z", "metadata.json" => "{}" })
+                                    files: { "we-c64-1.0.prg" => "p", "we-c64-1.0-docs.zip" => "z", "we-c64-1.0-win-x64.zip" => "z", "we.metadata.json" => "{}" })
         expect(uploaded_files(calls)).to contain_exactly("we-c64-1.0.prg", "we-c64-1.0-docs.zip", "we-c64-1.0.metadata.json")
       end
 
@@ -87,14 +87,14 @@ RSpec.describe "Commodore pipelines" do
       it "uploads a disk image in place of the program when the build made one" do
         script = step_script(render(config_class, { "media" => "d64" }), "upload")
 
-        calls, status = run_with_fake_curl(script, files: { "we-c64-1.0.d64" => "disk", "metadata.json" => "{}" })
+        calls, status = run_with_fake_curl(script, files: { "we-c64-1.0.d64" => "disk", "we.metadata.json" => "{}" })
         expect(status).to be_success
         expect(uploaded_files(calls)).to contain_exactly("we-c64-1.0.d64", "we-c64-1.0.metadata.json")
       end
 
       it "uploads the program and its metadata always, and the players only when they were built" do
         script = step_script(render(config_class), "upload")
-        program = { "we-c64-1.0.prg" => "prg", "metadata.json" => "{}" }
+        program = { "we-c64-1.0.prg" => "prg", "we.metadata.json" => "{}" }
 
         calls, status = run_with_fake_curl(script, files: program, env: { "UPDATE_SERVER" => "https://games.example" })
         expect(status).to be_success
@@ -106,8 +106,16 @@ RSpec.describe "Commodore pipelines" do
                                                          "we-c64-1.0-win-x64.zip")
       end
 
+      it "uploads the older metadata.json of a repository not renamed yet" do
+        calls, status = run_with_fake_curl(step_script(render(config_class), "upload"),
+                                           files: { "we-c64-1.0.prg" => "prg", "metadata.json" => "{}" })
+
+        expect(status).to be_success
+        expect(uploaded_files(calls)).to contain_exactly("we-c64-1.0.prg", "we-c64-1.0.metadata.json")
+      end
+
       it "fails the upload without the program, the kind the platform requires" do
-        _, status = run_with_fake_curl(step_script(render(config_class), "upload"), files: { "metadata.json" => "{}" })
+        _, status = run_with_fake_curl(step_script(render(config_class), "upload"), files: { "we.metadata.json" => "{}" })
 
         expect(status).not_to be_success
       end
@@ -196,7 +204,7 @@ RSpec.describe "Commodore pipelines" do
         FileUtils.mkdir_p(File.join(dir, "src/platform/host"))
         %w[src/main.c src/platform/c64.c src/platform/host/stub.c].each { |f| File.write(File.join(dir, f), "") }
         File.write(File.join(dir, ".version"), "1.0")
-        File.write(File.join(dir, "metadata.json"), "{}")
+        File.write(File.join(dir, "we.metadata.json"), "{}")
         output, status = Open3.capture2e({ "PATH" => "#{bin}:#{ENV.fetch("PATH")}" }, "sh", "-c", script, chdir: dir)
 
         expect(status).to be_success, output

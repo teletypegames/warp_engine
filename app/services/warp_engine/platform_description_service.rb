@@ -57,7 +57,7 @@ module WarpEngine
     #                  (every upload name it may have, the preferred first), +required+, +optional+, +built+, +always+
     # [metadata]       +format+ (+json+, +lua+ or +custom+), +file+ (the file a
     #                  developer edits, or +nil+) and +keys+
-    # [version]        +source+: +metadata+ (the +version+ of metadata.json) or
+    # [version]        +source+: +metadata+ (the +version+ of we.metadata.json) or
     #                  +command+, with the +command+ when it is one and the
     #                  +file+ it reads (a JSON file with a top-level +version+) or +nil+
     # [apps]           the variants (empty without): +name+, +default+, +marker+
@@ -187,7 +187,7 @@ module WarpEngine
     def metadata(platform)
       reader = platform.definition.metadata
       format = %w[json lua].include?(reader.to_s) ? reader.to_s : "custom"
-      file = { "json" => "metadata.json" }[format]
+      file = { "json" => WarpEngine::CI::PipelineConfig::METADATA_FILE }[format]
       { "format" => format, "file" => file, "keys" => Publish::MetadataReader::KEYS.map(&:to_s) }
     end
 

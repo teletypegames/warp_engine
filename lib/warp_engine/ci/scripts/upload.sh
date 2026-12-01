@@ -2,10 +2,10 @@
 # Uploads the build to the update server. Set before it: NAME, VERSION, ALWAYS
 # and MAYBE (what follows <name>-<version> in the files the pipeline always
 # and sometimes builds; alternatives of one kind joined by "|", the first
-# one built is sent), METADATA (yes when metadata.json describes the
+# one built is sent), METADATA (yes when we.metadata.json describes the
 # software), UPDATE_SERVER and UPDATE_SECRET.
 if [ -n "$METADATA" ] && [ ! -f "$NAME-$VERSION.metadata.json" ]; then
-  cp metadata.json "$NAME-$VERSION.metadata.json"
+  cp "$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)" "$NAME-$VERSION.metadata.json"
 fi
 echo "==> Uploading artifacts for version $VERSION"
 FILES=""

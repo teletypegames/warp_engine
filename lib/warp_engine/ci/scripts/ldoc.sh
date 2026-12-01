@@ -23,7 +23,7 @@ warp_ldoc() {
     eval "$W_SETUP"
   fi
   W_VERSION=$(cat .version)
-  W_TITLE=$(sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' metadata.json 2>/dev/null | head -n 1)
+  W_TITLE=$(sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)" 2>/dev/null | head -n 1)
   [ -n "$W_TITLE" ] || W_TITLE=$NAME
   W_OUT="$(pwd)/docs"
   rm -rf "$W_OUT"

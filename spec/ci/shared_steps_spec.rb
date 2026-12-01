@@ -64,10 +64,18 @@ RSpec.describe "Steps every generated pipeline shares" do
 
       describe "the version" do
         let(:script) { version_script(YAML.safe_load(render(config_class, "godot"))) }
-        let(:metadata) { { "metadata.json" => %({"name": "game", "version": "1.2.0"}) } }
+        let(:metadata) { { "we.metadata.json" => %({"name": "game", "version": "1.2.0"}) } }
 
-        it "comes from metadata.json on the main branch" do
+        it "comes from we.metadata.json on the main branch" do
           expect(run_version(script, { "CI_COMMIT_BRANCH" => "master" }, metadata).first).to eq("1.2.0")
+        end
+
+        it "still reads the older metadata.json, warning to rename it" do
+          version, output = run_version(script, { "CI_COMMIT_BRANCH" => "master" }, { "metadata.json" => %({"version": "1.1.0"}) })
+
+          expect(version).to eq("1.1.0")
+          expect(output).to include("WARNING: rename metadata.json to we.metadata.json")
+          expect(run_version(script, { "CI_COMMIT_BRANCH" => "master" }, metadata).last).not_to include("rename")
         end
 
         it "warns when a package.json names another version, and still builds the source's" do

@@ -15,6 +15,7 @@ steps:
           --exclude "Makefile" \
           --exclude ".version" \
           --exclude "metadata.json" \
+          --exclude "we.metadata.json" \
           --exclude "*.zip"
         mkdir -p dist/web
         # The love-builder CI image pre-fetches love.js here; local builds
@@ -56,6 +57,7 @@ steps:
           --exclude "Makefile" \
           --exclude ".version" \
           --exclude "metadata.json" \
+          --exclude "we.metadata.json" \
           --exclude "*.zip"
         fetch_love() {
           if [ -f "/opt/love-dist/$1" ]; then

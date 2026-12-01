@@ -61,7 +61,7 @@ steps:
 <%- end -%>
         echo "==> Creating versioned files for $VERSION"
         cp <%= file %> <%= name %>-$VERSION.<%= disk ? "d64" : "prg" %>
-        cp metadata.json <%= name %>-$VERSION.metadata.json
+        cp "$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)" <%= name %>-$VERSION.metadata.json
         ls -lh <%= name %>-$VERSION.*
 <%- if kinds.include?("docs") -%>
 

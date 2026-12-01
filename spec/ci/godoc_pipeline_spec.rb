@@ -32,7 +32,7 @@ RSpec.describe "Go docs in the pipelines" do
       end
 
       it "uploads the docs when the build made them" do
-        files = { required.fetch(key) => "z", "game-1.0-docs.zip" => "z", "metadata.json" => "{}" }
+        files = { required.fetch(key) => "z", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
         calls, status = run_with_fake_curl(step_script(render, "upload"), files: files)
 
         expect(status).to be_success

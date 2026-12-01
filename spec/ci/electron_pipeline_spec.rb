@@ -51,7 +51,7 @@ RSpec.describe "The electron pipeline" do
 
   it "uploads the Linux zip always, the Windows zip when there is one, and the metadata" do
     calls, status = run_with_fake_curl(step_script(yaml, "upload"),
-                                       files: { "metadata.json" => %({"name": "mystore"}),
+                                       files: { "we.metadata.json" => %({"name": "mystore"}),
                                                 "mystore-3.4.0-linux-x64.zip" => "linux" },
                                        version: "3.4.0")
 

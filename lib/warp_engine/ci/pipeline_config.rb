@@ -80,9 +80,14 @@ module WarpEngine
       KIND_FORMAT = /\A[a-z0-9_]{1,32}\z/
       # The accepted values of the +release+ marker option.
       RELEASE_RULES = %w[push tag].freeze
-      # The shell command that prints the +version+ of the repository's metadata.json.
+      # The software descriptor at the repository's root.
+      METADATA_FILE = "we.metadata.json".freeze
+      # Its name before 9.8, still read (with a warning) when METADATA_FILE is missing.
+      LEGACY_METADATA_FILE = "metadata.json".freeze
+      # The shell command that prints the +version+ of the repository's we.metadata.json
+      # (or of the older metadata.json, warning on stderr to rename it).
       METADATA_VERSION = <<~'SH'.chomp.freeze
-        sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' metadata.json 2>/dev/null | head -n 1
+        { M=we.metadata.json; [ -f "$M" ] || { [ -f metadata.json ] && M=metadata.json && echo "WARNING: rename metadata.json to we.metadata.json" >&2; }; sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$M" 2>/dev/null | head -n 1; }
       SH
 
       # Returns the adapter key (+:woodpecker+, +:gitlab+) a legacy platform

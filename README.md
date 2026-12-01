@@ -753,7 +753,7 @@ Their shell scripts are plain `sh` files, linted by shellcheck: `lib/warp_engine
 (`version`, `upload`, `publish`, `tag`, `release_files`) and each adapter's `scripts/`
 (`scm.sh` — the SCM's tag API — and `release.sh`).
 
-- **`version`**, first. The version comes from the source — `metadata.json`'s
+- **`version`**, first. The version comes from the source — `we.metadata.json`'s
   `version`, or the `-- version:` line of the Lua header on tic80 (a registered
   platform names its own with `version_source:`) — and on a tag from the tag too: a
   version tag (`v1.2.3` or `1.2.3`) has to match the source, and is the version where
@@ -772,7 +772,7 @@ Their shell scripts are plain `sh` files, linted by shellcheck: `lib/warp_engine
 - **`upload`** and **`publish`**, after the platform's steps, generated from the
   platform's kinds: the upload sends `<name>-<version>` plus the suffix of every kind
   the pipeline always builds (a required kind, or one declared `always: true`) and of
-  `metadata.json` — failing when one is missing — and every other kind the platform
+  `we.metadata.json` — failing when one is missing — and every other kind the platform
   accepts when the build made it; `publish` then calls `/build/publish`.
 - **`tag`**, after a push (see below), unless the marker says `release: push`.
 - **`release`**, last, only with `scm_release: true` in the platform's entry, and
@@ -795,7 +795,7 @@ A generated pipeline builds on every event; the release steps (`upload`, `publis
 `rules: if: $CI_COMMIT_TAG`. Nobody has to make the tags: the `tag` step, after
 every push build, makes them from the version.
 
-- **A new version** gets its tag: `metadata.json` says `1.2.0` and there is no
+- **A new version** gets its tag: `we.metadata.json` says `1.2.0` and there is no
   `v1.2.0` yet, so the step tags the pushed commit `v1.2.0`, and that tag's pipeline
   releases it. Raising the version in the source is the whole release.
 - **A version tagged already** releases nothing: a push that leaves the version as
@@ -871,7 +871,7 @@ net: ip65
 
 The `exporter` image packages the players. Its contract is one command,
 `commodore-pack <c64|plus4|c16> <name> <version>`, run in the workspace next to
-`<name>-<version>.prg` and `metadata.json`, which writes the `-linux-x64.zip`,
+`<name>-<version>.prg` and `we.metadata.json`, which writes the `-linux-x64.zip`,
 `-win-x64.zip` and `-mac-arm64.zip` players (the `build/c64-tools`
 `player.Dockerfile` is one such image). Only the PRG is required: a program without
 the players still publishes, and only the players that were built are uploaded. On
@@ -924,12 +924,12 @@ the kind is optional, so nothing is missing.
 
 DOS programs (with an optional Win32 build) are published like games, from a
 tag. Like every other platform, the repo holds a `platform: dos` marker and a
-`metadata.json`; the steps are commands of the builder image (`build/dos-tools`,
+`we.metadata.json`; the steps are commands of the builder image (`build/dos-tools`,
 `git.teletypegames.org/build/dos-builder`): `dos-check`, `dos-build` and
 `dos-test` on every event, `dos-pack` on a tag (it lists the release zips and
 executables in `.release-assets` for the shared release step). The commands are fixed and
 run nothing of the repo's: the repo's side of the contract is the layout of `SOURCE/`
-and the `dos` block of `metadata.json`. The marker passes `programs` (`PROGRAMS`, the
+and the `dos` block of `we.metadata.json`. The marker passes `programs` (`PROGRAMS`, the
 executables; without it the `.EXE` files of the `dos` block), `format` and `test`
 (`FORMAT`, `TEST`) to them:
 
@@ -944,7 +944,7 @@ executables; without it the `.EXE` files of the `dos` block), `format` and `test
   `dos/`, `win32/` and `watcom/` folders (`test: host`).
 - `dos-test` does nothing: the DOSBox and Wine end-to-end tests run by hand.
 
-The `build/dos-tools` README has the full rules. The `dos` block of `metadata.json` says
+The `build/dos-tools` README has the full rules. The `dos` block of `we.metadata.json` says
 what a release holds:
 
 ```json
@@ -979,7 +979,7 @@ left out by the patterns. The kind is optional.
 Desktop apps written with [Electron](https://www.electronjs.org): a client config, a
 launcher, a tool, or an HTML game that wants a window of its own. The repo is an ordinary
 Electron project with `electron-builder` in its `devDependencies`, plus the
-`platform: electron` marker and a `metadata.json`. The version comes from `package.json`.
+`platform: electron` marker and a `we.metadata.json`. The version comes from `package.json`.
 
 The builder image (`git.teletypegames.org/build/electron-builder`, `electronuserland/builder:22-wine`
 unchanged) runs one `binaries` step: `npm ci --ignore-scripts`; with `entry: tsc`,
@@ -1055,7 +1055,7 @@ app: cli          # the default; or app: gui
   a generated page); `mac_x64` and `mac_arm64` are uploaded by hand.
 
 Each zip holds one root folder (`<name>-<version>-<target>`, `-cli` at the end for the
-cli kinds) with the binary, `README.md` and `LICENSE`. The version is `metadata.json`'s.
+cli kinds) with the binary, `README.md` and `LICENSE`. The version is `we.metadata.json`'s.
 
 #### Go docs (`golang` and `ebitengine`)
 
@@ -1190,7 +1190,7 @@ it), the marker `options` (`name`, `values`, `description`), the host's `tooling
 
 The schema has every key `MetadataReader` reads (a `license` is an SPDX id or
 expression: `MIT`, not `MIT License`), `version` where the pipeline reads it
-from `metadata.json`, the known categories as examples, the directory-name rules and the `web`
+from `we.metadata.json`, the known categories as examples, the directory-name rules and the `web`
 section with the platform's binding keys and parameters.
 
 `tooling` is free-form, what the host wants its developers' tools to know — where the
@@ -1521,7 +1521,7 @@ release on the same core.
 A DOS program plays from its package zip as it is: the page appends a
 `start.conf` to the zip in the browser (DOSBox Pure takes a `.conf`), copies the
 program folder to `C:\APPS\` (where WEDOS installs it; the binding's
-`dos_root`) and starts `web.start` from `metadata.json`, or else the folder's
+`dos_root`) and starts `web.start` from `we.metadata.json`, or else the folder's
 `.BAT`, `.COM` or `.EXE`, in that order.
 
 A binding may say `isolated: true` when its runtime needs `SharedArrayBuffer` (a
@@ -1550,7 +1550,7 @@ platform_web :c64, :emulatorjs, as: :wasd, core: "vice_x64sc", options: { "keybo
 A publish binds the release to the platform's default binding in the runtime
 version the host chose, when that version is installed with the components the
 binding names; otherwise the release stays unbound and plays (if at all) from its
-`html` asset. `metadata.json` may steer it:
+`html` asset. `we.metadata.json` may steer it:
 
 ```json
 { "web": { "runtime": "fast", "params": { "options": { "keyboardInput": "enabled" } }, "enabled": true } }
@@ -1928,7 +1928,7 @@ library (`we-batocera`, `we-retroarch`). A release is one `.tar.gz` (the
 `package` kind) holding the engine, the shared core and the engine's own
 `install.sh`; the `store_engine` pipeline checks and packs it with its own commands
 and releases on tags. The engine is the one Python file at the repository's root: the
-check compiles it, wants its `VERSION` to match `metadata.json` and `CORE_VERSION` to
+check compiles it, wants its `VERSION` to match `we.metadata.json` and `CORE_VERSION` to
 be a we-core tag, and runs shellcheck on `install.sh` and `uninstall.sh`; the package
 step writes `dist/release.tar.gz` with the engine, `install.sh`, `uninstall.sh`,
 `config.example.json`, `README.md`, `LICENSE` and the `warpstore.py` of the pinned
@@ -2371,7 +2371,7 @@ catalog) when its `forks_allowed` switch is on (the default) and its source is
 public.
 
 **A fork's parent** comes in the metadata, flat so a Lua header can carry it
-too (a tic80 repo may also keep a `metadata.json` beside its header: its keys, `web`
+too (a tic80 repo may also keep a `we.metadata.json` beside its header: its keys, `web`
 and a nested `fork_of` among them, win over the header's): `fork_of_engine` (the parent engine's base URL), `fork_of_name`, and
 optionally `fork_of_version` and `fork_of_repo`; a JSON metadata may nest them
 as `fork_of: { engine, name, version, repo }`. `forks_allowed: false` turns
@@ -2707,6 +2707,15 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.8
+
+Nothing to migrate on the host. A repository's software descriptor is now `we.metadata.json`: the
+pipelines read it first, and fall back to `metadata.json` with a warning in the `version` step
+(`WARNING: rename metadata.json to we.metadata.json`). Rename it in each repository
+(`git mv metadata.json we.metadata.json`) without changing its version. The platform description
+(`GET /build/platforms`) names `we.metadata.json` as the `json` metadata file. The uploaded file
+keeps its name, `<name>-<version>.metadata.json`, so the stored releases stay as they are.
 
 ## Upgrading to 9.7
 

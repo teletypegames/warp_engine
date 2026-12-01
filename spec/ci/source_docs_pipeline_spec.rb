@@ -62,7 +62,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
   it "uploads the electron docs when the build made them" do
     yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "electron" => { builder: "b" } })
                                                      .render(platform: "electron", name: "game", update_server: "https://games.example")
-    files = { "game-1.0-linux-x64.zip" => "z", "game-1.0-docs.zip" => "z", "metadata.json" => "{}" }
+    files = { "game-1.0-linux-x64.zip" => "z", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files)
 
     expect(status).to be_success
@@ -73,7 +73,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
     it "uploads the #{platform} docs when the build made them" do
       yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: "b" } })
                                                        .render(platform: platform, name: "game", update_server: "https://games.example")
-      files = { "game-1.0.html.zip" => "z", "game-1.0-docs.zip" => "z", "metadata.json" => "{}" }
+      files = { "game-1.0.html.zip" => "z", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
       calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files)
 
       expect(status).to be_success
@@ -84,7 +84,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
   it "uploads the store engine docs beside the archive" do
     yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "batocera" => { builder: "b" } })
                                                      .render(platform: "batocera", name: "game", update_server: "https://games.example")
-    files = { "dist/release.tar.gz" => "t", "game-1.0-docs.zip" => "z", "metadata.json" => "{}" }
+    files = { "dist/release.tar.gz" => "t", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "1.0", env: { "CI_COMMIT_TAG" => "v1.0" })
 
     expect(status).to be_success
@@ -102,7 +102,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
     skip "the upload's prepare lines need jq" unless system("command -v jq >/dev/null 2>&1")
     yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: "b" } })
                                                      .render(platform: "dos", name: "game", update_server: "https://games.example")
-    files = { "metadata.json" => %({"name": "game", "dos": {"folder": "GAME"}}), "dist/GAME-v1.0.zip" => "dos", "game-1.0-docs.zip" => "z" }
+    files = { "we.metadata.json" => %({"name": "game", "dos": {"folder": "GAME"}}), "dist/GAME-v1.0.zip" => "dos", "game-1.0-docs.zip" => "z" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "1.0", env: { "CI_COMMIT_TAG" => "v1.0" })
 
     expect(status).to be_success

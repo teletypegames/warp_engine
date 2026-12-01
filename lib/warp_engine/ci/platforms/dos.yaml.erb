@@ -41,10 +41,11 @@ upload:
   packages: [ jq ]
   prepare: |
     TAG="$CI_COMMIT_TAG"
-    FOLDER=$(jq -r '.dos.folder // empty' metadata.json)
-    WIN32_FOLDER=$(jq -r '.dos.win32_folder // empty' metadata.json)
+    META=$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)
+    FOLDER=$(jq -r '.dos.folder // empty' "$META")
+    WIN32_FOLDER=$(jq -r '.dos.win32_folder // empty' "$META")
     if [ -z "$FOLDER" ]; then
-      echo "ERROR: no dos.folder in metadata.json!"
+      echo "ERROR: no dos.folder in $META!"
       exit 1
     fi
     cp "dist/$FOLDER-$TAG.zip" <%= name %>-$VERSION.zip

@@ -1,6 +1,6 @@
 <%- (targets.keys - %w[win_x64 linux_x64 mac_x64]).each { |kind| raise ArgumentError, "tic80 template cannot build #{kind}" } -%>
 # The version comes from the source (inc/meta/meta.header.lua "-- version:"
-# comment) and the metadata from the Lua header; a metadata.json, when the
+# comment) and the metadata from the Lua header; a we.metadata.json (or the older metadata.json), when the
 # repository has one, adds the keys a header cannot hold (web, fork_of).
 steps:
   - name: lint
@@ -144,4 +144,4 @@ steps:
 upload:
   prepare: |
     cp <%= name %>.lua <%= name %>-$VERSION.lua
-    if [ -f metadata.json ]; then cp metadata.json <%= name %>-$VERSION.metadata.json; fi
+    if [ -f we.metadata.json ]; then cp we.metadata.json <%= name %>-$VERSION.metadata.json; elif [ -f metadata.json ]; then cp metadata.json <%= name %>-$VERSION.metadata.json; fi

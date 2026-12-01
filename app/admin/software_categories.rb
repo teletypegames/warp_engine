@@ -24,7 +24,7 @@ ActiveAdmin.register WarpEngine::SoftwareCategory, as: "Software Category" do
 
   form do |f|
     f.inputs "Category" do
-      f.input :key, hint: "The value a software's category holds — what metadata.json writes"
+      f.input :key, hint: "The value a software's category holds — what we.metadata.json writes"
       f.input :label
       f.input :position
       f.input :needs_review, hint: "Set when a publish brought a word nobody has named yet"

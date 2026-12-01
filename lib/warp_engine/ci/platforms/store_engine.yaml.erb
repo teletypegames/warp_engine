@@ -1,5 +1,5 @@
 # A WarpEngine store engine for <%= host %>. The pipeline tests and packs it with its own commands:
-# the engine is the one Python file at the repository's root, its VERSION must match metadata.json,
+# the engine is the one Python file at the repository's root, its VERSION must match we.metadata.json,
 # CORE_VERSION pins a we-core tag, and the release (dist/release.tar.gz) is the engine, install.sh,
 # uninstall.sh, config.example.json, README.md, LICENSE and the we-core it pins; the catalog serves that
 # archive to the machines (/api/stores/<%= host %>/*). The docs step documents the packed modules, the
@@ -11,8 +11,9 @@ check:
     ENGINE=$1
     python3 -m py_compile "$ENGINE"
     ENGINE_VERSION=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' "$ENGINE")
-    META_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' metadata.json | head -n 1)
-    [ "$ENGINE_VERSION" = "$META_VERSION" ] || { echo "ERROR: $ENGINE says $ENGINE_VERSION, metadata.json $META_VERSION" >&2; exit 1; }
+    META=$([ -f we.metadata.json ] && echo we.metadata.json || echo metadata.json)
+    META_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$META" | head -n 1)
+    [ "$ENGINE_VERSION" = "$META_VERSION" ] || { echo "ERROR: $ENGINE says $ENGINE_VERSION, $META $META_VERSION" >&2; exit 1; }
     shellcheck install.sh uninstall.sh
     grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' CORE_VERSION || { echo "ERROR: CORE_VERSION is not a we-core tag" >&2; exit 1; }
     echo "ok: $ENGINE $ENGINE_VERSION, we-core $(cat CORE_VERSION)"

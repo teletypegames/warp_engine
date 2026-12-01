@@ -43,7 +43,7 @@ shared_examples "dos pipeline" do |config_class, jobs_of|
     skip "the upload's prepare lines need jq" unless system("command -v jq >/dev/null 2>&1")
 
     metadata = %({"name": "we-dos", "dos": {"folder": "WEDOS", "win32_folder": "WEDOSW"}})
-    files = { "metadata.json" => metadata, "dist/WEDOS-v0.6.0.zip" => "dos", "dist/WEDOSW-v0.6.0.zip" => "win32" }
+    files = { "we.metadata.json" => metadata, "dist/WEDOS-v0.6.0.zip" => "dos", "dist/WEDOSW-v0.6.0.zip" => "win32" }
 
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "0.6.0",
                                                                     env: { "CI_COMMIT_TAG" => "v0.6.0" })
