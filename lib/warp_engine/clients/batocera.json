@@ -43,6 +43,12 @@
       "ext": "",
       "enabled": true
     },
+    "c16": {
+      "system": "cplus4",
+      "kind": "package",
+      "ext": "",
+      "enabled": true
+    },
     "tic80": {
       "system": "tic80",
       "kind": "package",

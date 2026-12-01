@@ -18,6 +18,7 @@ RSpec.describe WarpEngine::Runtime::Controls do
       { "keys" => [], "action" => "The other keys type on the machine's keyboard, by key position" }
     ])
     expect(controls("plus4")).to eq(controls("c64"))
+    expect(controls("c16")).to eq(controls("c64"))
   end
 
   it "follows a release's joystick keys and leaves the joystick out when the release turns it off" do

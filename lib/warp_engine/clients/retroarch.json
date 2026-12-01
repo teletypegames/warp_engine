@@ -52,6 +52,13 @@
       "core": null,
       "enabled": true
     },
+    "c16": {
+      "label": "Commodore 16",
+      "kind": "package",
+      "ext": "",
+      "core": null,
+      "enabled": true
+    },
     "tic80": {
       "label": "TIC-80",
       "kind": "package",

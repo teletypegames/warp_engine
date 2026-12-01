@@ -78,18 +78,29 @@ module WarpEngine
       graphics :modern, meta: :love_lua
     end
 
-    { c64: [ "C64", "vice_x64sc", "VICE x64sc" ], plus4: [ "Plus/4", "vice_xplus4", "VICE xplus4" ] }.each do |machine, (name, core, core_name)|
+    # The Commodore machines, built by one template: the label, the libretro
+    # core and its name, the graphics profile, the toolchains and the core
+    # options the web player starts the core with. The C16 is the Plus/4's
+    # TED machine with 16 KB, so it runs on the same core, set to the C16.
+    COMMODORE_MACHINES = {
+      c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65], core_options: {} },
+      plus4: { label: "Plus/4", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme], core_options: {} },
+      c16:   { label: "C16", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
+               core_options: { "vice_plus4_model" => "C16 PAL" } }
+    }.freeze
+
+    COMMODORE_MACHINES.each do |machine, spec|
       define machine do
-        label name
+        label spec[:label]
         kind :package, ext: %w[.prg .d64], required: true
         kind :docs, optional: true
         kinds :win_x64, :linux_x64, :mac_arm64
-        libretro core, name: core_name
-        graphics machine
-        web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }, joystick: COMMODORE_JOYSTICK,
-                        controls: COMMODORE_CONTROLS
+        libretro spec[:core], name: spec[:core_name]
+        graphics spec[:graphics]
+        web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }.merge(spec[:core_options]),
+                        joystick: COMMODORE_JOYSTICK, controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
-        option :build, label: "Toolchain", group: :build, values: machine == :c64 ? %w[acme oscar64 cc65] : %w[acme],
+        option :build, label: "Toolchain", group: :build, values: spec[:builds],
                        description: "acme (default): ACME on main.asm; oscar64: Oscar64 on src/**/*.c; cc65: cl65 on src/**/*.c and *.s (host/ folders left out)"
         if machine == :c64
           option :optimize, label: "Optimisation", group: :build, values: %w[0 1 2 3 size], description: "oscar64: the optimisation level (-O0…-O3, size: -Os); the compiler's default without it"

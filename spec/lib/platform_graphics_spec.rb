@@ -6,7 +6,7 @@ RSpec.describe WarpEngine::Platform::Graphics do
   it "turns WarpEngine Paint on for TIC-80, the C64, the Plus/4, DOS and the modern engines" do
     on = WarpEngine::Platform::BUILTIN.select { |name| WarpEngine::Platform.find!(name).graphics_profile }
 
-    expect(on).to match_array(%w[tic80 ebitengine love c64 plus4 godot phaser electron dos])
+    expect(on).to match_array(%w[tic80 ebitengine love c64 plus4 c16 godot phaser electron dos])
   end
 
   it "describes the modern profile with a free size and the engine's animation data" do
@@ -42,6 +42,10 @@ RSpec.describe WarpEngine::Platform::Graphics do
     expect(graphics["exports"]["bitmap_multicolor"]).to include("encoder" => "ted_attributes", "layout" => { "kind" => "ted_multicolor" })
   end
 
+  it "gives the C16 the Plus/4 profile" do
+    expect(describe_platform("c16")["graphics"]).to eq(describe_platform("plus4")["graphics"])
+  end
+
   it "describes DOS with the VGA palette, the 5:6 screen and linear 8-bit exports" do
     graphics = describe_platform("dos")["graphics"]
 
@@ -52,7 +56,7 @@ RSpec.describe WarpEngine::Platform::Graphics do
   end
 
   it "finds nothing wrong with the builtin profiles" do
-    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64 plus4 dos], data: false).findings
+    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64 plus4 c16 dos], data: false).findings
 
     expect(findings.select { |finding| finding.code.start_with?("graphics") }).to be_empty
   end

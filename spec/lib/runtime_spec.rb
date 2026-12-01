@@ -25,7 +25,7 @@ RSpec.describe WarpEngine::Runtime do
     it "knows no platform; the platforms bound to it are read from their bindings" do
       runtime = described_class.find!("emulatorjs")
 
-      expect(runtime.platforms).to contain_exactly("c64", "plus4", "dos")
+      expect(runtime.platforms).to contain_exactly("c64", "plus4", "c16", "dos")
       expect(runtime.required_components).to eq("core" => %w[vice_x64sc vice_xplus4 dosbox_pure])
     end
   end

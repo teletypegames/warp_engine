@@ -35,7 +35,7 @@ RSpec.describe "Every platform's pipeline" do
           it "packs every native kind it builds with warp_target, in the mode of its kind spec" do
             variant.kind_specs.select { |spec| spec.built && spec.name.match?(WarpEngine::CI::PipelineConfig::NATIVE_KIND) }.each do |spec|
               mode = if spec.required then "required" elsif spec.optional then "optional" else "expected" end
-              next if %w[c64 plus4 dos].include?(name)
+              next if %w[c64 plus4 c16 dos].include?(name)
 
               expect(yaml).to include("warp_target '#{spec.upload_suffix}' #{mode}"), "#{name}: #{spec.name} is not packed as #{mode}"
             end

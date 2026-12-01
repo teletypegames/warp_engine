@@ -246,8 +246,8 @@ RSpec.describe "Build configs endpoint", type: :request do
       end
     end
 
-    it "pulls the :latest builder and player images on every c64 and plus4 run" do
-      %w[c64 plus4].each do |platform|
+    it "pulls the :latest builder and player images on every c64, plus4 and c16 run" do
+      %w[c64 plus4 c16].each do |platform|
         config = WarpEngine::CI::Woodpecker::PipelineConfig.new(
           platforms: { platform => { builder: "registry.example/builder:latest",
                                      exporter: "registry.example/player:latest" } }

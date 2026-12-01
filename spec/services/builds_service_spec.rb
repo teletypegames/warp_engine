@@ -19,6 +19,11 @@ RSpec.describe WarpEngine::BuildsService do
       expect(result[:platforms]["plus4"][:kinds]).to eq(result[:platforms]["c64"][:kinds])
     end
 
+    it "returns c16 with the same kinds as plus4" do
+      expect(result[:platforms]["c16"][:label]).to eq("C16")
+      expect(result[:platforms]["c16"][:kinds]).to eq(result[:platforms]["plus4"][:kinds])
+    end
+
     it "returns allKinds matching WarpEngine::ReleaseAsset::KINDS" do
       expect(result[:allKinds]).to eq(WarpEngine::ReleaseAsset::KINDS)
     end

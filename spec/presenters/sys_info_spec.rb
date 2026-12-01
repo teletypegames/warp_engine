@@ -196,7 +196,7 @@ RSpec.describe WarpEngine::SysInfo do
 
     it "calls a bound runtime that is not installed an error and an uploaded one not sent yet a warning" do
       expect(find("runtimes.emulatorjs.version")).to have_attributes(status: "error", value: "4.2.3 not installed")
-      expect(find("runtimes.emulatorjs.platforms").chips).to contain_exactly("c64", "plus4", "dos")
+      expect(find("runtimes.emulatorjs.platforms").chips).to contain_exactly("c64", "plus4", "c16", "dos")
       expect(find("runtimes.tic80.version")).to have_attributes(status: "warn", value: "none uploaded")
     end
 

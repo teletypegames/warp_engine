@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/pipeline_helpers"
 
 RSpec.describe "Commodore pipelines" do
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].product(%w[c64 plus4]).each do |config_class, platform|
+  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].product(%w[c64 plus4 c16]).each do |config_class, platform|
     describe "#{config_class} #{platform}" do
       define_method(:render) do |config_class, options = {}|
         config_class.new(platforms: { platform => { builder: "registry.example/builder:1", exporter: "registry.example/commodore-player:1" } })

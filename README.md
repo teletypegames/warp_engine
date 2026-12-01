@@ -31,7 +31,7 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
 - **CI-callable updater**: your build pipeline uploads artifacts over HTTP
   and calls one endpoint — WarpEngine extracts archives, parses metadata
   and upserts the catalog records. Supported platforms out of the
-  box: TIC-80, Ebitengine, LÖVE, C64, Plus/4, Godot, Phaser. Authenticated by
+  box: TIC-80, Ebitengine, LÖVE, C64, Plus/4, C16, Godot, Phaser. Authenticated by
   a shared secret or by per-owner database tokens with expiry and scopes
   (`ApplicationToken`, managed in the admin).
 - **Pluggable access**: a host supplies a policy and the catalog gains prices,
@@ -425,7 +425,7 @@ anything asks, so nothing depends on the migration having run.
 
 **Each kind is required, expected or optional on its platform.** A *required* kind
 must be uploaded, or the publish answers `422` with the missing kinds and records
-nothing: the `package` on tic80, c64, plus4 and dos, the `html` build elsewhere.
+nothing: the `package` on tic80, c64, plus4, c16 and dos, the `html` build elsewhere.
 Every other kind the platform registers is *expected*: a publish without it goes
 through, and the checklist below reports it missing. An *optional* kind may be absent
 for good (DOS's `win_x86`, the Win32 build only some programs have) and is not
@@ -647,21 +647,21 @@ platform: godot
 
 The adapter's `platforms` maps platform names to builder images
 (`{ "godot" => { builder: "..." }, "c64" => { builder: ..., exporter: ... } }`);
-`exporter` is a second image a template may run a step in — the c64 and plus4
+`exporter` is a second image a template may run a step in — the c64, plus4 and c16
 pipelines package the `.prg` into the browser player and the native players
 there — and an empty map (default) disables the feature. `tools` is an optional
 image for the helper steps (version, lint, minify, docs, upload, publish): without
 it they run in `alpine` and install what they need first on every run (`apk add`
 git, jq, curl, zip, lua5.4; `luarocks install` luacheck and ldoc for tic80 and love;
-doxygen for the c64, plus4 and dos docs); with
+doxygen for the c64, plus4, c16 and dos docs); with
 it they run in that image and install nothing, so it must already have those, with
 Lua 5.4 as `lua`. Set the Woodpecker side with
 `WOODPECKER_CONFIG_EXTENSION_ENDPOINT=https://your-host/build/config` (or
 per-repo in Settings → Extensions).
 
 Since 1.12 a platform has **one template for every CI**, in
-`lib/warp_engine/ci/platforms/<template>.yaml.erb` (`commodore` serves both `c64` and
-`plus4`). It holds only the platform's own steps, in a CI-neutral form, and the
+`lib/warp_engine/ci/platforms/<template>.yaml.erb` (`commodore` serves `c64`, `plus4` and
+`c16`). It holds only the platform's own steps, in a CI-neutral form, and the
 adapter's renderer (`CI::Woodpecker::Renderer`, `CI::Gitlab::Renderer`) writes them —
 and the shared steps around them — in its YAML dialect:
 
@@ -730,9 +730,9 @@ description lists the options for the developer tools.
 
 | Platform | Option | Values | What the pipeline does |
 | --- | --- | --- | --- |
-| `c64`, `plus4` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64` and `plus4` platforms* |
+| `c64`, `plus4`, `c16` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64`, `plus4` and `c16` platforms* |
 | `c64` | `optimize`, `outline`, `net` | `0`–`3`, `size`; `on`; `ip65` | Oscar64 `-O…`, `-Oo`; cc65 links ip65 |
-| `c64`, `plus4` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program |
+| `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program |
 | `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
 | `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
 | `dos` | `programs` | 1–4 upper-case 8.3 names | the executables `dos-build` builds |
@@ -844,7 +844,7 @@ platforms: {
 }
 ```
 
-#### The `c64` and `plus4` platforms
+#### The `c64`, `plus4` and `c16` platforms
 
 The pipeline builds `<name>.prg` with a fixed command; the marker picks the
 toolchain, never the command, and the repo's Makefile is not run:
@@ -870,13 +870,19 @@ net: ip65
 ```
 
 The `exporter` image packages the players. Its contract is one command,
-`commodore-pack <c64|plus4> <name> <version>`, run in the workspace next to
+`commodore-pack <c64|plus4|c16> <name> <version>`, run in the workspace next to
 `<name>-<version>.prg` and `metadata.json`, which writes the `-linux-x64.zip`,
 `-win-x64.zip` and `-mac-arm64.zip` players (the `build/c64-tools`
 `player.Dockerfile` is one such image). Only the PRG is required: a program without
 the players still publishes, and only the players that were built are uploaded. On
-the web a C64 or Plus/4 release plays in the EmulatorJS runtime (see *Runtimes*),
+the web a C64, Plus/4 or C16 release plays in the EmulatorJS runtime (see *Runtimes*),
 so the platforms take no `html` build.
+
+The C16 is the Plus/4's TED machine with 16 KB of RAM. It runs on the same
+libretro core, `vice_xplus4`, which its web binding starts with the core option
+`vice_plus4_model: C16 PAL`; the native players set yapeSDL's RAM to 16 KB
+(`RamMask = 3fff` in `yape.conf`, the Plus/4 players write `ffff`). It shares the
+`plus4` graphics profile and builds with ACME only.
 
 A program too big for one PRG ships on a disk: with `media: d64` the build step
 writes `<name>.d64` around the program with `cc1541` (disk and file name: the
@@ -1228,7 +1234,7 @@ end
 it on — `graphics :c64`, or for an engine with its own animation data
 `graphics :modern, meta: :godot_tres` (`aseprite_json`, `godot_tres`, `love_lua`). A profile that
 no platform names turns nothing on, so it can be written before it goes live. The builtin
-platforms with Paint are `tic80`, `c64`, `plus4` (the 128 TED colors; character sets and attribute bitmaps,
+platforms with Paint are `tic80`, `c64`, `plus4` and `c16` (the 128 TED colors; character sets and attribute bitmaps,
 `encoder: :ted_attributes`), `dos` (the VGA palette, 5:6 pixels, linear 8-bit with a `.pal`,
 `encoder: :vga_linear`) and, with the `modern` profile, `phaser`, `electron`,
 `ebitengine` (Aseprite JSON), `godot` (`SpriteFrames` `.tres`) and `love` (a Lua module). A host declares a profile the same way and names it in
@@ -1506,7 +1512,7 @@ end
 ```
 
 A platform's libretro core is declared once, with `libretro` (the builtin ones:
-`c64` `vice_x64sc`, `plus4` `vice_xplus4`, `dos` `dosbox_pure`, `tic80` `tic80`).
+`c64` `vice_x64sc`, `plus4` and `c16` `vice_xplus4`, `dos` `dosbox_pure`, `tic80` `tic80`).
 A web binding takes it with `core: :libretro`, the RetroArch store engine's config
 boots the platform's playlist with `<core>_libretro`, and `GET
 /build/platforms/:name` lists it under `libretro`: the browser and RetroArch run a
@@ -1525,7 +1531,7 @@ threaded core): the page is then served with `Cross-Origin-Opener-Policy` and
 `title`, `name`, `version`, `payload_url`, `runtime_url`, `isolated`, `params`,
 `start` and `category` (the software's).
 
-The C64 and the Plus/4 play their joystick (port 2) from the keyboard too: the
+The C64, the Plus/4 and the C16 play their joystick (port 2) from the keyboard too: the
 EmulatorJS binding's `joystick` parameter names the keys (`KeyboardEvent.code`
 values), the arrows and Space by default, and the page hands those to the
 joystick instead of the machine. F9 (`toggle`) switches between the joystick and
@@ -1573,7 +1579,7 @@ keyboard, so a client shows the label of the viewer's layout where it can.
 The rows come from two places. A runtime generates some from the parameters the
 release plays with (`controls { |params| ... }` in the runtime DSL): EmulatorJS
 describes its `joystick` parameter, so a release that turns the joystick off has no
-joystick rows. A binding adds its own after them (`controls:`): the C64 and the Plus/4
+joystick rows. A binding adds its own after them (`controls:`): the C64, the Plus/4 and the C16
 say that a gamepad is the joystick and the other keys are the machine's, DOS that the
 keyboard is the program's, TIC-80 lists its gamepad keys. A host changes a binding's rows
 like any other binding attribute:
@@ -2701,6 +2707,16 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.7
+
+Nothing to migrate. A new builtin platform, `c16` (the Commodore 16): a package (`.prg` or
+`.d64`), docs and the native players like `plus4`, ACME only, the `plus4` graphics profile, and on the
+web the `vice_xplus4` core set to the C16. Give it a builder (the `plus4` one does) and an exporter
+in the CI adapter, like `plus4`. The `commodore-pack` of the exporter image must know `c16`
+(`build/c64-tools` player); the `plus4` players it writes now set yapeSDL's RAM back to 64 KB.
+The Batocera and RetroArch store templates carry `c16` beside `plus4` (in `cplus4`, on the
+`vice_xplus4` core in its default Plus/4 model).
 
 ## Upgrading to 9.6
 
