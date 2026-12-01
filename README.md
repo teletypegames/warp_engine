@@ -2708,6 +2708,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.9
+
+Nothing to migrate. The pipelines' `paint` step also checks the project's `we.*.json` files against their schemas
+(`warpengine-paint validate`, before `check`) when the Paint command line it downloads has that command (WarpEngine
+Toolbox 2.9 and later); an older one is run as before. Point the CI adapter's `paint cli:` at a 2.9 release to have it.
+
 ## Upgrading to 9.8
 
 Nothing to migrate on the host. A repository's software descriptor is now `we.metadata.json`: the

@@ -15,7 +15,7 @@ RSpec.describe "The Paint check of a pipeline" do
         yaml = render("c64", paint: { cli: "https://forge.example/warpengine-paint.cjs" })
         script = step_script(yaml, "paint")
 
-        expect(script).to include("PAINT_CLI='https://forge.example/warpengine-paint.cjs'", "warpengine-paint.cjs check --host \"$UPDATE_SERVER\"")
+        expect(script).to include("PAINT_CLI='https://forge.example/warpengine-paint.cjs'", "warpengine-paint.cjs check --host \"$UPDATE_SERVER\"", "warpengine-paint.cjs validate --host \"$UPDATE_SERVER\"")
         expect(yaml).to include(WarpEngine::CI::PipelineConfig::PAINT_IMAGE)
         expect { YAML.safe_load(yaml) }.not_to raise_error
       end
