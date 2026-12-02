@@ -57,6 +57,7 @@ module WarpEngine
       web :tic80, controls: TIC80_CONTROLS
       graphics :tic80
       version_source "sed -n 's/^-- version: //p' inc/meta/meta.header.lua 2>/dev/null | head -n 1 | tr -d '[:space:]'"
+      file "inc/", why: "the Lua sources the pipeline joins into the cart"
     end
 
     define :ebitengine do
@@ -68,6 +69,8 @@ module WarpEngine
       kind :mac_arm64, built: false
       option :lint, label: "Lint", group: :check, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
       graphics :modern, meta: :aseprite_json
+      file "go.mod", why: "the Go module the pipeline builds with go build ."
+      file "go.sum", need: :recommended, why: "the module checksums, for a reproducible build"
     end
 
     define :love do
@@ -76,6 +79,8 @@ module WarpEngine
       kinds :win_x64, :linux_x64, :mac_universal
       kind :docs, optional: true
       graphics :modern, meta: :love_lua
+      file "main.lua", why: "the entry point LÖVE runs from the .love package"
+      file "conf.lua", need: :optional, why: "the window and module settings LÖVE reads first"
     end
 
     # The Commodore machines, built by one template: the label, the libretro
@@ -100,6 +105,8 @@ module WarpEngine
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }.merge(spec[:core_options]),
                         joystick: COMMODORE_JOYSTICK, controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
+        file "main.asm", when: { build: [ nil, "acme" ] }, why: "the program ACME assembles"
+        file "src/", when: { build: %w[oscar64 cc65] }, why: "the C sources the compiler builds"
         option :build, label: "Toolchain", group: :build, values: spec[:builds],
                        description: "acme (default): ACME on main.asm; oscar64: Oscar64 on src/**/*.c; cc65: cl65 on src/**/*.c and *.s (host/ folders left out)"
         if machine == :c64
@@ -112,6 +119,8 @@ module WarpEngine
           option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over src/ and test/ (the repo's .clang-format)"
           option :test, label: "Tests", group: :check, values: %w[host all],
                         description: "host: the check step builds and runs every test/*_test.c with gcc; all: also every test/*_sim.c on the Oscar64 emulator"
+          file ".clang-format", when: { format: %w[clang-format] }, why: "the code style clang-format checks src/ and test/ against"
+          file "test/", when: { test: %w[host all] }, why: "the unit tests the check step runs"
         end
       end
     end
@@ -122,6 +131,8 @@ module WarpEngine
       kinds :win_x86, :win_x64, :linux_x64, :mac_universal
       kind :docs, optional: true
       graphics :modern, meta: :godot_tres
+      file "project.godot", why: "the Godot project the pipeline imports and exports"
+      file "export_presets.cfg", why: "the export presets (Web and the desktop ones) the pipeline exports with"
     end
 
     define :phaser do
@@ -132,6 +143,10 @@ module WarpEngine
       option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
       option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
       graphics :modern, meta: :aseprite_json
+      file "src/", when: { bundler: [ nil, "none" ] }, why: "the src/*.js files joined into game.js"
+      file "package.json", when: { bundler: %w[vite] }, why: "the npm project Vite builds"
+      file "package-lock.json", when: { bundler: %w[vite] }, why: "the lock file npm ci installs from"
+      file "vite.config.*", when: { bundler: %w[vite] }, why: "the Vite configuration, with a relative base"
     end
 
     define :electron do
@@ -148,6 +163,9 @@ module WarpEngine
       option :typecheck, label: "Type check", group: :check, values: %w[tsc], description: "tsc: the check step runs tsc --noEmit"
       option :lint, label: "Lint", group: :check, values: %w[eslint], description: "eslint: the check step runs eslint ."
       graphics :modern, meta: :aseprite_json
+      file "package.json", why: "the npm project: the app, its version and its build settings"
+      file "package-lock.json", why: "the lock file npm ci installs from"
+      file "tsconfig.build.json", when: { entry: %w[tsc] }, why: "the TypeScript build the pipeline runs"
     end
 
     define :golang do
@@ -170,6 +188,8 @@ module WarpEngine
         kind :mac_arm64, built: false
       end
       option :lint, label: "Lint", group: :check, values: %w[go-vet], description: "go-vet: the check step runs go vet ./..."
+      file "go.mod", why: "the Go module the pipeline builds with go build ."
+      file "go.sum", need: :recommended, why: "the module checksums, for a reproducible build"
     end
 
     define :dos do
@@ -186,6 +206,8 @@ module WarpEngine
                         description: "the executables to build (upper-case 8.3 base names, at most 4); a name ending in W is the Win32 console build"
       option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over SOURCE/"
       option :test, label: "Tests", group: :check, values: %w[host], description: "host: the check step builds and runs the unit tests (SOURCE/test/unit) on the host"
+      file "SOURCE/", why: "the C/C++ sources dos-build compiles with Open Watcom"
+      file ".clang-format", when: { format: %w[clang-format] }, why: "the code style clang-format checks SOURCE/ against"
     end
 
     { batocera: "Batocera", retroarch: "RetroArch" }.each do |host, name|
@@ -195,6 +217,7 @@ module WarpEngine
         kind :docs, optional: true
         release_rule :tag
         ci template: "store_engine", host: host.to_s
+        file "*.py", why: "the store engine: one Python file at the root"
       end
     end
 

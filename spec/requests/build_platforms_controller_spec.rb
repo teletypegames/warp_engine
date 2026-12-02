@@ -24,6 +24,8 @@ RSpec.describe "Build platforms endpoint", type: :request do
     expect(json["kinds"].first).to include("name" => "package", "upload" => "NAME-VERSION.prg",
                                                 "uploads" => %w[NAME-VERSION.prg NAME-VERSION.d64], "required" => true)
     expect(json["metadata"]).to include("format" => "json", "file" => "we.metadata.json")
+    expect(json["files"]).to include({ "path" => "main.asm", "folder" => false, "need" => "required",
+                                       "why" => "the program ACME assembles", "when" => { "build" => [ nil, "acme" ] } })
     expect(json["version"]).to eq("source" => "metadata", "command" => nil, "file" => nil)
     expect(json["web"].first).to include("key" => "emulatorjs", "runtime" => "emulatorjs", "default" => true)
     expect(json["ci"]).to eq("adapter" => "Woodpecker", "served" => true, "builder" => "registry.example/c64-builder:1",

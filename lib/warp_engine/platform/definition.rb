@@ -73,6 +73,26 @@ module WarpEngine
     # checked, what is released.
     MarkerOption::GROUPS = %w[build check release].freeze
 
+    # A file or folder a project of the platform holds, for the developer
+    # tools to check (Builder#file).
+    #
+    # [path] the path from the project root; a folder ends in <tt>/</tt>, a
+    #        <tt>*</tt> in the last segment matches any name
+    # [need] +required+, +recommended+ or +optional+
+    # [why]  what it is for, in a sentence
+    # [when] the CI marker values that ask for it, by option name: the
+    #        marker's value of each option is one of the listed ones (+nil+:
+    #        the option is not set); empty for every project
+    ProjectFile = ::Data.define(:path, :need, :why, :when) do
+      # Returns +true+ when the path names a folder.
+      def folder? = path.end_with?("/")
+
+      # Returns the file as a Hash with String keys, for a platform description.
+      def to_h = { "path" => path, "folder" => folder?, "need" => need, "why" => why, "when" => self.when }
+    end
+
+    ProjectFile::NEEDS = %w[required recommended optional].freeze
+
     # The libretro core a platform's releases run on: its +key+ (the core's
     # name, e.g. +vice_x64sc+; the web runtimes load it by that name, and
     # RetroArch as <tt>key_libretro</tt>) and the human +name+.
@@ -111,13 +131,15 @@ module WarpEngine
     #                  place the web runtimes and the store engines take it from
     # [graphics]       the GraphicsReference that turns WarpEngine Paint on for
     #                  the platform, or +nil+ (Paint off)
+    # [files]          the ProjectFile list: what a project of the platform
+    #                  holds besides the files every project has
     Definition = ::Data.define(:name, :label, :kind_specs, :metadata, :release_rule, :directory_folder,
                                :ci_template, :ci_variables, :version_source, :web_bindings,
-                               :version_file, :variants, :default_app, :app, :options, :libretro, :graphics) do
-      # Builds a Definition; +web_bindings+, +variants+ and +options+ default
+                               :version_file, :variants, :default_app, :app, :options, :libretro, :graphics, :files) do
+      # Builds a Definition; +web_bindings+, +variants+, +options+ and +files+ default
       # to none, +version_file+, +default_app+, +app+, +libretro+ and +graphics+ to +nil+.
       def initialize(web_bindings: [], version_file: nil, variants: {}, default_app: nil, app: nil, options: [], libretro: nil,
-                     graphics: nil, **attributes) = super
+                     graphics: nil, files: [], **attributes) = super
 
       # Returns the variant names, the default first; empty without variants.
       def apps = variants.keys
@@ -161,6 +183,7 @@ module WarpEngine
     #   libretro "puae", name: "PUAE"
     #   web :emulatorjs, core: :libretro
     #   ci template: Rails.root.join("ci/amiga.yaml.erb")
+    #   file "main.asm", need: :required, why: "the program ACME assembles"
     #
     # A platform whose software comes in kinds of program that publish
     # different assets declares a #variant for each; the software's +app+
@@ -183,6 +206,7 @@ module WarpEngine
         @web_bindings = []
         @variants = {}
         @options = []
+        @files = []
       end
 
       # Sets the human-readable name (default: the titleized name).
@@ -229,6 +253,21 @@ module WarpEngine
       def option(name, description:, values: [], pattern: nil, list: 1, label: nil, group: :build)
         @options << MarkerOption.new(name: name.to_s, values: Array(values).map(&:to_s).freeze, description: description.to_s,
                                      pattern: pattern, list: list, label: (label || name).to_s, group: group.to_s)
+      end
+
+      # Declares the file or folder +path+ a project of the platform holds
+      # (ProjectFile): +need+ is +:required+, +:recommended+ or +:optional+,
+      # +why+ what it is for, +when+ the marker values that ask for it, by
+      # option name (+nil+ in the list: the option is not set). Raises
+      # ArgumentError for an unknown need or a path declared twice.
+      def file(path, why:, need: :required, **condition)
+        raise ArgumentError, "platform #{@name}: file #{path} takes only when:, not #{(condition.keys - [ :when ]).join(', ')}" if (condition.keys - [ :when ]).any?
+
+        spec = ProjectFile.new(path: path.to_s, need: need.to_s, why: why.to_s, when: normalize_when(condition.fetch(:when, {})))
+        raise ArgumentError, "platform #{@name}: file #{path} needs one of #{ProjectFile::NEEDS.join(', ')}" unless ProjectFile::NEEDS.include?(spec.need)
+        raise ArgumentError, "platform #{@name}: file #{path} is declared twice" if @files.any? { |other| other.path == spec.path && other.when == spec.when }
+
+        @files << spec
       end
 
       # Turns WarpEngine Paint on for the platform with the graphics profile
@@ -293,15 +332,33 @@ module WarpEngine
       end
 
       # Returns the Definition; with variants it describes the default one.
+      # Raises ArgumentError when a #file asks for an option the platform does
+      # not declare.
       def build
+        check_files
         variants = @variants.transform_values { |specs| (@kind_specs + specs).freeze }
         variants = variants.slice(@default_app).merge(variants).freeze
         base = Definition.new(name: @name, label: @label, kind_specs: @kind_specs.freeze, metadata: @metadata,
                               release_rule: @release_rule, directory_folder: @directory_folder, ci_template: @ci[:template],
                               ci_variables: @ci[:variables], version_source: @version_source, version_file: @version_file,
                               web_bindings: Platform.with_default(@web_bindings).freeze, variants: variants,
-                              default_app: @default_app, options: @options.freeze, libretro: @libretro, graphics: @graphics)
+                              default_app: @default_app, options: @options.freeze, libretro: @libretro, graphics: @graphics,
+                              files: @files.freeze)
         base.variants? ? base.variant(nil) : base
+      end
+
+      private
+
+      def normalize_when(value)
+        value.to_h.to_h { |option, values| [ option.to_s, Array(values).map { |item| item&.to_s }.freeze ] }.freeze
+      end
+
+      def check_files
+        known = @options.map(&:name)
+        @files.each do |spec|
+          unknown = spec.when.keys - known
+          raise ArgumentError, "platform #{@name}: file #{spec.path} asks for the undeclared option #{unknown.join(', ')}" if unknown.any?
+        end
       end
     end
   end

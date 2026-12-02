@@ -1154,6 +1154,22 @@ the upload has.
 after it are extra template variables), and `directory_folder` takes a callable
 `(metadata, kind)` for a `folders` directory (see *Directories*).
 
+A platform names the files a project of it holds besides the ones every project has
+(`we.metadata.json`, the CI marker), so the developer tools can check a project
+without knowing the platform. `need` is `:required` (default), `:recommended` or
+`:optional`; a folder ends in `/`, a `*` in the last segment matches any name; `when:`
+limits a file to the marker values that ask for it, by option name, `nil` standing for
+an option the marker does not set (the options must be declared on the platform):
+
+```ruby
+register_platform "amiga" do
+  option :build, values: %w[vasm vbcc], description: "vasm (default): main.s; vbcc: src/**/*.c"
+  file "main.s", when: { build: [ nil, "vasm" ] }, why: "the program vasm assembles"
+  file "src/", when: { build: %w[vbcc] }, why: "the C sources vbcc builds"
+  file "README.md", need: :recommended, why: "what the catalog page links to"
+end
+```
+
 From then on `amiga` is a platform like the others: a software may be on it, a publish
 runs the engine's publish steps (`WarpEngine::Publish`: collect the assets, read the
 metadata, record the catalog), the admin lists it, every CI adapter renders its
@@ -1185,8 +1201,10 @@ in `uploads`, `required`, `optional`,
 edits and the keys a publish reads), where the `version` comes from, the forced
 `releaseRule`, the enabled `web` bindings with their runtime parameters, the `ci` side
 (adapter, the marker file and its content, the builder image, whether the adapter builds
-it), the marker `options` (`name`, `values`, `description`), the host's `tooling` and the
-`graphics` profile of WarpEngine Paint (`null` where Paint is off; see below).
+it), the marker `options` (`name`, `values`, `description`), the host's `tooling`, the
+`graphics` profile of WarpEngine Paint (`null` where Paint is off; see below) and the
+project `files` of the platform (`path`, `folder`, `need`, `why` and `when`, the marker
+values that ask for it; see *Platforms of your own*).
 
 The schema has every key `MetadataReader` reads (a `license` is an SPDX id or
 expression: `MIT`, not `MIT License`), `version` where the pipeline reads it
@@ -2707,6 +2725,12 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.10
+
+Nothing to migrate. A platform may name the files of its projects (`file "main.asm", why: "…"`, see *Platforms
+of your own*), and its description lists them in `files`; the builtin platforms name theirs. The WarpEngine Toolbox
+2.15 and later check a project against them on the Dashboard's Files tab.
 
 ## Upgrading to 9.9
 

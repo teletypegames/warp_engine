@@ -215,6 +215,10 @@ module WarpEngine
     # platform declares besides +platform+, +name+, +release+ and +app+.
     def options = definition.options
 
+    # Returns the Definition::ProjectFile list: what a project of the platform
+    # holds besides the files every project has.
+    def files = definition.files
+
     # Returns the CI release rule the platform forces (<tt>"tag"</tt>), or +nil+.
     def release_rule = definition.release_rule
 

@@ -81,6 +81,10 @@ module WarpEngine
     # [graphics]       the WarpEngine Paint profile (WarpEngine::Platform::Graphics#to_h:
     #                  +profile+, +meta+, +palettes+, +presets+, +freeSize+,
     #                  +exports+), or +nil+ when Paint is off for the platform
+    # [files]          what a project of the platform holds besides the files
+    #                  every project has (WarpEngine::Platform::ProjectFile#to_h:
+    #                  +path+, +folder+, +need+, +why+ and +when+, the marker
+    #                  values that ask for it by option name, +null+ for unset)
     def describe(platform)
       {
         "name" => platform.name,
@@ -95,7 +99,8 @@ module WarpEngine
         "web" => platform.web_bindings.map { |binding| web_binding(binding) },
         "ci" => ci(platform),
         "tooling" => WarpEngine.config.platform_toolings.fetch(platform.name, {}).deep_stringify_keys,
-        "graphics" => platform.graphics_profile&.to_h(meta: platform.graphics.meta)
+        "graphics" => platform.graphics_profile&.to_h(meta: platform.graphics.meta),
+        "files" => platform.files.map(&:to_h)
       }
     end
 
