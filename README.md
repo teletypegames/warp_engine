@@ -1157,7 +1157,8 @@ after it are extra template variables), and `directory_folder` takes a callable
 A platform names the files a project of it holds besides the ones every project has
 (`we.metadata.json`, the CI marker), so the developer tools can check a project
 without knowing the platform. `need` is `:required` (default), `:recommended` or
-`:optional`; a folder ends in `/`, a `*` in the last segment matches any name; `when:`
+`:optional`; a folder ends in `/`, a `*` in the last segment matches any name, a list of paths
+is one file the project has at any of them; `when:`
 limits a file to the marker values that ask for it, by option name, `nil` standing for
 an option the marker does not set (the options must be declared on the platform):
 
@@ -1203,7 +1204,7 @@ edits and the keys a publish reads), where the `version` comes from, the forced
 (adapter, the marker file and its content, the builder image, whether the adapter builds
 it), the marker `options` (`name`, `values`, `description`), the host's `tooling`, the
 `graphics` profile of WarpEngine Paint (`null` where Paint is off; see below) and the
-project `files` of the platform (`path`, `folder`, `need`, `why` and `when`, the marker
+project `files` of the platform (`path`, `alternatives`, `folder`, `need`, `why` and `when`, the marker
 values that ask for it; see *Platforms of your own*).
 
 The schema has every key `MetadataReader` reads (a `license` is an SPDX id or
@@ -2725,6 +2726,11 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.10.1
+
+Nothing to migrate. A platform file may name alternatives (`file %w[SOURCE/.clang-format SOURCE/lib/.clang-format]`),
+listed in the description's `alternatives`; the DOS code style file is found where `dos-check` looks for it.
 
 ## Upgrading to 9.10
 

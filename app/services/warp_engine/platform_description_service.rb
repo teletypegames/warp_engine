@@ -83,7 +83,7 @@ module WarpEngine
     #                  +exports+), or +nil+ when Paint is off for the platform
     # [files]          what a project of the platform holds besides the files
     #                  every project has (WarpEngine::Platform::ProjectFile#to_h:
-    #                  +path+, +folder+, +need+, +why+ and +when+, the marker
+    #                  +path+, +alternatives+ (other paths that do as well), +folder+, +need+, +why+ and +when+, the marker
     #                  values that ask for it by option name, +null+ for unset)
     def describe(platform)
       {

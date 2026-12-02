@@ -78,17 +78,19 @@ module WarpEngine
     #
     # [path] the path from the project root; a folder ends in <tt>/</tt>, a
     #        <tt>*</tt> in the last segment matches any name
+    # [alternatives] other paths that do as well (the project has one of
+    #        them); empty for most files
     # [need] +required+, +recommended+ or +optional+
     # [why]  what it is for, in a sentence
     # [when] the CI marker values that ask for it, by option name: the
     #        marker's value of each option is one of the listed ones (+nil+:
     #        the option is not set); empty for every project
-    ProjectFile = ::Data.define(:path, :need, :why, :when) do
+    ProjectFile = ::Data.define(:path, :alternatives, :need, :why, :when) do
       # Returns +true+ when the path names a folder.
       def folder? = path.end_with?("/")
 
       # Returns the file as a Hash with String keys, for a platform description.
-      def to_h = { "path" => path, "folder" => folder?, "need" => need, "why" => why, "when" => self.when }
+      def to_h = { "path" => path, "alternatives" => alternatives, "folder" => folder?, "need" => need, "why" => why, "when" => self.when }
     end
 
     ProjectFile::NEEDS = %w[required recommended optional].freeze
@@ -256,14 +258,16 @@ module WarpEngine
       end
 
       # Declares the file or folder +path+ a project of the platform holds
-      # (ProjectFile): +need+ is +:required+, +:recommended+ or +:optional+,
+      # (ProjectFile); a list of paths declares the first with the others as
+      # its alternatives, the project having one of them. +need+ is +:required+, +:recommended+ or +:optional+,
       # +why+ what it is for, +when+ the marker values that ask for it, by
       # option name (+nil+ in the list: the option is not set). Raises
       # ArgumentError for an unknown need or a path declared twice.
       def file(path, why:, need: :required, **condition)
         raise ArgumentError, "platform #{@name}: file #{path} takes only when:, not #{(condition.keys - [ :when ]).join(', ')}" if (condition.keys - [ :when ]).any?
 
-        spec = ProjectFile.new(path: path.to_s, need: need.to_s, why: why.to_s, when: normalize_when(condition.fetch(:when, {})))
+        first, *others = Array(path).map(&:to_s)
+        spec = ProjectFile.new(path: first.to_s, alternatives: others.freeze, need: need.to_s, why: why.to_s, when: normalize_when(condition.fetch(:when, {})))
         raise ArgumentError, "platform #{@name}: file #{path} needs one of #{ProjectFile::NEEDS.join(', ')}" unless ProjectFile::NEEDS.include?(spec.need)
         raise ArgumentError, "platform #{@name}: file #{path} is declared twice" if @files.any? { |other| other.path == spec.path && other.when == spec.when }
 

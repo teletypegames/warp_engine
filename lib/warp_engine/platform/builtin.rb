@@ -207,7 +207,7 @@ module WarpEngine
       option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over SOURCE/"
       option :test, label: "Tests", group: :check, values: %w[host], description: "host: the check step builds and runs the unit tests (SOURCE/test/unit) on the host"
       file "SOURCE/", why: "the C/C++ sources dos-build compiles with Open Watcom"
-      file ".clang-format", when: { format: %w[clang-format] }, why: "the code style clang-format checks SOURCE/ against"
+      file %w[SOURCE/.clang-format SOURCE/lib/.clang-format], when: { format: %w[clang-format] }, why: "the code style clang-format checks SOURCE/ against"
     end
 
     { batocera: "Batocera", retroarch: "RetroArch" }.each do |host, name|

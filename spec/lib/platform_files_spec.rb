@@ -16,9 +16,9 @@ RSpec.describe WarpEngine::Platform::ProjectFile do
     end
 
     expect(definition.files.map(&:to_h)).to eq([
-      { "path" => "main.asm", "folder" => false, "need" => "required", "why" => "the program", "when" => { "build" => [ nil, "acme" ] } },
-      { "path" => "README.md", "folder" => false, "need" => "recommended", "why" => "the readme", "when" => {} },
-      { "path" => "src/", "folder" => true, "need" => "optional", "why" => "the sources", "when" => {} }
+      { "path" => "main.asm", "alternatives" => [], "folder" => false, "need" => "required", "why" => "the program", "when" => { "build" => [ nil, "acme" ] } },
+      { "path" => "README.md", "alternatives" => [], "folder" => false, "need" => "recommended", "why" => "the readme", "when" => {} },
+      { "path" => "src/", "alternatives" => [], "folder" => true, "need" => "optional", "why" => "the sources", "when" => {} }
     ])
   end
 
@@ -27,6 +27,12 @@ RSpec.describe WarpEngine::Platform::ProjectFile do
     expect { build { file("a", why: "x"); file("a", why: "y") } }.to raise_error(ArgumentError, /declared twice/)
     expect { build { file "a", why: "x", if: { a: 1 } } }.to raise_error(ArgumentError, /takes only when/)
     expect { build { file "a", why: "x", when: { build: %w[acme] } } }.to raise_error(ArgumentError, /undeclared option build/)
+  end
+
+  it "takes a list of paths as one file with alternatives" do
+    definition = build { file %w[a/.clang-format b/.clang-format], need: :optional, why: "style" }
+
+    expect(definition.files.first.to_h).to include("path" => "a/.clang-format", "alternatives" => %w[b/.clang-format])
   end
 
   it "keeps the files on every variant" do
@@ -40,7 +46,7 @@ RSpec.describe WarpEngine::Platform::ProjectFile do
     "tic80" => %w[inc/], "ebitengine" => %w[go.mod go.sum], "love" => %w[main.lua conf.lua],
     "c64" => %w[main.asm src/ .clang-format test/], "plus4" => %w[main.asm src/], "c16" => %w[main.asm src/],
     "godot" => %w[project.godot export_presets.cfg], "phaser" => %w[src/ package.json package-lock.json vite.config.*],
-    "electron" => %w[package.json package-lock.json tsconfig.build.json], "dos" => %w[SOURCE/ .clang-format],
+    "electron" => %w[package.json package-lock.json tsconfig.build.json], "dos" => %w[SOURCE/ SOURCE/.clang-format],
     "batocera" => %w[*.py], "retroarch" => %w[*.py]
   }.each do |name, paths|
     it "gives #{name} its project files" do
