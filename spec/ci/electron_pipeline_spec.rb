@@ -30,6 +30,20 @@ RSpec.describe "The electron pipeline" do
     expect(yaml).not_to include("tsconfig.build.json")
   end
 
+  it "turns the root alias of the compiled main process into relative requires for entry: tsc" do
+    commands = YAML.safe_load(render(options: { "entry" => "tsc" }))["steps"].find { |step| step["name"] == "binaries" }["commands"].join
+    script = commands[/node -e '(const fs = require\("fs"\), path.*?)'\n/m, 1]
+    expect(script).not_to be_nil
+    skip "no node on this machine" unless system("node", "--version", out: File::NULL)
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "build/main"))
+      FileUtils.mkdir_p(File.join(dir, "build/domain/model"))
+      File.write(File.join(dir, "build/main/main.js"), %(const a = require("@/domain/model/host");\nconst b = require('@/main/menu');\nconst c = require("electron");\n))
+      system("node", "-e", script, chdir: dir, exception: true)
+      expect(File.read(File.join(dir, "build/main/main.js"))).to eq(%(const a = require("../domain/model/host");\nconst b = require('./menu');\nconst c = require("electron");\n))
+    end
+  end
+
   it "checks with tsc and eslint when the marker asks" do
     check = YAML.safe_load(render(options: { "typecheck" => "tsc", "lint" => "eslint" }))["steps"].find { |step| step["name"] == "check" }
 

@@ -1,7 +1,9 @@
 <%- (targets.keys - %w[linux_x64 win_x64]).each { |kind| raise ArgumentError, "electron template cannot build #{kind}" } -%>
 # An Electron app with electron-builder in its devDependencies. The packages are
 # installed without their scripts, and none of the app's npm scripts run. With
-# entry: tsc the main process is compiled with tsc -p tsconfig.build.json, and
+# entry: tsc the main process is compiled with tsc -p tsconfig.build.json (its
+# require("@/x") of the root alias, the tsconfig paths @/* -> src/*, turned into
+# the relative path to build/x, which Node can load), and
 # esbuild bundles src/preload/preload.ts (node, CommonJS, electron external) and
 # src/renderer/main.ts (browser, IIFE) into build/, next to the HTML and CSS of
 # src/renderer. electron-builder then packages the AppImage and the NSIS
@@ -30,6 +32,18 @@ steps:
         npm ci --ignore-scripts --no-audit --no-fund
 <%- if options["entry"] == "tsc" -%>
         npx --no-install tsc -p tsconfig.build.json
+        node -e 'const fs = require("fs"), path = require("path");
+          const ALIAS = /require\(([\x22\x27])@\/([^\x22\x27]+)\1\)/g;
+          for (const name of fs.readdirSync("build", { recursive: true })) {
+            if (!name.endsWith(".js")) continue;
+            const file = path.join("build", name), text = fs.readFileSync(file, "utf8");
+            const out = text.replace(ALIAS, (whole, quote, target) => {
+              let to = path.relative(path.dirname(file), path.join("build", target)).split(path.sep).join("/");
+              if (!to.startsWith(".")) to = "./" + to;
+              return "require(" + quote + to + quote + ")";
+            });
+            if (out !== text) fs.writeFileSync(file, out);
+          }'
         if [ -f src/preload/preload.ts ]; then
           npx --no-install esbuild src/preload/preload.ts --bundle --platform=node --format=cjs --external:electron \
             --target=es2023 --log-level=warning --outfile=build/preload/preload.js
