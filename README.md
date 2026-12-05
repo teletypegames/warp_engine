@@ -2792,6 +2792,11 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.11.2
+
+Nothing to migrate. 9.11.0 and 9.11.1 were tagged without the post controller (`/ap/notes/:id`) and never
+published; take 9.11.2, and read the notes of both below.
+
 ## Upgrading to 9.11.1
 
 Nothing to migrate. Route `/.well-known/nodeinfo` to the engine as well: it answers NodeInfo 2.1 while
