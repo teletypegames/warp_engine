@@ -2458,7 +2458,7 @@ WarpEngine.configure do
 end
 ```
 
-**Handles.** The software's name, downcased, when it is a valid handle (letters, digits, `_`, at
+**Handles.** The software's name, downcased, when it is a valid handle (letters, digits, `_`, and `-` or `.` inside; at
 most 64) and not reserved (`catalog`, `admin`, `ap` and the configured ones); otherwise an
 administrator sets one on the actor, and until then the software is not on the fediverse. The
 actor's address is built from its id (`/ap/actors/:id`), so a renamed handle keeps the followers.
