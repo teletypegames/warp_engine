@@ -26,6 +26,7 @@ module WarpEngine
   # [<tt>POST /ap/actors/:id/inbox</tt>, <tt>POST /ap/inbox</tt>] activities sent to us
   # [<tt>GET /ap/notes/:id</tt>]           a post
   # [<tt>GET /ap/notes/:id/activity</tt>]  the +Create+ of a post
+  # [<tt>GET /.well-known/nodeinfo</tt>, <tt>GET /ap/nodeinfo/2.1</tt>] what this server is (NodeInfo 2.1)
   # [<tt>GET /ap/context.jsonld</tt>]      the JSON-LD context of the <tt>we:</tt> terms
   module ActivityPub
     # The media type of ActivityPub documents.
@@ -131,8 +132,10 @@ module WarpEngine
     # are always drawn; the controllers answer 404 while ActivityPub is off.
     def draw_routes(mapper)
       mapper.get ".well-known/webfinger", to: "activity_pub/webfingers#show", format: false
+      mapper.get ".well-known/nodeinfo", to: "activity_pub/nodeinfos#index", format: false
       mapper.scope "ap", module: "activity_pub", as: "activity_pub", format: false do
         mapper.get  "context.jsonld",          to: "contexts#show"
+        mapper.get  "nodeinfo/2.1",            to: "nodeinfos#show"
         mapper.post "inbox",                   to: "inboxes#create"
         mapper.get  "actors/:id",              to: "actors#show", constraints: { id: /\d+/ }
         mapper.get  "actors/:id/outbox",       to: "outboxes#show", constraints: { id: /\d+/ }

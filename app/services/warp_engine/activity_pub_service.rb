@@ -182,6 +182,13 @@ module WarpEngine
       actor.instance? ? WarpEngine::ApNote.kept.joins(:ap_actor).merge(WarpEngine::ApActor.enabled).count : actor.notes.count
     end
 
+    # Returns the NodeInfo counts of this server as keywords for
+    # WarpEngine::ActivityPub::Documents.nodeinfo: +actors+ (the enabled
+    # actors) and +posts+ (their kept posts).
+    def node_stats
+      { actors: WarpEngine::ApActor.kept.enabled.count, posts: outbox_size(instance_actor) }
+    end
+
     # Returns the pinned posts of +actor+: its newest kept note.
     def featured(actor)
       actor.instance? ? [] : actor.notes.newest_first.limit(1).to_a

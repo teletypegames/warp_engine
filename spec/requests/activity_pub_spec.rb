@@ -165,6 +165,21 @@ RSpec.describe "ActivityPub", type: :request do
     end
   end
 
+  describe "NodeInfo" do
+    it "links the 2.1 document and counts the actors and posts" do
+      service.publish(create(:release, software: software, version: "1.0.0"))
+
+      get "/.well-known/nodeinfo"
+      expect(json["links"].first["href"]).to eq("https://games.example/ap/nodeinfo/2.1")
+
+      get "/ap/nodeinfo/2.1"
+      expect(json).to include("version" => "2.1", "protocols" => [ "activitypub" ], "openRegistrations" => false)
+      expect(json.dig("software", "name")).to eq("warp-engine")
+      expect(json["usage"]).to include("localPosts" => 1)
+      expect(json.dig("usage", "users", "total")).to eq(2)
+    end
+  end
+
   describe "remote releases" do
     it "lists the releases of the followed engines" do
       follow = WarpEngine::ApRemoteFollow.create!(actor_uri: "https://other.example/ap/actors/1", engine_url: "https://other.example", status: "accepted")

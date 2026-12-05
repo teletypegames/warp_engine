@@ -2491,7 +2491,10 @@ The catalog API gives each software its address as `fediverse: { handle, url }` 
 actor). The Admin API manages it under `/ap_actors`, `/ap_notes`, `/ap_deliveries`,
 `/ap_blocked_domains`, `/ap_remote_follows` and `/ap_remote_releases` (409 while off).
 
-**The host's web server** must send `/.well-known/webfinger` and `/ap/` to the engine.
+`/.well-known/nodeinfo` links the NodeInfo 2.1 document (`/ap/nodeinfo/2.1`: the software, its version,
+how many actors and posts), so fediverse directories and servers can tell what kind of server this is.
+
+**The host's web server** must send `/.well-known/webfinger`, `/.well-known/nodeinfo` and `/ap/` to the engine.
 
 ## Public API
 
@@ -2788,6 +2791,11 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.11.1
+
+Nothing to migrate. Route `/.well-known/nodeinfo` to the engine as well: it answers NodeInfo 2.1 while
+ActivityPub is on.
 
 ## Upgrading to 9.11
 

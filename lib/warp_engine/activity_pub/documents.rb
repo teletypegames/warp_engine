@@ -44,6 +44,26 @@ module WarpEngine
       # Returns the <tt>/ap/context.jsonld</tt> document.
       def context = { "@context" => TERMS }
 
+      # The NodeInfo schema this engine answers with.
+      NODEINFO_SCHEMA = "http://nodeinfo.diaspora.software/ns/schema/2.1".freeze
+
+      # Returns the <tt>/.well-known/nodeinfo</tt> document: the link to #nodeinfo.
+      def nodeinfo_links = { links: [ { rel: NODEINFO_SCHEMA, href: "#{ActivityPub.base_url}/ap/nodeinfo/2.1" } ] }
+
+      # Returns the NodeInfo 2.1 document of this server.
+      #
+      # [actors] how many actors are on (the users NodeInfo counts)
+      # [posts]  how many posts they have
+      def nodeinfo(actors:, posts:)
+        {
+          version: "2.1",
+          software: { name: "warp-engine", version: WarpEngine::VERSION, homepage: "https://wiki.teletypegames.org/engines/warp-engine" },
+          protocols: [ "activitypub" ], services: { inbound: [], outbound: [] }, openRegistrations: false,
+          usage: { users: { total: actors, activeMonth: actors, activeHalfyear: actors }, localPosts: posts },
+          metadata: { nodeName: instance_name }
+        }
+      end
+
       # Returns the WebFinger answer for the WarpEngine::ApActor +actor+.
       def webfinger(actor)
         url = ActivityPub.actor_url(actor.id)
