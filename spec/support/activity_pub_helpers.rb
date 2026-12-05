@@ -1,0 +1,42 @@
+require "webmock/rspec"
+module ActivityPubHelpers
+  def self.included(base)
+    base.after { WarpEngine.config.activity_pub = nil }
+  end
+
+  def configure_activity_pub(**settings)
+    WarpEngine.config.activity_pub = WarpEngine::ActivityPub::Configuration.new.tap do |config|
+      config.enabled = true
+      config.base_url = "https://games.example"
+      config.allow_private_hosts = true
+      settings.each { |name, value| config.public_send(:"#{name}=", value) }
+    end
+  end
+
+  def remote_key
+    @remote_key ||= OpenSSL::PKey::RSA.generate(2048)
+  end
+
+  def remote_actor_document(uri = "https://social.example/users/alice", inbox: "https://social.example/users/alice/inbox")
+    { "id" => uri, "type" => "Person", "preferredUsername" => "alice", "inbox" => inbox,
+      "endpoints" => { "sharedInbox" => "https://social.example/inbox" },
+      "publicKey" => { "id" => "#{uri}#main-key", "owner" => uri, "publicKeyPem" => remote_key.public_key.to_pem } }
+  end
+
+  def stub_remote_actor(uri = "https://social.example/users/alice")
+    stub_request(:get, uri).to_return(status: 200, body: remote_actor_document(uri).to_json,
+                                      headers: { "Content-Type" => "application/activity+json" })
+  end
+
+  def signed_inbox_post(path, activity, key_id: "https://social.example/users/alice#main-key", key: remote_key)
+    body = activity.to_json
+    headers = WarpEngine::ActivityPub::Signature.sign(method: "POST", url: "http://www.example.com#{path}", body: body,
+                                                      key_id: key_id, private_key: key.to_pem)
+    post path, params: body, headers: headers.except("Host")
+  end
+
+  def visible_software(name: "ariadne", **attributes)
+    WarpEngine::SoftwareStatus.seed_defaults!
+    create(:software, name: name, title: name.capitalize, status: "released", desc: "A maze game.", **attributes)
+  end
+end

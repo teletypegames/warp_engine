@@ -11,9 +11,9 @@ module WarpEngine
     # callable is called with the Upload.
     module MetadataReader
       # The metadata keys a publish takes over: onto the WarpEngine::Software,
-      # except +web+, which goes to the release (Publish::WebBinder); every
-      # other key is dropped.
-      KEYS = %i[name title author desc site repo license category directory_name web
+      # except +web+, which goes to the release (Publish::WebBinder), and
+      # +notes+, the release's own notes; every other key is dropped.
+      KEYS = %i[name title author desc site repo license category directory_name web notes
                 forks_allowed fork_of_engine fork_of_name fork_of_version fork_of_repo].freeze
 
       # The old names of metadata keys, read as their new name when the new

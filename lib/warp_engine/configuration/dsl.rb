@@ -1,6 +1,7 @@
 require "warp_engine/configuration/admin_api_dsl"
 require "warp_engine/configuration/sync_dsl"
 require "warp_engine/configuration/forks_dsl"
+require "warp_engine/configuration/activity_pub_dsl"
 require "warp_engine/configuration/local_dsl"
 require "warp_engine/configuration/schema_dsl"
 require "warp_engine/configuration/additional_resource_dsl"
@@ -144,6 +145,12 @@ module WarpEngine
       # fork settings (WarpEngine::Forks).
       def forks(&block)
         ForksDSL.new(@config.forks).instance_eval(&block)
+      end
+
+      # Evaluates +block+ with a WarpEngine::Configuration::ActivityPubDSL on
+      # the ActivityPub settings (WarpEngine::ActivityPub).
+      def activity_pub(&block)
+        ActivityPubDSL.new(@config.activity_pub).instance_eval(&block)
       end
 
       # Evaluates +block+ on the WarpEngine::Local::Configuration (see

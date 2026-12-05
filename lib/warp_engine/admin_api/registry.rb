@@ -16,6 +16,7 @@ module WarpEngine
           Definitions::Files,
           Definitions::Runtimes,
           Definitions::Sync,
+          Definitions::ActivityPub,
           Definitions::Local,
           Definitions::Tokens
         ]

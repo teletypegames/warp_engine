@@ -411,6 +411,8 @@ links, and `category` — a key a client may group titles by (`puzzle`, `action`
 `demo`). Every key is optional but `name`; an absent `category` is `null` in the API
 and a client draws no category axis until a catalog publishes one. `directory_name` names the
 title's file on a directory (see *Directories*); a publish without it keeps the one set in the admin.
+`notes` (plain text, at most 2000 characters, longer is cut) are the release notes of that version: they are kept
+on the release, not the software, are its `notes` in the catalog, and go into the release's ActivityPub post.
 
 **Statuses and categories are a vocabulary in the database**, not a list in the code:
 `WarpEngine::SoftwareStatus` (key, label, position, `default_visible`, `badge`) and
@@ -2432,6 +2434,65 @@ warp_engine_fork_recheck:
   schedule: every day at 5am
 ```
 
+## ActivityPub
+
+The catalog on the fediverse (Mastodon, Pleroma, Misskey…): every visible software gets an actor of
+type `Service`, `@<name>@<domain>`, that posts a `Note` when a new stable or beta version is
+published; the catalog's own actor (`@catalog@<domain>`, type `Application`) boosts every post and
+can follow other WarpEngines. Off by default:
+
+```ruby
+WarpEngine.configure do
+  activity_pub do
+    enabled true
+    software_url "https://games.example/catalog/%{name}"   # where a post and a browser go
+    reserved_handles %w[games]                             # handles no software may take
+    # base_url / domain        default: the host's site_url and its host
+    # channels %w[stable beta] what gets posted (dev never)
+    # note_template "..."      the post: %{title} %{version} %{platform} %{beta} %{summary} %{notes} %{desc} %{url} %{play_url} %{hashtags}; a line whose placeholder is empty is left out
+    # hashtags %w[retrogaming] added to every post
+    # blocked_domains %w[spam.example]
+    # inbox_requests_per_minute 120, delivery_retention_days 30, timeout 10
+    # follow_engines true      take the posts of the engines the catalog follows
+  end
+end
+```
+
+**Handles.** The software's name, downcased, when it is a valid handle (letters, digits, `_`, at
+most 64) and not reserved (`catalog`, `admin`, `ap` and the configured ones); otherwise an
+administrator sets one on the actor, and until then the software is not on the fediverse. The
+actor's address is built from its id (`/ap/actors/:id`), so a renamed handle keeps the followers.
+
+**What is posted.** One `Create` per version of a stable or beta release of a software whose status
+is visible; publishing the same version again sends an `Update`; a removed release sends a `Delete`
+(the post answers 410 with a `Tombstone`), a removed software deletes its actor. The `Note` carries
+the engine's own terms (`we:software`, `we:version`, `we:channel`, `we:platform`, `we:playUrl`,
+`we:imageUrl`, `we:assets`, `we:notes`; context at `/ap/context.jsonld`), the cover as an
+attachment, and the newest post is pinned (`featured`). Requests are signed with draft-cavage HTTP
+Signatures (rsa-sha256); each actor's key pair is kept encrypted (`Sync::SecretBox`). Delivery is a
+job per inbox (`ActivityPubDeliveryJob`, retried on network errors, 429 and 5xx), logged in
+`ApDelivery`; `ActivityPubPruneJob` removes the log older than `delivery_retention_days` (schedule it).
+
+**What is taken.** Signed `Follow` (answered with `Accept`, `Reject` for an actor turned off),
+`Undo`, `Like` and `Announce` of our posts (only counted), `Delete` of an account (its follows and
+reactions go). Replies and anything else are dropped. A blocked domain (configured or
+`ApBlockedDomain`, subdomains too) gets 403, and a domain over the inbox limit 429.
+
+**Following other engines.** The catalog actor follows another engine's catalog actor
+(`bin/rails "warp_engine:activity_pub:follow[catalog@other.example]"` or the Admin API); the other
+side must answer `/.well-known/warp-engine`. Its posts become `ApRemoteRelease` records — links only,
+the files stay there — listed at `GET /api/remote_releases` unless an administrator hides them.
+
+**Existing catalog.** `bin/rails warp_engine:activity_pub:backfill` (`DRY_RUN=1` to list) writes the
+posts of the releases already published, without sending them, so the outbox is full and the newest
+is pinned when the first follower comes.
+
+The catalog API gives each software its address as `fediverse: { handle, url }` (`null` without an
+actor). The Admin API manages it under `/ap_actors`, `/ap_notes`, `/ap_deliveries`,
+`/ap_blocked_domains`, `/ap_remote_follows` and `/ap_remote_releases` (409 while off).
+
+**The host's web server** must send `/.well-known/webfinger` and `/ap/` to the engine.
+
 ## Public API
 
 | Endpoint | Purpose |
@@ -2444,6 +2505,7 @@ warp_engine_fork_recheck:
 | `GET /api/builds` | Expected asset kinds per platform (build matrix) |
 | `GET /api/softwares/:name/builds` | Actual vs. missing build assets per release |
 | `GET /api/softwares/:name/forks` | The forks of a software: its children here and the announced forks an administrator let through; see *Forks* |
+| `GET /api/remote_releases?limit=` | The releases of the engines this one follows over ActivityPub (links only, newest first); see *ActivityPub* |
 | `POST /api/forks` | Another engine announces a fork of one of our softwares (404 unless `accept_announcements`); see *Forks* |
 | `GET /api/image/:id` | Serves images — **the host's endpoint**, see *Images* |
 | `GET /api/download?path=` | Serves an artifact and logs a download record |
@@ -2726,6 +2788,15 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Upgrading to 9.11
+
+Run the migrations (`bin/rails warp_engine:install:migrations db:migrate`): releases get `notes`, and
+the `ap_*` tables of ActivityPub are created. ActivityPub stays off until `activity_pub { enabled true }`
+(see *ActivityPub*); when turning it on, route `/.well-known/webfinger` and `/ap/` to the engine, schedule
+`WarpEngine::ActivityPubPruneJob` daily, and run `warp_engine:activity_pub:backfill` once. The catalog
+envelope's `api` is 8: a software has `fediverse`, a release `notes`. A metadata file may carry `notes`.
+`GET /api/remote_releases` is new.
 
 ## Upgrading to 9.10.1
 

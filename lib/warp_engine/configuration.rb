@@ -107,6 +107,9 @@ module WarpEngine
     # Replaces the WarpEngine::Forks::Configuration returned by #forks.
     attr_writer :forks
 
+    # Replaces the WarpEngine::ActivityPub::Configuration returned by #activity_pub.
+    attr_writer :activity_pub
+
     # The registered non-builtin platforms: a Hash of name to
     # WarpEngine::Platform::Registration, filled by #register_platform.
     attr_reader :platforms
@@ -309,6 +312,12 @@ module WarpEngine
     # defaults on first use.
     def forks
       @forks ||= Forks::Configuration.new
+    end
+
+    # Returns the WarpEngine::ActivityPub::Configuration, creating it with its
+    # defaults on first use.
+    def activity_pub
+      @activity_pub ||= ActivityPub::Configuration.new
     end
 
     # Returns +true+ when the user agent string +ua+ matches one of

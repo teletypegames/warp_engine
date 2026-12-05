@@ -18,4 +18,11 @@ RSpec.describe WarpEngine::Publish::Recorder do
     expect(again.software).not_to be_discarded
     expect(WarpEngine::Software.kept.find_by(name: "ariadne").releases).to eq([ again ])
   end
+
+  it "keeps the notes on the release, cut to the limit, and off the software" do
+    release = recorder.record(metadata.merge(notes: "x" * 2100), "1.0.0", { "package" => "ariadne-1.0.0.prg" })
+
+    expect(release.notes.length).to eq(WarpEngine::Release::NOTES_LENGTH)
+    expect(release.software).not_to respond_to(:notes)
+  end
 end

@@ -11,7 +11,9 @@ module WarpEngine
   # a failure there is logged, the publish stands), and every
   # <tt>warp_engine.software_images</tt> notification to
   # WarpEngine::SyncService#dispatch_images, whose settings it checks
-  # after boot. It registers the
+  # after boot. While ActivityPub is on (WarpEngine::ActivityPub) it queues
+  # a WarpEngine::ActivityPubDispatchJob for every publish, every removed
+  # release or software and every change of a software's images. It registers the
   # <tt>application/wasm</tt> MIME type the runtimes' files need, unless the
   # host did.
   class Engine < ::Rails::Engine
@@ -44,6 +46,7 @@ module WarpEngine
       WarpEngine::Feeds.validate!
       WarpEngine::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       WarpEngine::Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      WarpEngine::ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
     end
 
     initializer "warp_engine.sync" do
@@ -79,6 +82,25 @@ module WarpEngine
         WarpEngine::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(WarpEngine::Software) && software.source&.public.nil?
       rescue StandardError => e
         Rails.logger.error("[WarpEngine::Forks] after publish: #{e.class}: #{e.message}")
+      end
+    end
+
+    initializer "warp_engine.activity_pub" do
+      ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
+        release = payload[:release]
+        WarpEngine::ActivityPubDispatchJob.perform_later("publish", release.id) if WarpEngine::ActivityPub.enabled? && release.is_a?(WarpEngine::Release)
+      end
+
+      ActiveSupport::Notifications.subscribe("warp_engine.remove") do |*, payload|
+        record = payload[:record]
+        if WarpEngine::ActivityPub.enabled?
+          WarpEngine::ActivityPubDispatchJob.perform_later("remove_release", record.id) if record.is_a?(WarpEngine::Release)
+          WarpEngine::ActivityPubDispatchJob.perform_later("remove_software", record.id) if record.is_a?(WarpEngine::Software)
+        end
+      end
+
+      ActiveSupport::Notifications.subscribe("warp_engine.software_images") do |*, payload|
+        WarpEngine::ActivityPubDispatchJob.perform_later("images", payload[:software_id]) if WarpEngine::ActivityPub.enabled?
       end
     end
 

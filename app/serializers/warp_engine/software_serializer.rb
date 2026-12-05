@@ -8,7 +8,9 @@ module WarpEngine
   # for forking: +source+ (the source link with +url+, +ref+, +public+ and
   # +verifiedAt+, or +null+), +forksAllowed+ (WarpEngine::Software#forkable?),
   # +forkOf+ (the parent's +engine+, +name+, +version+, +repo+ and +local+, or
-  # +null+) and +forksCount+ (WarpEngine::Current#fork_count).
+  # +null+) and +forksCount+ (WarpEngine::Current#fork_count); +fediverse+:
+  # its ActivityPub actor (+handle+ <tt>@name@domain</tt> and +url+), or
+  # +null+ when it has none (WarpEngine::Current#fediverse_actor).
   class SoftwareSerializer < Blueprinter::Base
     include TimestampFields
 
@@ -40,6 +42,10 @@ module WarpEngine
                    local: WarpEngine::Forks.own?(sw.fork_of_engine) } : nil
     }
     field(:forksCount) { |sw| WarpEngine::Current.fork_count(sw) }
+    field(:fediverse) { |sw|
+      actor = WarpEngine::Current.fediverse_actor(sw)
+      actor && { handle: "@#{actor.handle}@#{WarpEngine::ActivityPub.domain}", url: WarpEngine::ActivityPub.actor_url(actor.id) }
+    }
     field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(WarpEngine::PlatformLink.for_platform(sw.platform)) }
     field(:imageUrl) { |sw|
       si = sw.software_images.detect(&:is_default?) || sw.software_images.first

@@ -17,7 +17,9 @@ module WarpEngine
       # +forks_allowed+ given as text is read as a boolean), creates the
       # WarpEngine::Release +version+ when new, writes a WarpEngine::ReleaseAsset
       # for every <tt>kind => path</tt> of +assets+ (the software's +app+ is
-      # the variant of the definition, +nil+ without variants), soft-deletes the assets
+      # the variant of the definition, +nil+ without variants), sets the release's
+      # +notes+ from the metadata's +notes+ (cut to WarpEngine::Release::NOTES_LENGTH;
+      # a publish without notes keeps the ones it has), soft-deletes the assets
       # of kinds the platform no longer publishes, and binds the release to
       # its web runtime from the metadata's +web+ section (Publish::WebBinder).
       #
@@ -30,7 +32,7 @@ module WarpEngine
           restore(WarpEngine::SoftwareLink.find_or_initialize_by(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
           record_source(software, metadata[:repo]) if metadata[:repo].present?
 
-          release = restore(WarpEngine::Release.find_or_initialize_by(software_id: software.id, version: version), {})
+          release = restore(WarpEngine::Release.find_or_initialize_by(software_id: software.id, version: version), release_attributes(metadata))
           assets.each do |kind, path|
             restore(WarpEngine::ReleaseAsset.find_or_initialize_by(release_id: release.id, kind: kind), path: path)
           end
@@ -44,11 +46,16 @@ module WarpEngine
       private
 
       def software_attributes(metadata)
-        attributes = metadata.except(:site, :repo, :web).merge(platform: @definition.name, app: @definition.app)
+        attributes = metadata.except(:site, :repo, :web, :notes).merge(platform: @definition.name, app: @definition.app)
         if attributes.key?(:forks_allowed)
           attributes[:forks_allowed] = ActiveModel::Type::Boolean.new.cast(attributes[:forks_allowed]) != false
         end
         attributes
+      end
+
+      def release_attributes(metadata)
+        notes = metadata[:notes].to_s.strip
+        notes.empty? ? {} : { notes: notes.truncate(WarpEngine::Release::NOTES_LENGTH) }
       end
 
       def record_source(software, url)

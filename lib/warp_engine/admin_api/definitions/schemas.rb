@@ -69,7 +69,7 @@ module WarpEngine
         # The +Release+ schema, with its assets.
         def release
           named("Release", { id: S.id, softwareId: S.integer, version: S.string, channel: S.enum(WarpEngine::ReleaseChannel::ALL), commitSha: text,
-                             assets: S.array(S.ref("ReleaseAsset")), **timestamps })
+                             notes: S.nullable(S.string("What changed in this version")), assets: S.array(S.ref("ReleaseAsset")), **timestamps })
         end
 
         # The body of a scaffold (<tt>POST /softwares/scaffold</tt>).
@@ -459,13 +459,84 @@ module WarpEngine
           })
         end
 
+        # The +ApActor+ schema: a fediverse actor of this engine.
+        def ap_actor
+          named("ApActor", { id: S.id, kind: S.enum(WarpEngine::ApActor::KINDS), softwareId: S.nullable(S.integer),
+                             softwareName: text, handle: S.string("The name of @name@domain"), address: S.string("@name@domain"),
+                             url: S.string("The actor's ActivityPub address"), enabled: S.boolean,
+                             followersCount: S.integer, notesCount: S.integer, **timestamps })
+        end
+
+        # The body of changing an actor.
+        def ap_actor_body
+          S.object({ handle: S.string("A new handle; followers are told with an Update"), enabled: S.boolean("Off: no posts, follows are rejected") })
+        end
+
+        # The +ApFollower+ schema: a remote account following an actor.
+        def ap_follower
+          named("ApFollower", { id: S.id, actorId: S.integer, actorUri: S.string, inbox: S.string, sharedInbox: text,
+                                domain: S.string, **timestamps })
+        end
+
+        # The +ApNote+ schema: the post of a release.
+        def ap_note
+          named("ApNote", { id: S.id, actorId: S.integer, releaseId: S.integer, softwareName: text, version: text,
+                            url: S.string, publishedAt: S.datetime, delivered: S.boolean("False for a backfilled post"),
+                            likesCount: S.integer, announcesCount: S.integer, deletedAt: S.nullable(S.datetime), **timestamps })
+        end
+
+        # The +ApDelivery+ schema: one activity sent to one inbox.
+        def ap_delivery
+          named("ApDelivery", { id: S.id, actorId: S.nullable(S.integer), activityType: S.string, activityUri: text,
+                                inbox: S.string, status: S.enum(WarpEngine::ApDelivery::STATUSES), httpStatus: S.nullable(S.integer),
+                                message: text, attempts: S.integer, deliveredAt: S.nullable(S.datetime), **timestamps })
+        end
+
+        # The +ApBlockedDomain+ schema.
+        def ap_blocked_domain
+          named("ApBlockedDomain", { id: S.id, domain: S.string, reason: text, **timestamps })
+        end
+
+        # The body of blocking a domain.
+        def ap_blocked_domain_body = S.object({ domain: S.string("e.g. spam.example; its subdomains too"), reason: S.string })
+
+        # The +ApBackfill+ schema: what a backfill did or would do.
+        def ap_backfill
+          named("ApBackfill", { dryRun: S.boolean, actors: S.array(S.string, "Softwares that got an actor"),
+                                notes: S.array(S.string, "\"name version\" of every post written, not sent") })
+        end
+
+        # The +ApRemoteFollow+ schema: another engine this one follows.
+        def ap_remote_follow
+          named("ApRemoteFollow", { id: S.id, actorUri: S.string, handle: text, engineUrl: text,
+                                    status: S.enum(WarpEngine::ApRemoteFollow::STATUSES), lastError: text,
+                                    releasesCount: S.integer, **timestamps })
+        end
+
+        # The body of following another engine.
+        def ap_remote_follow_body
+          S.object({ target: S.string("The other engine's catalog actor: a handle (catalog@games.example) or its address") })
+        end
+
+        # The +ApRemoteRelease+ schema: a release another engine posted.
+        def ap_remote_release
+          named("ApRemoteRelease", { id: S.id, followId: S.integer, objectUri: S.string, softwareName: S.string, title: text,
+                                     version: S.string, channel: text, platform: text, pageUrl: text, playUrl: text,
+                                     imageUrl: text, notes: text, assets: S.object({}, additional: true),
+                                     publishedAt: S.nullable(S.datetime), hidden: S.boolean, **timestamps })
+        end
+
+        # The body of moderating a remote release.
+        def ap_remote_release_body = S.object({ hidden: S.boolean("Hidden: left out of /api/remote_releases") })
+
         # Every Named component schema.
         def all
           [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, software_status,
             software_category, download, download_summary, file_downloads, software_downloads,
             software_download_stats, feed, feed_check, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
             runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,
-            local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event ]
+            local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event,
+            ap_actor, ap_follower, ap_note, ap_delivery, ap_blocked_domain, ap_backfill, ap_remote_follow, ap_remote_release ]
         end
       end
     end

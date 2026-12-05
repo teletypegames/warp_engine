@@ -1,7 +1,7 @@
 module WarpEngine
   # Per-request memory of the engine (ActiveSupport::CurrentAttributes, reset
   # by Rails around every request and job): the installed runtime versions
-  # and the fork counts, read once however many releases and softwares a
+  # the fork counts and the fediverse actors, read once however many releases and softwares a
   # catalog page serializes.
   class Current < ActiveSupport::CurrentAttributes
     # The kept WarpEngine::RuntimeVersion records with their components, or
@@ -11,6 +11,19 @@ module WarpEngine
     # The fork counts as a Hash of software name to count, or +nil+ until
     # #fork_count first loads them.
     attribute :fork_counts
+
+    # The enabled fediverse actors of the softwares as a Hash of software id
+    # to WarpEngine::ApActor, or +nil+ until #fediverse_actor first loads them.
+    attribute :fediverse_actors
+
+    # Returns the enabled WarpEngine::ApActor of +software+, or +nil+ (always
+    # +nil+ while WarpEngine::ActivityPub is off).
+    def fediverse_actor(software)
+      return nil unless WarpEngine::ActivityPub.enabled?
+
+      self.fediverse_actors ||= WarpEngine::ApActor.enabled.for_software.index_by(&:software_id)
+      fediverse_actors[software.id]
+    end
 
     # Returns how many forks of +software+ are listed: the kept softwares of
     # this engine that name it as their parent and its visible

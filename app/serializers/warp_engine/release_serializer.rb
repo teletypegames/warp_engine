@@ -1,6 +1,6 @@
 module WarpEngine
   # Catalog view of a WarpEngine::Release: id, timestamps (see
-  # WarpEngine::TimestampFields), software id, version, +channel+, the paths of the
+  # WarpEngine::TimestampFields), software id, version, +channel+, +notes+ (what changed, or +null+), the paths of the
   # package (+packagePath+, and under its old name +cartridgePath+ for the
   # clients of API 5), source, HTML and docs assets, every asset as kind and path
   # (and <tt>launch: false</tt> for a kind a client only downloads, see
@@ -118,6 +118,7 @@ module WarpEngine
     field(:softwareId)     { |r| r.software_id }
     field :version
     field :channel
+    field(:notes)          { |r| r.try(:notes).presence }
     field(:packagePath)    { |r| asset_path(r, "package") }
     field(:cartridgePath)  { |r| asset_path(r, "package") }
     field(:sourcePath)     { |r| asset_path(r, "source") }

@@ -119,6 +119,8 @@ module WarpEngine
         "title" => { "type" => "string", "minLength" => 1, "description" => "The title the catalog shows" },
         "author" => { "type" => "string" },
         "desc" => { "type" => "string", "description" => "The description the catalog shows" },
+        "notes" => { "type" => "string", "maxLength" => WarpEngine::Release::NOTES_LENGTH,
+                     "description" => "What changed in this version: plain text, shown with the release and in its fediverse post" },
         "site" => { "type" => "string", "format" => "uri", "description" => "Becomes the \"#{Publish::Recorder::SITE_LABEL}\" link" },
         "repo" => { "type" => "string", "description" => "The git repository: becomes the software's source" },
         "forks_allowed" => { "type" => "boolean", "description" => "Whether the developer tools may offer a fork (default true)" },

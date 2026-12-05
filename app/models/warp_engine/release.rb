@@ -6,6 +6,8 @@ module WarpEngine
   # attributes). A release of a download-only platform may not have an +html+
   # asset. Its +origin+ says where it was published from: +ci+ (this engine's
   # CI, or by hand) or +sync+ (a WarpEngine::SyncPeer pushed it, +sync_peer+).
+  # Its +notes+ say what changed (the metadata's +notes+, at most NOTES_LENGTH
+  # characters).
   # Soft-deletable; saving or deleting one refreshes the feeds (directories) of the
   # software's platform.
   class Release < ApplicationRecord
@@ -13,6 +15,9 @@ module WarpEngine
 
     # Where a release can come from: this engine's CI (or by hand), or a sync peer.
     ORIGINS = %w[ci sync].freeze
+
+    # The longest +notes+.
+    NOTES_LENGTH = 2000
 
     include SoftDeletable
     include FeedRefreshing
@@ -32,6 +37,7 @@ module WarpEngine
 
     validates :channel, inclusion: { in: WarpEngine::ReleaseChannel::ALL }
     validates :origin, inclusion: { in: ORIGINS }
+    validates :notes, length: { maximum: NOTES_LENGTH }
 
     validate :download_only_platform_cannot_be_web_playable
 

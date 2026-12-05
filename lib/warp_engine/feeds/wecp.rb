@@ -17,6 +17,7 @@ module WarpEngine
     # [<tt>GET /api/stores</tt>]                  the store registry (WarpEngine::StoreRegistry)
     # [<tt>GET /api/softwares/:name/forks</tt>]   a software's forks
     # [<tt>POST /api/forks</tt>]                  another engine announces a fork of one of ours
+    # [<tt>GET /api/remote_releases</tt>]       the releases of the engines this one follows (WarpEngine::ActivityPub)
     # [<tt>GET /api/download?path=</tt>]          a file, counted
     # [<tt>GET /file/*path</tt>]                  a file or a web build
     # [<tt>GET /play/:name/:version(/:binding)</tt>] the web player page of a release in a runtime
@@ -45,6 +46,7 @@ module WarpEngine
             mapper.get "software/vocabulary",  to: "software_vocabulary#show"
             mapper.get "softwares/:name/forks", to: "forks#index", constraints: { name: %r{[^/]+} }
             mapper.post "forks",                to: "forks#create"
+            mapper.get "remote_releases",       to: "remote_releases#index"
             mapper.get "download",             to: "downloads#show"
             mapper.get "stores",               to: "stores#index", as: :stores
             client_key = { client: Regexp.union(WarpEngine::Clients.keys) }
