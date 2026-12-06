@@ -2,7 +2,6 @@ WarpEngine::Engine.routes.draw do
   get ".well-known/warp-engine", to: "well_known#show", format: false
 
   WarpEngine::Feeds.draw_routes(self)
-  WarpEngine::ActivityPub.draw_routes(self)
 
   namespace :api do
     get "builds",                 to: "builds#index"

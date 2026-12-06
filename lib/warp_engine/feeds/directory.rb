@@ -150,6 +150,10 @@ module WarpEngine
         super.merge(kinds: kinds, layout: layout, index: IndexFile::NAME, urls: urls)
       end
 
+      # Returns the version of the index format the directory writes: the
+      # number after <tt>#SHELF</tt> in IndexFile::HEADER.
+      def contract_version = IndexFile::HEADER[/\A#SHELF (\d+)/, 1].to_i
+
       # Returns a one-line description, e.g.
       # <tt>c64 (directory: c64; package; flat; directories/C64)</tt>.
       def describe = "#{key} (#{type}: #{platform}; #{kinds.join(', ')}; #{layout}; #{path})"

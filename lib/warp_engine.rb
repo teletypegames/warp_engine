@@ -25,6 +25,7 @@ require "warp_engine/images"
 require "warp_engine/ci"
 require "warp_engine/scm"
 require "warp_engine/additional_resource"
+require "warp_engine/catalog_event"
 require "warp_engine/feeds"
 require "warp_engine/admin_api"
 

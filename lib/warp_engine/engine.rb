@@ -3,17 +3,16 @@ module WarpEngine
   # migrations to the host's, loads the ActiveAdmin resources of +app/admin+
   # when ActiveAdmin is present together with their stylesheet and script
   # (<tt>warp_engine/admin.css</tt>, <tt>warp_engine/admin.js</tt>; registered on
-  # ActiveAdmin 3, linked by the host on ActiveAdmin 4, which has no registry), validates the feeds, directories among them
-  # (and the MCP dependency when enabled) after boot, and enqueues a
-  # WarpEngine::FeedRefreshJob for the static feeds of a platform on
-  # every <tt>warp_engine.publish</tt> notification, and hands the release to
-  # WarpEngine::SyncService#dispatch while outbound sync is on (WarpEngine::Sync;
-  # a failure there is logged, the publish stands), and every
-  # <tt>warp_engine.software_images</tt> notification to
-  # WarpEngine::SyncService#dispatch_images, whose settings it checks
-  # after boot. While ActivityPub is on (WarpEngine::ActivityPub) it queues
-  # a WarpEngine::ActivityPubDispatchJob for every publish, every removed
-  # release or software and every change of a software's images. It registers the
+  # ActiveAdmin 3, linked by the host on ActiveAdmin 4, which has no registry),
+  # validates the feeds and the sync, fork and ActivityPub settings (and the
+  # MCP dependency when enabled) after boot and logs the configuration's
+  # deprecations. It turns every <tt>warp_engine.publish</tt>,
+  # <tt>warp_engine.remove</tt> and <tt>warp_engine.software_images</tt>
+  # notification into a WarpEngine::CatalogEvent for
+  # WarpEngine::Feeds.dispatch (the static feeds are refreshed, the pushing
+  # feeds queue their deliveries; a failure is logged, the publish stands),
+  # and after a publish queues the preview comment of a development build
+  # and the check of a new source link. It registers the
   # <tt>application/wasm</tt> MIME type the runtimes' files need, unless the
   # host did.
   class Engine < ::Rails::Engine
@@ -47,70 +46,30 @@ module WarpEngine
       WarpEngine::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       WarpEngine::Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       WarpEngine::ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
-    end
-
-    initializer "warp_engine.sync" do
-      ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
-        release = payload[:release]
-        if WarpEngine::Sync.outbound? && release.is_a?(WarpEngine::Release)
-          WarpEngine::SyncService.new.dispatch(release, source: payload[:source] || :ci)
-        end
-      rescue StandardError => e
-        Rails.logger.error("[WarpEngine::Sync] dispatch failed: #{e.class}: #{e.message}")
-      end
-
-      ActiveSupport::Notifications.subscribe("warp_engine.software_images") do |*, payload|
-        if WarpEngine::Sync.outbound?
-          WarpEngine::SyncService.new.dispatch_images(WarpEngine::Software.kept.find_by(id: payload[:software_id]),
-                                                      origin: payload[:origin])
-        end
-      rescue StandardError => e
-        Rails.logger.error("[WarpEngine::Sync] image dispatch failed: #{e.class}: #{e.message}")
-      end
-
-      ActiveSupport::Notifications.subscribe("warp_engine.remove") do |*, payload|
-        WarpEngine::SyncService.new.dispatch_removal(payload[:record]) if WarpEngine::Sync.outbound?
-      rescue StandardError => e
-        Rails.logger.error("[WarpEngine::Sync] removal dispatch failed: #{e.class}: #{e.message}")
-      end
-    end
-
-    initializer "warp_engine.forks" do
-      ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
-        software = payload[:software]
-        WarpEngine::ForkService.new.announce_later(software) if software.is_a?(WarpEngine::Software)
-        WarpEngine::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(WarpEngine::Software) && software.source&.public.nil?
-      rescue StandardError => e
-        Rails.logger.error("[WarpEngine::Forks] after publish: #{e.class}: #{e.message}")
-      end
-    end
-
-    initializer "warp_engine.activity_pub" do
-      ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
-        release = payload[:release]
-        WarpEngine::ActivityPubDispatchJob.perform_later("publish", release.id) if WarpEngine::ActivityPub.enabled? && release.is_a?(WarpEngine::Release)
-      end
-
-      ActiveSupport::Notifications.subscribe("warp_engine.remove") do |*, payload|
-        record = payload[:record]
-        if WarpEngine::ActivityPub.enabled?
-          WarpEngine::ActivityPubDispatchJob.perform_later("remove_release", record.id) if record.is_a?(WarpEngine::Release)
-          WarpEngine::ActivityPubDispatchJob.perform_later("remove_software", record.id) if record.is_a?(WarpEngine::Software)
-        end
-      end
-
-      ActiveSupport::Notifications.subscribe("warp_engine.software_images") do |*, payload|
-        WarpEngine::ActivityPubDispatchJob.perform_later("images", payload[:software_id]) if WarpEngine::ActivityPub.enabled?
-      end
+      Array(WarpEngine.config.deprecations).each { |warning| Rails.logger.warn("[WarpEngine] DEPRECATION: #{warning}") }
     end
 
     initializer "warp_engine.feeds" do
+      WarpEngine::CatalogEvent::NOTIFICATIONS.each do |name|
+        ActiveSupport::Notifications.subscribe(name) do |*, payload|
+          event = WarpEngine::CatalogEvent.from_notification(name, payload)
+          WarpEngine::Feeds.dispatch(event) if event
+        rescue StandardError => e
+          Rails.logger.error("[WarpEngine::Feeds] #{name}: #{e.class}: #{e.message}")
+        end
+      end
+    end
+
+    initializer "warp_engine.publish_hooks" do
       ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
-        WarpEngine::FeedRefreshJob.perform_later(payload[:platform]) if WarpEngine::Feeds.any?
         release = payload[:release]
         if release.respond_to?(:dev?) && release.dev? && WarpEngine.scm.configured?
           WarpEngine::PreviewCommentJob.perform_later(release.id)
         end
+        software = payload[:software]
+        WarpEngine::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(WarpEngine::Software) && software.source&.public.nil?
+      rescue StandardError => e
+        Rails.logger.error("[WarpEngine] after publish: #{e.class}: #{e.message}")
       end
     end
 

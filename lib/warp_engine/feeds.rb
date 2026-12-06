@@ -3,10 +3,25 @@ require "warp_engine/names"
 require "warp_engine/feeds/wecp"
 require "warp_engine/feeds/directory"
 require "warp_engine/feeds/assembly64"
+require "warp_engine/feeds/sync"
+require "warp_engine/feeds/forks"
+require "warp_engine/feeds/activity_pub"
 
 module WarpEngine
-  # Feeds: the formats the catalog leaves the engine in. Three layers make up
-  # the way out:
+  # Feeds: the ways the catalog leaves the engine or comes into it. What a
+  # feed can do comes from its capabilities (WarpEngine::Feeds::CAPABILITIES):
+  # Static (writes files), Dynamic (answers requests), Pushing (delivers
+  # catalog events, WarpEngine::CatalogEvent) and Receiving (takes requests
+  # from outside). Who it is for is its audience: +public+ or +trusted+.
+  #
+  # [+wecp+]         dynamic; public, per caller
+  # [+directory+]    static; public
+  # [+assembly64+]   dynamic; public
+  # [+sync+]         pushing, receiving; trusted (WarpEngine::Feeds::Sync)
+  # [+forks+]        dynamic, pushing, receiving; public (WarpEngine::Feeds::Forks)
+  # [+activity_pub+] dynamic, pushing, receiving; public (WarpEngine::Feeds::ActivityPub)
+  #
+  # The format feeds take three layers on the way out:
   #
   # 1. the models and the seams (storage, access policy, images);
   # 2. the selection, WarpEngine::Catalog::Selection: which titles, which release,
@@ -32,7 +47,14 @@ module WarpEngine
   #
   #   directory :c64, kind: "package", path: "directories/C64", extension: ".PRG"
   #   feed :assembly64, type: :assembly64, platforms: %w[c64], hosts: %w[a64.example.org]
+  #   feed :fediverse, type: :activity_pub do
+  #     enabled true
+  #   end
   #   register_feed_type :acme, "Acme::CustomFeed"
+  #
+  # The +sync+, +forks+ and +activity_pub+ feeds exist once per host whether
+  # configured or not (SINGLETONS); a +feed+ line only names their key, sets
+  # their +origins+ and evaluates their settings block.
   module Feeds
     # The builtin feed types a definition may name, by type name (the
     # catalog API, Wecp, is always on and cannot be configured).
@@ -41,13 +63,21 @@ module WarpEngine
       "assembly64" => "WarpEngine::Feeds::Assembly64"
     }.freeze
 
+    # The feed types that exist once per host, by type name: their settings
+    # are the host's +sync+, +forks+ and +activity_pub+ settings.
+    SINGLETONS = {
+      "sync"         => "WarpEngine::Feeds::Sync",
+      "forks"        => "WarpEngine::Feeds::Forks",
+      "activity_pub" => "WarpEngine::Feeds::ActivityPub"
+    }.freeze
+
     # The form a feed key must have.
     KEY_PATTERN = /\A[a-z0-9_]{1,32}\z/
 
     class << self
       # Returns the feed types as a Hash of type name to class name: TYPES
       # and the types the host registered.
-      def types = TYPES.merge(WarpEngine.config.feed_types)
+      def types = TYPES.merge(SINGLETONS).merge(WarpEngine.config.feed_types)
 
       # Returns the class of the type +name+. Raises ConfigurationError for an
       # unknown type.
@@ -58,11 +88,52 @@ module WarpEngine
         class_name.constantize
       end
 
-      # Returns every configured feed: the WarpEngine::Feeds::Wecp feed,
-      # then the definitions in WarpEngine.config.feeds, in their order.
-      # Raises ConfigurationError on an unknown type or a malformed key.
+      # Returns every feed: the WarpEngine::Feeds::Wecp feed, the
+      # SINGLETONS under the key and options the host gave them, then the
+      # definitions in WarpEngine.config.feeds in their order. Raises
+      # ConfigurationError on an unknown type or a malformed key.
       def all
-        [ Wecp.new ] + Array(WarpEngine.config.feeds).map { |definition| build(definition) }
+        [ Wecp.new ] + singletons + Array(WarpEngine.config.feeds).map { |definition| build(definition) }
+      end
+
+      # Returns the SINGLETONS feeds, each under the key and with the options
+      # of its +feed+ line (WarpEngine::Configuration#singleton_feeds), else
+      # under its type name.
+      def singletons
+        SINGLETONS.map do |type_name, class_name|
+          definition = WarpEngine.config.singleton_feeds[type_name] || {}
+          key = (definition[:key] || type_name).to_s
+          raise ConfigurationError, "feed key must match #{KEY_PATTERN.inspect}: #{key.inspect}" unless key.match?(KEY_PATTERN)
+
+          class_name.constantize.new(key, definition[:options] || {})
+        end
+      end
+
+      # Returns the enabled feeds that deliver catalog events (Pushing).
+      def pushing = all.select { |feed| feed.class.pushing? && feed.enabled? }
+
+      # Hands +event+ (a WarpEngine::CatalogEvent) to the feeds: after a
+      # publish the static feeds of the platform are refreshed
+      # (WarpEngine::FeedRefreshJob), and every pushing feed that reacts to
+      # the event (Pushing#reacts_to?) and does not refuse it
+      # (Pushing#refusal) queues its delivery (Pushing#dispatch). A feed
+      # that fails is logged and the others go on. Returns the keys of the
+      # feeds that dispatched.
+      def dispatch(event)
+        WarpEngine::FeedRefreshJob.perform_later(event.platform) if event.kind == :publish && any?
+
+        pushing.filter_map do |feed|
+          next unless feed.reacts_to?(event) && feed.admits?(event)
+
+          feed.dispatch(event)
+          feed.key
+        rescue StandardError => e
+          Rails.logger.error("[WarpEngine::Feeds] #{feed.key} #{event.kind}: #{e.class}: #{e.message}")
+          nil
+        end
+      rescue ConfigurationError => e
+        Rails.logger.error("[WarpEngine::Feeds] #{event.kind}: #{e.message}")
+        []
       end
 
       # Returns the feed configured under +key+, or +nil+.
@@ -109,11 +180,12 @@ module WarpEngine
         []
       end
 
-      # Returns the descriptor of every feed (Base#descriptor), as
-      # <tt>GET /api/service</tt> lists them under +feeds+; only the catalog
-      # API's when the configuration is invalid.
+      # Returns the descriptor of every public, enabled feed
+      # (Base#descriptor), as <tt>GET /api/service</tt> lists them under
+      # +feeds+; only the catalog API's when the configuration is invalid.
+      # A trusted feed (sync) is listed only in the Admin API.
       def descriptors
-        all.map(&:descriptor)
+        all.select { |feed| feed.public? && feed.enabled? }.map(&:descriptor)
       rescue WarpEngine::ConfigurationError
         [ Wecp.new.descriptor ]
       end
@@ -149,6 +221,7 @@ module WarpEngine
         attributes = definition.to_h.symbolize_keys
         key = attributes.delete(:key).to_s
         raise ConfigurationError, "feed key must match #{KEY_PATTERN.inspect}: #{key.inspect}" unless key.match?(KEY_PATTERN)
+        raise ConfigurationError, "#{key}: the #{attributes[:type]} feed exists once; name it with feed, not in feeds" if SINGLETONS.key?(attributes[:type].to_s)
 
         type_class(attributes.delete(:type)).new(key, attributes)
       end

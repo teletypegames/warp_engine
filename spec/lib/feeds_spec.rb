@@ -14,9 +14,12 @@ RSpec.describe WarpEngine::Feeds do
     feeds = described_class.validate!
 
     expect(feeds.map { |feed| [ feed.key, feed.type ] })
-      .to eq([ %w[wecp wecp], %w[c64 directory], %w[assembly64 assembly64] ])
-    expect(feeds.map { |feed| feed.class.static? }).to eq([ false, true, false ])
-    expect(feeds.map { |feed| feed.class.dynamic? }).to eq([ true, false, true ])
+      .to eq([ %w[wecp wecp], %w[sync sync], %w[forks forks], %w[activity_pub activity_pub], %w[c64 directory],
+               %w[assembly64 assembly64] ])
+    expect(feeds.map { |feed| feed.class.capabilities }).to eq([
+      %w[dynamic], %w[pushing receiving], %w[dynamic pushing receiving], %w[dynamic pushing receiving], %w[static], %w[dynamic]
+    ])
+    expect(feeds.map(&:audience)).to eq(%i[public trusted public public public public])
     expect(described_class["assembly64"].hosts).to eq(%w[a64.example.org])
   end
 
@@ -24,19 +27,23 @@ RSpec.describe WarpEngine::Feeds do
     mapper = double("mapper")
     allow(WarpEngine::Feeds::Wecp).to receive(:draw_routes)
     allow(WarpEngine::Feeds::Assembly64).to receive(:draw_routes)
+    allow(WarpEngine::Feeds::Forks).to receive(:draw_routes)
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:draw_routes)
     configure
 
     described_class.draw_routes(mapper)
 
     expect(WarpEngine::Feeds::Wecp).to have_received(:draw_routes).with(mapper).once
     expect(WarpEngine::Feeds::Assembly64).to have_received(:draw_routes).with(mapper).once
+    expect(WarpEngine::Feeds::Forks).to have_received(:draw_routes).with(mapper).once
+    expect(WarpEngine::Feeds::ActivityPub).to have_received(:draw_routes).with(mapper).once
   end
 
   it "is not any? with only the catalog API" do
     configure
 
     expect(described_class).not_to be_any
-    expect(described_class.validate!.map(&:key)).to eq(%w[wecp])
+    expect(described_class.validate!.map(&:key)).to eq(%w[wecp sync forks activity_pub])
   end
 
   {
@@ -99,12 +106,28 @@ RSpec.describe WarpEngine::Feeds do
     configure(feeds: [ c64_directory, assembly64 ])
 
     expect(described_class.descriptors).to eq([
-      { key: "wecp", type: "wecp", platforms: [], version: WarpEngine::API_VERSION },
-      { key: "c64", type: "directory", platforms: [ "c64" ], kinds: [ "package" ], layout: "flat",
-        index: "INDEX.TXT", urls: [] },
-      { key: "assembly64", type: "assembly64", platforms: [ "c64" ], hosts: [ "a64.example.org" ],
-        path: "/leet/search", repo: "assembly64" }
+      { key: "wecp", type: "wecp", audience: "public", capabilities: %w[dynamic], version: WarpEngine::API_VERSION,
+        platforms: [] },
+      { key: "forks", type: "forks", audience: "public", capabilities: %w[dynamic pushing receiving], version: 1,
+        platforms: [], announce: WarpEngine::Forks.announce?, accepts: WarpEngine::Forks.accept_announcements?,
+        engineUrl: WarpEngine::Forks.engine_url },
+      { key: "c64", type: "directory", audience: "public", capabilities: %w[static], version: 2, platforms: [ "c64" ],
+        kinds: [ "package" ], layout: "flat", index: "INDEX.TXT", urls: [] },
+      { key: "assembly64", type: "assembly64", audience: "public", capabilities: %w[dynamic], version: 1,
+        platforms: [ "c64" ], hosts: [ "a64.example.org" ], path: "/leet/search", repo: "assembly64" }
     ])
+  end
+
+  it "lists ActivityPub while it is on and never the trusted sync feed" do
+    configure
+    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
+    allow(WarpEngine::ActivityPub).to receive(:domain).and_return("games.example")
+    allow(WarpEngine.config.sync.outbound).to receive(:enabled?).and_return(true)
+
+    descriptors = described_class.descriptors
+
+    expect(descriptors.map { |descriptor| descriptor[:key] }).to eq(%w[wecp forks activity_pub])
+    expect(descriptors.last).to include(domain: "games.example", instance: "@catalog@games.example")
   end
 
   describe "the configuration DSL" do
@@ -126,6 +149,45 @@ RSpec.describe WarpEngine::Feeds do
         { key: "apps", type: "directory", platform: "dos", kind: "package", layout: "folders", path: "directories/APPS" }
       ])
       expect(config.feed_types).to eq("acme" => "AcmeFeed")
+    end
+
+    it "names a feed that exists once, sets its origins and evaluates its settings without a deprecation" do
+      WarpEngine::Configuration::DSL.apply(config) do
+        feed :fediverse, type: :activity_pub, origins: %w[ci] do
+          enabled true
+          domain "games.example"
+        end
+        feed :sync, type: :sync do
+          outbound { enabled true }
+        end
+      end
+
+      expect(config.feeds).to eq([])
+      expect(config.singleton_feeds).to eq("activity_pub" => { key: "fediverse", options: { origins: %w[ci] } },
+                                           "sync" => { key: "sync", options: {} })
+      expect(config.activity_pub.enabled?).to be(true)
+      expect(config.activity_pub.domain).to eq("games.example")
+      expect(config.sync.outbound.enabled?).to be(true)
+      expect(config.deprecations).to eq([])
+    end
+
+    it "keeps the old settings blocks working with a deprecation each" do
+      WarpEngine::Configuration::DSL.apply(config) do
+        activity_pub { enabled true }
+        forks { announce false }
+        sync { inbound { enabled true } }
+      end
+
+      expect(config.activity_pub.enabled?).to be(true)
+      expect(config.sync.inbound.enabled?).to be(true)
+      expect(config.deprecations.size).to eq(3)
+      expect(config.deprecations.first).to match(/activity_pub do ... end is deprecated, use feed :activity_pub, type: :activity_pub/)
+    end
+
+    it "refuses a feed that exists once among the feed definitions" do
+      allow(WarpEngine.config).to receive_messages(feeds: [ { key: "x", type: "sync" } ], feed_types: {})
+
+      expect { WarpEngine::Feeds.all }.to raise_error(WarpEngine::ConfigurationError, /exists once/)
     end
   end
 end

@@ -33,7 +33,7 @@ steps:
 <%- if options["entry"] == "tsc" -%>
         npx --no-install tsc -p tsconfig.build.json
         node -e 'const fs = require("fs"), path = require("path");
-          const ALIAS = /require\(([\x22\x27])@\/([^\x22\x27]+)\1\)/g;
+          const ALIAS = /require\(([\x22\x27])@[/]([^\x22\x27]+)[\x22\x27]\)/g;
           for (const name of fs.readdirSync("build", { recursive: true })) {
             if (!name.endsWith(".js")) continue;
             const file = path.join("build", name), text = fs.readFileSync(file, "utf8");

@@ -1,5 +1,9 @@
 module WarpEngine
   module Feeds
+    # The capability names a feed descriptor lists, in their order: Static,
+    # Dynamic, Pushing, Receiving.
+    CAPABILITIES = %w[static dynamic pushing receiving].freeze
+
     # A format the catalog leaves the engine in. Every feed type subclasses
     # Base and names itself with +type_name+; what it can do comes from the
     # capability modules it includes: WarpEngine::Feeds::Static (it
@@ -32,6 +36,25 @@ module WarpEngine
         # Returns +true+ when the feed answers requests (see Dynamic).
         def dynamic? = false
 
+        # Returns +true+ when the feed delivers catalog events to recipients
+        # (see Pushing).
+        def pushing? = false
+
+        # Returns +true+ when the feed takes requests from outside (see
+        # Receiving).
+        def receiving? = false
+
+        # Returns the capability names of the feed class, a subset of
+        # WarpEngine::Feeds::CAPABILITIES in that order.
+        def capabilities = CAPABILITIES.select { |name| public_send(:"#{name}?") }
+
+        # Returns who the feed is for: +:public+ (anyone; it is listed in
+        # <tt>GET /api/service</tt> and the public rule of
+        # WarpEngine::Catalog::PublicRule holds on it) or +:trusted+ (partners
+        # the host set up; listed only in the Admin API). The default is
+        # +:public+.
+        def audience = :public
+
         # Checks what the feeds of this type must agree on together (two
         # directories in one folder, say), +feeds+ being every configured
         # feed of the type. Raises ConfigurationError when they do not;
@@ -53,6 +76,20 @@ module WarpEngine
       # Returns the type name of the feed (Base.type_name).
       def type = self.class.type_name
 
+      # Returns the audience of the feed (Base.audience).
+      def audience = self.class.audience
+
+      # Returns +true+ when the feed is for anyone (Base.audience +:public+).
+      def public? = audience == :public
+
+      # Returns +true+ when the feed is on. The default is +true+; a type that
+      # can be switched off (ActivityPub, sync) answers from its settings.
+      def enabled? = true
+
+      # Returns the version of the feed's own contract, the +version+ of its
+      # descriptor: an Integer, 1 unless the type says otherwise.
+      def contract_version = 1
+
       # Returns the platform names whose titles the feed carries; empty for
       # all of them.
       def platforms = []
@@ -66,8 +103,12 @@ module WarpEngine
       def validate! = self
 
       # Returns the descriptor <tt>GET /api/service</tt> lists for the feed
-      # under +feeds+: +key+, +type+ and +platforms+, plus what the type adds.
-      def descriptor = { key: key, type: type, platforms: platforms }
+      # under +feeds+: +key+, +type+, +audience+, +capabilities+, +version+
+      # (#contract_version) and +platforms+, plus what the type adds.
+      def descriptor
+        { key: key, type: type, audience: audience.to_s, capabilities: self.class.capabilities,
+          version: contract_version, platforms: platforms }
+      end
 
       # Returns a one-line description, e.g. <tt>assembly64 (assembly64: c64)</tt>.
       def describe = "#{key} (#{type}#{": #{platforms.join(', ')}" if platforms.any?})"
@@ -119,6 +160,72 @@ module WarpEngine
       def sync!(dry_run: false)
         raise NotImplementedError, "#{self.class.name} must define sync!"
       end
+    end
+
+    # The capability of a feed that delivers catalog events
+    # (WarpEngine::CatalogEvent) to recipients: other engines, followers, a
+    # parent engine. WarpEngine::Feeds.dispatch hands every event to every
+    # enabled pushing feed whose #origins take it and that does not refuse it
+    # (#refusal); the feed then queues the work (#dispatch). The decision runs
+    # inside the publishing request, the delivery in a job.
+    #
+    # The +origins+ option lists the origins of a published release the feed
+    # reacts to (+ci+, +sync+, +remote+); the type gives the default
+    # (+default_origins+). Removals and image changes always reach the feed,
+    # which decides on them itself.
+    module Pushing
+      # Marks the including class as pushing and gives it a
+      # +default_origins+ of <tt>%w[ci]</tt> it may override.
+      def self.included(base)
+        base.define_singleton_method(:pushing?) { true }
+        base.define_singleton_method(:default_origins) { %w[ci] } unless base.respond_to?(:default_origins)
+      end
+
+      # Returns the origins of a published release the feed reacts to: its
+      # +origins+ option, else the type's +default_origins+, as Strings.
+      def origins = Array(options[:origins] || self.class.default_origins).map(&:to_s) # steep:ignore
+
+      # Returns +true+ when the feed reacts to +event+: any event that is not
+      # a publish, and a publish whose origin is in #origins.
+      def reacts_to?(event) = event.kind != :publish || origins.include?(event.origin.to_s)
+
+      # Returns why the feed does not take +event+, as a sentence, or +nil+
+      # when it does. Every pushing type defines it.
+      def refusal(_event)
+        raise NotImplementedError, "#{self.class.name} must define refusal"
+      end
+
+      # Returns +true+ when #refusal has nothing against +event+.
+      def admits?(event) = refusal(event).nil?
+
+      # Queues the delivery of +event+ (jobs, log lines); returns what the
+      # type's service returns. Every pushing type defines it.
+      def dispatch(_event)
+        raise NotImplementedError, "#{self.class.name} must define dispatch"
+      end
+
+      private
+
+      def check_origins!(allowed = WarpEngine::CatalogEvent::ORIGINS)
+        unknown = origins - allowed
+        raise ConfigurationError, "#{key}: origin #{unknown.first.inspect} is not allowed here" if unknown.any?
+      end
+    end
+
+    # The capability of a feed that takes requests from outside: pushes from
+    # a sync peer, fediverse activities, fork announcements. Every request
+    # passes the type's own authentication and then the shared gate,
+    # WarpEngine::Feeds::Inbound::Guard (blocked domains, rate limit,
+    # moderation), before the type's service handles it.
+    module Receiving
+      # Marks the including class as receiving.
+      def self.included(base)
+        base.define_singleton_method(:receiving?) { true }
+      end
+
+      # Returns +true+ when the feed takes requests now. The default is
+      # Base#enabled?.
+      def accepting? = enabled?
     end
 
     # The capability of a feed that answers requests. The class draws its

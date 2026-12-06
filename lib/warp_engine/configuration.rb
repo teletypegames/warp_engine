@@ -45,6 +45,10 @@ module WarpEngine
     #                                 +type+ and the type's options (see WarpEngine::Feeds; default empty)
     # [feed_types]                  the feed types the host registered: a Hash of type name to class name
     #                                 (default empty)
+    # [singleton_feeds]             the +feed+ lines of the feeds that exist once (WarpEngine::Feeds::SINGLETONS):
+    #                                 a Hash of type name to <tt>{ key:, options: }</tt> (default empty)
+    # [deprecations]                  the deprecation warnings the configuration gave, logged after boot
+    #                                 (default empty)
     # [store_name]                    the display name of this catalog in the store registry (default +nil+:
     #                                 the host name of its address)
     # [sync_transports]               the sync transports the host registered: a Hash of key to class name
@@ -84,6 +88,8 @@ module WarpEngine
                   :additional_resources,
                   :feeds,
                   :feed_types,
+                  :singleton_feeds,
+                  :deprecations,
                   :store_name,
                   :store_registry,
                   :sync_transports,
@@ -163,6 +169,8 @@ module WarpEngine
       @additional_resources          = []
       @feeds                       = []
       @feed_types                  = {}
+      @singleton_feeds               = {}
+      @deprecations                  = []
       @store_name                    = nil
       @store_registry                = :own
       @sync_transports               = {}

@@ -34,8 +34,11 @@ RSpec.describe "GET /api/service", type: :request do
     expect(json).not_to have_key("directories")
     feeds = json["feeds"]
     expect(feeds.map { |feed| feed.values_at("key", "type") })
-      .to eq([ %w[wecp wecp], %w[c64 directory], %w[assembly64 assembly64] ])
-    expect(feeds[1]).to include("platforms" => [ "c64" ], "kinds" => [ "package" ], "layout" => "flat",
+      .to eq([ %w[wecp wecp], %w[forks forks], %w[c64 directory], %w[assembly64 assembly64] ])
+    expect(feeds.map { |feed| feed["audience"] }.uniq).to eq(%w[public])
+    expect(feeds.first).to include("capabilities" => %w[dynamic], "version" => WarpEngine::API_VERSION)
+    expect(feeds[1]).to include("capabilities" => %w[dynamic pushing receiving], "version" => 1)
+    expect(feeds[2]).to include("capabilities" => %w[static], "version" => 2, "platforms" => [ "c64" ], "kinds" => [ "package" ], "layout" => "flat",
                                   "index" => "INDEX.TXT", "urls" => [ "http://archive.example/C64" ])
     expect(feeds.last).to include("hosts" => [ "a64.example" ], "path" => "/leet/search", "platforms" => [ "c64" ])
   end

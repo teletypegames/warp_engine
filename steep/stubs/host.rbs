@@ -33,6 +33,10 @@ module WarpEngine
     KINDS: Array[String]
   end
 
+  class CatalogEvent
+    ORIGINS: Array[String]
+  end
+
   module Platform
     def self.exists?: (String name) -> bool
   end

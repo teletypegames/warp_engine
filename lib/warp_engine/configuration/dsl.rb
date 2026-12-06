@@ -81,8 +81,21 @@ module WarpEngine
       # Defines a feed under +key+ of the type +type+ (see WarpEngine::Feeds),
       # its options as keywords. A feed with the same key is replaced.
       #
+      # For a feed that exists once (+sync+, +forks+, +activity_pub+; see
+      # WarpEngine::Feeds::SINGLETONS) the line names its key and its
+      # options (+origins+), and +block+ is evaluated on its settings with
+      # the type's settings DSL (SyncDSL, ForksDSL, ActivityPubDSL).
+      #
       #   feed :assembly64, type: :assembly64, platforms: %w[c64], hosts: %w[a64.example.org]
-      def feed(key, type:, **options)
+      #   feed :sync, type: :sync do
+      #     outbound { enabled true }
+      #   end
+      #   feed :fediverse, type: :activity_pub, origins: %w[ci] do
+      #     enabled true
+      #   end
+      def feed(key, type:, **options, &block)
+        return singleton_feed(key, type.to_s, options, &block) if WarpEngine::Feeds::SINGLETONS.key?(type.to_s)
+
         definition = { key: key.to_s, type: type.to_s, **options }
         @config.feeds = Array(@config.feeds).reject { |other| other.to_h.symbolize_keys[:key].to_s == key.to_s } + [ definition ]
       end
@@ -136,20 +149,26 @@ module WarpEngine
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::SyncDSL on the
-      # sync settings (WarpEngine::Sync).
+      # sync settings (WarpEngine::Sync). Deprecated: use
+      # <tt>feed :sync, type: :sync do ... end</tt>; removed in 10.0.
       def sync(&block)
+        deprecated("sync do ... end", "feed :sync, type: :sync do ... end")
         SyncDSL.new(@config.sync).instance_eval(&block)
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::ForksDSL on the
-      # fork settings (WarpEngine::Forks).
+      # fork settings (WarpEngine::Forks). Deprecated: use
+      # <tt>feed :forks, type: :forks do ... end</tt>; removed in 10.0.
       def forks(&block)
+        deprecated("forks do ... end", "feed :forks, type: :forks do ... end")
         ForksDSL.new(@config.forks).instance_eval(&block)
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::ActivityPubDSL on
-      # the ActivityPub settings (WarpEngine::ActivityPub).
+      # the ActivityPub settings (WarpEngine::ActivityPub). Deprecated: use
+      # <tt>feed :activity_pub, type: :activity_pub do ... end</tt>; removed in 10.0.
       def activity_pub(&block)
+        deprecated("activity_pub do ... end", "feed :activity_pub, type: :activity_pub do ... end")
         ActivityPubDSL.new(@config.activity_pub).instance_eval(&block)
       end
 
@@ -184,6 +203,24 @@ module WarpEngine
       # server and its platforms here (see WarpEngine::Configuration::CIDSL).
       def ci(adapter, &block)
         @config.ci_adapter = block ? CIDSL.build(adapter, &block) : adapter
+      end
+
+      private
+
+      SINGLETON_DSLS = { "sync" => [ :sync, "SyncDSL" ], "forks" => [ :forks, "ForksDSL" ],
+                         "activity_pub" => [ :activity_pub, "ActivityPubDSL" ] }.freeze
+      private_constant :SINGLETON_DSLS
+
+      def singleton_feed(key, type_name, options, &block)
+        @config.singleton_feeds = @config.singleton_feeds.merge(type_name => { key: key.to_s, options: options })
+        return if block.nil?
+
+        settings, dsl = SINGLETON_DSLS.fetch(type_name)
+        WarpEngine::Configuration.const_get(dsl).new(@config.public_send(settings)).instance_eval(&block)
+      end
+
+      def deprecated(old, new)
+        @config.deprecations = (Array(@config.deprecations) + [ "#{old} is deprecated, use #{new} (removed in 10.0)" ]).uniq
       end
     end
   end

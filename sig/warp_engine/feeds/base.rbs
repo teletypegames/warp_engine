@@ -1,11 +1,17 @@
 module WarpEngine
   module Feeds
+    CAPABILITIES: Array[String]
+
     # The base of every feed type; a host registers its own with
     # +register_feed_type+.
     class Base
       def self.type_name: () -> String
       def self.static?: () -> bool
       def self.dynamic?: () -> bool
+      def self.pushing?: () -> bool
+      def self.receiving?: () -> bool
+      def self.capabilities: () -> Array[String]
+      def self.audience: () -> Symbol
       def self.validate_all!: (Array[Base] feeds) -> Array[Base]
 
       attr_reader key: String
@@ -13,6 +19,10 @@ module WarpEngine
 
       def initialize: (String | Symbol key, ?Hash[untyped, untyped] options) -> void
       def type: () -> String
+      def audience: () -> Symbol
+      def public?: () -> bool
+      def enabled?: () -> bool
+      def contract_version: () -> Integer
       def platforms: () -> Array[String]
       # A WarpEngine::Catalog::Selection, or +nil+ for a feed that decides per caller.
       def selection: () -> untyped
@@ -46,6 +56,26 @@ module WarpEngine
       def self.included: (Class base) -> void
       def hosts: () -> Array[String]
       def serves?: (untyped request) -> bool
+    end
+
+    # A feed that delivers catalog events (a WarpEngine::CatalogEvent) to recipients.
+    module Pushing : Base
+      def self.included: (Class base) -> void
+      def origins: () -> Array[String]
+      def reacts_to?: (untyped event) -> bool
+      def refusal: (untyped event) -> String?
+      def admits?: (untyped event) -> bool
+      def dispatch: (untyped event) -> untyped
+
+      private
+
+      def check_origins!: (?Array[String] allowed) -> void
+    end
+
+    # A feed that takes requests from outside.
+    module Receiving : Base
+      def self.included: (Class base) -> void
+      def accepting?: () -> bool
     end
   end
 end

@@ -100,8 +100,9 @@ RSpec.describe WarpEngine::Feeds::Directory do
     it "says what the directory holds and where it is served" do
       configure(c64.merge(urls: [ "http://archive.example/C64" ]))
 
-      expect(directories.first.descriptor).to eq({ key: "c64", type: "directory", platforms: [ "c64" ], kinds: [ "package" ],
-                                               layout: "flat", index: "INDEX.TXT", urls: [ "http://archive.example/C64" ] })
+      expect(directories.first.descriptor).to eq({ key: "c64", type: "directory", audience: "public", capabilities: %w[static],
+                                                 version: 2, platforms: [ "c64" ], kinds: [ "package" ], layout: "flat",
+                                                 index: "INDEX.TXT", urls: [ "http://archive.example/C64" ] })
     end
   end
 

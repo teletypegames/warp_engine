@@ -15,8 +15,6 @@ module WarpEngine
     #                                             the device sign-in
     # [<tt>GET /api/software</tt>]                the catalog, with +highlighted+, +facets+ and +vocabulary+ beside it
     # [<tt>GET /api/stores</tt>]                  the store registry (WarpEngine::StoreRegistry)
-    # [<tt>GET /api/softwares/:name/forks</tt>]   a software's forks
-    # [<tt>POST /api/forks</tt>]                  another engine announces a fork of one of ours
     # [<tt>GET /api/remote_releases</tt>]       the releases of the engines this one follows (WarpEngine::ActivityPub)
     # [<tt>GET /api/download?path=</tt>]          a file, counted
     # [<tt>GET /file/*path</tt>]                  a file or a web build
@@ -44,8 +42,6 @@ module WarpEngine
             mapper.get "software/highlighted", to: "software_highlighted#show"
             mapper.get "software/facets",      to: "software_facets#show"
             mapper.get "software/vocabulary",  to: "software_vocabulary#show"
-            mapper.get "softwares/:name/forks", to: "forks#index", constraints: { name: %r{[^/]+} }
-            mapper.post "forks",                to: "forks#create"
             mapper.get "remote_releases",       to: "remote_releases#index"
             mapper.get "download",             to: "downloads#show"
             mapper.get "stores",               to: "stores#index", as: :stores
@@ -68,9 +64,9 @@ module WarpEngine
         super
       end
 
-      # Returns the Base#descriptor with the API shape +version+
-      # (WarpEngine::API_VERSION).
-      def descriptor = super.merge(version: WarpEngine::API_VERSION)
+      # Returns the API shape version (WarpEngine::API_VERSION), the
+      # +version+ of the descriptor.
+      def contract_version = WarpEngine::API_VERSION
 
       # Returns no lines: the catalog API lists every visible title.
       def report = []

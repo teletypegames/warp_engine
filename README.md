@@ -1633,8 +1633,34 @@ admin has a *Runtimes* page and the Admin API a `runtimes` resource.
 
 ## Feeds
 
-A feed is a format the catalog leaves the engine in. Three layers make up the way
-out:
+A feed is a way the catalog leaves the engine or comes into it. What a feed can do comes
+from its capabilities, and one type may have several:
+
+| Type | Static | Dynamic | Pushing | Receiving | Audience |
+|---|:-:|:-:|:-:|:-:|---|
+| `wecp` | | ✓ | | | public, per caller |
+| `directory` | ✓ | | | | public |
+| `assembly64` | | ✓ | | | public |
+| `sync` | | | ✓ | ✓ | trusted |
+| `forks` | | ✓ | ✓ | ✓ | public |
+| `activity_pub` | | ✓ | ✓ | ✓ | public |
+
+- *Static* writes files when the catalog changes (`Feeds::Static#sync!`); *dynamic* answers on
+  routes it draws (`Feeds::Dynamic`); *pushing* delivers catalog events to recipients
+  (`Feeds::Pushing`: `#reacts_to?`, `#refusal`, `#dispatch`); *receiving* takes requests from
+  outside (`Feeds::Receiving`).
+- Every `warp_engine.publish`, `warp_engine.remove` and `warp_engine.software_images`
+  notification becomes a `WarpEngine::CatalogEvent` and goes to `WarpEngine::Feeds.dispatch`:
+  the static feeds of the platform are refreshed, and each enabled pushing feed whose
+  `origins` take the event decides in the request whether it goes out (`#refusal`) and queues
+  the delivery in a job. A failing feed is logged; the others and the publish go on.
+- A *public* feed is listed in `GET /api/service` (with `audience`, `capabilities` and
+  `version`); the *trusted* `sync` feed only in the Admin API (`GET /api/admin/v2/feeds`).
+- `sync`, `forks` and `activity_pub` exist once per host. A `feed :key, type: :sync do ... end`
+  line names their key, sets `origins:` and evaluates their settings (see *Sync*, *Forks*,
+  *ActivityPub*).
+
+The format feeds take three layers on the way out:
 
 ```
 feeds      wecp (/api, always on, dynamic)   directory (folders, static)   assembly64 (/leet/search, dynamic)
@@ -2161,7 +2187,7 @@ own in the initializer:
 
 ```ruby
 WarpEngine.configure do
-  sync do
+  feed :sync, type: :sync do
     events true                         # false, true or :verbose
     event_retention_days 90
 
@@ -2239,7 +2265,7 @@ wants to push may pair by itself through the Admin API's `sync_pairings` resourc
 
 ```ruby
 WarpEngine.configure do
-  sync do
+  feed :sync, type: :sync do
     inbound do
       enabled true
       pairing :anyone   # default :admin
@@ -2411,7 +2437,7 @@ again and marks the vanished ones `gone`.
 
 ```ruby
 WarpEngine.configure do
-  forks do
+  feed :forks, type: :forks do
     engine_url "https://games.example"   # default: site_url
     announce true                        # tell parents about our forks
     accept_announcements true            # take announcements of forks of ours
@@ -2443,7 +2469,7 @@ can follow other WarpEngines. Off by default:
 
 ```ruby
 WarpEngine.configure do
-  activity_pub do
+  feed :activity_pub, type: :activity_pub do
     enabled true
     software_url "https://games.example/catalog/%{name}"   # where a post and a browser go
     reserved_handles %w[games]                             # handles no software may take
@@ -2792,6 +2818,28 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.12
+
+Nothing to migrate. The catalog envelope's `api` is 9: in `GET /api/service` every feed carries
+`audience`, `capabilities` (a subset of `static`, `dynamic`, `pushing`, `receiving`) and `version` (its
+own contract's version), and the list now holds the public feeds only, the fork links (`forks`) and,
+while it is on, the fediverse (`activity_pub`) among them; the trusted `sync` feed is listed only in the
+Admin API. Sync, forks and ActivityPub are feeds now (`WarpEngine::Feeds::Sync`, `Feeds::Forks`,
+`Feeds::ActivityPub`) and every catalog notification reaches them through one dispatcher
+(`WarpEngine::CatalogEvent`, `WarpEngine::Feeds.dispatch`). Write their settings as feed lines:
+
+    feed :sync, type: :sync do ... end                  # was: sync do ... end
+    feed :forks, type: :forks do ... end                # was: forks do ... end
+    feed :activity_pub, type: :activity_pub do ... end  # was: activity_pub do ... end
+
+The old blocks still work and log a deprecation at boot; 10.0 removes them. A feed line may set
+`origins:` (which origins of a published release the feed reacts to: `ci`, `sync`, `remote`); the
+defaults keep today's behaviour (sync `ci`, forks and ActivityPub `ci` and `sync`). The fork endpoints
+are drawn by the forks feed at the same paths.
+
+The electron pipeline's `entry: tsc` step resolves the `@/` imports again: its pattern lost two
+backslashes on the way through Woodpecker and stopped the build with a SyntaxError.
+
 ## Upgrading to 9.11.2
 
 Nothing to migrate. 9.11.0 and 9.11.1 were tagged without the post controller (`/ap/notes/:id`) and never
@@ -3113,7 +3161,7 @@ Sync has two directions and its partners are peers.
   `sync` block raises with where it went.
 
   ```ruby
-  sync do
+  feed :sync, type: :sync do
     outbound do
       enabled true
       allowed_platforms %w[c64]

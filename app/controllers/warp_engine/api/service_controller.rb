@@ -22,10 +22,16 @@ module WarpEngine
         `admin` is null unless the host turned the Admin API on. Where present it names the
         Admin API's version and addresses; what lives there needs an admin token.
 
-        `feeds` lists every format the catalog leaves the engine in: this API (`wecp`), each
-        directory (`directory`) and the dynamic feeds such as `assembly64`, each with its `key`,
-        `type` and `platforms` and what its type adds (a directory its `kinds`, `layout`, `index`
-        file and the `urls` it is served at; an Assembly64 feed its `hosts`, `path` and `repo`).
+        `feeds` lists every public way the catalog leaves the engine or comes into it: this API
+        (`wecp`), each directory (`directory`), the dynamic feeds such as `assembly64`, the fork
+        links (`forks`) and, while it is on, the fediverse (`activity_pub`). Each has its `key`,
+        `type`, `audience` (always `public` here; the trusted sync feed is listed only in the Admin
+        API), `capabilities` (a subset of `static`, `dynamic`, `pushing`, `receiving`, in that
+        order), `version` (the version of the feed's own contract: the API version for `wecp`, the
+        index format for a directory, 1 for the others) and `platforms`, and what its type adds (a
+        directory its `kinds`, `layout`, `index` file and the `urls` it is served at; an
+        Assembly64 feed its `hosts`, `path` and `repo`; `forks` whether it `announce`s and
+        `accepts`, and its `engineUrl`; `activity_pub` its handle `domain` and the `instance` actor).
 
         `stores` is null where the host turned the store registry off; otherwise its `url`
         is the registry a graphical client offers stores from.
@@ -63,7 +69,10 @@ module WarpEngine
         end
         property :feeds, Array, desc: "The feeds of this deployment, the catalog API first" do
           property :key, String, desc: "The feed key"
-          property :type, String, desc: "wecp, directory, assembly64 or a type the host registered"
+          property :type, String, desc: "wecp, directory, assembly64, forks, activity_pub or a type the host registered"
+          property :audience, String, desc: "Always public here"
+          property :capabilities, Array, desc: "A subset of static, dynamic, pushing, receiving, in that order"
+          property :version, Integer, desc: "The version of the feed's own contract"
           property :platforms, Array, desc: "The platforms it carries; empty for all"
         end
       end

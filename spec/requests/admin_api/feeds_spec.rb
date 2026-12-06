@@ -30,7 +30,8 @@ RSpec.describe "Admin API feeds", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(json["data"].map { |feed| [ feed["key"], feed["type"], feed["dynamic"], feed["static"] ] })
-      .to eq([ [ "wecp", "wecp", true, false ], [ "assembly64", "assembly64", true, false ] ])
+      .to eq([ [ "wecp", "wecp", true, false ], [ "sync", "sync", false, false ], [ "forks", "forks", true, false ],
+               [ "activity_pub", "activity_pub", true, false ], [ "assembly64", "assembly64", true, false ] ])
     expect(json["data"].last).to include("platforms" => %w[c64])
     expect(json["data"].last["details"]).to include("hosts" => %w[a64.example.org])
   end
