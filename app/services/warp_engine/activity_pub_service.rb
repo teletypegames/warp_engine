@@ -22,13 +22,15 @@ module WarpEngine
       WarpEngine::ApActor.kept.find_by!(kind: "instance")
     end
 
-    # Whether +software+ may have an actor: kept, of a status the clients
-    # list by default, and visible to anyone under the access policy.
+    # Whether +software+ may have an actor: the public rule has nothing
+    # against it (WarpEngine::Catalog::PublicRule: kept, of a status the
+    # clients list by default, visible to anyone and not gated under the
+    # access policy). A failing access policy is logged and counts as no.
     def eligible?(software)
-      return false if software.nil? || software.deleted_at
-      return false unless WarpEngine::SoftwareStatus.default_visible_keys.include?(software.status)
-
-      visible_scope.exists?(id: software.id)
+      WarpEngine::Catalog::PublicRule.new.software_reason(software).nil?
+    rescue StandardError => e
+      Rails.logger.error("[WarpEngine::ActivityPub] access policy: #{e.class}: #{e.message}")
+      false
     end
 
     # Returns the actor of +software+: its kept WarpEngine::ApActor, or with
@@ -275,13 +277,6 @@ module WarpEngine
 
         WarpEngine::ApNote.create!(ap_actor: actor, release: release, published_at: release.created_at || Time.current, delivered: false)
       end
-    end
-
-    def visible_scope
-      WarpEngine.access_policy.visible_software_scope(subject: nil)
-    rescue WarpEngine::Error, ActiveRecord::ActiveRecordError => e
-      Rails.logger.error("[WarpEngine::ActivityPub] access policy: #{e.class}: #{e.message}")
-      WarpEngine::Software.none
     end
   end
 end

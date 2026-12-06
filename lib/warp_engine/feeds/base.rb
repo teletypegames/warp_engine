@@ -195,8 +195,15 @@ module WarpEngine
         raise NotImplementedError, "#{self.class.name} must define refusal"
       end
 
-      # Returns +true+ when #refusal has nothing against +event+.
-      def admits?(event) = refusal(event).nil?
+      # Returns why +event+ does not go out on this feed: for a public feed
+      # (Base#public?) the public rule first (WarpEngine::Catalog::PublicRule,
+      # on a published release), then the type's #refusal. +nil+ when it goes.
+      def rejection(event)
+        public_rejection(event) || refusal(event)
+      end
+
+      # Returns +true+ when #rejection has nothing against +event+.
+      def admits?(event) = rejection(event).nil?
 
       # Queues the delivery of +event+ (jobs, log lines); returns what the
       # type's service returns. Every pushing type defines it.
@@ -205,6 +212,12 @@ module WarpEngine
       end
 
       private
+
+      def public_rejection(event)
+        return nil unless public? && event.kind == :publish
+
+        WarpEngine::Catalog::PublicRule.new.reason(event.release) # steep:ignore
+      end
 
       def check_origins!(allowed = WarpEngine::CatalogEvent::ORIGINS)
         unknown = origins - allowed

@@ -89,6 +89,13 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
     expect(fork_service).not_to have_received(:announce_later)
   end
 
+  it "holds the public rule on public feeds only: a hidden title still goes to the trusted sync" do
+    hidden = create(:release, software: create(:software, status: "development"), version: "1.0.0")
+
+    expect(WarpEngine::Feeds.dispatch(publish(target: hidden))).to eq(%w[sync])
+    expect(WarpEngine::Feeds::Forks.new.rejection(publish(target: hidden))).to eq("the development status is not listed")
+  end
+
   it "refuses a sync feed that would pass on what came by sync" do
     feed = WarpEngine::Feeds::Sync.new("sync", origins: %w[ci sync])
 

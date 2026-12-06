@@ -2818,6 +2818,14 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.13
+
+Nothing to migrate. Every public feed holds one rule now, `WarpEngine::Catalog::PublicRule`: a
+development build never goes out, and neither does a removed title, a title whose status the clients
+do not list by default, or one the access policy hides or gates. A fork is therefore announced only
+from a release that passes it, and a gated title gets no fediverse actor. The trusted sync feed is not
+under the rule. `Catalog::Selection#reason`/`#admits?` give the same decision release by release.
+
 ## Upgrading to 9.12
 
 Nothing to migrate. The catalog envelope's `api` is 9: in `GET /api/service` every feed carries

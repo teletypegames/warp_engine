@@ -64,11 +64,13 @@ module WarpEngine
       def origins: () -> Array[String]
       def reacts_to?: (untyped event) -> bool
       def refusal: (untyped event) -> String?
+      def rejection: (untyped event) -> String?
       def admits?: (untyped event) -> bool
       def dispatch: (untyped event) -> untyped
 
       private
 
+      def public_rejection: (untyped event) -> String?
       def check_origins!: (?Array[String] allowed) -> void
     end
 

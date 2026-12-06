@@ -119,6 +119,22 @@ module WarpEngine
         software ? consider(software).filter_map(&:last) : []
       end
 
+      # Returns why +release+ is not for this selection, as a sentence, or
+      # +nil+ when it is: its software is not on one of the #platforms, or
+      # the public rule refuses it (WarpEngine::Catalog::PublicRule, with
+      # #listed_statuses as the statuses that may go out). The
+      # Release-by-release face of #plan.
+      def reason(release)
+        software = release.software
+        return "the release has no software" if software.nil?
+        return "the #{software.platform} platform is not in the selection" unless platforms.include?(software.platform)
+
+        PublicRule.new.reason(release, listed: listed_statuses)
+      end
+
+      # Returns +true+ when #reason has nothing against +release+.
+      def admits?(release) = reason(release).nil?
+
       private
 
       def latest_with_asset(software, kind)
