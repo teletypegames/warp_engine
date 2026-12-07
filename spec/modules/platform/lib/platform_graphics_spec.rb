@@ -29,6 +29,8 @@ RSpec.describe WarpEngine::Platform::Graphics do
                                                        "wrappers" => %w[bin acme c], "dir" => "gfx")
     expect(graphics["presets"].find { |preset| preset["key"] == "figure_multicolor" }).to include("pixelRatio" => [ 2, 1 ], "export" => "cell_figure")
     expect(graphics["exports"]["packed_picture"]).to include("encoder" => "cell_dictionary", "layout" => { "kind" => "cells" })
+    expect(graphics["presets"].find { |preset| preset["key"] == "screens_multicolor" }).to include("pixelRatio" => [ 2, 1 ], "export" => "screen_set")
+    expect(graphics["exports"]["screen_set"]).to include("encoder" => "screen_set", "layout" => { "kind" => "cells" }, "wrappers" => %w[acme c bin])
   end
 
   it "describes the TIC-80 tile layout" do

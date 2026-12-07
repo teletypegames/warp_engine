@@ -2884,6 +2884,14 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 11.2
+
+Nothing to change. The C64 graphics profile has a new preset, *Character screens
+(multicolor)* (`screens_multicolor`), with the `screen_set` export: multicolor character
+screens, one a frame, sharing a character set per band of rows, with their own background,
+$D022 and $D023 per character row, stable or pinned character codes, and a color per
+character or a color map per screen (WarpEngine Toolbox 2.20+ writes and imports it).
+
 ## Upgrading to 11.1
 
 Nothing to change. More seams are typed in `sig/`: the catalog event and the delivery

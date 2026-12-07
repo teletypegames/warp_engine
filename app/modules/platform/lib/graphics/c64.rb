@@ -18,6 +18,17 @@ module WarpEngine
   # bitmap and the color pair, or 2, a mask, the bitmap and the color pair
   # when the cell has see-through pixels. A cell's colors take their slots
   # by pixel count, the first one in the high nibble.
+  #
+  # A screen set is multicolor character screens, one a frame, sharing a
+  # character set per band of character rows, for games that change the
+  # background, $D022 and $D023 per row with a raster interrupt. The export
+  # entry gives the bands ("rows:first code:most characters" each), the
+  # colors of every row ("background,d022,d023" each) and optionally codes
+  # (sorted or stable), fixed (pinned characters), colors (char or cell)
+  # and map (rle or raw). The export writes an info block, per band the
+  # characters by code and (colors: char) their color RAM values, the row
+  # colors, and per frame the character codes (and with colors: cell a
+  # color map), packed as the packed picture's tables unless raw.
   Platform.graphics :c64 do
     palette :pepto, "Pepto", fixed: true, colors: %w[
       000000 ffffff 68372b 70a4b2 6f3d86 588d43 352879 b8c76f
@@ -40,6 +51,7 @@ module WarpEngine
     preset :packed_multicolor,  "Packed picture (multicolor)", size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :packed_picture
     preset :figure_hires,       "Cell figure (hires)",         size: [ 64, 64 ], transparent: true, cell: { size: [ 8, 8 ], colors: 2 }, export: :cell_figure
     preset :figure_multicolor,  "Cell figure (multicolor)",    size: [ 32, 64 ], ratio: [ 2, 1 ], transparent: true, cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :cell_figure
+    preset :screens_multicolor, "Character screens (multicolor)", size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 3 }, export: :screen_set
 
     export :sprite_hires,      bpp: 1, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
     export :sprite_multicolor, bpp: 2, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
@@ -48,6 +60,7 @@ module WarpEngine
     export :koala,             encoder: :cell_attributes, layout: :koala, load_address: 0x6000, wrappers: %i[bin], dir: "gfx"
     export :packed_picture,    encoder: :cell_dictionary, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :cell_figure,       encoder: :cell_figure, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
+    export :screen_set,        encoder: :screen_set, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :charscreen,        encoder: :tilemap, bpp: 1, order: :msb, layout: [ :tiles, 8, 8 ], wrappers: %i[acme c bin], dir: "gfx"
   end
 end
