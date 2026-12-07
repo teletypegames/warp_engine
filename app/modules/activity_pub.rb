@@ -54,7 +54,7 @@ module WarpEngine
 
     # Returns the public base URL of the actors: Configuration#base_url, else
     # the host's site URL, without a trailing slash; +nil+ for none.
-    def base_url = WarpEngine::Forks.normalize_url(config.base_url.presence || WarpEngine.config.site_url)
+    def base_url = Forks.normalize_url(config.base_url.presence || WarpEngine.config.site_url)
 
     # Returns the domain of the handles: Configuration#domain, else the host
     # of #base_url, downcased; +nil+ for none.
@@ -123,7 +123,7 @@ module WarpEngine
     # the shared list of the public receiving feeds
     # (WarpEngine::Feeds::Inbound.blocked?: the host's +blocked_domains+,
     # Configuration#blocked_domains and the WarpEngine::ActivityPub::BlockedDomain records).
-    def blocked?(domain) = WarpEngine::Feeds::Inbound.blocked?(domain)
+    def blocked?(domain) = Feeds::Inbound.blocked?(domain)
 
     # Draws the ActivityPub routes into the engine's routes (+mapper+). They
     # are always drawn; the controllers answer 404 while ActivityPub is off.

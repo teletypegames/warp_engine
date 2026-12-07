@@ -36,7 +36,7 @@ module WarpEngine
       # position, default visibility, badge) and categories (key, label, position,
       # count of visible softwares) in display order.
       def show
-        render json: WarpEngine::Catalog::SoftwareService.new.vocabulary(subject: current_subject)
+        render json: SoftwareService.new.vocabulary(subject: current_subject)
       end
     end
   end

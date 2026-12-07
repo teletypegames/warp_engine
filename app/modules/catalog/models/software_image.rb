@@ -21,7 +21,7 @@ module WarpEngine
       NOTIFICATION = "warp_engine.software_images".freeze
 
       belongs_to :software, class_name: "WarpEngine::Catalog::Software"
-      belongs_to :image, optional: true, class_name: WarpEngine::Catalog::Images.model_name
+      belongs_to :image, optional: true, class_name: Images.model_name
 
       # An uploaded file to create the image record from on validation.
       attr_accessor :file_upload
@@ -31,7 +31,7 @@ module WarpEngine
       validates :image_id, presence: true
       validates :image_id, uniqueness: { scope: :software_id }
       validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-      validates :origin, inclusion: { in: WarpEngine::Catalog::SoftwareImage::ORIGINS }
+      validates :origin, inclusion: { in: ORIGINS }
 
       before_save :unset_other_defaults, if: -> { is_default? && is_default_changed? }
 
@@ -45,7 +45,7 @@ module WarpEngine
       # Returns the SHA-256 hex digest of the image's file, or +nil+ when the
       # image adapter keeps no file of it (WarpEngine::Catalog::Images.file_path_for).
       def sha256
-        path = WarpEngine::Catalog::Images.file_path_for(image_id)
+        path = Images.file_path_for(image_id)
         path && Digest::SHA256.file(path).hexdigest
       end
 
@@ -54,7 +54,7 @@ module WarpEngine
       private
 
       def create_image_from_upload
-        img = WarpEngine::Catalog::Images.build_from_upload(file_upload)
+        img = Images.build_from_upload(file_upload)
         if img.save
           self.image = img
         else
@@ -63,11 +63,11 @@ module WarpEngine
       end
 
       def announce
-        ActiveSupport::Notifications.instrument(WarpEngine::Catalog::SoftwareImage::NOTIFICATION, software_id: software_id, origin: origin)
+        ActiveSupport::Notifications.instrument(NOTIFICATION, software_id: software_id, origin: origin)
       end
 
       def unset_other_defaults
-        WarpEngine::Catalog::SoftwareImage.where(software_id: software_id, is_default: true)
+        SoftwareImage.where(software_id: software_id, is_default: true)
                      .where.not(id: id)
                      .update_all(is_default: false)
       end

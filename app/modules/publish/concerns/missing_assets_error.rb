@@ -1,7 +1,7 @@
 module WarpEngine
   module Publish
     # Raised by a publish when the upload lacks a kind the platform requires.
-    class MissingAssetsError < WarpEngine::Error
+    class MissingAssetsError < Error
       # The missing kinds, as strings.
       attr_reader :kinds
 

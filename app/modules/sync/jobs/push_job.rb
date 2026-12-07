@@ -8,7 +8,7 @@ module WarpEngine
     class PushJob < ApplicationJob
       queue_as :default
 
-      retry_on Sync::Transport::Unreachable, wait: :polynomially_longer, attempts: 5 do |job, error|
+      retry_on Transport::Unreachable, wait: :polynomially_longer, attempts: 5 do |job, error|
         Rails.logger.warn("[WarpEngine::Sync] gave up on #{job.arguments.first(2).inspect}: #{error.message}")
       end
 
@@ -19,13 +19,13 @@ module WarpEngine
       # or the configured one. A release or peer gone in the meantime marks
       # the event +skipped+.
       def perform(release_id, sync_peer_id, event_id = nil, criteria = nil)
-        event = event_id && WarpEngine::Sync::Event.find_by(id: event_id)
-        release = WarpEngine::Catalog::Release.kept.find_by(id: release_id)
-        peer = WarpEngine::Sync::Peer.kept.find_by(id: sync_peer_id)
+        event = event_id && Event.find_by(id: event_id)
+        release = Catalog::Release.kept.find_by(id: release_id)
+        peer = Peer.kept.find_by(id: sync_peer_id)
         return event&.update!(status: "skipped", message: "the release or the peer is gone") if release.nil? || peer.nil?
 
-        run = criteria.present? ? WarpEngine::Sync::Criteria.from_h(criteria) : nil
-        WarpEngine::Sync::PushService.new.push(release, peer, event: event, attempt: executions, filter: run&.filter,
+        run = criteria.present? ? Criteria.from_h(criteria) : nil
+        PushService.new.push(release, peer, event: event, attempt: executions, filter: run&.filter,
                                                             skip_existing: run&.skip_existing == true)
       end
     end

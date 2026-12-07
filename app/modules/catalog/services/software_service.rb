@@ -4,7 +4,7 @@ module WarpEngine
     # status and category vocabulary, all limited to what the access policy shows
     # the subject.
     class SoftwareService
-      include WarpEngine::Catalog::SoftwareResponseBuilder
+      include SoftwareResponseBuilder
 
       # The orders #index accepts by name: +title+ (default), +updated+ and +newest+.
       SORTS = {
@@ -29,7 +29,7 @@ module WarpEngine
       # [sort]      a key of SORTS
       # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
       def index(owner_id: nil, subject: nil, page: nil, per_page: nil, statuses: [], platform: nil, category: nil, query: nil, sort: nil,
-                channel: WarpEngine::Catalog::ReleaseChannel::STABLE)
+                channel: ReleaseChannel::STABLE)
         scope = filtered(visible_scope(subject), owner_id: owner_id, statuses: statuses, platform: platform, category: category, query: query)
         total = scope.count
         per = page_size(per_page, total, paged: !page.nil?)
@@ -38,14 +38,14 @@ module WarpEngine
 
         softwares = scope.includes(releases: [ :release_assets ])
                          .includes(:links, :source, :software_images)
-                         .order(*WarpEngine::Catalog::SoftwareService::SORTS.fetch(sort.to_s, WarpEngine::Catalog::SoftwareService::SORTS["title"]))
+                         .order(*SORTS.fetch(sort.to_s, SORTS["title"]))
                          .offset((current - 1) * per)
                          .limit(per)
                          .to_a
         counts = download_counts_for(softwares.flat_map { |sw| sw.releases.map(&:id) })
 
         {
-          api:        WarpEngine::API_VERSION,
+          api:        API_VERSION,
           page:       current,
           perPage:    per,
           total:      total,
@@ -61,7 +61,7 @@ module WarpEngine
       def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, query: nil)
         base = filtered(visible_scope(subject), owner_id: owner_id, query: query)
         {
-          api:        WarpEngine::API_VERSION,
+          api:        API_VERSION,
           total:      filtered(base, statuses: statuses, platform: platform, category: category).count,
           statuses:   filtered(base, platform: platform, category: category).group(:status).count.transform_keys(&:to_s),
           platforms:  filtered(base, statuses: statuses, category: category).group(:platform).count,
@@ -76,12 +76,12 @@ module WarpEngine
       def vocabulary(subject: nil)
         counts = visible_scope(subject).group(:category).count
         {
-          api: WarpEngine::API_VERSION,
-          statuses: WarpEngine::Catalog::SoftwareStatus.ensured.map do |status|
+          api: API_VERSION,
+          statuses: SoftwareStatus.ensured.map do |status|
             { key: status.key, label: status.label, position: status.position,
               defaultVisible: status.default_visible, badge: status.badge }
           end,
-          categories: WarpEngine::Catalog::SoftwareCategory.ordered.map do |category|
+          categories: SoftwareCategory.ordered.map do |category|
             { key: category.key, label: category.label, position: category.position,
               count: counts.fetch(category.key, 0) }
           end

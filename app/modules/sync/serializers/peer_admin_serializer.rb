@@ -16,7 +16,7 @@ module WarpEngine
       field(:inboundTokenPrefix) { |peer| peer.inbound_token&.token_prefix }
       field :last_synced_at,   name: :lastSyncedAt
       field :last_error,       name: :lastError
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

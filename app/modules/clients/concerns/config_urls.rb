@@ -8,7 +8,7 @@ module WarpEngine
 
       private
 
-      def client_configs = WarpEngine::Clients::ConfigService.new
+      def client_configs = ConfigService.new
 
       def catalog_url = "#{request.base_url}#{request.script_name}"
 

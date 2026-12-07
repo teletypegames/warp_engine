@@ -7,7 +7,7 @@ module WarpEngine
       # <tt>GET /ap/context.jsonld</tt>: renders
       # WarpEngine::ActivityPub::Documents.context as <tt>application/ld+json</tt>.
       def show
-        render json: WarpEngine::ActivityPub::Documents.context, content_type: "application/ld+json"
+        render json: Documents.context, content_type: "application/ld+json"
       end
     end
   end

@@ -9,7 +9,7 @@ module WarpEngine
     # <tt>Client-Id</tt> the feed does not accept gets 403
     # <tt>{ "errorCode": 464 }</tt>, the code Assembly64 answers it with.
     class Assembly64Controller < ActionController::API
-      include WarpEngine::VersionHeader
+      include VersionHeader
 
       before_action :set_cors_headers
       before_action :check_client
@@ -82,7 +82,7 @@ module WarpEngine
         item = catalog.item(params[:id], params[:file])
         return head(:not_found) if item.nil?
 
-        location = WarpEngine::Catalog::DownloadService.new.locate(
+        location = Catalog::DownloadService.new.locate(
           path: item.relative_path, ip: request.remote_ip, user_agent: request.user_agent,
           referer: request.referer, request: request,
           client_id: request.headers["Client-Id"], feed: feed.key
@@ -94,14 +94,14 @@ module WarpEngine
         else
           send_file location.path, disposition: "attachment", filename: catalog.file_name(item), type: "application/octet-stream"
         end
-      rescue WarpEngine::AccessDenied
+      rescue AccessDenied
         head :forbidden
       end
 
       private
 
       def feed
-        @feed ||= WarpEngine::Feeds.serving(WarpEngine::Feeds::Assembly64.type_name, request)
+        @feed ||= Feeds.serving(Assembly64.type_name, request)
       end
 
       def catalog = @catalog ||= feed.catalog

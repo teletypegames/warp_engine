@@ -71,11 +71,11 @@ module WarpEngine
       def groups
         @groups ||= begin
           operations = @doc.fetch("paths", {}).flat_map do |path, verbs|
-            verbs.sort_by { |verb, _| WarpEngine::Admin::ApiReference::METHODS.index(verb) || WarpEngine::Admin::ApiReference::METHODS.size }.map { |verb, op| [ op, operation(path, verb, op) ] }
+            verbs.sort_by { |verb, _| METHODS.index(verb) || METHODS.size }.map { |verb, op| [ op, operation(path, verb, op) ] }
           end
           names = Array(@doc["tags"]).map { |tag| tag["name"] }
           names.map do |name|
-            WarpEngine::Admin::ApiReference::Group.new(name: name, operations: operations.select { |op, _| Array(op["tags"]).include?(name) }.map(&:last))
+            Group.new(name: name, operations: operations.select { |op, _| Array(op["tags"]).include?(name) }.map(&:last))
           end.reject { |group| group.operations.empty? }
         end
       end
@@ -86,7 +86,7 @@ module WarpEngine
       # Returns the SchemaEntry list of the component schemas, by name.
       def schemas
         @schemas ||= @doc.dig("components", "schemas").to_h.sort.map do |name, schema|
-          WarpEngine::Admin::ApiReference::SchemaEntry.new(name: name, anchor: self.class.schema_anchor(name), description: schema["description"],
+          SchemaEntry.new(name: name, anchor: self.class.schema_anchor(name), description: schema["description"],
                           fields: fields(schema))
         end
       end
@@ -99,13 +99,13 @@ module WarpEngine
       def operation(path, verb, op)
         parameters = Array(op["parameters"]).map do |param|
           schema = param["schema"] || {}
-          WarpEngine::Admin::ApiReference::Field.new(name: param["name"], location: param["in"], type: type_label(schema), ref: ref_name(schema),
+          Field.new(name: param["name"], location: param["in"], type: type_label(schema), ref: ref_name(schema),
                     required: param["required"] == true, nullable: nullable?(schema),
                     description: param["description"].presence || schema["description"], notes: notes(schema))
         end
         media, body_schema = op.dig("requestBody", "content")&.first
         body = body_schema ? fields(body_schema["schema"] || {}) : []
-        WarpEngine::Admin::ApiReference::Operation.new(verb: verb, path: path, summary: op["summary"], description: op["description"],
+        Operation.new(verb: verb, path: path, summary: op["summary"], description: op["description"],
                       scope: op["x-required-scope"], parameters: parameters, body: body, media: media,
                       responses: responses(op), anchor: "we-ar-op-#{op['operationId'] || "#{verb}-#{path}".parameterize}",
                       curl: curl(verb, path, media, body))
@@ -116,11 +116,11 @@ module WarpEngine
           if (shared = response["$ref"])
             name = shared.split("/").last
             resolved = @doc.dig("components", "responses", name) || {}
-            WarpEngine::Admin::ApiReference::Response.new(status: status, description: resolved["description"].to_s,
+            Response.new(status: status, description: resolved["description"].to_s,
                          fields: [], ref: ref_name(resolved.dig("content", "application/json", "schema") || {}))
           else
             schema = response.dig("content", "application/json", "schema")
-            WarpEngine::Admin::ApiReference::Response.new(status: status, description: response["description"].to_s,
+            Response.new(status: status, description: response["description"].to_s,
                          fields: schema ? fields(schema) : [], ref: nil)
           end
         end
@@ -132,7 +132,7 @@ module WarpEngine
         required = Array(schema["required"])
         schema.fetch("properties", {}).flat_map do |name, property|
           full = [ prefix, name ].compact.join(".")
-          field = WarpEngine::Admin::ApiReference::Field.new(name: full, location: nil, type: type_label(property), ref: ref_name(property),
+          field = Field.new(name: full, location: nil, type: type_label(property), ref: ref_name(property),
                             required: required.include?(name), nullable: nullable?(property),
                             description: property["description"], notes: notes(property))
           [ field ] + nested(property, full, depth)
@@ -140,7 +140,7 @@ module WarpEngine
       end
 
       def nested(property, name, depth)
-        return [] if depth >= WarpEngine::Admin::ApiReference::MAX_DEPTH
+        return [] if depth >= MAX_DEPTH
 
         if inline_object?(property)
           fields(property, name, depth + 1)

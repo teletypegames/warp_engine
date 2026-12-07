@@ -17,8 +17,8 @@ module WarpEngine
       def index
         scope = WarpEngine.access_policy.visible_software_scope(subject: current_subject)
         software = scope.find_by!(name: params[:name])
-        render json: { api: WarpEngine::API_VERSION, software: software.name,
-                       forks: WarpEngine::Forks::ForkService.new.forks(software, scope: scope) }
+        render json: { api: API_VERSION, software: software.name,
+                       forks: ForkService.new.forks(software, scope: scope) }
       end
 
       api :POST, "/api/forks", "Announce a fork of one of our softwares"
@@ -30,13 +30,13 @@ module WarpEngine
       # <tt>{ "status": "accepted" }</tt>; 404 when this engine takes no
       # announcements, 422 for a malformed one, 429 over the rate limit.
       def create
-        return render(json: { error: "Not found" }, status: :not_found) unless WarpEngine::Forks.accept_announcements?
+        return render(json: { error: "Not found" }, status: :not_found) unless Forks.accept_announcements?
 
-        WarpEngine::Forks::ForkService.new.receive(engine: params[:engine], name: params[:name], remote_ip: request.remote_ip)
+        ForkService.new.receive(engine: params[:engine], name: params[:name], remote_ip: request.remote_ip)
         render json: { status: "accepted" }, status: :accepted
-      rescue WarpEngine::Forks::ForkService::InvalidAnnouncement => e
+      rescue ForkService::InvalidAnnouncement => e
         render json: { error: e.message }, status: :unprocessable_content
-      rescue WarpEngine::Forks::ForkService::RateLimited => e
+      rescue ForkService::RateLimited => e
         render json: { error: e.message }, status: :too_many_requests
       end
     end

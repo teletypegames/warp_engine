@@ -39,16 +39,16 @@ module WarpEngine
         case response
         when Net::HTTPSuccess then response.body
         when Net::HTTPRedirection
-          raise WarpEngine::Platform::RuntimeInstallService::Error, "too many redirects for #{url}" if redirects.zero?
+          raise Error, "too many redirects for #{url}" if redirects.zero?
 
-          WarpEngine::Platform::RuntimeInstallService::HTTP_FETCHER.call(URI.join(url, response["location"]).to_s, redirects - 1)
-        else raise WarpEngine::Platform::RuntimeInstallService::Error, "GET #{url}: #{response.code}"
+          HTTP_FETCHER.call(URI.join(url, response["location"]).to_s, redirects - 1)
+        else raise Error, "GET #{url}: #{response.code}"
         end
       end
 
       # [fetcher] a callable taking a URL and returning its body (default
       #           HTTP_FETCHER; the specs pass their own)
-      def initialize(fetcher: WarpEngine::Platform::RuntimeInstallService::HTTP_FETCHER)
+      def initialize(fetcher: HTTP_FETCHER)
         @fetcher = fetcher
       end
 
@@ -63,24 +63,24 @@ module WarpEngine
       # Returns a Result. Raises Error (see there) and ArgumentError for an
       # unknown runtime. Writes the files and the records.
       def install(name:, version: nil, components: nil, dry_run: false)
-        runtime = WarpEngine::Platform::Runtime.find!(name)
+        runtime = Runtime.find!(name)
         definition = runtime.definition
-        raise WarpEngine::Platform::RuntimeInstallService::Error, "#{name} is uploaded by a build, not downloaded" unless definition.download?
+        raise Error, "#{name} is uploaded by a build, not downloaded" unless definition.download?
 
         version = (version || runtime.chosen_version).to_s
-        spec = definition.versions[version] || raise(WarpEngine::Platform::RuntimeInstallService::Error, "#{name} has no version #{version}")
-        record = WarpEngine::Platform::RuntimeVersion.find_by(name: name, version: version)
+        spec = definition.versions[version] || raise(Error, "#{name} has no version #{version}")
+        record = RuntimeVersion.find_by(name: name, version: version)
         wanted = merge_components(components || runtime.required_components, record)
         files = definition.base_files(version) + component_files(definition, spec, wanted)
 
-        directory = WarpEngine::Platform::Runtime.directory(name, version)
+        directory = Runtime.directory(name, version)
         root = Pathname.new(WarpEngine.config.file_container_path).join(directory)
         fetched, kept = files.uniq.partition { |file| digest_of(root.join(file)) != spec.checksums.fetch(file) }
-        return WarpEngine::Platform::RuntimeInstallService::Result.new(nil, name, version, fetched, kept, wanted, true) if dry_run
+        return Result.new(nil, name, version, fetched, kept, wanted, true) if dry_run
 
         fetched.each { |file| fetch(spec, file, root.join(file)) }
         record = notice!(save(record, name, version, directory, root, spec.checksums.slice(*files), wanted))
-        WarpEngine::Platform::RuntimeInstallService::Result.new(record, name, version, fetched, kept, wanted, false)
+        Result.new(record, name, version, fetched, kept, wanted, false)
       end
 
       # Writes the runtime's licence notice into the folder of
@@ -93,11 +93,11 @@ module WarpEngine
         return runtime_version if source.nil?
 
         digest = Digest::SHA256.file(source).hexdigest
-        target = Pathname.new(WarpEngine.config.file_container_path).join(runtime_version.path, WarpEngine::Platform::Runtime::NOTICE)
-        WarpEngine::Files.atomic(target.to_s) { |temporary| FileUtils.cp(source, temporary) } unless digest_of(target) == digest
-        return runtime_version if runtime_version.file_digests[WarpEngine::Platform::Runtime::NOTICE] == digest
+        target = Pathname.new(WarpEngine.config.file_container_path).join(runtime_version.path, Runtime::NOTICE)
+        Files.atomic(target.to_s) { |temporary| FileUtils.cp(source, temporary) } unless digest_of(target) == digest
+        return runtime_version if runtime_version.file_digests[Runtime::NOTICE] == digest
 
-        files = runtime_version.file_digests.merge(WarpEngine::Platform::Runtime::NOTICE => digest)
+        files = runtime_version.file_digests.merge(Runtime::NOTICE => digest)
         root = target.dirname
         runtime_version.update!(files: files, size_bytes: files.keys.sum { |file| File.file?(root.join(file)) ? File.size(root.join(file)) : 0 })
         runtime_version
@@ -124,10 +124,10 @@ module WarpEngine
 
       def component_files(definition, spec, wanted)
         wanted.flat_map do |kind, keys|
-          component = definition.components[kind] || raise(WarpEngine::Platform::RuntimeInstallService::Error, "#{definition.name} has no #{kind} components")
+          component = definition.components[kind] || raise(Error, "#{definition.name} has no #{kind} components")
           keys.flat_map do |key|
             files = component.files(key, spec.checksums)
-            raise WarpEngine::Platform::RuntimeInstallService::Error, "#{definition.name} #{spec.version} has no #{kind} #{key}" if files.empty?
+            raise Error, "#{definition.name} #{spec.version} has no #{kind} #{key}" if files.empty?
 
             files
           end
@@ -139,15 +139,15 @@ module WarpEngine
       def fetch(spec, file, target)
         body = @fetcher.call("#{spec.source}#{file}")
         digest = Digest::SHA256.hexdigest(body)
-        raise WarpEngine::Platform::RuntimeInstallService::Error, "#{file}: SHA-256 #{digest} differs from #{spec.checksums.fetch(file)}" unless digest == spec.checksums.fetch(file)
+        raise Error, "#{file}: SHA-256 #{digest} differs from #{spec.checksums.fetch(file)}" unless digest == spec.checksums.fetch(file)
 
         FileUtils.mkdir_p(target.dirname)
-        WarpEngine::Files.atomic(target.to_s) { |temporary| File.binwrite(temporary, body) }
+        Files.atomic(target.to_s) { |temporary| File.binwrite(temporary, body) }
       end
 
       def save(record, name, version, directory, root, digests, wanted)
         ActiveRecord::Base.transaction do
-          record ||= WarpEngine::Platform::RuntimeVersion.new(name: name, version: version)
+          record ||= RuntimeVersion.new(name: name, version: version)
           record.update!(source: "download", path: directory, deleted_at: nil,
                          files: record.file_digests.merge(digests),
                          size_bytes: record.file_digests.merge(digests).keys.sum { |file| File.size(root.join(file)) })

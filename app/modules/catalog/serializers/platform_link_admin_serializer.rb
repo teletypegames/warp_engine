@@ -5,7 +5,7 @@ module WarpEngine
     class PlatformLinkAdminSerializer < Blueprinter::Base
       identifier :id
       fields :platform, :name, :url, :position
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

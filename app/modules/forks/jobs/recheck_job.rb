@@ -9,7 +9,7 @@ module WarpEngine
 
       # Rechecks the due announced forks and logs how many.
       def perform
-        count = WarpEngine::Forks::ForkService.new.recheck_due
+        count = ForkService.new.recheck_due
         Rails.logger.info("[WarpEngine::Forks] #{count} announced forks rechecked") if count.positive?
       end
     end

@@ -106,7 +106,7 @@ module WarpEngine
         # constraint that lets a request through only when a configured
         # feed of the type answers it (WarpEngine::Feeds.serving).
         def draw_routes(mapper)
-          constraint = ->(request) { WarpEngine::Feeds.serving(type_name, request).present? }
+          constraint = ->(request) { Feeds.serving(type_name, request).present? }
           mapper.constraints(constraint) do
             mapper.scope PATH, module: "feeds", as: "assembly64", format: false do
               mapper.get "aql/presets", to: "assembly64#presets", as: :presets
@@ -128,7 +128,7 @@ module WarpEngine
       def platforms = option_list(:platforms).presence || %w[c64]
 
       # Returns the asset kinds in the selection.
-      def kinds = WarpEngine::AssetKinds.canonical_list(option_list(:kinds).presence || %w[package])
+      def kinds = AssetKinds.canonical_list(option_list(:kinds).presence || %w[package])
 
       # Returns the WarpEngine::Catalog::Selection of the feed.
       def selection

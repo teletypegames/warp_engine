@@ -10,7 +10,7 @@ module WarpEngine
 
       # Deletes the old events and logs how many.
       def perform
-        count = WarpEngine::Sync::SyncService.new.prune_events
+        count = SyncService.new.prune_events
         Rails.logger.info("[WarpEngine::Sync] #{count} old sync events deleted") if count.positive?
       end
     end

@@ -41,21 +41,21 @@ module WarpEngine
 
         # Adds +kind+ to #expected_kinds unless it is there already.
         def register_expected_kind(kind)
-          kind = WarpEngine::AssetKinds.canonical(kind)
+          kind = AssetKinds.canonical(kind)
           expected_kinds << kind unless expected_kinds.include?(kind)
         end
 
         # The kinds an upload must contain. With +kinds+ adds them.
         def required_kinds(*kinds)
           @required_kinds ||= []
-          @required_kinds |= WarpEngine::AssetKinds.canonical_list(kinds.flatten)
+          @required_kinds |= AssetKinds.canonical_list(kinds.flatten)
         end
 
         # The kinds a release may lack without counting as missing. With +kinds+
         # adds them.
         def optional_kinds(*kinds)
           @optional_kinds ||= []
-          @optional_kinds |= WarpEngine::AssetKinds.canonical_list(kinds.flatten)
+          @optional_kinds |= AssetKinds.canonical_list(kinds.flatten)
         end
 
         # The CI release rule (<tt>"tag"</tt>), or +nil+. With +value+ sets it.
@@ -84,10 +84,10 @@ module WarpEngine
           specs = expected_kinds.map do |kind|
             ext = instance.public_send(:"#{kind}_ext") if instance.respond_to?(:"#{kind}_ext")
             required = required_kinds.include?(kind)
-            WarpEngine::Platform::KindSpec.new(kind: WarpEngine::AssetKinds.fetch(kind), ext: ext, required: required,
+            Platform::KindSpec.new(kind: AssetKinds.fetch(kind), ext: ext, required: required,
                                                optional: optional_kinds.include?(kind), built: true, always: required)
           end
-          WarpEngine::Platform::Definition.new(
+          Platform::Definition.new(
             name: platform, label: label, kind_specs: specs, metadata: :json, release_rule: release_rule,
             directory_folder: method(:directory_folder), ci_template: nil, ci_variables: {}, version_source: nil
           )
@@ -100,10 +100,10 @@ module WarpEngine
       # (WarpEngine::Catalog::ReleaseLayout). Returns the WarpEngine::Catalog::Release; raises
       # MissingAssetsError when a required kind is missing.
       def update(name, version)
-        @release_directory = WarpEngine::Catalog::ReleaseLayout.absolute_directory(name, version)
+        @release_directory = Catalog::ReleaseLayout.absolute_directory(name, version)
         versioned = "#{name}-#{version}"
         self.class.prepare_steps.each { |step| send(step, versioned) }
-        WarpEngine::Publish::Publisher.new(self.class.definition, metadata: ->(upload) { parse_metadata(upload.versioned) })
+        Publisher.new(self.class.definition, metadata: ->(upload) { parse_metadata(upload.versioned) })
                                       .publish(name, version)
       end
 
@@ -111,16 +111,16 @@ module WarpEngine
 
       def parse_metadata(versioned) = parse_json_metadata(full_path("#{versioned}.metadata.json"))
 
-      def parse_json_metadata(path) = WarpEngine::Publish::MetadataReader.json(path)
+      def parse_json_metadata(path) = MetadataReader.json(path)
 
-      def parse_lua_metadata(path) = WarpEngine::Publish::MetadataReader.lua(path)
+      def parse_lua_metadata(path) = MetadataReader.lua(path)
 
       def full_path(filename) = File.join(@release_directory || WarpEngine.config.file_container_path, filename)
 
       def dir_exists?(dirname) = File.directory?(full_path(dirname))
 
       def extract_zip_to_dir(zip_file, dir_name)
-        WarpEngine::Publish::Unpacker.new.replace_dir(full_path(zip_file), full_path(dir_name))
+        Unpacker.new.replace_dir(full_path(zip_file), full_path(dir_name))
       end
     end
   end

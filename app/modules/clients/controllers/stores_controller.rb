@@ -28,9 +28,9 @@ module WarpEngine
       # as a JSON array of <tt>{ name, catalogUrl }</tt>; 404 with no body when
       # the registry is off. Needs no credential.
       def index
-        return head :not_found unless WarpEngine::Clients::StoreRegistry.enabled?
+        return head :not_found unless StoreRegistry.enabled?
 
-        render json: WarpEngine::Clients::StoreRegistry.stores(catalog_url: "#{request.base_url}#{request.script_name}")
+        render json: StoreRegistry.stores(catalog_url: "#{request.base_url}#{request.script_name}")
       end
     end
   end

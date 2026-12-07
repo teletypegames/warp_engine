@@ -1,7 +1,7 @@
 module WarpEngine
   module Ci
     # Lists the tracked CI repositories and reports their latest run.
-    class RepositoriesController < WarpEngine::Ci::BaseController
+    class RepositoriesController < BaseController
       resource_description do
         short "CI repositories"
       end
@@ -15,7 +15,7 @@ module WarpEngine
       # WarpEngine::Ci::RepositorySerializer.
       def index
         repositories = ci_repository_service.active
-        render json: WarpEngine::Ci::RepositorySerializer.render_as_hash(repositories)
+        render json: RepositorySerializer.render_as_hash(repositories)
       end
 
       api :GET, "/api/ci/repositories/:id/status", "Get a repository with its latest run"
@@ -31,7 +31,7 @@ module WarpEngine
         repository = ci_repository_service.find(params[:id])
 
         render json: {
-          pipeline:  WarpEngine::Ci::RepositorySerializer.render_as_hash(repository),
+          pipeline:  RepositorySerializer.render_as_hash(repository),
           latestRun: latest_run(repository)
         }
       end
@@ -40,7 +40,7 @@ module WarpEngine
 
       def latest_run(repository)
         ci_repository_service.run(repository, "latest")
-      rescue WarpEngine::Ci::Error
+      rescue Error
         nil
       end
     end

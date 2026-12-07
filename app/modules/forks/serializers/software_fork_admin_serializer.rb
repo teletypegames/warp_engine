@@ -13,7 +13,7 @@ module WarpEngine
       field :status
       field :checked_at,   name: :checkedAt
       field :last_error,   name: :lastError
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

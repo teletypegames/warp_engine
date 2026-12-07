@@ -88,20 +88,20 @@ module WarpEngine
       def show
         render json: {
           engine:  "warp_engine",
-          version: WarpEngine::VERSION,
+          version: VERSION,
           api: {
-            version: WarpEngine::API_VERSION,
+            version: API_VERSION,
             catalog: {
               pageSize:    WarpEngine.config.catalog_page_size.to_i,
               maxPageSize: WarpEngine.config.catalog_max_page_size.to_i
             }
           },
-          catalog: { gated: !WarpEngine::Access::Policy.open? },
+          catalog: { gated: !Access::Policy.open? },
           auth:    auth_descriptor,
           admin:   admin_descriptor,
-          stores:  WarpEngine::Clients::StoreRegistry.enabled? ? { url: warp_engine.api_stores_url } : nil,
+          stores:  Clients::StoreRegistry.enabled? ? { url: warp_engine.api_stores_url } : nil,
           forks:   WarpEngine::Forks.accept_announcements? ? { announcements: true, engineUrl: WarpEngine::Forks.engine_url } : nil,
-          feeds: WarpEngine::Feeds.descriptors
+          feeds: Feeds.descriptors
         }
       end
 
@@ -112,8 +112,8 @@ module WarpEngine
         return nil unless config.enabled?
 
         {
-          version:    WarpEngine::Admin::Api::VERSION,
-          url:        "#{request.base_url}#{request.script_name}#{WarpEngine::Admin::Api.url_path}",
+          version:    Admin::Api::VERSION,
+          url:        "#{request.base_url}#{request.script_name}#{Admin::Api.url_path}",
           openapiUrl: warp_engine.api_admin_openapi_url,
           mcpUrl:     config.mcp? ? warp_engine.api_admin_mcp_url : nil,
           schemes:    [ "bearer" ]
@@ -123,7 +123,7 @@ module WarpEngine
       def auth_descriptor
         return nil unless WarpEngine.identity_configured?
 
-        service = WarpEngine::Access::DeviceGrantService.new
+        service = Access::DeviceGrantService.new
         {
           schemes: [ "bearer" ],
           device: {

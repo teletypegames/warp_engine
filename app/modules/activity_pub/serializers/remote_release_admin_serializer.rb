@@ -20,7 +20,7 @@ module WarpEngine
       field(:assets) { |release| release.assets || {} }
       field :published_at, name: :publishedAt
       field :hidden
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

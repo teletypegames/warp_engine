@@ -65,11 +65,11 @@ module WarpEngine
         # The scope the caller needs: its own, the resource's, or Scopes::READ for reads
         # and Scopes::WRITE for writes. <tt>:any</tt> means any admin caller.
         def required_scope
-          @scope || resource.scope || (read? ? WarpEngine::Admin::Api::Scopes::READ : WarpEngine::Admin::Api::Scopes::WRITE)
+          @scope || resource.scope || (read? ? Scopes::READ : Scopes::WRITE)
         end
 
         # The full route path, with PREFIX.
-        def route_path = "#{WarpEngine::Admin::Api::Operation::PREFIX}#{path}"
+        def route_path = "#{PREFIX}#{path}"
         # The path with <tt>{param}</tt> segments, as OpenAPI writes it.
         def openapi_path = path.gsub(/:(\w+)/) { "{#{Regexp.last_match(1)}}" }
         # The names of the path params.
@@ -82,7 +82,7 @@ module WarpEngine
 
         # The schema of path param +param+, an id by default.
         def path_param_schema(param)
-          schema = path_params[param.to_sym] || WarpEngine::Admin::Api::Schema.id
+          schema = path_params[param.to_sym] || Schema.id
           schema.respond_to?(:call) ? schema.call : schema
         end
 
@@ -101,7 +101,7 @@ module WarpEngine
 
         # The JSON schema object of all #inputs, the MCP tool input schema.
         def input_schema
-          WarpEngine::Admin::Api::Schema.object(inputs.transform_keys(&:to_sym), required: required_inputs)
+          Schema.object(inputs.transform_keys(&:to_sym), required: required_inputs)
         end
       end
     end

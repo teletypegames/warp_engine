@@ -20,14 +20,14 @@ module WarpEngine
       # there is no such release.
       def release(client:)
         definition = client_definition(client)
-        record = WarpEngine::Clients::Config.for(definition.key)
-        software = WarpEngine::Catalog::Software.kept.find_by!(name: record.software_name.presence || definition.software)
+        record = Config.for(definition.key)
+        software = Catalog::Software.kept.find_by!(name: record.software_name.presence || definition.software)
         found = pick_release(software, record.pinned_version.presence)
         asset = found&.release_assets&.find { |a| a.kind == "package" }
         raise ActiveRecord::RecordNotFound, "#{software.name} has no release to run" if asset.nil?
 
         path = asset.path.to_s.delete_prefix("#{WarpEngine.config.file_container_path.chomp("/")}/")
-        WarpEngine::Clients::ConfigService::Target.new(software: software.name, version: found.version, path: path, size: size_of(path))
+        Target.new(software: software.name, version: found.version, path: path, size: size_of(path))
       end
 
       # Returns the store config of +client+ as a Hash: its template with this
@@ -39,7 +39,7 @@ module WarpEngine
       # ActiveRecord::RecordNotFound when +client+ is not a store engine.
       def config(client:, base_url:, release_path:)
         definition = client_definition(client)
-        record = WarpEngine::Clients::Config.for(definition.key)
+        record = Config.for(definition.key)
         base_url = base_url.to_s.chomp("/")
         name = record.name.presence || default_name(base_url)
         key = record.store_key.presence || default_key(base_url)
@@ -48,7 +48,7 @@ module WarpEngine
           config["store"]["api"]["release"] = release_path
           config["paths"]["subfolder"] = record.subfolder.presence || key
           config["emulationstation"]["folder_name"] = name if config.key?("emulationstation")
-          config["catalog"]["statuses"] = Array(record.statuses).presence || WarpEngine::Catalog::SoftwareStatus.default_visible_keys
+          config["catalog"]["statuses"] = Array(record.statuses).presence || Catalog::SoftwareStatus.default_visible_keys
           config["platforms"].select! { |platform, _| Platform.exists?(platform) }
           apply_cores(config["platforms"])
           apply_logo(config, Array(record.logo_urls))
@@ -63,8 +63,8 @@ module WarpEngine
       def installer(client:, base_url:, install_url:, config_url:, archive_url:)
         definition = client_definition(client)
         found = release(client: client)
-        name = WarpEngine::Clients::Config.for(definition.key).name.presence || default_name(base_url.to_s.chomp("/"))
-        ERB.new(File.read(WarpEngine::Clients::ConfigService::INSTALLER), trim_mode: "-").result_with_hash(
+        name = Config.for(definition.key).name.presence || default_name(base_url.to_s.chomp("/"))
+        ERB.new(File.read(INSTALLER), trim_mode: "-").result_with_hash(
           name: name, label: definition.label, release: found,
           install_url: install_url, config_url: config_url, archive_url: archive_url
         )
@@ -89,7 +89,7 @@ module WarpEngine
         releases = software.releases.includes(:release_assets).to_a
         return releases.find { |r| r.version == pinned } if pinned
 
-        WarpEngine::Catalog::Release.latest(releases.select { |r| r.release_assets.any? { |a| a.kind == "package" } })
+        Catalog::Release.latest(releases.select { |r| r.release_assets.any? { |a| a.kind == "package" } })
       end
 
       def size_of(path)

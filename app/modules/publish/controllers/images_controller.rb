@@ -5,10 +5,10 @@ module WarpEngine
     # the update credential, or a token with the +update+ or +sync+ scope, in
     # <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
     class ImagesController < ApiController
-      include WarpEngine::Access::UpdateAuthentication
+      include Access::UpdateAuthentication
 
       # The scopes that may set a gallery: the CI's and another engine's.
-      IMAGE_SCOPES = [ WarpEngine::Access::ApplicationToken::UPDATE_SCOPE, WarpEngine::Access::ApplicationToken::SYNC_SCOPE ].freeze
+      IMAGE_SCOPES = [ Access::ApplicationToken::UPDATE_SCOPE, Access::ApplicationToken::SYNC_SCOPE ].freeze
 
       resource_description do
         short "Software images from sync"
@@ -39,10 +39,10 @@ module WarpEngine
         software = authorized_software
         return if performed?
 
-        entries = WarpEngine::Sync::ImagesService.entries(params.to_unsafe_h["images"])
-        outcome = WarpEngine::Sync::ImagesService.new.apply(software, entries, origin: origin)
+        entries = Sync::ImagesService.entries(params.to_unsafe_h["images"])
+        outcome = Sync::ImagesService.new.apply(software, entries, origin: origin)
         render json: { applied: outcome.applied, missing: outcome.missing }
-      rescue WarpEngine::Sync::ImagesService::InvalidManifest => e
+      rescue Sync::ImagesService::InvalidManifest => e
         render json: { error: e.message }, status: :bad_request
       end
 
@@ -70,16 +70,16 @@ module WarpEngine
 
         file = params[:file]
         sha = params[:sha256].to_s.downcase
-        unless file.respond_to?(:tempfile) && sha.match?(WarpEngine::Sync::ImagesService::SHA256)
+        unless file.respond_to?(:tempfile) && sha.match?(Sync::ImagesService::SHA256)
           return render json: { error: "file and sha256 are required" }, status: :bad_request
         end
         if file.size > WarpEngine.config.max_upload_size
           return render json: { error: "File too large" }, status: :payload_too_large
         end
 
-        link = WarpEngine::Sync::ImagesService.new.add(software, file, sha256: sha, origin: origin)
+        link = Sync::ImagesService.new.add(software, file, sha256: sha, origin: origin)
         render json: { id: link.id, sha256: sha }
-      rescue WarpEngine::Sync::ImagesService::DigestMismatch => e
+      rescue Sync::ImagesService::DigestMismatch => e
         render json: { error: e.message }, status: :unprocessable_content
       rescue ActiveRecord::RecordInvalid => e
         render json: { error: e.record.errors.full_messages.join(", ") }, status: :unprocessable_content
@@ -90,14 +90,14 @@ module WarpEngine
       def origin = sync_request? ? "sync" : "local"
 
       def authorized_software
-        return render(json: { error: "Unauthorized" }, status: :unauthorized) unless update_authorized?(required_scope: WarpEngine::Publish::ImagesController::IMAGE_SCOPES)
+        return render(json: { error: "Unauthorized" }, status: :unauthorized) unless update_authorized?(required_scope: IMAGE_SCOPES)
 
         name = params[:name].to_s
         return render(json: { error: "name is required" }, status: :bad_request) if name.blank?
         return render(json: { error: "Forbidden" }, status: :forbidden) unless software_ownership_authorized?(name)
 
-        software = WarpEngine::Catalog::Software.kept.find_by(name: name)
-        if sync_request? && (refusal = WarpEngine::Sync::InboundService.new.refuse_images(token: current_application_token, software: software))
+        software = Catalog::Software.kept.find_by(name: name)
+        if sync_request? && (refusal = Sync::InboundService.new.refuse_images(token: current_application_token, software: software))
           return render(json: { error: refusal.message }, status: refusal.status)
         end
         return render(json: { error: "no such software here" }, status: :conflict) if software.nil?

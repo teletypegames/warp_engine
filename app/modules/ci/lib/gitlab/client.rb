@@ -142,7 +142,7 @@ module WarpEngine
           handle_response(uri, response)
         rescue Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Net::OpenTimeout,
                Net::ReadTimeout, SocketError => e
-          raise Ci::ConnectionError, "Cannot reach GitLab at #{@base_url}: #{e.message}"
+          raise ConnectionError, "Cannot reach GitLab at #{@base_url}: #{e.message}"
         end
 
         def handle_response(uri, response)
@@ -153,15 +153,15 @@ module WarpEngine
             begin
               JSON.parse(response.body)
             rescue JSON::ParserError
-              raise Ci::ApiError.new(
+              raise ApiError.new(
                 "Expected JSON from #{uri.path} but got: #{response.body.truncate(80)}",
                 status: response.code.to_i, body: response.body
               )
             end
           when Net::HTTPNotFound
-            raise Ci::ApiError.new("Not found: #{uri.path}", status: 404, body: response.body)
+            raise ApiError.new("Not found: #{uri.path}", status: 404, body: response.body)
           else
-            raise Ci::ApiError.new(
+            raise ApiError.new(
               "GitLab API error #{response.code}: #{response.body&.truncate(200)}",
               status: response.code.to_i,
               body: response.body

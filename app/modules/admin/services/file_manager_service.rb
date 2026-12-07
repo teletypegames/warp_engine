@@ -106,7 +106,7 @@ module WarpEngine
 
       def add_download_counts(entries)
         paths = entries.reject { |e| e[:type] == :directory }.map { |e| e[:path] }
-        counts = paths.any? ? WarpEngine::Catalog::Download.where(file_path: paths).group(:file_path).count : {}
+        counts = paths.any? ? Catalog::Download.where(file_path: paths).group(:file_path).count : {}
         entries.map { |e| e[:type] == :directory ? e : e.merge(downloads: counts[e[:path]] || 0) }
       end
 

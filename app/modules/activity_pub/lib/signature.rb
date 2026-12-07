@@ -23,7 +23,7 @@ module WarpEngine
       Parsed = ::Data.define(:key_id, :algorithm, :headers, :signature)
 
       # Raised when a request's signature is missing, malformed or wrong.
-      class Invalid < WarpEngine::Error; end
+      class Invalid < Error; end
 
       module_function
 

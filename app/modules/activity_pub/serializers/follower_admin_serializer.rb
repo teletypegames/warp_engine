@@ -9,7 +9,7 @@ module WarpEngine
       field :inbox
       field :shared_inbox, name: :sharedInbox
       field :domain
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

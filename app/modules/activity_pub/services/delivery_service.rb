@@ -6,7 +6,7 @@ module WarpEngine
     class DeliveryService
       # Raised when the other side may take it later: a network error, 429 or
       # a 5xx. WarpEngine::ActivityPub::DeliveryJob tries again.
-      class Retry < WarpEngine::Error; end
+      class Retry < Error; end
 
       # Sends +delivery+ unless it succeeded already. Marks it +succeeded+ on a
       # 2xx, +failed+ otherwise (+skipped+ when its actor is gone or the
@@ -15,19 +15,19 @@ module WarpEngine
       def deliver(delivery)
         return delivery if delivery.succeeded?
         return skip(delivery, "the actor is gone") if delivery.ap_actor.nil? || delivery.ap_actor.private_key_pem.nil?
-        return skip(delivery, "the domain is blocked") if WarpEngine::ActivityPub.blocked?(WarpEngine::ActivityPub.host_of(delivery.inbox))
+        return skip(delivery, "the domain is blocked") if ActivityPub.blocked?(ActivityPub.host_of(delivery.inbox))
 
-        response = WarpEngine::ActivityPub::Http.post(delivery.inbox, delivery.payload, signer: delivery.ap_actor)
+        response = Http.post(delivery.inbox, delivery.payload, signer: delivery.ap_actor)
         record(delivery, response.status, response.body)
-      rescue WarpEngine::ActivityPub::Http::Failed => e
+      rescue Http::Failed => e
         fail_with(delivery, nil, e.message)
-        raise WarpEngine::ActivityPub::DeliveryService::Retry, e.message
+        raise Retry, e.message
       end
 
       # Queues +delivery+ again (resets it to +queued+). Returns the delivery.
       def retry(delivery)
         delivery.update!(status: "queued", message: nil)
-        WarpEngine::ActivityPub::DeliveryJob.perform_later(delivery.id)
+        DeliveryJob.perform_later(delivery.id)
         delivery
       end
 
@@ -40,7 +40,7 @@ module WarpEngine
         end
 
         fail_with(delivery, status, body.to_s.truncate(500))
-        raise WarpEngine::ActivityPub::DeliveryService::Retry, "HTTP #{status} from #{delivery.inbox}" if status == 429 || status >= 500
+        raise Retry, "HTTP #{status} from #{delivery.inbox}" if status == 429 || status >= 500
 
         delivery
       end

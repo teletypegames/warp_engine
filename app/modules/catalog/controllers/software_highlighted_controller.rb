@@ -43,7 +43,7 @@ module WarpEngine
       # latest and web-playable release and total downloads (see
       # WarpEngine::Catalog::SoftwareDetailSerializer). Responds 404 when there is none.
       def show
-        result = WarpEngine::Catalog::SoftwareHighlightedService.new.show(subject: current_subject)
+        result = SoftwareHighlightedService.new.show(subject: current_subject)
         if result
           render json: result
         else

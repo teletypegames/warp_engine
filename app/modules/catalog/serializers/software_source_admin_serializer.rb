@@ -9,7 +9,7 @@ module WarpEngine
       fields :url, :ref, :public
       field :verified_at, name: :verifiedAt
       field :verify_error, name: :verifyError
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

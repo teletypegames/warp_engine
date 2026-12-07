@@ -35,7 +35,7 @@ module WarpEngine
 
       # Returns the WarpEngine::Feeds::AdditionalResource built from the collected parts.
       def build
-        WarpEngine::Feeds::AdditionalResource.new(subject: @subject, association: @association, label: @label, multiple: @multiple,
+        Feeds::AdditionalResource.new(subject: @subject, association: @association, label: @label, multiple: @multiple,
                                permitted: @permitted, fields: @fields,
                                api_schema: @api_schema, api_serializer: @api_serializer)
       end

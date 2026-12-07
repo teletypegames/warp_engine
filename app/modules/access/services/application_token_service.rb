@@ -19,10 +19,10 @@ module WarpEngine
       # Saves a new WarpEngine::Access::ApplicationToken from +attributes+ and, when it
       # saved, provisions it to its repositories (#provision). Returns a Result.
       def create(attributes)
-        token = WarpEngine::Access::ApplicationToken.new(attributes)
-        return WarpEngine::Access::ApplicationTokenService::Result.new(token: token, sync: nil) unless token.save
+        token = ApplicationToken.new(attributes)
+        return Result.new(token: token, sync: nil) unless token.save
 
-        WarpEngine::Access::ApplicationTokenService::Result.new(token: token, sync: provision(token))
+        Result.new(token: token, sync: provision(token))
       end
 
       # Writes the plain value of +token+ as the repository secret of every active
@@ -31,7 +31,7 @@ module WarpEngine
       def provision(token)
         return nil unless @ci.configured?
 
-        service = WarpEngine::Ci::SecretSyncService.new(ci: @ci)
+        service = Ci::SecretSyncService.new(ci: @ci)
         repositories = service.repositories_for_token(token)
         return nil if repositories.empty?
 
@@ -41,13 +41,13 @@ module WarpEngine
       # Removes the repository secrets of +token+ (when the CI is configured) and
       # soft-deletes the token.
       def revoke(token)
-        WarpEngine::Ci::SecretSyncService.new(ci: @ci).deprovision(token) if @ci.configured?
+        Ci::SecretSyncService.new(ci: @ci).deprovision(token) if @ci.configured?
         token.revoke!
       end
 
       # Replaces +token+ with a new one and provisions it; see SecretSyncService#rotate.
       def rotate(token)
-        WarpEngine::Ci::SecretSyncService.new(ci: @ci).rotate(token)
+        Ci::SecretSyncService.new(ci: @ci).rotate(token)
       end
     end
   end

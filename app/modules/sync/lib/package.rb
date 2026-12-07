@@ -40,9 +40,9 @@ module WarpEngine
       # removed afterwards. Returns what the block returns.
       def self.build(release, filter)
         software = release.software
-        platform = WarpEngine::Platform.find!(software.platform, app: software.try(:app))
+        platform = Platform.find!(software.platform, app: software.try(:app))
         upload = Publish::Upload.new(name: software.name, version: release.version,
-                                     root: WarpEngine::Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
+                                     root: Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
         assets = recorded_paths(release)
         Dir.mktmpdir("warp-engine-sync") do |tmp|
           files = filter.kind_specs(platform).filter_map { |spec| file_of(spec, upload, assets, tmp) }
@@ -57,9 +57,9 @@ module WarpEngine
       # without zipping anything.
       def self.kinds_of(release, filter)
         software = release.software
-        platform = WarpEngine::Platform.find!(software.platform, app: software.try(:app))
+        platform = Platform.find!(software.platform, app: software.try(:app))
         upload = Publish::Upload.new(name: software.name, version: release.version,
-                                     root: WarpEngine::Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
+                                     root: Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
         assets = recorded_paths(release)
         filter.kind_specs(platform).select { |spec| source_of(spec, upload, assets) }.map(&:name)
       end

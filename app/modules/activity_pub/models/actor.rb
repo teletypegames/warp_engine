@@ -21,8 +21,8 @@ module WarpEngine
       has_many :followers, class_name: "WarpEngine::ActivityPub::Follower", dependent: :delete_all, inverse_of: :ap_actor, foreign_key: :ap_actor_id
       has_many :notes, -> { kept }, class_name: "WarpEngine::ActivityPub::Note", inverse_of: :ap_actor, foreign_key: :ap_actor_id
 
-      validates :kind, inclusion: { in: WarpEngine::ActivityPub::Actor::KINDS }
-      validates :handle, presence: true, uniqueness: true, length: { maximum: WarpEngine::ActivityPub::Handle::MAX_LENGTH }
+      validates :kind, inclusion: { in: KINDS }
+      validates :handle, presence: true, uniqueness: true, length: { maximum: Handle::MAX_LENGTH }
       validates :software, presence: true, if: -> { kind == "software" }
       validate :handle_is_valid
 
@@ -33,7 +33,7 @@ module WarpEngine
       scope :for_software, -> { where(kind: "software") }
 
       # Returns the PEM of the private key, or +nil+ when it does not open.
-      def private_key_pem = WarpEngine::Sync::SecretBox.decrypt(private_key)
+      def private_key_pem = Sync::SecretBox.decrypt(private_key)
 
       # Whether this is the catalog's own actor.
       def instance? = kind == "instance"
@@ -46,16 +46,16 @@ module WarpEngine
       def generate_keys
         return if public_key.present? && private_key.present?
 
-        key = OpenSSL::PKey::RSA.generate(WarpEngine::ActivityPub::Actor::KEY_BITS)
+        key = OpenSSL::PKey::RSA.generate(KEY_BITS)
         self.public_key = key.public_key.to_pem
-        self.private_key = WarpEngine::Sync::SecretBox.encrypt(key.to_pem)
+        self.private_key = Sync::SecretBox.encrypt(key.to_pem)
       end
 
       def handle_is_valid
         return if handle.blank?
 
-        errors.add(:handle, "is not a valid handle (lowercase letters, digits, _ . -)") unless WarpEngine::ActivityPub::Handle.valid?(handle)
-        errors.add(:handle, "is reserved") if kind == "software" && WarpEngine::ActivityPub::Handle.reserved?(handle)
+        errors.add(:handle, "is not a valid handle (lowercase letters, digits, _ . -)") unless Handle.valid?(handle)
+        errors.add(:handle, "is reserved") if kind == "software" && Handle.reserved?(handle)
       end
 
       ActiveSupport.run_load_hooks(:warp_engine_ap_actor, self)

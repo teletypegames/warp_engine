@@ -16,7 +16,7 @@ module WarpEngine
         Zip::File.open(zip_path) do |zip|
           zip.each do |entry|
             target = File.expand_path(entry.name, root)
-            raise WarpEngine::Error, "unsafe path in #{File.basename(zip_path)}: #{entry.name}" unless target.start_with?("#{root}/")
+            raise Error, "unsafe path in #{File.basename(zip_path)}: #{entry.name}" unless target.start_with?("#{root}/")
 
             FileUtils.mkdir_p(File.dirname(target))
             entry.directory? ? FileUtils.mkdir_p(target) : entry.extract(target) { true }

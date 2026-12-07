@@ -80,11 +80,11 @@ module WarpEngine
 
           selection.candidates.each do |software|
             found, reasons = consider(software)
-            skipped << WarpEngine::Catalog::Selection::Skip.new(software: software, reason: reasons.join("; ")) if found.empty?
+            skipped << Catalog::Selection::Skip.new(software: software, reason: reasons.join("; ")) if found.empty?
 
             found.each do |entry|
               if taken.key?(entry.file)
-                skipped << WarpEngine::Catalog::Selection::Skip.new(software: software, reason: "#{entry.file} is taken by #{taken[entry.file].name}")
+                skipped << Catalog::Selection::Skip.new(software: software, reason: "#{entry.file} is taken by #{taken[entry.file].name}")
               else
                 taken[entry.file] = software
                 entries << entry
@@ -171,7 +171,7 @@ module WarpEngine
           return if !rewritten && File.file?(preview) && File.mtime(entry.preview_source) <= File.mtime(preview)
 
           picture = directory.preview_renderer.new(entry.preview_source).render
-          WarpEngine::Files.atomic(preview) { |temporary| File.binwrite(temporary, picture) }
+          Files.atomic(preview) { |temporary| File.binwrite(temporary, picture) }
         rescue StandardError => e
           Rails.logger.error("[WarpEngine::Feeds::Directory] preview of #{entry.file}: #{e.class}: #{e.message}")
           entry.preview = nil unless File.file?(preview)

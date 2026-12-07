@@ -6,15 +6,15 @@ module WarpEngine
     # is not configured (no client identity for a catalog client, no Admin API
     # for a tool), and gives subclasses a WarpEngine::Access::DeviceGrantService
     # through the private +service+ helper.
-    class BaseController < WarpEngine::ApiController
-      rescue_from WarpEngine::Access::DeviceGrantService::NotConfigured do
+    class BaseController < ApiController
+      rescue_from DeviceGrantService::NotConfigured do
         render json: { error: "Not found" }, status: :not_found
       end
 
       private
 
       def service
-        @service ||= WarpEngine::Access::DeviceGrantService.new
+        @service ||= DeviceGrantService.new
       end
     end
   end

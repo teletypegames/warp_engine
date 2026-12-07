@@ -11,7 +11,7 @@ module WarpEngine
 
       # Prunes the development builds for real and logs each one removed.
       def perform
-        report = WarpEngine::Publish::DevReleaseService.new.prune(dry_run: false)
+        report = DevReleaseService.new.prune(dry_run: false)
         report.lines.each { |line| Rails.logger.info("[WarpEngine] development build removed: #{line}") }
       end
     end

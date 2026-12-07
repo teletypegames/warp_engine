@@ -15,7 +15,7 @@ module WarpEngine
       # [config] the WarpEngine::Sync::Configuration, by default WarpEngine::Sync.config
       def initialize(config: Sync.config)
         @config = config
-        @filter = Sync::Filter.new(config.outbound)
+        @filter = Filter.new(config.outbound)
       end
 
       # Pushes +release+ to +peer+, logging on +event+ (a queued
@@ -37,7 +37,7 @@ module WarpEngine
       # other side does not answer, so the job tries again.
       def push(release, peer, event: nil, attempt: 1, filter: nil, skip_existing: false)
         @filter = filter if filter
-        event ||= WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, **WarpEngine::Sync::Event.release_attributes(release))
+        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, **Event.release_attributes(release))
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @files_count = 0
         @bytes = 0
@@ -49,7 +49,7 @@ module WarpEngine
 
         event&.update!(status: "running", attempt: attempt)
         run(release, peer, event, skip_existing)
-      rescue Sync::Transport::Unreachable => e
+      rescue Transport::Unreachable => e
         finish(event, peer, status: "failed", message: e.message)
         raise
       end
@@ -62,7 +62,7 @@ module WarpEngine
       # other side refuses on purpose; +failed+ or +succeeded+ otherwise.
       # Raises WarpEngine::Sync::Transport::Unreachable (after logging it).
       def push_images(software, peer, event: nil, attempt: 1)
-        event ||= WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
+        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
                                 software_id: software.id, software_name: software.name, platform: software.platform)
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @files_count = 0
@@ -72,14 +72,14 @@ module WarpEngine
         return finish(event, peer, status: "skipped", message: reason) if reason
 
         event&.update!(status: "running", attempt: attempt)
-        images = Sync::ImageFile.of(software)
+        images = ImageFile.of(software)
         delivery = peer.transport_instance.deliver_images(software.name, images) { |step| @step = step }
         if delivery.status == "succeeded"
           @files_count = images.size
           @bytes = images.sum { |image| File.size(image.path) }
         end
         finish(event, peer, status: delivery.status, code: delivery.code, message: delivery.message)
-      rescue Sync::Transport::Unreachable => e
+      rescue Transport::Unreachable => e
         finish(event, peer, status: "failed", message: e.message)
         raise
       end
@@ -94,7 +94,7 @@ module WarpEngine
       # +failed+ or +succeeded+ otherwise. Raises
       # WarpEngine::Sync::Transport::Unreachable (after logging it).
       def push_removal(peer, name:, version: nil, event: nil, attempt: 1)
-        event ||= WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
+        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
                                 software_name: name, version: version)
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @step = "remove"
@@ -106,7 +106,7 @@ module WarpEngine
         return finish(event, peer, status: "skipped", message: "the #{peer.transport} transport carries no removals") if delivery.nil?
 
         finish(event, peer, status: delivery.status, code: delivery.code, message: delivery.message)
-      rescue Sync::Transport::Unreachable => e
+      rescue Transport::Unreachable => e
         finish(event, peer, status: "failed", message: e.message)
         raise
       end
@@ -132,13 +132,13 @@ module WarpEngine
       def follow_with_images(release, peer, transport)
         return unless transport.class.images?
 
-        images = Sync::ImageFile.of(release.software)
+        images = ImageFile.of(release.software)
         return if images.empty?
 
         delivery = transport.deliver_images(release.software.name, images)
         @images_note = "images: #{delivery.message}" unless delivery.status == "succeeded"
         peer.failed!("images: #{delivery.message}") if delivery.status == "failed"
-      rescue Sync::Transport::Unreachable => e
+      rescue Transport::Unreachable => e
         @images_note = "images: #{e.message}"
       end
 
@@ -153,7 +153,7 @@ module WarpEngine
 
       def run(release, peer, event, skip_existing)
         transport = peer.transport_instance
-        Sync::Package.build(release, @filter) do |package|
+        Package.build(release, @filter) do |package|
           return finish(event, peer, status: "skipped", message: "no uploaded file of the release is left") if package.empty?
 
           if skip_existing && (present = present_reason(transport, package))
@@ -175,7 +175,7 @@ module WarpEngine
         kinds = transport.existing(package)
         return nil if kinds.nil? || kinds.empty?
 
-        kinds = WarpEngine::AssetKinds.canonical_list(kinds)
+        kinds = AssetKinds.canonical_list(kinds)
         return nil if (package.kinds - kinds).any?
 
         "already on the peer (#{kinds.sort.join(', ')})"
@@ -187,7 +187,7 @@ module WarpEngine
                        duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started) * 1000).round)
         peer.synced! if status == "succeeded"
         peer.failed!("#{@step}: #{message}") if status == "failed"
-        WarpEngine::Sync::PushService::Result.new(status: status, message: message)
+        Result.new(status: status, message: message)
       end
     end
   end

@@ -28,12 +28,12 @@ module WarpEngine
       def show
         render json: {
           engine:   "warp-engine",
-          version:  WarpEngine::VERSION,
-          api:      WarpEngine::API_VERSION,
+          version:  VERSION,
+          api:      API_VERSION,
           name:     name,
           profile:  engine_config.profile.to_s,
-          signIn:   WarpEngine::Feeds::WellKnownController::SIGN_IN.fetch(engine_config.profile),
-          adminApi: (WarpEngine::Admin::Api.url_path if WarpEngine::Admin::Api.config.enabled?),
+          signIn:   SIGN_IN.fetch(engine_config.profile),
+          adminApi: (Admin::Api.url_path if Admin::Api.config.enabled?),
           admin:    defined?(::ActiveAdmin) ? true : false,
           sync:     sync_block
         }

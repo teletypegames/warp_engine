@@ -186,7 +186,7 @@ module WarpEngine
         when :none, "none", :null           then null_adapter
         else configured
         end
-        WarpEngine::Local.ci_adapter(base) || base
+        Local.ci_adapter(base) || base
       end
 
       # Returns +true+ when the adapter in use is a Ci::Woodpecker::Adapter.

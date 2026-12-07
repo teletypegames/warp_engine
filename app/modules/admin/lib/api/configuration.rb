@@ -53,7 +53,7 @@ module WarpEngine
           @openapi_requires_auth = true
           @docs_ui               = false
           @mcp                   = false
-          @mcp_exclude           = WarpEngine::Admin::Api::Configuration::DEFAULT_MCP_EXCLUDE
+          @mcp_exclude           = DEFAULT_MCP_EXCLUDE
           @public_docs_url       = nil
         end
 

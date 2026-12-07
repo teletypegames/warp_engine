@@ -118,7 +118,7 @@ module WarpEngine
       # that fails is logged and the others go on. Returns the keys of the
       # feeds that dispatched.
       def dispatch(event)
-        WarpEngine::Feeds::RefreshJob.perform_later(event.platform) if event.kind == :publish && any?
+        RefreshJob.perform_later(event.platform) if event.kind == :publish && any?
 
         pushing.filter_map do |feed|
           next unless feed.reacts_to?(event) && feed.admits?(event)
@@ -173,7 +173,7 @@ module WarpEngine
           Rails.logger.error("[WarpEngine::Feeds] refresh #{feed.key}: #{e.class}: #{e.message}")
           nil
         end
-      rescue WarpEngine::ConfigurationError => e
+      rescue ConfigurationError => e
         Rails.logger.error("[WarpEngine::Feeds] refresh #{platform || 'all'}: #{e.message}")
         []
       end
@@ -184,7 +184,7 @@ module WarpEngine
       # A trusted feed (sync) is listed only in the Admin API.
       def descriptors
         all.select { |feed| feed.public? && feed.enabled? }.map(&:descriptor)
-      rescue WarpEngine::ConfigurationError
+      rescue ConfigurationError
         [ Wecp.new.descriptor ]
       end
 

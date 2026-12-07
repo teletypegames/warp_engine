@@ -27,7 +27,7 @@ module WarpEngine
         path = params[:path]
         return render(json: { error: "Path is required" }, status: :bad_request) if path.blank?
 
-        location = WarpEngine::Catalog::DownloadService.new.locate(
+        location = DownloadService.new.locate(
           path: path,
           ip: request.remote_ip,
           user_agent: request.user_agent,

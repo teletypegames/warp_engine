@@ -8,7 +8,7 @@ module WarpEngine
 
       # Verifies the fork +name+ on the engine +engine+.
       def perform(engine, name)
-        link = WarpEngine::Forks::ForkService.new.verify(engine: engine, name: name)
+        link = ForkService.new.verify(engine: engine, name: name)
         Rails.logger.info("[WarpEngine::Forks] #{name} on #{engine}: #{link ? link.status : 'not confirmed'}")
       end
     end

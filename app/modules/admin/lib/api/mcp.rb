@@ -25,14 +25,14 @@ module WarpEngine
         def ensure_available!
           return if available?
 
-          raise WarpEngine::Admin::Api::ConfigurationError, "c.admin_api.mcp needs the mcp gem: add `gem \"mcp\"` to the host's Gemfile"
+          raise ConfigurationError, "c.admin_api.mcp needs the mcp gem: add `gem \"mcp\"` to the host's Gemfile"
         end
 
         # The operations offered as tools to +principal+: MCP-enabled, not excluded, permitted.
         def operations_for(principal)
-          config = WarpEngine::Admin::Api.config
-          WarpEngine::Admin::Api::Registry.operations.select do |operation|
-            operation.mcp? && !config.mcp_excluded?(operation.resource.name) && WarpEngine::Admin::Api::Runner.permitted?(operation, principal)
+          config = Api.config
+          Registry.operations.select do |operation|
+            operation.mcp? && !config.mcp_excluded?(operation.resource.name) && Runner.permitted?(operation, principal)
           end
         end
 
@@ -40,7 +40,7 @@ module WarpEngine
         def server(principal:, base_url:)
           tools = operations_for(principal).map { |operation| tool(operation, principal, base_url) }
           ::MCP::Server.new(name: "warp_engine", title: "WarpEngine Admin", version: WarpEngine::VERSION,
-                            instructions: WarpEngine::Admin::Api::Mcp::INSTRUCTIONS, tools: tools)
+                            instructions: INSTRUCTIONS, tools: tools)
         end
 
         # Defines the <tt>MCP::Tool</tt> of +operation+, run as +principal+, with MCP hints from the operation.
@@ -57,16 +57,16 @@ module WarpEngine
               open_world_hint:  false
             }
           ) do |server_context: nil, **arguments|
-            WarpEngine::Admin::Api::Mcp.call(operation, arguments, principal: principal, base_url: base_url)
+            Mcp.call(operation, arguments, principal: principal, base_url: base_url)
           end
         end
 
         # Runs +operation+ with +arguments+ through Runner and returns its tool
         # response; an Error becomes an error response carrying its body and status.
         def call(operation, arguments, principal:, base_url:)
-          result = WarpEngine::Admin::Api::Runner.call(operation, principal: principal, params: arguments, base_url: base_url, via: :mcp)
+          result = Runner.call(operation, principal: principal, params: arguments, base_url: base_url, via: :mcp)
           response(result.payload)
-        rescue WarpEngine::Admin::Api::Error => e
+        rescue Error => e
           response(e.body.merge(status: e.status).as_json, error: true)
         end
 

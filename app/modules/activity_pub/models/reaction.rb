@@ -11,7 +11,7 @@ module WarpEngine
 
       belongs_to :ap_note, inverse_of: :reactions, class_name: "WarpEngine::ActivityPub::Note"
 
-      validates :kind, inclusion: { in: WarpEngine::ActivityPub::Reaction::KINDS }
+      validates :kind, inclusion: { in: KINDS }
       validates :actor_uri, presence: true
       validates :actor_uri, uniqueness: { scope: %i[ap_note_id kind] }
 

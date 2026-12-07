@@ -37,13 +37,13 @@ module WarpEngine
       CATALOG_SCOPE = "catalog".freeze
 
       # Admin API read scope (WarpEngine::Admin::Api::Scopes::READ).
-      ADMIN_READ_SCOPE   = WarpEngine::Admin::Api::Scopes::READ
+      ADMIN_READ_SCOPE   = Admin::Api::Scopes::READ
       # Admin API write scope (WarpEngine::Admin::Api::Scopes::WRITE).
-      ADMIN_WRITE_SCOPE  = WarpEngine::Admin::Api::Scopes::WRITE
+      ADMIN_WRITE_SCOPE  = Admin::Api::Scopes::WRITE
       # Admin API token management scope (WarpEngine::Admin::Api::Scopes::TOKENS).
-      ADMIN_TOKENS_SCOPE = WarpEngine::Admin::Api::Scopes::TOKENS
+      ADMIN_TOKENS_SCOPE = Admin::Api::Scopes::TOKENS
       # Every Admin API scope (WarpEngine::Admin::Api::Scopes::ALL).
-      ADMIN_SCOPES       = WarpEngine::Admin::Api::Scopes::ALL
+      ADMIN_SCOPES       = Admin::Api::Scopes::ALL
 
       include SoftDeletable
 
@@ -93,11 +93,11 @@ module WarpEngine
 
       # Returns whether the token carries any Admin API scope.
       def admin?
-        Array(scopes).intersect?(WarpEngine::Access::ApplicationToken::ADMIN_SCOPES)
+        Array(scopes).intersect?(ADMIN_SCOPES)
       end
 
       # Returns whether the token carries SYNC_SCOPE.
-      def sync? = Array(scopes).include?(WarpEngine::Access::ApplicationToken::SYNC_SCOPE)
+      def sync? = Array(scopes).include?(SYNC_SCOPE)
 
       # Returns whether +expires_at+ is set and has passed.
       def expired?
@@ -161,7 +161,7 @@ module WarpEngine
         return unless sync?
 
         errors.add(:scopes, "sync needs an unrestricted token") unless unrestricted?
-        errors.add(:owner_type, "of a sync token must be #{WarpEngine::Access::ApplicationToken::SYNC_OWNER_TYPE}") unless owner_type == WarpEngine::Access::ApplicationToken::SYNC_OWNER_TYPE
+        errors.add(:owner_type, "of a sync token must be #{SYNC_OWNER_TYPE}") unless owner_type == SYNC_OWNER_TYPE
       end
 
       def generate_token
@@ -173,9 +173,9 @@ module WarpEngine
       end
 
       def owner_type_matches_configuration
-        return if owner_type == WarpEngine::Access::ApplicationToken::SYNC_OWNER_TYPE
+        return if owner_type == SYNC_OWNER_TYPE
 
-        permitted = permitted_owner_types - [ WarpEngine::Access::ApplicationToken::SYNC_OWNER_TYPE ]
+        permitted = permitted_owner_types - [ SYNC_OWNER_TYPE ]
         if permitted.empty?
           errors.add(:base, "application_token_owner_class is not configured")
         elsif !permitted.include?(owner_type)

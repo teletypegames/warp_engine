@@ -12,11 +12,11 @@ module WarpEngine
     class DeviceGrantService
       # Raised when the identity integration (or, for a tool, the Admin API) is
       # not configured.
-      class NotConfigured < WarpEngine::Error; end
+      class NotConfigured < Error; end
       # Raised when no grant (or no pending grant) matches the code given.
-      class UnknownCode < WarpEngine::Error; end
+      class UnknownCode < Error; end
       # Raised when a grant asks for scopes that are not Admin API scopes.
-      class InvalidScopes < WarpEngine::Error; end
+      class InvalidScopes < Error; end
 
       # Creates a pending WarpEngine::Access::DeviceGrant for the client +client_name+
       # (truncated to 128 characters, blank allowed).
@@ -28,11 +28,11 @@ module WarpEngine
       # ones, and NotConfigured.
       def request(client_name:, scopes: nil)
         scopes = Array(scopes).map(&:to_s).compact_blank.uniq
-        unknown = scopes - WarpEngine::Admin::Api::Scopes::ALL
-        raise WarpEngine::Access::DeviceGrantService::InvalidScopes, "unknown scopes: #{unknown.join(', ')}" if unknown.any?
+        unknown = scopes - Admin::Api::Scopes::ALL
+        raise InvalidScopes, "unknown scopes: #{unknown.join(', ')}" if unknown.any?
 
         scopes.any? ? ensure_tools_configured! : ensure_configured!
-        WarpEngine::Access::DeviceGrant.create!(client_name: client_name.presence&.truncate(128), scopes: scopes.presence)
+        DeviceGrant.create!(client_name: client_name.presence&.truncate(128), scopes: scopes.presence)
       end
 
       # Reports the state of the grant +device_code+.
@@ -43,9 +43,9 @@ module WarpEngine
       # on this call, so later polls return <tt>[:approved, nil]</tt>. Raises
       # UnknownCode and NotConfigured.
       def poll(device_code:)
-        grant = WarpEngine::Access::DeviceGrant.find_by(device_code: device_code.to_s)
+        grant = DeviceGrant.find_by(device_code: device_code.to_s)
         grant&.tool? ? ensure_tools_configured! : ensure_configured!
-        raise WarpEngine::Access::DeviceGrantService::UnknownCode if grant.nil?
+        raise UnknownCode if grant.nil?
 
         return [ grant.state, nil ] unless grant.state == :approved
 
@@ -63,11 +63,11 @@ module WarpEngine
       def approve(user_code:, subject:)
         ensure_configured!
 
-        grant = WarpEngine::Access::DeviceGrant.find_pending_by_user_code(user_code)
-        raise WarpEngine::Access::DeviceGrantService::UnknownCode if grant.nil? || grant.tool?
+        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        raise UnknownCode if grant.nil? || grant.tool?
 
         issue(grant, owner_type: WarpEngine.config.access_token_owner_class, subject: subject,
-                     scopes: [ WarpEngine::Access::ApplicationToken::CATALOG_SCOPE ])
+                     scopes: [ ApplicationToken::CATALOG_SCOPE ])
       end
 
       # Approves the pending tool grant +user_code+ for the administrator
@@ -81,15 +81,15 @@ module WarpEngine
 
         grant = find_pending_tool(user_code)
         scopes = Array(grant.scopes)
-        scopes |= [ WarpEngine::Admin::Api::Scopes::PAIR ] if WarpEngine::Sync.config.inbound.pairing_open?
+        scopes |= [ Admin::Api::Scopes::PAIR ] if Sync.config.inbound.pairing_open?
         issue(grant, owner_type: WarpEngine.config.admin_api.owner_class_name, subject: admin, scopes: scopes)
       end
 
       # Returns the pending tool grant +user_code+. Raises UnknownCode when there
       # is none.
       def find_pending_tool(user_code)
-        grant = WarpEngine::Access::DeviceGrant.find_pending_by_user_code(user_code)
-        raise WarpEngine::Access::DeviceGrantService::UnknownCode if grant.nil? || !grant.tool?
+        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        raise UnknownCode if grant.nil? || !grant.tool?
 
         grant
       end
@@ -107,8 +107,8 @@ module WarpEngine
       def deny(user_code:)
         ensure_configured!
 
-        grant = WarpEngine::Access::DeviceGrant.find_pending_by_user_code(user_code)
-        raise WarpEngine::Access::DeviceGrantService::UnknownCode if grant.nil?
+        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        raise UnknownCode if grant.nil?
 
         grant.update!(denied_at: Time.current)
         grant
@@ -150,7 +150,7 @@ module WarpEngine
 
       def issue(grant, owner_type:, subject:, scopes:)
         ActiveRecord::Base.transaction do
-          token = WarpEngine::Access::ApplicationToken.create!(name: grant.client_name.presence || "Client",
+          token = ApplicationToken.create!(name: grant.client_name.presence || "Client",
                                                        owner_type: owner_type, owner_id: subject.id, scopes: scopes)
           grant.update!(subject_type: owner_type, subject_id: subject.id, application_token: token,
                         issued_token: token.plain_token, approved_at: Time.current)
@@ -159,11 +159,11 @@ module WarpEngine
       end
 
       def ensure_configured!
-        raise WarpEngine::Access::DeviceGrantService::NotConfigured unless WarpEngine.identity_configured?
+        raise NotConfigured unless WarpEngine.identity_configured?
       end
 
       def ensure_tools_configured!
-        raise WarpEngine::Access::DeviceGrantService::NotConfigured unless WarpEngine.config.admin_api.enabled? && WarpEngine.config.admin_api.owner_class_name.present?
+        raise NotConfigured unless WarpEngine.config.admin_api.enabled? && WarpEngine.config.admin_api.owner_class_name.present?
       end
     end
   end

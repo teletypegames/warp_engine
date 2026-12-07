@@ -18,9 +18,9 @@ module WarpEngine
         results = { synced: [], failed: [] }
 
         Array(repositories).each do |repository|
-          @ci.secret_set(repository.remote_repo_id, name: WarpEngine::Ci::SecretSyncService::SECRET_NAME, value: plain_token)
+          @ci.secret_set(repository.remote_repo_id, name: SECRET_NAME, value: plain_token)
           results[:synced] << repository
-        rescue Ci::Error => e
+        rescue Error => e
           Rails.logger.error("[SecretSyncService] failed for #{repository.full_name}: #{e.message}")
           results[:failed] << { repository: repository, error: e.message }
         end
@@ -31,8 +31,8 @@ module WarpEngine
       # Deletes SECRET_NAME from every repository of +repositories+; failures are logged.
       def remove(repositories:)
         Array(repositories).each do |repository|
-          @ci.secret_delete(repository.remote_repo_id, WarpEngine::Ci::SecretSyncService::SECRET_NAME)
-        rescue Ci::Error => e
+          @ci.secret_delete(repository.remote_repo_id, SECRET_NAME)
+        rescue Error => e
           Rails.logger.warn("[SecretSyncService] delete failed for #{repository.full_name}: #{e.message}")
         end
       end
@@ -56,7 +56,7 @@ module WarpEngine
 
         new_token = nil
         ActiveRecord::Base.transaction do
-          new_token = WarpEngine::Access::ApplicationToken.create!(
+          new_token = Access::ApplicationToken.create!(
             name:         "#{application_token.name} (rotated #{Date.current})",
             owner_id:     application_token.owner_id,
             owner_type:   application_token.owner_type,
@@ -88,13 +88,13 @@ module WarpEngine
         if application_token.sync?
           []
         elsif application_token.unrestricted?
-          WarpEngine::Ci::Repository.active.to_a
+          Repository.active.to_a
         else
-          software_ids = WarpEngine::Catalog::Software.kept.where(
+          software_ids = Catalog::Software.kept.where(
             owner_type: application_token.owner_type,
             owner_id:   application_token.owner_id
           ).pluck(:id)
-          WarpEngine::Ci::Repository.active.where(software_id: software_ids).to_a
+          Repository.active.where(software_id: software_ids).to_a
         end
       end
     end

@@ -67,7 +67,7 @@ module WarpEngine
     def ready(role)
       return nil unless enabled?
 
-      WarpEngine::Local::ProviderState.ready.find_by(role: role.to_s)&.provider
+      ProviderState.ready.find_by(role: role.to_s)&.provider
     rescue ActiveRecord::ActiveRecordError
       nil
     end

@@ -28,9 +28,9 @@ module WarpEngine
       private
 
       def refresh_feeds
-        return unless WarpEngine::Feeds.any?
+        return unless Feeds.any?
 
-        WarpEngine::Feeds::RefreshJob.perform_later(feed_platform)
+        RefreshJob.perform_later(feed_platform)
       end
 
       def feed_platform = nil

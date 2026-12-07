@@ -14,7 +14,7 @@ module WarpEngine
       field :approved_at,          name: :approvedAt
       field :denied_at,            name: :deniedAt
       field :expires_at,           name: :expiresAt
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

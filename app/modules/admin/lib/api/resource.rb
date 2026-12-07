@@ -20,7 +20,7 @@ module WarpEngine
         # [unavailable] <tt>{ status:, message: }</tt> answered while unavailable
         # [always]      served even when Configuration#resources leaves it out
         # [singular]    the singular name used in MCP tool names
-        def initialize(name, label:, scope: nil, condition: nil, unavailable: WarpEngine::Admin::Api::Resource::UNAVAILABLE, always: false, singular: nil)
+        def initialize(name, label:, scope: nil, condition: nil, unavailable: UNAVAILABLE, always: false, singular: nil)
           @name        = name.to_sym
           @label       = label
           @scope       = scope
@@ -50,12 +50,12 @@ module WarpEngine
         # Returns the Operation.
         def list(path, summary:, item:, filters: {}, sort: {}, default_sort: nil, **options, &handler)
           query = filters.merge(
-            page:    WarpEngine::Admin::Api::Schema.integer("Page number, from 1", minimum: 1),
-            perPage: WarpEngine::Admin::Api::Schema.integer("Entries per page, capped by the host", minimum: 1)
+            page:    Schema.integer("Page number, from 1", minimum: 1),
+            perPage: Schema.integer("Entries per page, capped by the host", minimum: 1)
           )
           if sort.any?
             orders = sort.keys.flat_map { |key| [ key.to_s, "-#{key}" ] }
-            query[:sort] = WarpEngine::Admin::Api::Schema.enum(orders, "Order; a leading - reverses it. Default: #{default_sort || sort.keys.first}")
+            query[:sort] = Schema.enum(orders, "Order; a leading - reverses it. Default: #{default_sort || sort.keys.first}")
           end
           add(:list, :get, path, summary, handler, query: query, response: { kind: :page, item: item },
               sort: sort, default_sort: default_sort || sort.keys.first&.to_s, **options)
@@ -100,7 +100,7 @@ module WarpEngine
         private
 
         def add(name, verb, path, summary, handler, **options)
-          operation = WarpEngine::Admin::Api::Operation.new(resource: self, name: name, verb: verb, path: path, summary: summary,
+          operation = Operation.new(resource: self, name: name, verb: verb, path: path, summary: summary,
                                     handler: handler, **options)
           @operations << operation
           operation

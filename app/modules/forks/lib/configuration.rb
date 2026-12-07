@@ -44,7 +44,7 @@ module WarpEngine
         raise ArgumentError, "forks moderation must be one of #{MODERATIONS.inspect}" unless MODERATIONS.include?(moderation)
 
         warnings = []
-        if (announce || accept_announcements) && WarpEngine::Forks.engine_url.blank?
+        if (announce || accept_announcements) && Forks.engine_url.blank?
           warnings << "forks: no engine_url (nor site_url) is set, so forks are neither announced nor verified"
         end
         warnings

@@ -9,7 +9,7 @@ module WarpEngine
 
       # Deletes the old lines and logs how many.
       def perform
-        count = WarpEngine::ActivityPub::CatalogService.new.prune_deliveries
+        count = CatalogService.new.prune_deliveries
         Rails.logger.info("[WarpEngine::ActivityPub] #{count} old deliveries deleted") if count.positive?
       end
     end

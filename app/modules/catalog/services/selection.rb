@@ -63,7 +63,7 @@ module WarpEngine
       # Returns the status keys listed: #statuses, or the default visible keys
       # of WarpEngine::Catalog::SoftwareStatus.
       def listed_statuses
-        statuses.presence || WarpEngine::Catalog::SoftwareStatus.default_visible_keys
+        statuses.presence || SoftwareStatus.default_visible_keys
       end
 
       # Returns the candidates: the kept softwares of the platforms with a
@@ -71,7 +71,7 @@ module WarpEngine
       # first, with their releases, assets and images loaded.
       def candidates
         listed = listed_statuses
-        return WarpEngine::Catalog::Software.none if listed.empty? || platforms.empty?
+        return Software.none if listed.empty? || platforms.empty?
 
         WarpEngine.access_policy.visible_software_scope(subject: nil)
                   .where(platform: platforms, status: listed)
@@ -144,7 +144,7 @@ module WarpEngine
           path = asset && absolute(asset.path)
           sources[release] = path if path && File.file?(path)
         end
-        release = WarpEngine::Catalog::Release.latest(sources.keys)
+        release = Release.latest(sources.keys)
         release ? [ release, sources[release] ] : nil
       end
 

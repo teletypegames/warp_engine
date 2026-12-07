@@ -48,7 +48,7 @@ module WarpEngine
         # otherwise; returns +directories+.
         def validate_all!(directories)
           return directories if directories.empty?
-          raise ConfigurationError, "directories need the :local storage adapter" unless WarpEngine::Storage.local?
+          raise ConfigurationError, "directories need the :local storage adapter" unless Storage.local?
 
           duplicate = directories.map(&:path).tally.find { |_, count| count > 1 }&.first
           raise ConfigurationError, "two directories share the path #{duplicate}" if duplicate
@@ -64,7 +64,7 @@ module WarpEngine
       def platforms = [ platform ]
 
       # Returns the release asset kinds it takes.
-      def kinds = WarpEngine::AssetKinds.canonical_list(options[:kinds] || options[:kind])
+      def kinds = AssetKinds.canonical_list(options[:kinds] || options[:kind])
 
       # Returns +flat+ or +folders+.
       def layout = (options[:layout] || "flat").to_s
@@ -112,13 +112,13 @@ module WarpEngine
       # Returns +true+ when +name+ is a String of the allowed characters
       # (WarpEngine::Names::PATTERN) no longer than #name_length.
       def folder_name_valid?(name)
-        name.is_a?(String) && name.match?(WarpEngine::Names::PATTERN) && name.length <= name_length
+        name.is_a?(String) && name.match?(Names::PATTERN) && name.length <= name_length
       end
 
       # Returns the WarpEngine::Catalog::Selection of the directory: its platform, kinds
       # and listed statuses.
       def selection
-        @selection ||= WarpEngine::Catalog::Selection.new(platforms: platforms, kinds: kinds, statuses: statuses)
+        @selection ||= Catalog::Selection.new(platforms: platforms, kinds: kinds, statuses: statuses)
       end
 
       # Checks the options: known keys, platform, kinds, layout, extension,

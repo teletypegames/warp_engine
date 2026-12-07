@@ -24,7 +24,7 @@ module WarpEngine
         def scope = WarpEngine::ActivityPub::Delivery.all
 
         def delivery(record)
-          WarpEngine::Feeds::Delivery.new(id: record.id, feed: feed.key, direction: "outbound", recipient: record.inbox,
+          Delivery.new(id: record.id, feed: feed.key, direction: "outbound", recipient: record.inbox,
                                    subject: [ record.activity_type, record.activity_uri ].compact.join(" "),
                                    status: record.status, code: record.http_status, message: record.message,
                                    attempts: record.attempts, created_at: record.created_at)

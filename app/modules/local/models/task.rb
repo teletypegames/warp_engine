@@ -14,8 +14,8 @@ module WarpEngine
       # The states, in the order a task passes them.
       STATES = %w[queued running succeeded failed].freeze
 
-      validates :kind, inclusion: { in: WarpEngine::Local::Task::KINDS }
-      validates :state, inclusion: { in: WarpEngine::Local::Task::STATES }
+      validates :kind, inclusion: { in: KINDS }
+      validates :state, inclusion: { in: STATES }
       validates :target, presence: true
 
       # Logs the step +text+ and returns it.

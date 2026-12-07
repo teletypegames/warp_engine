@@ -32,8 +32,8 @@ module WarpEngine
         token = bearer_token
         return nil if token.blank?
 
-        record = WarpEngine::Access::ApplicationToken.authenticate(
-          token, required_scope: WarpEngine::Access::ApplicationToken::CATALOG_SCOPE
+        record = ApplicationToken.authenticate(
+          token, required_scope: ApplicationToken::CATALOG_SCOPE
         )
         return nil if record.nil?
 

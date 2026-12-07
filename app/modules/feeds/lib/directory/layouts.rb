@@ -43,7 +43,7 @@ module WarpEngine
           # Copies the source of +entry+ to +target+ through
           # WarpEngine::Files.copy_with_crc and sets the entry's +crc32+.
           def place(entry, target)
-            entry.crc32 = WarpEngine::Files.copy_with_crc(entry.source, target)
+            entry.crc32 = Files.copy_with_crc(entry.source, target)
           end
 
           # Returns +true+ when the file +target+ is there with the +entry+'s size.
@@ -106,7 +106,7 @@ module WarpEngine
             File.rename(target, retired) if File.exist?(target)
             File.rename(staging, target)
             FileUtils.rm_rf(retired)
-            entry.crc32 = WarpEngine::Files.crc32(entry.source)
+            entry.crc32 = Files.crc32(entry.source)
           ensure
             FileUtils.rm_rf(staging) if staging && File.exist?(staging)
           end
@@ -126,7 +126,7 @@ module WarpEngine
             metadata = item.metadata
             return nil if metadata.nil?
 
-            WarpEngine::Platform.find(directory.platform)&.directory_folder(metadata, item.kind)&.to_h&.symbolize_keys
+            Platform.find(directory.platform)&.directory_folder(metadata, item.kind)&.to_h&.symbolize_keys
           end
 
           def unpack(entry, staging)
@@ -160,14 +160,14 @@ module WarpEngine
               ("year=#{entry.year}" if entry.year) ].compact.map { |line| "#{line}\r\n" }.join
           end
 
-          def genre(category) = WarpEngine::Catalog::SoftwareCategory.find_by(key: category)&.label.presence || category
+          def genre(category) = Catalog::SoftwareCategory.find_by(key: category)&.label.presence || category
 
           def manifest_text(staging)
             Dir.glob("**/*", base: staging).select { |relative| File.file?(File.join(staging, relative)) }
                .reject { |relative| relative == MANIFEST_FILE }.sort
                .map do |relative|
                  path = File.join(staging, relative)
-                 "#{WarpEngine::Files.crc32(path)} #{File.size(path)} #{relative}\r\n"
+                 "#{Files.crc32(path)} #{File.size(path)} #{relative}\r\n"
                end.join
           end
         end

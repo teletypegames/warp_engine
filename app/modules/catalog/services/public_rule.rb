@@ -23,7 +23,7 @@ module WarpEngine
       # Returns why +software+ may not appear on a public feed, as a
       # sentence, or +nil+ when it may; +listed+ as in #reason.
       def software_reason(software, listed: nil)
-        listed ||= WarpEngine::Catalog::SoftwareStatus.default_visible_keys
+        listed ||= SoftwareStatus.default_visible_keys
         return "the release has no software" if software.nil?
         return "the software is removed" if software.deleted_at
         return "the #{software.status} status is not listed" unless listed.include?(software.status)

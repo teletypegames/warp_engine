@@ -5,7 +5,7 @@ module WarpEngine
       identifier :id
       field :domain
       field :reason
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

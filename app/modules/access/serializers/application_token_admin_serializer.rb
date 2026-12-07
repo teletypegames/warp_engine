@@ -13,7 +13,7 @@ module WarpEngine
       field(:unrestricted) { |token| token.unrestricted? }
       field :expires_at,   name: :expiresAt
       field :last_used_at, name: :lastUsedAt
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

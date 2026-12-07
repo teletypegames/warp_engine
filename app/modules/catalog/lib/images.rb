@@ -22,7 +22,7 @@ module WarpEngine
 
         # Returns <tt>/api/image/<image_id></tt>, or +nil+ for a blank id.
         def url_for(image_id)
-          image_id.present? ? "#{WarpEngine::Catalog::Images::HostModel::URL_PREFIX}/#{image_id}" : nil
+          image_id.present? ? "#{URL_PREFIX}/#{image_id}" : nil
         end
 
         # Returns a new, unsaved image record built from the uploaded file.
@@ -70,11 +70,11 @@ module WarpEngine
         end
 
         # Returns +true+ when the adapter is a HostModel.
-        def host_model? = adapter.is_a?(WarpEngine::Catalog::Images::HostModel)
+        def host_model? = adapter.is_a?(HostModel)
 
         # Returns the memoized HostModel instance.
         def host_model_adapter
-          @host_model_adapter ||= WarpEngine::Catalog::Images::HostModel.new
+          @host_model_adapter ||= HostModel.new
         end
 
         # Drops the memoized HostModel instance.

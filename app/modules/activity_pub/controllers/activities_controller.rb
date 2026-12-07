@@ -11,7 +11,7 @@ module WarpEngine
         note = service.note(params[:id])
         return head(:not_found) if note.nil?
 
-        render_document(WarpEngine::ActivityPub::Documents.create(note))
+        render_document(Documents.create(note))
       end
     end
   end

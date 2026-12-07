@@ -49,11 +49,11 @@ module WarpEngine
         return [] if directions.empty? && fire.nil?
 
         rows = []
-        rows << WarpEngine::Platform::Runtime::Controls.row(directions, "Joystick") if directions.any?
-        rows << WarpEngine::Platform::Runtime::Controls.row(fire, "Fire") if fire
-        rows << WarpEngine::Platform::Runtime::Controls.row(joystick["toggle"], "Switch between the joystick and the machine's keyboard") if joystick["toggle"].present?
+        rows << Controls.row(directions, "Joystick") if directions.any?
+        rows << Controls.row(fire, "Fire") if fire
+        rows << Controls.row(joystick["toggle"], "Switch between the joystick and the machine's keyboard") if joystick["toggle"].present?
         categories = Array(joystick["categories"]).map(&:to_s)
-        rows << WarpEngine::Platform::Runtime::Controls.row([], "Starts on the joystick for #{categories.join(', ')} software, on the keyboard otherwise") if categories.any?
+        rows << Controls.row([], "Starts on the joystick for #{categories.join(', ')} software, on the keyboard otherwise") if categories.any?
         rows
       end
 
@@ -64,12 +64,12 @@ module WarpEngine
         component :core, "cores/%{key}-*wasm.data", "cores/reports/%{key}.json"
         param :core, required: true, component: :core
         param :options, type: :hash, default: {}
-        param :controls, type: :hash, default: WarpEngine::Platform::Runtime::KEYBOARD_TO_MACHINE
+        param :controls, type: :hash, default: KEYBOARD_TO_MACHINE
         param :joystick, type: :hash, default: {}
         param :launcher
         param :dos_root, default: "APPS"
         template "emulatorjs.html"
-        controls { |params| WarpEngine::Platform::Runtime.joystick_controls(params["joystick"]) }
+        controls { |params| Runtime.joystick_controls(params["joystick"]) }
       end
 
       define :tic80 do

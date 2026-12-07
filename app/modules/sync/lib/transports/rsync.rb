@@ -73,7 +73,7 @@ module WarpEngine
           return CheckResult.new(ok: true, status: 0, version: nil, message: "#{target} answers and takes the key") if status.zero?
 
           CheckResult.new(ok: false, status: status, version: nil, message: err.strip.lines.last.to_s.strip.presence || "rsync exited #{status}")
-        rescue WarpEngine::Error => e
+        rescue Error => e
           CheckResult.new(ok: false, status: nil, version: nil, message: e.message)
         end
 
@@ -87,7 +87,7 @@ module WarpEngine
 
           names = out.lines.filter_map { |line| line.split(/\s+/, 5)[4]&.strip }
           package.files.select { |file| file.kind && names.include?(file.name) }.map(&:kind)
-        rescue WarpEngine::Error
+        rescue Error
           nil
         end
 
@@ -111,7 +111,7 @@ module WarpEngine
           end
         rescue Unreachable
           raise
-        rescue WarpEngine::Error => e
+        rescue Error => e
           Delivery.new(status: "failed", code: nil, message: e.message)
         end
 
@@ -139,7 +139,7 @@ module WarpEngine
           end
         rescue Unreachable
           raise
-        rescue WarpEngine::Error => e
+        rescue Error => e
           Delivery.new(status: "failed", code: nil, message: e.message)
         end
 
@@ -149,7 +149,7 @@ module WarpEngine
 
         def remote = "#{target}:#{option('path').to_s.chomp('/')}"
 
-        def timeout = WarpEngine::Sync.config.outbound.timeout.to_i
+        def timeout = Sync.config.outbound.timeout.to_i
 
         def place(source, destination)
           File.link(source, destination)
@@ -167,7 +167,7 @@ module WarpEngine
             [ code, out, err ]
           end
         rescue Errno::ENOENT
-          raise WarpEngine::Error, "rsync is not installed on this host"
+          raise Error, "rsync is not installed on this host"
         end
 
         def ssh_command(dir)

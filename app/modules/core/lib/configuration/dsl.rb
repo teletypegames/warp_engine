@@ -85,7 +85,7 @@ module WarpEngine
       #     enabled true
       #   end
       def feed(key, type:, **options, &block)
-        return singleton_feed(key, type.to_s, options, &block) if WarpEngine::Feeds::SINGLETONS.key?(type.to_s)
+        return singleton_feed(key, type.to_s, options, &block) if Feeds::SINGLETONS.key?(type.to_s)
 
         definition = { key: key.to_s, type: type.to_s, **options }
         @config.feeds = Array(@config.feeds).reject { |other| other.to_h.symbolize_keys[:key].to_s == key.to_s } + [ definition ]
@@ -214,7 +214,7 @@ module WarpEngine
         return if block.nil?
 
         settings, dsl = SINGLETON_DSLS.fetch(type_name)
-        WarpEngine::Configuration.const_get(dsl).new(@config.public_send(settings)).instance_eval(&block)
+        Configuration.const_get(dsl).new(@config.public_send(settings)).instance_eval(&block)
       end
 
       def deprecated(old, new)

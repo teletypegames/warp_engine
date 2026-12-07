@@ -6,9 +6,9 @@ module WarpEngine
         # store engines' settings.
         module Vocabulary
           # Short name of AdminApi::Schema.
-          S = WarpEngine::Admin::Api::Schema
+          S = Schema
           # Short name of Definitions::Schemas.
-          X = WarpEngine::Admin::Api::Definitions::Schemas
+          X = Schemas
 
           module_function
 
@@ -16,16 +16,16 @@ module WarpEngine
           # resources on +api+.
           def define(api)
             crud(api, :software_statuses, label: "Software statuses", model: -> { seeded_statuses },
-                      item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.software_status, body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.software_status_body, required: %i[key label],
+                      item: X.software_status, body: X.software_status_body, required: %i[key label],
                       serializer: -> { WarpEngine::Catalog::SoftwareStatusAdminSerializer },
-                      filters: { defaultVisible: WarpEngine::Admin::Api::Definitions::Vocabulary::S.boolean }) do |scope, ctx|
+                      filters: { defaultVisible: S.boolean }) do |scope, ctx|
               ctx.key?(:defaultVisible) ? scope.where(default_visible: ctx[:defaultVisible]) : scope
             end
 
             crud(api, :software_categories, label: "Software categories", model: -> { WarpEngine::Catalog::SoftwareCategory },
-                      item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.software_category, body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.software_category_body, required: %i[key label],
+                      item: X.software_category, body: X.software_category_body, required: %i[key label],
                       serializer: -> { WarpEngine::Catalog::SoftwareCategoryAdminSerializer },
-                      filters: { needsReview: WarpEngine::Admin::Api::Definitions::Vocabulary::S.boolean }) do |scope, ctx|
+                      filters: { needsReview: S.boolean }) do |scope, ctx|
               ctx.key?(:needsReview) ? scope.where(needs_review: ctx[:needsReview]) : scope
             end
 
@@ -77,31 +77,31 @@ module WarpEngine
           # Declares the +client_configs+ resource on +api+: what the host set for each store engine it
           # serves (WarpEngine::Clients::Config); a blank field takes the default.
           def client_configs(api)
-            serializer = -> { WarpEngine::Clients::ConfigAdminSerializer }
+            serializer = -> { Clients::ConfigAdminSerializer }
             api.resource(:client_configs, label: "Store engines") do |r|
-              r.list "/client_configs", summary: "List the store engine settings", item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config,
+              r.list "/client_configs", summary: "List the store engine settings", item: X.client_config,
                      sort: { client: :client } do |ctx|
-                ctx.list(WarpEngine::Clients::Config.all, serializer.call)
+                ctx.list(Clients::Config.all, serializer.call)
               end
 
-              r.get "/client_configs/:id", summary: "One store engine's settings", item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config do |ctx|
-                ctx.ok(serializer.call.render_as_hash(WarpEngine::Clients::Config.find(ctx.id)))
+              r.get "/client_configs/:id", summary: "One store engine's settings", item: X.client_config do |ctx|
+                ctx.ok(serializer.call.render_as_hash(Clients::Config.find(ctx.id)))
               end
 
-              r.create "/client_configs", summary: "Set a store engine up", body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config_body,
-                                         required: %i[client], item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config do |ctx|
-                ctx.created(serializer.call.render_as_hash(ctx.save!(WarpEngine::Clients::Config.new(ctx.attributes))))
+              r.create "/client_configs", summary: "Set a store engine up", body: X.client_config_body,
+                                         required: %i[client], item: X.client_config do |ctx|
+                ctx.created(serializer.call.render_as_hash(ctx.save!(Clients::Config.new(ctx.attributes))))
               end
 
-              r.update "/client_configs/:id", summary: "Change a store engine's settings", body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config_body,
-                                             item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.client_config do |ctx|
-                record = WarpEngine::Clients::Config.find(ctx.id)
+              r.update "/client_configs/:id", summary: "Change a store engine's settings", body: X.client_config_body,
+                                             item: X.client_config do |ctx|
+                record = Clients::Config.find(ctx.id)
                 record.assign_attributes(ctx.attributes)
                 ctx.ok(serializer.call.render_as_hash(ctx.save!(record)))
               end
 
               r.delete "/client_configs/:id", summary: "Drop a store engine's settings (back to the defaults)" do |ctx|
-                WarpEngine::Clients::Config.find(ctx.id).destroy!
+                Clients::Config.find(ctx.id).destroy!
                 ctx.no_content
               end
             end
@@ -110,26 +110,26 @@ module WarpEngine
           # Declares the +platform_links+ resource on +api+.
           def platform_links(api)
             api.resource(:platform_links, label: "Platform links") do |r|
-              r.list "/platform_links", summary: "List the platform links", item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link,
-                     filters: { platform: WarpEngine::Admin::Api::Definitions::Vocabulary::S.enum(WarpEngine::Platform.names) },
+              r.list "/platform_links", summary: "List the platform links", item: X.platform_link,
+                     filters: { platform: S.enum(Platform.names) },
                      sort: { platform: :platform, position: :position, name: :name } do |ctx|
                 scope = WarpEngine::Catalog::PlatformLink.kept
                 scope = scope.where(platform: ctx[:platform]) if ctx[:platform].present?
                 ctx.list(scope, WarpEngine::Catalog::PlatformLinkAdminSerializer)
               end
 
-              r.get "/platform_links/:id", summary: "One platform link", item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link do |ctx|
+              r.get "/platform_links/:id", summary: "One platform link", item: X.platform_link do |ctx|
                 ctx.ok(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::PlatformLink.kept.find(ctx.id)))
               end
 
-              r.create "/platform_links", summary: "Add a platform link", body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link_body,
-                       required: %i[platform name url], item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link do |ctx|
+              r.create "/platform_links", summary: "Add a platform link", body: X.platform_link_body,
+                       required: %i[platform name url], item: X.platform_link do |ctx|
                 link = ctx.save!(WarpEngine::Catalog::PlatformLink.new(ctx.attributes))
                 ctx.created(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(link))
               end
 
-              r.update "/platform_links/:id", summary: "Change a platform link", body: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link_body,
-                       item: WarpEngine::Admin::Api::Definitions::Vocabulary::X.platform_link do |ctx|
+              r.update "/platform_links/:id", summary: "Change a platform link", body: X.platform_link_body,
+                       item: X.platform_link do |ctx|
                 link = WarpEngine::Catalog::PlatformLink.kept.find(ctx.id)
                 link.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(ctx.save!(link)))

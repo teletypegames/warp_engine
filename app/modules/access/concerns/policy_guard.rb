@@ -16,13 +16,13 @@ module WarpEngine
       # error of the policy is logged first.
       def authorize_download!(asset:, subject:, request: nil)
         grant = WarpEngine.access_policy.authorize_download(asset: asset, subject: subject, request: request)
-        raise WarpEngine::AccessDenied if grant.nil?
+        raise AccessDenied if grant.nil?
         grant
-      rescue WarpEngine::AccessDenied
+      rescue AccessDenied
         raise
       rescue StandardError => e
         Rails.logger.error("[WarpEngine::Access::Policy] #{e.class}: #{e.message}")
-        raise WarpEngine::AccessDenied
+        raise AccessDenied
       end
     end
   end

@@ -3,7 +3,7 @@ module WarpEngine
     # The installer of a store engine (WarpEngine::Clients) for this
     # catalog: a shell script a machine pipes into its shell.
     class InstallersController < ApiController
-      include WarpEngine::Clients::ConfigUrls
+      include ConfigUrls
 
       resource_description do
         short "Store engines"

@@ -2,7 +2,7 @@ module WarpEngine
   module Catalog
     # The software catalog.
     class SoftwareController < ApiController
-      include WarpEngine::Catalog::CatalogFilters
+      include CatalogFilters
 
       resource_description do
         short "Software catalog"
@@ -91,9 +91,9 @@ module WarpEngine
       # the latest release. Without +page+ the whole catalog comes back; with
       # +page+ (and optional +per_page+) one page of it, with paging fields.
       def index
-        render json: WarpEngine::Catalog::SoftwareService.new.index(
+        render json: SoftwareService.new.index(
           subject: current_subject, page: params[:page], per_page: params[:per_page], sort: params[:sort],
-          channel: params[:channel] == WarpEngine::Catalog::ReleaseChannel::BETA ? WarpEngine::Catalog::ReleaseChannel::BETA : WarpEngine::Catalog::ReleaseChannel::STABLE,
+          channel: params[:channel] == ReleaseChannel::BETA ? ReleaseChannel::BETA : ReleaseChannel::STABLE,
           **catalog_filters
         )
       end

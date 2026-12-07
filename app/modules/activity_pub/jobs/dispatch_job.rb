@@ -16,11 +16,11 @@ module WarpEngine
       # published release, takes back a removed release or software, or
       # updates the actor of a software whose images changed.
       def perform(event, id)
-        service = WarpEngine::ActivityPub::CatalogService.new
+        service = CatalogService.new
         case event
-        when "publish" then (release = WarpEngine::Catalog::Release.kept.find_by(id: id)) && service.publish(release)
-        when "remove_release" then (release = WarpEngine::Catalog::Release.find_by(id: id)) && service.remove(release)
-        when "remove_software" then (software = WarpEngine::Catalog::Software.find_by(id: id)) && service.remove(software)
+        when "publish" then (release = Catalog::Release.kept.find_by(id: id)) && service.publish(release)
+        when "remove_release" then (release = Catalog::Release.find_by(id: id)) && service.remove(release)
+        when "remove_software" then (software = Catalog::Software.find_by(id: id)) && service.remove(software)
         when "images" then service.update_actor(id)
         end
       end

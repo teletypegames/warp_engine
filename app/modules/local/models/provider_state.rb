@@ -13,19 +13,19 @@ module WarpEngine
 
       validates :key, presence: true, uniqueness: true
       validates :role, presence: true
-      validates :state, inclusion: { in: WarpEngine::Local::ProviderState::STATES }
+      validates :state, inclusion: { in: STATES }
 
       scope :ready, -> { where(state: "ready") }
 
       # Returns the record of +key+, created (+off+) with the role of its class
       # when there is none. Raises ArgumentError for an unknown key.
       def self.for(key)
-        klass = Local::Providers.find(key) or raise ArgumentError, "no local provider #{key}"
+        klass = Providers.find(key) or raise ArgumentError, "no local provider #{key}"
         find_or_create_by!(key: klass.key) { |record| record.role = klass.role.to_s }
       end
 
       # Returns the WarpEngine::Local::Provider working on this record.
-      def provider = Local::Providers.find(key).new(self)
+      def provider = Providers.find(key).new(self)
 
       # Returns +true+ while it answers and is set up.
       def ready? = state == "ready"

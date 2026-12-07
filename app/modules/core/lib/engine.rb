@@ -42,7 +42,7 @@ module WarpEngine
     # the namespace it loads into: the module's (e.g. WarpEngine::Sync), or
     # WarpEngine itself for +core+.
     def self.layer_dirs
-      Dir.glob(File.join(WarpEngine::MODULES_DIR, "*", "{#{WarpEngine::RELOADABLE_LAYERS.join(',')}}")).sort.map do |dir|
+      Dir.glob(File.join(MODULES_DIR, "*", "{#{RELOADABLE_LAYERS.join(',')}}")).sort.map do |dir|
         mod = File.basename(File.dirname(dir))
         [ dir, mod == "core" ? WarpEngine : WarpEngine.const_get(WarpEngine.loader.inflector.camelize(mod, dir)) ]
       end
@@ -51,12 +51,12 @@ module WarpEngine
     # Returns the ActiveAdmin directories of the modules
     # (<tt>app/modules/MODULE/active_admin</tt>).
     def self.active_admin_dirs
-      Dir.glob(File.join(WarpEngine::MODULES_DIR, "*", WarpEngine::ACTIVE_ADMIN_LAYER)).sort
+      Dir.glob(File.join(MODULES_DIR, "*", ACTIVE_ADMIN_LAYER)).sort
     end
 
     initializer "warp_engine.portable_migrations" do
-      ActiveSupport.on_load(:active_record_sqlite3adapter) { WarpEngine::PortableMigrations.install(self) }
-      ActiveSupport.on_load(:active_record_postgresqladapter) { WarpEngine::PortableMigrations.install(self) }
+      ActiveSupport.on_load(:active_record_sqlite3adapter) { PortableMigrations.install(self) }
+      ActiveSupport.on_load(:active_record_postgresqladapter) { PortableMigrations.install(self) }
     end
 
     initializer "warp_engine.append_migrations" do |app|
@@ -68,19 +68,19 @@ module WarpEngine
     end
 
     config.after_initialize do
-      WarpEngine::Admin::Api::Mcp.ensure_available! if WarpEngine.config.admin_api.mcp?
-      WarpEngine::Feeds.validate!
-      WarpEngine::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
-      WarpEngine::Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
-      WarpEngine::ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Admin::Api::Mcp.ensure_available! if WarpEngine.config.admin_api.mcp?
+      Feeds.validate!
+      Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       Array(WarpEngine.config.deprecations).each { |warning| Rails.logger.warn("[WarpEngine] DEPRECATION: #{warning}") }
     end
 
     initializer "warp_engine.feeds" do
-      WarpEngine::Catalog::Event::NOTIFICATIONS.each do |name|
+      Catalog::Event::NOTIFICATIONS.each do |name|
         ActiveSupport::Notifications.subscribe(name) do |*, payload|
-          event = WarpEngine::Catalog::Event.from_notification(name, payload)
-          WarpEngine::Feeds.dispatch(event) if event
+          event = Catalog::Event.from_notification(name, payload)
+          Feeds.dispatch(event) if event
         rescue StandardError => e
           Rails.logger.error("[WarpEngine::Feeds] #{name}: #{e.class}: #{e.message}")
         end
@@ -91,10 +91,10 @@ module WarpEngine
       ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
         release = payload[:release]
         if release.respond_to?(:dev?) && release.dev? && WarpEngine.scm.configured?
-          WarpEngine::Ci::PreviewCommentJob.perform_later(release.id)
+          Ci::PreviewCommentJob.perform_later(release.id)
         end
         software = payload[:software]
-        WarpEngine::Catalog::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(WarpEngine::Catalog::Software) && software.source&.public.nil?
+        Catalog::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(Catalog::Software) && software.source&.public.nil?
       rescue StandardError => e
         Rails.logger.error("[WarpEngine] after publish: #{e.class}: #{e.message}")
       end

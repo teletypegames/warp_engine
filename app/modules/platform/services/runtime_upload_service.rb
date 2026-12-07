@@ -20,7 +20,7 @@ module WarpEngine
       class Error < WarpEngine::Error; end
 
       # Raised when the version is installed already with other files.
-      class Conflict < WarpEngine::Platform::RuntimeUploadService::Error; end
+      class Conflict < Error; end
 
       # The form a runtime version must have.
       VERSION_FORMAT = /\A[0-9A-Za-z][0-9A-Za-z._+-]{0,63}\z/
@@ -37,27 +37,27 @@ module WarpEngine
       def upload(name:, version:, zip_path:)
         definition = definition_for(name)
         version = version.to_s
-        raise WarpEngine::Platform::RuntimeUploadService::Error, "malformed version #{version.inspect}" unless version.match?(WarpEngine::Platform::RuntimeUploadService::VERSION_FORMAT)
+        raise Error, "malformed version #{version.inspect}" unless version.match?(VERSION_FORMAT)
 
         Dir.mktmpdir("warp_engine_runtime") do |dir|
           digests = extract(zip_path, dir, definition)
-          existing = WarpEngine::Platform::RuntimeVersion.kept.find_by(name: name.to_s, version: version)
+          existing = RuntimeVersion.kept.find_by(name: name.to_s, version: version)
           if existing
-            raise WarpEngine::Platform::RuntimeUploadService::Conflict, "#{name} #{version} is installed with other files" unless existing.file_digests.except(WarpEngine::Platform::Runtime::NOTICE) == digests
+            raise Conflict, "#{name} #{version} is installed with other files" unless existing.file_digests.except(Runtime::NOTICE) == digests
 
-            return WarpEngine::Platform::RuntimeUploadService::Result.new(existing, false)
+            return Result.new(existing, false)
           end
 
-          WarpEngine::Platform::RuntimeUploadService::Result.new(WarpEngine::Platform::RuntimeInstallService.new.notice!(install(name.to_s, version, dir, digests)), true)
+          Result.new(RuntimeInstallService.new.notice!(install(name.to_s, version, dir, digests)), true)
         end
       end
 
       private
 
       def definition_for(name)
-        runtime = WarpEngine::Platform::Runtime.find(name)
-        raise WarpEngine::Platform::RuntimeUploadService::Error, "unknown runtime #{name}" if runtime.nil?
-        raise WarpEngine::Platform::RuntimeUploadService::Error, "#{name} is downloaded, not uploaded" unless runtime.upload?
+        runtime = Runtime.find(name)
+        raise Error, "unknown runtime #{name}" if runtime.nil?
+        raise Error, "#{name} is downloaded, not uploaded" unless runtime.upload?
 
         runtime.definition
       end
@@ -70,7 +70,7 @@ module WarpEngine
 
             file = entry.name.delete_prefix("./")
             next unless definition.files.any? { |glob| File.fnmatch?(glob, file, File::FNM_PATHNAME) }
-            raise WarpEngine::Platform::RuntimeUploadService::Error, "unsafe path #{entry.name}" if file.start_with?("/") || file.split("/").include?("..")
+            raise Error, "unsafe path #{entry.name}" if file.start_with?("/") || file.split("/").include?("..")
 
             target = File.join(dir, file)
             FileUtils.mkdir_p(File.dirname(target))
@@ -79,21 +79,21 @@ module WarpEngine
           end
         end
         missing = definition.files.reject { |glob| digests.keys.any? { |file| File.fnmatch?(glob, file, File::FNM_PATHNAME) } }
-        raise WarpEngine::Platform::RuntimeUploadService::Error, "the zip lacks #{missing.join(', ')}" if missing.any?
+        raise Error, "the zip lacks #{missing.join(', ')}" if missing.any?
 
         digests.sort.to_h
       rescue Zip::Error => e
-        raise WarpEngine::Platform::RuntimeUploadService::Error, "not a zip: #{e.message}"
+        raise Error, "not a zip: #{e.message}"
       end
 
       def install(name, version, dir, digests)
-        directory = WarpEngine::Platform::Runtime.directory(name, version)
+        directory = Runtime.directory(name, version)
         target = File.join(WarpEngine.config.file_container_path, directory)
         FileUtils.mkdir_p(File.dirname(target))
         FileUtils.rm_rf(target)
-        WarpEngine::Files.atomic(target) { |temporary| FileUtils.cp_r(dir, temporary) }
+        Files.atomic(target) { |temporary| FileUtils.cp_r(dir, temporary) }
 
-        record = WarpEngine::Platform::RuntimeVersion.find_or_initialize_by(name: name, version: version)
+        record = RuntimeVersion.find_or_initialize_by(name: name, version: version)
         record.update!(source: "upload", path: directory, files: digests, deleted_at: nil,
                        size_bytes: digests.keys.sum { |file| File.size(File.join(target, file)) })
         record

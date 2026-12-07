@@ -14,7 +14,7 @@ module WarpEngine
         return head(:not_found) if actor.nil?
 
         response.headers["Access-Control-Allow-Origin"] = "*"
-        render json: WarpEngine::ActivityPub::Documents.webfinger(actor), content_type: "application/jrd+json"
+        render json: Documents.webfinger(actor), content_type: "application/jrd+json"
       end
     end
   end

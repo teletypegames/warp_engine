@@ -32,17 +32,17 @@ module WarpEngine
         end
 
         # A 200 Result with +data+ and an optional +meta+.
-        def ok(data, meta: nil) = WarpEngine::Admin::Api::Result.new(status: 200, data: data, meta: meta)
+        def ok(data, meta: nil) = Result.new(status: 200, data: data, meta: meta)
         # A 201 Result with +data+.
-        def created(data) = WarpEngine::Admin::Api::Result.new(status: 201, data: data)
+        def created(data) = Result.new(status: 201, data: data)
         # A 202 Result with +data+: work queued.
-        def accepted(data) = WarpEngine::Admin::Api::Result.new(status: 202, data: data)
+        def accepted(data) = Result.new(status: 202, data: data)
         # A 204 Result.
-        def no_content = WarpEngine::Admin::Api::Result.new(status: 204)
+        def no_content = Result.new(status: 204)
 
         # Saves +record+ and returns it. Raises Error.invalid (422) when it does not validate.
         def save!(record)
-          raise WarpEngine::Admin::Api::Error.invalid(record) unless record.save
+          raise Error.invalid(record) unless record.save
 
           record
         end
@@ -66,7 +66,7 @@ module WarpEngine
         private
 
         def per_page_value
-          config = WarpEngine::Admin::Api.config
+          config = Api.config
           max = [ config.max_page_size.to_i, 1 ].max
           requested = self[:perPage].presence&.to_i || config.page_size.to_i
           requested.clamp(1, max)
@@ -79,7 +79,7 @@ module WarpEngine
           key = self[:sort].presence || operation.default_sort
           direction = key.start_with?("-") ? :desc : :asc
           column = columns[key.delete_prefix("-")]
-          raise WarpEngine::Admin::Api::Error.bad_request("Unknown sort: #{key}") if column.nil?
+          raise Error.bad_request("Unknown sort: #{key}") if column.nil?
 
           scope.reorder(column => direction, id: direction)
         end

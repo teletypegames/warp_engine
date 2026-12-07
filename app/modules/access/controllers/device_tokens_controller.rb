@@ -2,7 +2,7 @@ module WarpEngine
   class Access
     # The polling half of the device authorization grant: a client trades its
     # device code for a token once the person has approved the sign-in.
-    class DeviceTokensController < WarpEngine::Access::BaseController
+    class DeviceTokensController < BaseController
       resource_description do
         short "Device sign-in polling"
       end
@@ -26,7 +26,7 @@ module WarpEngine
         body[:token] = plain if plain.present?
 
         render json: body
-      rescue WarpEngine::Access::DeviceGrantService::UnknownCode
+      rescue DeviceGrantService::UnknownCode
         render json: { error: "Not found" }, status: :not_found
       end
     end

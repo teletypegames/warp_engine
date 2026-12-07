@@ -12,7 +12,7 @@ module WarpEngine
         # [cache] the cache store holding the counters
         # [now]   the current time
         def exceeded?(principal, cache: Rails.cache, now: Time.current)
-          limit = WarpEngine::Admin::Api.config.rate_limit
+          limit = Api.config.rate_limit
           return false if limit.blank? || principal.nil?
 
           within = limit[:within].to_i
@@ -26,7 +26,7 @@ module WarpEngine
 
         # The seconds left in the current window, for the <tt>Retry-After</tt> header.
         def retry_after(now: Time.current)
-          within = WarpEngine::Admin::Api.config.rate_limit[:within].to_i
+          within = Api.config.rate_limit[:within].to_i
           within - (now.to_i % within)
         end
       end

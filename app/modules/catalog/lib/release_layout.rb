@@ -24,10 +24,10 @@ module WarpEngine
       # software's: the runtimes (WarpEngine::Platform::Runtime::ROOT) and the first
       # folder of every feed with a +path+ (the directories).
       def reserved
-        roots = WarpEngine::Feeds.static.filter_map do |feed|
+        roots = Feeds.static.filter_map do |feed|
           feed.path.to_s.split("/").find(&:present?) if feed.respond_to?(:path)
         end
-        ([ WarpEngine::Platform::Runtime::ROOT ] + roots).uniq
+        ([ Platform::Runtime::ROOT ] + roots).uniq
       end
 
       # Returns +true+ when +name+ cannot be a software's folder (#reserved).
@@ -51,7 +51,7 @@ module WarpEngine
 
         name, version = owners.fetch(prefix)
         rest = entry.delete_prefix(prefix)
-        unpacked = WarpEngine::AssetKinds::ALL.each_value.find { |kind| kind.unpacked? && kind.unpack_to == rest }
+        unpacked = AssetKinds::ALL.each_value.find { |kind| kind.unpacked? && kind.unpack_to == rest }
         [ name, version, unpacked ? unpacked.name : entry ]
       end
 
@@ -74,7 +74,7 @@ module WarpEngine
       # <tt>-docs</tt>, ...), else without its extension.
       def legacy_prefix(asset_name)
         asset_name = asset_name.to_s
-        tails = WarpEngine::AssetKinds::ALL.each_value.flat_map { |kind| [ kind.suffix, kind.unpack_to ] }.compact_blank
+        tails = AssetKinds::ALL.each_value.flat_map { |kind| [ kind.suffix, kind.unpack_to ] }.compact_blank
         tail = tails.select { |suffix| asset_name.end_with?(suffix) }.max_by(&:length)
         return asset_name.delete_suffix(tail) if tail
 

@@ -28,17 +28,17 @@ module WarpEngine
       def record(metadata, version, assets)
         attributes = software_attributes(metadata)
         ActiveRecord::Base.transaction do
-          software = restore(WarpEngine::Catalog::Software.find_or_initialize_by(name: attributes[:name]), attributes.except(:name))
-          restore(WarpEngine::Catalog::SoftwareLink.find_or_initialize_by(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
+          software = restore(Catalog::Software.find_or_initialize_by(name: attributes[:name]), attributes.except(:name))
+          restore(Catalog::SoftwareLink.find_or_initialize_by(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
           record_source(software, metadata[:repo]) if metadata[:repo].present?
 
-          release = restore(WarpEngine::Catalog::Release.find_or_initialize_by(software_id: software.id, version: version), release_attributes(metadata))
+          release = restore(Catalog::Release.find_or_initialize_by(software_id: software.id, version: version), release_attributes(metadata))
           assets.each do |kind, path|
-            restore(WarpEngine::Catalog::ReleaseAsset.find_or_initialize_by(release_id: release.id, kind: kind), path: path)
+            restore(Catalog::ReleaseAsset.find_or_initialize_by(release_id: release.id, kind: kind), path: path)
           end
-          WarpEngine::Catalog::ReleaseAsset.kept.where(release_id: release.id).where.not(kind: @definition.expected_kinds)
+          Catalog::ReleaseAsset.kept.where(release_id: release.id).where.not(kind: @definition.expected_kinds)
                                   .find_each(&:soft_delete!)
-          WebBinder.new(WarpEngine::Platform.find(@definition.name, app: @definition.app)).bind(release, metadata[:web])
+          WebBinder.new(Platform.find(@definition.name, app: @definition.app)).bind(release, metadata[:web])
           release
         end
       end
@@ -55,11 +55,11 @@ module WarpEngine
 
       def release_attributes(metadata)
         notes = metadata[:notes].to_s.strip
-        notes.empty? ? {} : { notes: notes.truncate(WarpEngine::Catalog::Release::NOTES_LENGTH) }
+        notes.empty? ? {} : { notes: notes.truncate(Catalog::Release::NOTES_LENGTH) }
       end
 
       def record_source(software, url)
-        restore(WarpEngine::Catalog::SoftwareSource.for(software), url: url)
+        restore(Catalog::SoftwareSource.for(software), url: url)
       end
 
       def restore(record, attributes)

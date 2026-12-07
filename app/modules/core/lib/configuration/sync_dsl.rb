@@ -19,7 +19,7 @@ module WarpEngine
     class SyncDSL
       # The settings that moved into the direction blocks in 5.0; naming one
       # here raises ArgumentError with where it went.
-      MOVED = (%i[enabled software_switch timeout] + WarpEngine::Sync::Outbound.lists).freeze
+      MOVED = (%i[enabled software_switch timeout] + Sync::Outbound.lists).freeze
 
       # Creates a DSL writing into the WarpEngine::Sync::Configuration +settings+.
       def initialize(settings)
@@ -71,7 +71,7 @@ module WarpEngine
 
       # Each list setting of either direction is a method taking the values,
       # as arguments or one Array.
-      WarpEngine::Sync::Outbound.lists.each do |list|
+      Sync::Outbound.lists.each do |list|
         define_method(list) { |*values| write(list, values.flatten.map(&:to_s).uniq) }
       end
 

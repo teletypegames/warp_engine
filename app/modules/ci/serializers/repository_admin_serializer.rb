@@ -13,7 +13,7 @@ module WarpEngine
       field :software_id,          name: :softwareId
       field :last_pipeline_status, name: :lastPipelineStatus
       field :last_pipeline_at,     name: :lastPipelineAt
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

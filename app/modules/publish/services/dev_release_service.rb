@@ -25,12 +25,12 @@ module WarpEngine
                 dry_run: true, now: Time.current)
         cutoff = now - ttl_days.to_i.days
         @kept = Array(keep_branches).map { |branch| branch.to_s.tr("/", "-") }
-        doomed = WarpEngine::Catalog::Release.kept.where(channel: WarpEngine::Catalog::ReleaseChannel::DEV).includes(:software, :release_assets)
+        doomed = Catalog::Release.kept.where(channel: Catalog::ReleaseChannel::DEV).includes(:software, :release_assets)
                                     .group_by { |release| [ release.software_id, release.branch || release.version ] }
                                     .flat_map { |_, builds| doomed_of(builds, cutoff) }
         lines = doomed.map { |release, reason| "#{release.software&.name} #{release.version}: #{reason}" }
         doomed.each { |release, _| remove(release) } unless dry_run
-        WarpEngine::Publish::DevReleaseService::Report.new(lines, doomed.size)
+        Report.new(lines, doomed.size)
       end
 
       private
@@ -52,7 +52,7 @@ module WarpEngine
         end
         return if release.software&.name.blank? || release.version.blank?
 
-        FileUtils.rm_rf(WarpEngine::Catalog::ReleaseLayout.absolute_directory(release.software.name, release.version))
+        FileUtils.rm_rf(Catalog::ReleaseLayout.absolute_directory(release.software.name, release.version))
       end
     end
   end

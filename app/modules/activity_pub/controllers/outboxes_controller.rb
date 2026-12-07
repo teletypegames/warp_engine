@@ -13,11 +13,11 @@ module WarpEngine
       def show
         return head(:not_found) if served_actor.nil?
 
-        url = "#{WarpEngine::ActivityPub.actor_url(served_actor.id)}/outbox"
-        return render_document(WarpEngine::ActivityPub::Documents.collection(url, service.outbox_size(served_actor))) if page_param.nil?
+        url = "#{ActivityPub.actor_url(served_actor.id)}/outbox"
+        return render_document(Documents.collection(url, service.outbox_size(served_actor))) if page_param.nil?
 
         items, more = service.outbox(served_actor, page: page_param)
-        render_document(WarpEngine::ActivityPub::Documents.page(url, page_param, items, more: more))
+        render_document(Documents.page(url, page_param, items, more: more))
       end
     end
   end

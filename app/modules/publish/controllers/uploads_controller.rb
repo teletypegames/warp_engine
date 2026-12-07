@@ -6,10 +6,10 @@ module WarpEngine
     # with the upload scope in <tt>X-Update-Secret</tt> (see
     # WarpEngine::Access::UpdateAuthentication).
     class UploadsController < ApiController
-      include WarpEngine::Access::UpdateAuthentication
+      include Access::UpdateAuthentication
 
       # The scopes that may upload: the CI's and another engine's.
-      UPLOAD_SCOPES = [ WarpEngine::Access::ApplicationToken::UPLOAD_SCOPE, WarpEngine::Access::ApplicationToken::SYNC_SCOPE ].freeze
+      UPLOAD_SCOPES = [ Access::ApplicationToken::UPLOAD_SCOPE, Access::ApplicationToken::SYNC_SCOPE ].freeze
 
       resource_description do
         short "Build artifact upload"
@@ -46,11 +46,11 @@ module WarpEngine
       # not own the software, 413 above +max_upload_size+ and 422 on a digest
       # mismatch.
       def create
-        unless update_authorized?(required_scope: WarpEngine::Publish::UploadsController::UPLOAD_SCOPES)
+        unless update_authorized?(required_scope: UPLOAD_SCOPES)
           return render json: { error: "Unauthorized" }, status: :unauthorized
         end
 
-        input = WarpEngine::Publish::UploadInputDto.new(
+        input = UploadInputDto.new(
           name:    params[:name].to_s,
           version: params[:version].to_s,
           file:    params[:file],
@@ -58,7 +58,7 @@ module WarpEngine
         )
         return render json: { error: input.error_message }, status: :bad_request unless input.valid?
 
-        if sync_request? && (refusal = WarpEngine::Sync::InboundService.new.refuse_upload(token: current_application_token,
+        if sync_request? && (refusal = Sync::InboundService.new.refuse_upload(token: current_application_token,
                                                                                          name: input.name, version: input.version,
                                                                                          platform: params[:platform].to_s))
           return render json: { error: refusal.message }, status: refusal.status
@@ -78,7 +78,7 @@ module WarpEngine
           return render json: { error: "SHA256 mismatch" }, status: :unprocessable_entity
         end
 
-        stored = WarpEngine::Admin::FileManagerService.new.upload(WarpEngine::Catalog::ReleaseLayout.directory(input.name, input.version), input.file, create: true)
+        stored = Admin::FileManagerService.new.upload(Catalog::ReleaseLayout.directory(input.name, input.version), input.file, create: true)
         render json: { file: stored, size: input.file.size, sha256: digest }
       end
     end

@@ -27,20 +27,20 @@ module WarpEngine
       # +:too_many_requests+ over the domain's limit.
       def receive(body:, headers:, method:, path:)
         activity = parse(body)
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :bad_request, message: "not an activity") if activity.nil?
+        return Result.new(status: :bad_request, message: "not an activity") if activity.nil?
 
-        actor_uri = WarpEngine::ActivityPub.id_of(activity["actor"])
-        domain = WarpEngine::ActivityPub.host_of(actor_uri)
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :bad_request, message: "no actor") if domain.nil?
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :forbidden, message: "blocked") if WarpEngine::ActivityPub.blocked?(domain)
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :too_many_requests, message: "slow down") if over_limit?(domain)
+        actor_uri = ActivityPub.id_of(activity["actor"])
+        domain = ActivityPub.host_of(actor_uri)
+        return Result.new(status: :bad_request, message: "no actor") if domain.nil?
+        return Result.new(status: :forbidden, message: "blocked") if ActivityPub.blocked?(domain)
+        return Result.new(status: :too_many_requests, message: "slow down") if over_limit?(domain)
 
         sender = authenticate(activity, actor_uri, body: body, headers: headers, method: method, path: path)
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :accepted, message: "gone") if sender == :gone
-        return WarpEngine::ActivityPub::InboxService::Result.new(status: :unauthorized, message: sender) if sender.is_a?(String)
+        return Result.new(status: :accepted, message: "gone") if sender == :gone
+        return Result.new(status: :unauthorized, message: sender) if sender.is_a?(String)
 
         handle(activity, sender)
-        WarpEngine::ActivityPub::InboxService::Result.new(status: :accepted, message: "ok")
+        Result.new(status: :accepted, message: "ok")
       end
 
       private
@@ -53,34 +53,34 @@ module WarpEngine
       end
 
       def over_limit?(domain)
-        WarpEngine::Feeds::Inbound::Guard.new.over_limit?("ap_inbox", domain, limit: WarpEngine::ActivityPub.config.inbox_requests_per_minute,
+        Feeds::Inbound::Guard.new.over_limit?("ap_inbox", domain, limit: ActivityPub.config.inbox_requests_per_minute,
                                                                            period: 60)
       end
 
       def authenticate(activity, actor_uri, body:, headers:, method:, path:)
-        parsed = WarpEngine::ActivityPub::Signature.parse(headers["signature"])
+        parsed = Signature.parse(headers["signature"])
         remote = remote_actors.for_key(parsed.key_id)
         return "the key does not belong to the actor" unless remote.uri == actor_uri
 
         verify(remote, parsed, body: body, headers: headers, method: method, path: path)
-      rescue WarpEngine::ActivityPub::Signature::Invalid => e
+      rescue Signature::Invalid => e
         e.message
-      rescue WarpEngine::ActivityPub::Http::Failed => e
+      rescue Http::Failed => e
         self_delete?(activity, actor_uri) ? purge(actor_uri) && :gone : "the key could not be read: #{e.message}"
       end
 
       def verify(remote, parsed, body:, headers:, method:, path:)
-        check = ->(actor) { WarpEngine::ActivityPub::Signature.verify!(method: method, path: path, headers: headers, body: body, parsed: parsed, public_key: actor.public_key.to_s) }
+        check = ->(actor) { Signature.verify!(method: method, path: path, headers: headers, body: body, parsed: parsed, public_key: actor.public_key.to_s) }
         check.call(remote)
         remote
-      rescue WarpEngine::ActivityPub::Signature::Invalid
+      rescue Signature::Invalid
         fresh = remote_actors.for_key(parsed.key_id, refresh: true)
         check.call(fresh)
         fresh
       end
 
       def self_delete?(activity, actor_uri)
-        activity["type"] == "Delete" && WarpEngine::ActivityPub.id_of(activity["object"]) == actor_uri
+        activity["type"] == "Delete" && ActivityPub.id_of(activity["object"]) == actor_uri
       end
 
       def handle(activity, sender)
@@ -96,21 +96,21 @@ module WarpEngine
       end
 
       def follow(activity, sender)
-        actor_id = WarpEngine::ActivityPub.local_id(WarpEngine::ActivityPub.id_of(activity["object"]), :actors)
-        target = actor_id && WarpEngine::ActivityPub::Actor.kept.find_by(id: actor_id)
+        actor_id = ActivityPub.local_id(ActivityPub.id_of(activity["object"]), :actors)
+        target = actor_id && Actor.kept.find_by(id: actor_id)
         return if target.nil?
 
         unless target.enabled
-          return service.deliver(target, WarpEngine::ActivityPub::Documents.answer(target, activity, type: "Reject"), [ sender ])
+          return service.deliver(target, Documents.answer(target, activity, type: "Reject"), [ sender ])
         end
 
         record_follower(target, sender)
-        service.deliver(target, WarpEngine::ActivityPub::Documents.answer(target, activity), [ sender ])
+        service.deliver(target, Documents.answer(target, activity), [ sender ])
       end
 
       def record_follower(target, sender)
-        follower = WarpEngine::ActivityPub::Follower.find_or_initialize_by(ap_actor_id: target.id, actor_uri: sender.uri)
-        follower.update!(inbox: sender.inbox, shared_inbox: sender.shared_inbox, domain: WarpEngine::ActivityPub.host_of(sender.uri))
+        follower = Follower.find_or_initialize_by(ap_actor_id: target.id, actor_uri: sender.uri)
+        follower.update!(inbox: sender.inbox, shared_inbox: sender.shared_inbox, domain: ActivityPub.host_of(sender.uri))
       rescue ActiveRecord::RecordNotUnique
         nil
       end
@@ -120,18 +120,18 @@ module WarpEngine
         inner_type = inner.is_a?(Hash) ? inner["type"] : nil
         case inner_type
         when "Follow"
-          actor_id = WarpEngine::ActivityPub.local_id(WarpEngine::ActivityPub.id_of(inner["object"]), :actors)
-          WarpEngine::ActivityPub::Follower.where(ap_actor_id: actor_id, actor_uri: sender.uri).delete_all if actor_id
+          actor_id = ActivityPub.local_id(ActivityPub.id_of(inner["object"]), :actors)
+          Follower.where(ap_actor_id: actor_id, actor_uri: sender.uri).delete_all if actor_id
         when "Like", "Announce"
           unreact(inner, sender, inner_type.downcase)
         else
-          unreact_by_uri(WarpEngine::ActivityPub.id_of(inner), sender)
+          unreact_by_uri(ActivityPub.id_of(inner), sender)
         end
       end
 
       def announce(activity, sender)
-        object_uri = WarpEngine::ActivityPub.id_of(activity["object"])
-        return react(activity, sender, "announce") if WarpEngine::ActivityPub.local_id(object_uri, :notes)
+        object_uri = ActivityPub.id_of(activity["object"])
+        return react(activity, sender, "announce") if ActivityPub.local_id(object_uri, :notes)
 
         remote.announced(object_uri, sender)
       end
@@ -140,7 +140,7 @@ module WarpEngine
         note = local_note(activity["object"])
         return if note.nil?
 
-        WarpEngine::ActivityPub::Reaction.create!(ap_note: note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
+        Reaction.create!(ap_note: note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
         note.recount!
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
         nil
@@ -157,22 +157,22 @@ module WarpEngine
       def unreact_by_uri(uri, sender)
         return if uri.blank?
 
-        WarpEngine::ActivityPub::Reaction.where(activity_uri: uri, actor_uri: sender.uri).includes(:ap_note).find_each do |reaction|
+        Reaction.where(activity_uri: uri, actor_uri: sender.uri).includes(:ap_note).find_each do |reaction|
           reaction.delete
           reaction.ap_note.recount!
         end
       end
 
       def delete(activity, sender)
-        object_uri = WarpEngine::ActivityPub.id_of(activity["object"])
+        object_uri = ActivityPub.id_of(activity["object"])
         return purge(sender.uri) if object_uri == sender.uri
 
         remote.deleted(object_uri, sender)
       end
 
       def purge(actor_uri)
-        WarpEngine::ActivityPub::Follower.where(actor_uri: actor_uri).delete_all
-        WarpEngine::ActivityPub::Reaction.where(actor_uri: actor_uri).includes(:ap_note).find_each do |reaction|
+        Follower.where(actor_uri: actor_uri).delete_all
+        Reaction.where(actor_uri: actor_uri).includes(:ap_note).find_each do |reaction|
           reaction.delete
           reaction.ap_note.recount!
         end
@@ -181,13 +181,13 @@ module WarpEngine
       end
 
       def local_note(reference)
-        note_id = WarpEngine::ActivityPub.local_id(WarpEngine::ActivityPub.id_of(reference), :notes)
-        note_id && WarpEngine::ActivityPub::Note.kept.find_by(id: note_id)
+        note_id = ActivityPub.local_id(ActivityPub.id_of(reference), :notes)
+        note_id && Note.kept.find_by(id: note_id)
       end
 
-      def service = @service ||= WarpEngine::ActivityPub::CatalogService.new
-      def remote = @remote ||= WarpEngine::ActivityPub::RemoteService.new
-      def remote_actors = @remote_actors ||= WarpEngine::ActivityPub::RemoteActorService.new
+      def service = @service ||= CatalogService.new
+      def remote = @remote ||= RemoteService.new
+      def remote_actors = @remote_actors ||= RemoteActorService.new
     end
   end
 end

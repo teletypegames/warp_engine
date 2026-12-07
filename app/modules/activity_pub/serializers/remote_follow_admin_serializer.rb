@@ -11,7 +11,7 @@ module WarpEngine
       field :status
       field :last_error, name: :lastError
       field(:releasesCount) { |follow| follow.remote_releases.count }
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

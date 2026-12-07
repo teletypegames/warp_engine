@@ -21,11 +21,11 @@ module WarpEngine
       def self.build(runtime, as: nil, payload: :package, default: false, enabled: true, isolated: false, controls: [],
                      **params)
         new(key: (as || runtime).to_s, runtime: runtime.to_s, payload: payload.to_s, params: params.freeze,
-            default: default, enabled: enabled, isolated: isolated, controls: WarpEngine::Platform::Runtime::Controls.normalize(controls))
+            default: default, enabled: enabled, isolated: isolated, controls: Runtime::Controls.normalize(controls))
       end
 
       # Returns the WarpEngine::Platform::Runtime, or +nil+ when it is not defined.
-      def runtime_object = WarpEngine::Platform::Runtime.find(runtime)
+      def runtime_object = Runtime.find(runtime)
 
       # Returns the controls help of a release playing in the binding with
       # the resolved parameters +params+ (see
@@ -44,8 +44,8 @@ module WarpEngine
         found = runtime_object
         return [ "runtime #{runtime} is not defined" ] if found.nil?
 
-        problems = WarpEngine::AssetKinds::ALL.key?(WarpEngine::AssetKinds.canonical(payload)) ? [] : [ "payload #{payload} is not an asset kind" ]
-        problems + found.definition.param_errors(params) + WarpEngine::Platform::Runtime::Controls.errors(controls)
+        problems = AssetKinds::ALL.key?(AssetKinds.canonical(payload)) ? [] : [ "payload #{payload} is not an asset kind" ]
+        problems + found.definition.param_errors(params) + Runtime::Controls.errors(controls)
       end
 
       # Returns +true+ when #errors is empty.

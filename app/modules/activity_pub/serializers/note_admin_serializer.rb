@@ -9,13 +9,13 @@ module WarpEngine
       field :release_id, name: :releaseId
       field(:softwareName) { |note| note.release&.software&.name }
       field(:version) { |note| note.release&.version }
-      field(:url) { |note| WarpEngine::ActivityPub.note_url(note.id) }
+      field(:url) { |note| ActivityPub.note_url(note.id) }
       field :published_at, name: :publishedAt
       field :delivered
       field :likes_count, name: :likesCount
       field :announces_count, name: :announcesCount
       field :deleted_at, name: :deletedAt
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

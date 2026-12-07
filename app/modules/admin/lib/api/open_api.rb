@@ -4,7 +4,7 @@ module WarpEngine
       # Builds the OpenAPI 3.1 document of the Admin API from the Registry.
       module OpenApi
         # Short name of Schema.
-        S = WarpEngine::Admin::Api::Schema
+        S = Schema
 
         # The error responses by status: component name and description.
         ERRORS = {
@@ -24,7 +24,7 @@ module WarpEngine
         # The OpenAPI document as a hash, listing the operations served here (see
         # #documented?), with +server_url+ as its only server.
         def document(server_url:)
-          operations = WarpEngine::Admin::Api::Registry.operations.select { |operation| documented?(operation) }
+          operations = Registry.operations.select { |operation| documented?(operation) }
           paths = {}
           operations.each do |operation|
             (paths[operation.openapi_path] ||= {})[operation.verb.to_s] = operation_object(operation)
@@ -37,7 +37,7 @@ module WarpEngine
               version:       WarpEngine::VERSION,
               description:   "What the WarpEngine admin does, for programs: the catalog, its vocabulary, " \
                              "downloads, CI repositories, the artifact store and the application tokens.",
-              "x-api-version": WarpEngine::Admin::Api::VERSION
+              "x-api-version": VERSION
             },
             servers:    [ { url: server_url } ],
             security:   [ { bearerAuth: [] } ],
@@ -49,7 +49,7 @@ module WarpEngine
 
         # Whether +operation+ is served here: its resource enabled and available, and not a write when read-only.
         def documented?(operation)
-          config = WarpEngine::Admin::Api.config
+          config = Api.config
           resource = operation.resource
           return false unless resource.always? || config.resource_enabled?(resource.name)
           return false unless resource.available?
@@ -107,32 +107,32 @@ module WarpEngine
 
           codes = [ 400, 401, 403, 404 ]
           codes += [ 409, 422 ] unless operation.read?
-          codes << 429 if WarpEngine::Admin::Api.config.rate_limit.present?
+          codes << 429 if Api.config.rate_limit.present?
           codes += [ 502, 503 ] if operation.resource.name == :ci_repositories
 
           { operation.status.to_s => success }.merge(
-            codes.to_h { |code| [ code.to_s, { "$ref": "#/components/responses/#{WarpEngine::Admin::Api::OpenApi::ERRORS[code].first}" } ] }
+            codes.to_h { |code| [ code.to_s, { "$ref": "#/components/responses/#{ERRORS[code].first}" } ] }
           )
         end
 
         # The schema of the <tt>{ data:, meta: }</tt> answer for a +response+ shape (page, many or one).
         def envelope(response)
-          item = WarpEngine::Admin::Api::OpenApi::S.ref(response[:item].name)
+          item = S.ref(response[:item].name)
           case response[:kind]
-          when :page then WarpEngine::Admin::Api::OpenApi::S.object({ data: WarpEngine::Admin::Api::OpenApi::S.array(item), meta: WarpEngine::Admin::Api::OpenApi::S.ref("PageMeta") }, required: %i[data meta])
-          when :many then WarpEngine::Admin::Api::OpenApi::S.object({ data: WarpEngine::Admin::Api::OpenApi::S.array(item) }, required: %i[data])
-          else WarpEngine::Admin::Api::OpenApi::S.object({ data: item }, required: %i[data])
+          when :page then S.object({ data: S.array(item), meta: S.ref("PageMeta") }, required: %i[data meta])
+          when :many then S.object({ data: S.array(item) }, required: %i[data])
+          else S.object({ data: item }, required: %i[data])
           end
         end
 
         # The OpenAPI components: the bearer security scheme, the schemas and the error responses.
         def components
-          schemas = WarpEngine::Admin::Api::Definitions::Schemas.all.to_h { |named| [ named.name, named.schema ] }
-          schemas["Error"] = WarpEngine::Admin::Api::OpenApi::S.object({ error: WarpEngine::Admin::Api::OpenApi::S.string, details: WarpEngine::Admin::Api::OpenApi::S.object({}, additional: WarpEngine::Admin::Api::OpenApi::S.array(WarpEngine::Admin::Api::OpenApi::S.string)) },
+          schemas = Definitions::Schemas.all.to_h { |named| [ named.name, named.schema ] }
+          schemas["Error"] = S.object({ error: S.string, details: S.object({}, additional: S.array(S.string)) },
                                       required: %i[error])
-          schemas["PageMeta"] = WarpEngine::Admin::Api::OpenApi::S.object({
-            page: WarpEngine::Admin::Api::OpenApi::S.integer, perPage: WarpEngine::Admin::Api::OpenApi::S.integer, total: WarpEngine::Admin::Api::OpenApi::S.integer, totalPages: WarpEngine::Admin::Api::OpenApi::S.integer,
-            nextPage: WarpEngine::Admin::Api::OpenApi::S.nullable(WarpEngine::Admin::Api::OpenApi::S.integer)
+          schemas["PageMeta"] = S.object({
+            page: S.integer, perPage: S.integer, total: S.integer, totalPages: S.integer,
+            nextPage: S.nullable(S.integer)
           })
 
           {
@@ -140,13 +140,13 @@ module WarpEngine
               bearerAuth: {
                 type:        "http",
                 scheme:      "bearer",
-                description: "An application token with admin scopes: #{WarpEngine::Admin::Api::Scopes::ALL.join(', ')}. " \
+                description: "An application token with admin scopes: #{Scopes::ALL.join(', ')}. " \
                              "Every operation names the one it needs in x-required-scope."
               }
             },
             schemas:         schemas,
-            responses:       WarpEngine::Admin::Api::OpenApi::ERRORS.values.to_h do |name, description|
-              [ name, { description: description, content: { "application/json" => { schema: WarpEngine::Admin::Api::OpenApi::S.ref("Error") } } } ]
+            responses:       ERRORS.values.to_h do |name, description|
+              [ name, { description: description, content: { "application/json" => { schema: S.ref("Error") } } } ]
             end
           }
         end

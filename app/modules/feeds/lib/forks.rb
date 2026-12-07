@@ -60,7 +60,7 @@ module WarpEngine
       def refusal(event)
         return "only a publish is announced" unless event.kind == :publish
 
-        "the release has no software" unless event.software.is_a?(WarpEngine::Catalog::Software)
+        "the release has no software" unless event.software.is_a?(Catalog::Software)
       end
 
       # Queues the announcement of the published software

@@ -21,7 +21,7 @@ module WarpEngine
         remote_ids = remote_repos.map(&:id)
 
         remote_repos.each do |remote|
-          record = WarpEngine::Ci::Repository.find_or_initialize_by_remote_repo_id(remote.id)
+          record = Repository.find_or_initialize_by_remote_repo_id(remote.id)
 
           was_new = record.new_record?
           record.assign_attributes(
@@ -38,7 +38,7 @@ module WarpEngine
           results[was_new ? :created : :updated] << record
         end
 
-        WarpEngine::Ci::Repository.kept.where.not(woodpecker_repo_id: remote_ids).find_each do |orphan|
+        Repository.kept.where.not(woodpecker_repo_id: remote_ids).find_each do |orphan|
           orphan.update!(active: false) if orphan.active?
           results[:deactivated] << orphan
         end
@@ -65,7 +65,7 @@ module WarpEngine
       # Raises ActiveRecord::RecordNotFound when no kept repository matches.
       def deactivate(repo_id)
         @ci.deactivate_repo(repo_id)
-        record = WarpEngine::Ci::Repository.kept.find_by!(woodpecker_repo_id: repo_id)
+        record = Repository.kept.find_by!(woodpecker_repo_id: repo_id)
         record.update!(active: false)
       end
 
@@ -73,7 +73,7 @@ module WarpEngine
 
       def sync_single(repo_id)
         remote = @ci.repo(repo_id)
-        record = WarpEngine::Ci::Repository.find_or_initialize_by_remote_repo_id(repo_id)
+        record = Repository.find_or_initialize_by_remote_repo_id(repo_id)
         record.assign_attributes(
           repo_name: remote.name, repo_owner: remote.owner,
           active: remote.active?, deleted_at: nil
@@ -84,10 +84,10 @@ module WarpEngine
       end
 
       def assign_platform(record, repo_name)
-        return unless record.platform.blank? || record.platform == WarpEngine::Ci::Repository::UNKNOWN_PLATFORM
+        return unless record.platform.blank? || record.platform == Repository::UNKNOWN_PLATFORM
 
-        sw = WarpEngine::Catalog::Software.kept.find_by(name: repo_name)
-        record.platform = sw&.platform || WarpEngine::Ci::Repository::UNKNOWN_PLATFORM
+        sw = Catalog::Software.kept.find_by(name: repo_name)
+        record.platform = sw&.platform || Repository::UNKNOWN_PLATFORM
         record.software = sw if sw
       end
     end

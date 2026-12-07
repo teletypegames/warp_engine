@@ -13,7 +13,7 @@ module WarpEngine
       field :referer
       field :feed
       field :client_id, name: :clientId
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

@@ -13,7 +13,7 @@ module WarpEngine
     private
 
     def set_version_header
-      response.headers[WarpEngine::VERSION_HEADER] = WarpEngine::VERSION
+      response.headers[VERSION_HEADER] = VERSION
     end
   end
 end

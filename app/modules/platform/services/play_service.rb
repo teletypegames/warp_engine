@@ -8,12 +8,12 @@ module WarpEngine
     # is the release's own binding, else in the runtime's current version.
     # Applies the access policy to the payload.
     class PlayService
-      include WarpEngine::Access::PolicyGuard
+      include Access::PolicyGuard
 
       # Raised when there is nothing to play: no such software, release or
       # binding, the runtime or a component is not installed, or the release
       # has no payload asset.
-      class NotFound < WarpEngine::Error; end
+      class NotFound < Error; end
 
       # What the page is built from.
       #
@@ -51,12 +51,12 @@ module WarpEngine
       # +nil+) over the binding's. Raises NotFound when the platform does not
       # play on the web in that binding or its runtime is not installed.
       def preview(platform:, binding: nil, params: nil)
-        found = WarpEngine::Platform.find(platform) || raise(WarpEngine::Platform::PlayService::NotFound, "unknown platform")
-        chosen = found.web_binding(binding) || raise(WarpEngine::Platform::PlayService::NotFound, "#{found.label} does not play on the web in #{binding.presence || 'a runtime'}")
-        runtime_version = Publish::WebBinder.new(found).available_version(chosen) || raise(WarpEngine::Platform::PlayService::NotFound, "#{chosen.runtime} is not installed")
+        found = Platform.find(platform) || raise(NotFound, "unknown platform")
+        chosen = found.web_binding(binding) || raise(NotFound, "#{found.label} does not play on the web in #{binding.presence || 'a runtime'}")
+        runtime_version = Publish::WebBinder.new(found).available_version(chosen) || raise(NotFound, "#{chosen.runtime} is not installed")
 
         definition = chosen.runtime_object.definition
-        WarpEngine::Platform::PlayService::Preview.new(found, chosen, runtime_version, definition.resolve_params(chosen.params, params), definition.template_source)
+        Preview.new(found, chosen, runtime_version, definition.resolve_params(chosen.params, params), definition.template_source)
       end
 
       # Returns the Page of the release +version+ of the software +name+, in
@@ -65,19 +65,19 @@ module WarpEngine
       # +false+ skips the policy (the maintenance checks). Raises NotFound, or
       # WarpEngine::AccessDenied when the policy refuses the payload.
       def page(name:, version:, binding: nil, subject: nil, authorize: true)
-        software = WarpEngine::Catalog::Software.kept.find_by(name: name.to_s) || raise(WarpEngine::Platform::PlayService::NotFound, "no software #{name}")
-        release = software.releases.find_by(version: version.to_s) || raise(WarpEngine::Platform::PlayService::NotFound, "no release #{version}")
-        platform = WarpEngine::Platform.for(software) || raise(WarpEngine::Platform::PlayService::NotFound, "unknown platform")
+        software = Catalog::Software.kept.find_by(name: name.to_s) || raise(NotFound, "no software #{name}")
+        release = software.releases.find_by(version: version.to_s) || raise(NotFound, "no release #{version}")
+        platform = Platform.for(software) || raise(NotFound, "unknown platform")
         chosen, runtime_version = resolve(platform, release, binding)
-        raise WarpEngine::Platform::PlayService::NotFound, "the release does not play on the web" if chosen.nil? || runtime_version.nil? || runtime_version.deleted_at
-        raise WarpEngine::Platform::PlayService::NotFound, "#{runtime_version.label} lacks a component" unless Publish::WebBinder.components_installed?(runtime_version, chosen)
+        raise NotFound, "the release does not play on the web" if chosen.nil? || runtime_version.nil? || runtime_version.deleted_at
+        raise NotFound, "#{runtime_version.label} lacks a component" unless Publish::WebBinder.components_installed?(runtime_version, chosen)
 
-        payload = release.release_assets.find { |asset| asset.kind == chosen.payload } || raise(WarpEngine::Platform::PlayService::NotFound, "no #{chosen.payload} asset")
+        payload = release.release_assets.find { |asset| asset.kind == chosen.payload } || raise(NotFound, "no #{chosen.payload} asset")
         authorize_download!(asset: payload, subject: subject) if authorize
 
         definition = chosen.runtime_object.definition
         params = definition.resolve_params(chosen.params, release.web_options.to_h["params"])
-        WarpEngine::Platform::PlayService::Page.new(software, release, chosen, runtime_version, payload, params, definition.template_source)
+        Page.new(software, release, chosen, runtime_version, payload, params, definition.template_source)
       end
 
       private

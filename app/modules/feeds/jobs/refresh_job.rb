@@ -10,7 +10,7 @@ module WarpEngine
       # (every static feed when +nil+). A failing feed is logged and
       # left out; the job itself does not fail.
       def perform(platform = nil)
-        WarpEngine::Feeds.refresh(platform: platform)
+        Feeds.refresh(platform: platform)
       end
     end
   end

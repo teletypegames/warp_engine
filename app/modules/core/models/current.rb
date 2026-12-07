@@ -19,9 +19,9 @@ module WarpEngine
     # Returns the enabled WarpEngine::ActivityPub::Actor of +software+, or +nil+ (always
     # +nil+ while WarpEngine::ActivityPub is off).
     def fediverse_actor(software)
-      return nil unless WarpEngine::ActivityPub.enabled?
+      return nil unless ActivityPub.enabled?
 
-      self.fediverse_actors ||= WarpEngine::ActivityPub::Actor.enabled.for_software.index_by(&:software_id)
+      self.fediverse_actors ||= ActivityPub::Actor.enabled.for_software.index_by(&:software_id)
       fediverse_actors[software.id]
     end
 
@@ -35,7 +35,7 @@ module WarpEngine
 
     # Returns the kept WarpEngine::Platform::RuntimeVersion records, components loaded.
     def runtime_versions
-      self.installed_runtime_versions ||= WarpEngine::Platform::RuntimeVersion.kept.includes(:runtime_components).to_a
+      self.installed_runtime_versions ||= Platform::RuntimeVersion.kept.includes(:runtime_components).to_a
     end
 
     # Returns the kept WarpEngine::Platform::RuntimeVersion with the id +id+, or +nil+.
@@ -54,11 +54,11 @@ module WarpEngine
 
     def load_fork_counts
       counts = Hash.new(0)
-      own = WarpEngine::Forks.engine_url
+      own = Forks.engine_url
       if own
-        WarpEngine::Catalog::Software.kept.where(fork_of_engine: own).group(:fork_of_name).count.each { |name, count| counts[name] += count }
+        Catalog::Software.kept.where(fork_of_engine: own).group(:fork_of_name).count.each { |name, count| counts[name] += count }
       end
-      WarpEngine::Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count.each { |name, count| counts[name] += count }
+      Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count.each { |name, count| counts[name] += count }
       counts
     end
   end

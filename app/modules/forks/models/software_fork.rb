@@ -20,7 +20,7 @@ module WarpEngine
 
       validates :engine_url, presence: true, length: { maximum: 255 }
       validates :name, presence: true, length: { maximum: 128 }
-      validates :status, inclusion: { in: WarpEngine::Forks::SoftwareFork::STATUSES }
+      validates :status, inclusion: { in: STATUSES }
       validates :name, uniqueness: { scope: %i[software_id engine_url] }
 
       scope :visible, -> { kept.where(status: "visible") }

@@ -13,7 +13,7 @@ module WarpEngine
       # Prunes every pushing feed's delivery log and logs how many lines went.
       # Returns the Hash of feed key to count.
       def perform
-        counts = WarpEngine::Feeds.prune_deliveries
+        counts = Feeds.prune_deliveries
         Rails.logger.info("[WarpEngine::Feeds] pruned deliveries: #{counts.map { |key, count| "#{key} #{count}" }.join(', ')}")
         counts
       end

@@ -29,7 +29,7 @@ module WarpEngine
 
       # The URL prefix every Admin API route lives under: Operation::PREFIX.
       def self.url_path
-        WarpEngine::Admin::Api::Operation::PREFIX
+        Operation::PREFIX
       end
     end
   end

@@ -89,7 +89,7 @@ module WarpEngine
       # [css_class]  extra classes on the <tt><svg></tt>
       # [stroke]     the stroke width (default 2)
       def svg(name, size: 16, label: nil, css_class: nil, stroke: 2)
-        paths = WarpEngine::Admin::Icons::PATHS.fetch(name.to_sym).split("|").map { |d| %(<path d="#{d}"></path>) }.join
+        paths = PATHS.fetch(name.to_sym).split("|").map { |d| %(<path d="#{d}"></path>) }.join
         a11y = label ? %(role="img" aria-label="#{ERB::Util.html_escape(label)}") : %(aria-hidden="true")
         klass = [ "we-icon", css_class ].compact.join(" ")
         markup = %(<svg class="#{klass}" width="#{size}" height="#{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ) +

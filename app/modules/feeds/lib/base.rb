@@ -133,14 +133,14 @@ module WarpEngine
       end
 
       def check_platforms!(names)
-        unknown = names.reject { |name| WarpEngine::Platform.exists?(name) }
+        unknown = names.reject { |name| Platform.exists?(name) }
         raise ConfigurationError, "#{key}: unknown platform #{unknown.first.inspect}" if unknown.any?
       end
 
       def check_kinds!(names)
         raise ConfigurationError, "#{key}: needs a kind" if names.empty?
 
-        unknown = names - WarpEngine::Catalog::ReleaseAsset::KINDS
+        unknown = names - Catalog::ReleaseAsset::KINDS
         raise ConfigurationError, "#{key}: unknown kind #{unknown.first.inspect}" if unknown.any?
       end
     end
@@ -213,7 +213,7 @@ module WarpEngine
 
       # Returns the feed's delivery log (WarpEngine::Feeds::DeliveryLog): by
       # default the general log, WarpEngine::Feeds::FeedDelivery, under the key.
-      def delivery_log = WarpEngine::Feeds::DeliveryLog.new(self) # steep:ignore
+      def delivery_log = DeliveryLog.new(self) # steep:ignore
 
       # Sends the line +record+ of the general delivery log again. Raises
       # WarpEngine::ConfigurationError unless the type can; a type that
@@ -227,10 +227,10 @@ module WarpEngine
       def public_rejection(event)
         return nil unless public? && event.kind == :publish
 
-        WarpEngine::Catalog::PublicRule.new.reason(event.release) # steep:ignore
+        Catalog::PublicRule.new.reason(event.release) # steep:ignore
       end
 
-      def check_origins!(allowed = WarpEngine::Catalog::Event::ORIGINS)
+      def check_origins!(allowed = Catalog::Event::ORIGINS)
         unknown = origins - allowed
         raise ConfigurationError, "#{key}: origin #{unknown.first.inspect} is not allowed here" if unknown.any?
       end

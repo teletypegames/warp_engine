@@ -53,7 +53,7 @@ module WarpEngine
 
       private
 
-      def service = WarpEngine::Platform::DescriptionService.new
+      def service = DescriptionService.new
 
       def not_found
         render json: { error: "Unknown platform" }, status: :not_found

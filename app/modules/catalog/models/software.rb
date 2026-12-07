@@ -22,8 +22,8 @@ module WarpEngine
       self.table_name = "softwares"
 
       include SoftDeletable
-      include WarpEngine::Feeds::FeedRefreshing
-      include WarpEngine::Feeds::RemovalNotifying
+      include Feeds::FeedRefreshing
+      include Feeds::RemovalNotifying
 
       belongs_to :owner, polymorphic: true, optional: true
 
@@ -44,20 +44,20 @@ module WarpEngine
       accepts_nested_attributes_for :releases, allow_destroy: true
 
       normalizes :category, with: ->(value) { value.to_s.strip.presence }
-      normalizes :fork_of_engine, with: ->(value) { WarpEngine::Forks.normalize_url(value) }
+      normalizes :fork_of_engine, with: ->(value) { Forks.normalize_url(value) }
       normalizes :fork_of_name, :fork_of_version, :fork_of_repo, with: ->(value) { value.to_s.strip.presence }
       normalizes :directory_name, with: ->(value) { value.to_s.strip.upcase.presence }
-      normalizes :disabled_kinds, with: ->(value) { WarpEngine::Platform.kind_list(value).presence }
+      normalizes :disabled_kinds, with: ->(value) { Platform.kind_list(value).presence }
 
       validates :name, presence: true, uniqueness: true
       validates :title, presence: true
-      validates :platform, presence: true, inclusion: { in: ->(_) { WarpEngine::Platform.names } }
+      validates :platform, presence: true, inclusion: { in: ->(_) { Platform.names } }
       validate :app_of_platform
       validate :disabled_kinds_of_platform
-      validates :status, inclusion: { in: ->(_) { WarpEngine::Catalog::SoftwareStatus.keys } }, allow_blank: true
+      validates :status, inclusion: { in: ->(_) { SoftwareStatus.keys } }, allow_blank: true
       validates :category, length: { maximum: 64 }, allow_nil: true
       validates :fork_of_name, presence: true, if: -> { fork_of_engine.present? }
-      validates :directory_name, length: { maximum: 32 }, format: { with: WarpEngine::Names::PATTERN },
+      validates :directory_name, length: { maximum: 32 }, format: { with: Names::PATTERN },
                              uniqueness: { scope: :platform, conditions: -> { kept } }, allow_nil: true
 
       after_save :register_category
@@ -98,11 +98,11 @@ module WarpEngine
       def kind_disabled?(kind) = disabled_kinds.include?(kind.to_s)
 
       # Returns +true+ when the web play is turned off (#disabled_kinds).
-      def web_disabled? = kind_disabled?(WarpEngine::Platform::WEB)
+      def web_disabled? = kind_disabled?(Platform::WEB)
 
       # Returns every status key (WarpEngine::Catalog::SoftwareStatus.keys).
       def self.statuses
-        WarpEngine::Catalog::SoftwareStatus.keys
+        SoftwareStatus.keys
       end
 
       private
@@ -113,13 +113,13 @@ module WarpEngine
       end
 
       def register_category
-        WarpEngine::Catalog::SoftwareCategory.register(category) if saved_change_to_category? && category.present?
+        SoftwareCategory.register(category) if saved_change_to_category? && category.present?
       end
 
       def app_of_platform
-        return unless WarpEngine::Platform.exists?(platform)
+        return unless Platform.exists?(platform)
 
-        apps = WarpEngine::Platform.find(platform).apps
+        apps = Platform.find(platform).apps
         if apps.empty?
           errors.add(:app, "is not taken by the #{platform} platform") if app.present?
         elsif app.present? && !apps.include?(app)
@@ -130,7 +130,7 @@ module WarpEngine
       def disabled_kinds_of_platform
         return if disabled_kinds.empty?
 
-        platform = WarpEngine::Platform.find(self.platform, app: app)
+        platform = Platform.find(self.platform, app: app)
         return if platform.nil?
 
         allowed = platform.disableable_kinds

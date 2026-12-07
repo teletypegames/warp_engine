@@ -3,10 +3,10 @@ module WarpEngine
     # Registers uploaded build artifacts as a release. Needs the update
     # credential in <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
     class PublishController < ApiController
-      include WarpEngine::Access::UpdateAuthentication
+      include Access::UpdateAuthentication
 
       # The scopes that may publish: the CI's and another engine's.
-      PUBLISH_SCOPES = [ WarpEngine::Access::ApplicationToken::UPDATE_SCOPE, WarpEngine::Access::ApplicationToken::SYNC_SCOPE ].freeze
+      PUBLISH_SCOPES = [ Access::ApplicationToken::UPDATE_SCOPE, Access::ApplicationToken::SYNC_SCOPE ].freeze
 
       resource_description do
         short "Build release publishing"
@@ -51,11 +51,11 @@ module WarpEngine
       # the token does not own the software, 422 with +missing+ kinds when a
       # required asset was not uploaded, and 409 when a newer version is published.
       def create
-        unless update_authorized?(required_scope: WarpEngine::Publish::PublishController::PUBLISH_SCOPES)
+        unless update_authorized?(required_scope: PUBLISH_SCOPES)
           return render json: { error: "Unauthorized" }, status: :unauthorized
         end
 
-        input = WarpEngine::Publish::PublishInputDto.new(
+        input = PublishInputDto.new(
           platform: params[:platform],
           name:     params[:name],
           version:  params[:version],
@@ -74,28 +74,28 @@ module WarpEngine
           return render json: { error: refusal.message }, status: refusal.status
         end
 
-        release = WarpEngine::Publish::PublishService.new.publish(input, source: sync_request? ? :sync : :ci,
+        release = PublishService.new.publish(input, source: sync_request? ? :sync : :ci,
                                                                 peer: sync_request? ? inbound.peer_of(current_application_token) : nil)
         claim_software_ownership(input.name)
         log_inbound(input, release: release, status: 200)
 
         render json: { published: true, name: input.name, platform: input.platform, version: input.version }
-      rescue WarpEngine::Publish::MissingAssetsError => e
+      rescue MissingAssetsError => e
         log_inbound(input, status: 422, message: e.message)
         render json: { error: e.message, missing: e.kinds }, status: :unprocessable_content
-      rescue WarpEngine::Publish::PublishService::StaleVersionError => e
+      rescue PublishService::StaleVersionError => e
         log_inbound(input, status: 409, message: e.message)
         render json: { error: e.message }, status: :conflict
       end
 
       private
 
-      def inbound = @inbound ||= WarpEngine::Sync::InboundService.new
+      def inbound = @inbound ||= Sync::InboundService.new
 
       def log_inbound(input, status:, release: nil, message: nil)
         return unless sync_request?
 
-        WarpEngine::Sync::SyncService.new.record_inbound(name: input.name, platform: input.platform, version: input.version,
+        Sync::SyncService.new.record_inbound(name: input.name, platform: input.platform, version: input.version,
                                                    release: release, http_status: status, message: message,
                                                    token: current_application_token,
                                                    peer: inbound.peer_of(current_application_token))

@@ -12,7 +12,7 @@ module WarpEngine
       # A version older than the newest one published would become the latest
       # release and bring back its metadata, so it is refused. Dev versions and
       # versions Gem::Version cannot read are not compared.
-      class StaleVersionError < WarpEngine::Error; end
+      class StaleVersionError < Error; end
 
       # Publishes the upload described by +input+ (a WarpEngine::Publish::PublishInputDto
       # with +platform+, +name+, +version+ and optionally +app+) through WarpEngine::Platform#publish,
@@ -40,7 +40,7 @@ module WarpEngine
         end
 
         ActiveSupport::Notifications.instrument(
-          WarpEngine::Publish::PublishService::NOTIFICATION,
+          NOTIFICATION,
           platform: input.platform,
           name:     input.name,
           version:  input.version,
@@ -60,7 +60,7 @@ module WarpEngine
         comparable_version = comparable(version)
         return nil if comparable_version.nil?
 
-        newest = WarpEngine::Catalog::Software.find_by(name: name)&.releases.to_a.filter_map { |release| comparable(release.version) }.max
+        newest = Catalog::Software.find_by(name: name)&.releases.to_a.filter_map { |release| comparable(release.version) }.max
         return nil if newest.nil? || comparable_version >= newest
 
         "#{name} #{version} is older than #{newest}, which is published already"
@@ -70,20 +70,20 @@ module WarpEngine
 
       def platform_of(input)
         app = input.try(:app).presence
-        app ? WarpEngine::Platform.find!(input.platform, app: app) : WarpEngine::Platform.find!(input.platform)
+        app ? Platform.find!(input.platform, app: app) : Platform.find!(input.platform)
       end
 
       def record_disabled_kinds(release, input)
         return if input.try(:disable).nil? || !release.respond_to?(:software) || release.software.nil?
 
-        platform = WarpEngine::Platform.find!(input.platform, app: input.try(:app).presence)
-        release.software.update!(disabled_kinds: WarpEngine::Platform.kind_list(input.disable) & platform.disableable_kinds)
-        WarpEngine::Catalog::DisabledKindsService.new.purge(softwares: [ release.software ])
+        platform = Platform.find!(input.platform, app: input.try(:app).presence)
+        release.software.update!(disabled_kinds: Platform.kind_list(input.disable) & platform.disableable_kinds)
+        Catalog::DisabledKindsService.new.purge(softwares: [ release.software ])
       end
 
       def refuse_stale!(input)
         reason = stale_reason(input.name, input.version)
-        raise WarpEngine::Publish::PublishService::StaleVersionError, reason if reason
+        raise StaleVersionError, reason if reason
       end
 
       def comparable(version)

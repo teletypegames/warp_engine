@@ -15,7 +15,7 @@ module WarpEngine
       field :files_count,   name: :filesCount
       field :duration_ms,   name: :durationMs
       field :token_prefix,  name: :tokenPrefix
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

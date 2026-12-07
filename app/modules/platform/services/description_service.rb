@@ -19,7 +19,7 @@ module WarpEngine
 
       # The marker keys every platform takes, with what they change.
       COMMON_OPTIONS = [
-        { "name" => "release", "label" => "Release", "group" => "release", "values" => WarpEngine::Ci::PipelineConfig::RELEASE_RULES,
+        { "name" => "release", "label" => "Release", "group" => "release", "values" => Ci::PipelineConfig::RELEASE_RULES,
           "description" => "tag (default): a new version is released by the tag the pipeline sets; push: every push to the default branch releases" }
       ].freeze
 
@@ -40,12 +40,12 @@ module WarpEngine
 
       # Returns the description of every platform (#describe), in the order of
       # WarpEngine::Platform.names.
-      def all = WarpEngine::Platform.all.map { |platform| describe(platform) }
+      def all = Platform.all.map { |platform| describe(platform) }
 
       # Returns the description of the platform named +name+, or +nil+ when there
       # is none.
       def find(name)
-        platform = WarpEngine::Platform.find(name)
+        platform = Platform.find(name)
         platform && describe(platform)
       end
 
@@ -112,7 +112,7 @@ module WarpEngine
       # and the +web+ section with the platform's binding keys and their runtime
       # parameters.
       def metadata_schema(name)
-        platform = WarpEngine::Platform.find(name)
+        platform = Platform.find(name)
         return nil if platform.nil?
 
         properties = {
@@ -120,7 +120,7 @@ module WarpEngine
           "title" => { "type" => "string", "minLength" => 1, "description" => "The title the catalog shows" },
           "author" => { "type" => "string" },
           "desc" => { "type" => "string", "description" => "The description the catalog shows" },
-          "notes" => { "type" => "string", "maxLength" => WarpEngine::Catalog::Release::NOTES_LENGTH,
+          "notes" => { "type" => "string", "maxLength" => Catalog::Release::NOTES_LENGTH,
                        "description" => "What changed in this version: plain text, shown with the release and in its fediverse post" },
           "site" => { "type" => "string", "format" => "uri", "description" => "Becomes the \"#{Publish::Recorder::SITE_LABEL}\" link" },
           "repo" => { "type" => "string", "description" => "The git repository: becomes the software's source" },
@@ -129,24 +129,24 @@ module WarpEngine
           "fork_of_name" => { "type" => "string", "description" => "For a fork: the parent's name on its engine" },
           "fork_of_version" => { "type" => "string", "description" => "For a fork: the parent release it was forked from" },
           "fork_of_repo" => { "type" => "string", "description" => "For a fork: the parent's repository it was forked from" },
-          "license" => { "type" => "string", "pattern" => WarpEngine::Platform::DescriptionService::LICENSE_PATTERN, "description" => "An SPDX licence id, e.g. MIT" },
-          "category" => { "type" => "string", "maxLength" => WarpEngine::Platform::DescriptionService::CATEGORY_LENGTH, "examples" => categories,
+          "license" => { "type" => "string", "pattern" => LICENSE_PATTERN, "description" => "An SPDX licence id, e.g. MIT" },
+          "category" => { "type" => "string", "maxLength" => CATEGORY_LENGTH, "examples" => categories,
                           "description" => "A category key; a new key is registered for review" },
-          "directory_name" => { "type" => "string", "maxLength" => WarpEngine::Platform::DescriptionService::DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$",
+          "directory_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$",
                             "description" => "The name on the platform's directories; upcased on save" },
-          "shelf_name" => { "type" => "string", "maxLength" => WarpEngine::Platform::DescriptionService::DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
+          "shelf_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
                             "description" => "Deprecated alias of directory_name, read when directory_name is not set" },
           "web" => web_schema(platform)
         }
         required = %w[name title]
         if platform.version_source.nil?
-          properties["version"] = { "type" => "string", "pattern" => WarpEngine::Platform::DescriptionService::VERSION_PATTERN,
+          properties["version"] = { "type" => "string", "pattern" => VERSION_PATTERN,
                                     "description" => "The version the pipeline builds; a version tag must match it" }
           required << "version"
         end
 
         {
-          "$schema" => WarpEngine::Platform::DescriptionService::SCHEMA_DIALECT,
+          "$schema" => SCHEMA_DIALECT,
           "title" => "#{platform.label} metadata",
           "type" => "object",
           "properties" => properties,
@@ -170,14 +170,14 @@ module WarpEngine
       end
 
       def options(platform)
-        common = platform.release_rule ? [] : WarpEngine::Platform::DescriptionService::COMMON_OPTIONS
+        common = platform.release_rule ? [] : COMMON_OPTIONS
         app = if platform.apps.any?
           [ { "name" => "app", "label" => "Program kind", "group" => "build", "values" => platform.apps, "description" => "The kind of program; #{platform.apps.first} when missing" } ]
         else
           []
         end
         disable = if platform.disableable_kinds.any?
-          [ { "name" => WarpEngine::Ci::PipelineConfig::DISABLE_OPTION, "label" => "Turned off", "group" => "release",
+          [ { "name" => Ci::PipelineConfig::DISABLE_OPTION, "label" => "Turned off", "group" => "release",
               "values" => platform.disableable_kinds,
               "description" => "The kinds the software turns off, separated by spaces: not built, not uploaded, left out of the catalog; web: no web play" } ]
         else
@@ -195,7 +195,7 @@ module WarpEngine
       def metadata(platform)
         reader = platform.definition.metadata
         format = %w[json lua].include?(reader.to_s) ? reader.to_s : "custom"
-        file = { "json" => WarpEngine::Ci::PipelineConfig::METADATA_FILE }[format]
+        file = { "json" => Ci::PipelineConfig::METADATA_FILE }[format]
         { "format" => format, "file" => file, "keys" => Publish::MetadataReader::KEYS.map(&:to_s) }
       end
 
@@ -215,7 +215,7 @@ module WarpEngine
 
       def ci(platform)
         spec = @ci.platforms.to_h.transform_keys(&:to_s)[platform.name]
-        marker_file = WarpEngine::Platform::DescriptionService::MARKER_FILES[@ci.name]
+        marker_file = MARKER_FILES[@ci.name]
         { "adapter" => @ci.name, "served" => !spec.nil?,
           "marker" => marker_file && { "file" => marker_file, "content" => "platform: #{platform.name}\n" },
           "builder" => spec&.dig(:builder) }
@@ -243,7 +243,7 @@ module WarpEngine
         { "type" => { hash: "object", boolean: "boolean" }.fetch(param.type, "string") }
       end
 
-      def categories = WarpEngine::Catalog::SoftwareCategory.ordered.pluck(:key)
+      def categories = Catalog::SoftwareCategory.ordered.pluck(:key)
     end
   end
 end

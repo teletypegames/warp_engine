@@ -10,8 +10,8 @@ module WarpEngine
       def show
         return head(:not_found) if served_actor.nil?
 
-        url = "#{WarpEngine::ActivityPub.actor_url(served_actor.id)}/followers"
-        render_document(WarpEngine::ActivityPub::Documents.collection(url, served_actor.followers.count).except(:first))
+        url = "#{ActivityPub.actor_url(served_actor.id)}/followers"
+        render_document(Documents.collection(url, served_actor.followers.count).except(:first))
       end
     end
   end

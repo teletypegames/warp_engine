@@ -3,7 +3,7 @@ module WarpEngine
     # The Admin API's MCP (Model Context Protocol) endpoint: JSON-RPC over HTTP
     # POST, exposing the registered operations as tools. Responds 404 unless the
     # host enabled MCP.
-    class McpController < WarpEngine::Admin::BaseController
+    class McpController < BaseController
       before_action :require_mcp!
 
       # <tt>POST <admin path>/mcp</tt>.
@@ -14,12 +14,12 @@ module WarpEngine
       # body is not JSON.
       def create
         authenticate!
-        WarpEngine::Admin::Api::Mcp.ensure_available!
+        Api::Mcp.ensure_available!
 
         message = parse_message
         return if performed?
 
-        answer = WarpEngine::Admin::Api::Mcp.server(principal: current_principal, base_url: engine_base_url)
+        answer = Api::Mcp.server(principal: current_principal, base_url: engine_base_url)
                                          .handle(message)
         answer.nil? ? head(:accepted) : render(json: answer)
       end
@@ -36,7 +36,7 @@ module WarpEngine
       private
 
       def require_mcp!
-        raise WarpEngine::Admin::Api::Error.not_found unless admin_config.mcp?
+        raise Api::Error.not_found unless admin_config.mcp?
       end
 
       def parse_message

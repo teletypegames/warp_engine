@@ -6,7 +6,7 @@ module WarpEngine
       identifier :id
       field :software_id, name: :softwareId
       fields :label, :url
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

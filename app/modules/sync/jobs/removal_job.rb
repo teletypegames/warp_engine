@@ -8,7 +8,7 @@ module WarpEngine
     class RemovalJob < ApplicationJob
       queue_as :default
 
-      retry_on Sync::Transport::Unreachable, wait: :polynomially_longer, attempts: 5 do |job, error|
+      retry_on Transport::Unreachable, wait: :polynomially_longer, attempts: 5 do |job, error|
         Rails.logger.warn("[WarpEngine::Sync] gave up on removal #{job.arguments.first(3).inspect}: #{error.message}")
       end
 
@@ -17,11 +17,11 @@ module WarpEngine
       # WarpEngine::Sync::Event +event_id+ (when the events are on). A peer gone
       # in the meantime marks the event +skipped+.
       def perform(sync_peer_id, name, version = nil, event_id = nil)
-        event = event_id && WarpEngine::Sync::Event.find_by(id: event_id)
-        peer = WarpEngine::Sync::Peer.kept.find_by(id: sync_peer_id)
+        event = event_id && Event.find_by(id: event_id)
+        peer = Peer.kept.find_by(id: sync_peer_id)
         return event&.update!(status: "skipped", message: "the peer is gone") if peer.nil?
 
-        WarpEngine::Sync::PushService.new.push_removal(peer, name: name, version: version, event: event, attempt: executions)
+        PushService.new.push_removal(peer, name: name, version: version, event: event, attempt: executions)
       end
     end
   end

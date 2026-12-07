@@ -17,16 +17,16 @@ module WarpEngine
       has_many :runtime_components, dependent: nil, class_name: "WarpEngine::Platform::RuntimeComponent"
       has_many :releases, -> { kept }, dependent: nil, class_name: "WarpEngine::Catalog::Release"
 
-      validates :name, presence: true, format: { with: WarpEngine::Platform::Runtime::FORMAT }
+      validates :name, presence: true, format: { with: Runtime::FORMAT }
       validates :version, presence: true, uniqueness: { scope: :name }
-      validates :source, inclusion: { in: WarpEngine::Platform::RuntimeVersion::SOURCES }
+      validates :source, inclusion: { in: SOURCES }
       validates :path, presence: true
 
       # Returns the runtime's label and the version, e.g. <tt>EmulatorJS 4.2.3</tt>.
-      def label = "#{WarpEngine::Platform::Runtime.find(name)&.label || name} #{version}"
+      def label = "#{Runtime.find(name)&.label || name} #{version}"
 
       # Returns the WarpEngine::Platform::Runtime, or +nil+ when it is no longer defined.
-      def runtime = WarpEngine::Platform::Runtime.find(name)
+      def runtime = Runtime.find(name)
 
       # Returns the installed files as a Hash of path (relative to #path) to
       # SHA-256; an empty Hash when there are none.

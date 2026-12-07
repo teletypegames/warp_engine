@@ -16,15 +16,15 @@ module WarpEngine
       # [config] the WarpEngine::Sync::Inbound settings, by default WarpEngine::Sync.config.inbound
       def initialize(config: Sync.config.inbound)
         @config = config
-        @filter = Sync::Filter.new(config)
+        @filter = Filter.new(config)
       end
 
       # Returns the WarpEngine::Sync::Peer that owns +token+ (a
       # WarpEngine::Access::ApplicationToken), or +nil+.
       def peer_of(token)
-        return nil unless token&.owner_type == WarpEngine::Access::ApplicationToken::SYNC_OWNER_TYPE
+        return nil unless token&.owner_type == Access::ApplicationToken::SYNC_OWNER_TYPE
 
-        WarpEngine::Sync::Peer.kept.find_by(id: token.owner_id)
+        Peer.kept.find_by(id: token.owner_id)
       end
 
       # Returns a Refusal (403) when an upload of the +version+ of the software
@@ -44,7 +44,7 @@ module WarpEngine
         refused = refuse_peer(token)
         return refused if refused
 
-        software = WarpEngine::Catalog::Software.kept.find_by(name: input.name)
+        software = Catalog::Software.kept.find_by(name: input.name)
         metadata = metadata_of(input)
         refused = refusal(@filter.reason_for(candidate(name: input.name, platform: input.platform,
                                                        category: metadata[:category].presence || software&.category,
@@ -60,13 +60,13 @@ module WarpEngine
       def refuse_images(token:, software:)
         refused = refuse_peer(token)
         return refused if refused
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 409, message: "no such software here yet; its release comes first") if software.nil?
+        return Refusal.new(status: 409, message: "no such software here yet; its release comes first") if software.nil?
 
         reasons = software.releases.kept.map { |release| @filter.reason_for(software, release.version) }
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 409, message: "no release of #{software.name} here yet") if reasons.empty?
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 403, message: "sync inbound: #{reasons.first}") if reasons.none?(&:nil?)
+        return Refusal.new(status: 409, message: "no release of #{software.name} here yet") if reasons.empty?
+        return Refusal.new(status: 403, message: "sync inbound: #{reasons.first}") if reasons.none?(&:nil?)
         if @config.protect_local? && software.software_images.where(origin: "local").exists?
-          return WarpEngine::Sync::InboundService::Refusal.new(status: 409, message: "the images of #{software.name} were set here (inbound protect_local)")
+          return Refusal.new(status: 409, message: "the images of #{software.name} were set here (inbound protect_local)")
         end
 
         nil
@@ -89,15 +89,15 @@ module WarpEngine
       # a Removal: 404 when the software or version is not here, 409 when it
       # is not the peer's to remove, 200 otherwise.
       def remove(peer:, name:, version: nil)
-        software = WarpEngine::Catalog::Software.kept.find_by(name: name.to_s)
-        return WarpEngine::Sync::InboundService::Removal.new(status: 404, versions: [], software: false, message: "no such software here") if software.nil?
+        software = Catalog::Software.kept.find_by(name: name.to_s)
+        return Removal.new(status: 404, versions: [], software: false, message: "no such software here") if software.nil?
 
         releases = software.releases.to_a
         releases = releases.select { |release| release.version == version.to_s } if version.present?
-        return WarpEngine::Sync::InboundService::Removal.new(status: 404, versions: [], software: false, message: "no such version here") if releases.empty?
+        return Removal.new(status: 404, versions: [], software: false, message: "no such version here") if releases.empty?
 
         own = releases.select { |release| release.synced? && release.sync_peer_id == peer.id }
-        return WarpEngine::Sync::InboundService::Removal.new(status: 409, versions: [], software: false, message: "not pushed here by #{peer.label}") if own.empty?
+        return Removal.new(status: 409, versions: [], software: false, message: "not pushed here by #{peer.label}") if own.empty?
 
         ActiveRecord::Base.transaction do
           own.each do |release|
@@ -106,23 +106,23 @@ module WarpEngine
           end
           software.soft_delete! if software.releases.reload.empty?
         end
-        WarpEngine::Sync::InboundService::Removal.new(status: 200, versions: own.map(&:version), software: software.discarded?, message: nil)
+        Removal.new(status: 200, versions: own.map(&:version), software: software.discarded?, message: nil)
       end
 
       private
 
       def refuse_peer(token)
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 403, message: "sync inbound is off here") unless Sync.inbound?
+        return Refusal.new(status: 403, message: "sync inbound is off here") unless Sync.inbound?
 
         peer = peer_of(token)
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 403, message: "this sync token belongs to no sync peer here") if peer.nil?
-        return WarpEngine::Sync::InboundService::Refusal.new(status: 403, message: "inbound sync from #{peer.label} is off here") unless peer.accepts_inbound?
+        return Refusal.new(status: 403, message: "this sync token belongs to no sync peer here") if peer.nil?
+        return Refusal.new(status: 403, message: "inbound sync from #{peer.label} is off here") unless peer.accepts_inbound?
 
         nil
       end
 
       def candidate(name:, platform: nil, category: nil, status: nil)
-        WarpEngine::Sync::InboundService::Candidate.new(name: name.to_s, platform: platform, category: category, status: status)
+        Candidate.new(name: name.to_s, platform: platform, category: category, status: status)
       end
 
       def refusal(reason, early: false, platform_known: false)
@@ -130,7 +130,7 @@ module WarpEngine
         return nil if early && reason.match?(/allowed_(categories|statuses)/)
         return nil if early && !platform_known && reason.match?(/allowed_platforms/)
 
-        WarpEngine::Sync::InboundService::Refusal.new(status: 403, message: "sync inbound: #{reason}")
+        Refusal.new(status: 403, message: "sync inbound: #{reason}")
       end
 
       def protected(software, version)
@@ -139,13 +139,13 @@ module WarpEngine
         release = software.releases.find_by(version: version)
         return nil if release.nil? || release.synced?
 
-        WarpEngine::Sync::InboundService::Refusal.new(status: 409, message: "#{software.name} #{version} was published here by its own CI (inbound protect_local)")
+        Refusal.new(status: 409, message: "#{software.name} #{version} was published here by its own CI (inbound protect_local)")
       end
 
       def metadata_of(input)
-        platform = WarpEngine::Platform.find!(input.platform, app: input.try(:app))
+        platform = Platform.find!(input.platform, app: input.try(:app))
         upload = Publish::Upload.new(name: input.name, version: input.version,
-                                     root: WarpEngine::Catalog::ReleaseLayout.absolute_directory(input.name, input.version))
+                                     root: Catalog::ReleaseLayout.absolute_directory(input.name, input.version))
         Publish::MetadataReader.read(platform.definition.metadata, upload)
       rescue StandardError
         {}

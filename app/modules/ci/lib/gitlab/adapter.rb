@@ -57,14 +57,14 @@ module WarpEngine
         # Returns a Ci::Ping; never raises. Without a URL or an API token it asks
         # nothing and answers not ok; a URL that is no HTTP address is not ok either.
         def ping
-          return Ci::Ping.new(ok: false, detail: "not configured: the URL or the API token is missing", ms: 0) unless configured?
+          return Ping.new(ok: false, detail: "not configured: the URL or the API token is missing", ms: 0) unless configured?
 
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           user = Client.new(url: @url, token: @api_token, open_timeout: 3, read_timeout: 5).current_user
-          Ci::Ping.new(ok: true, detail: "answers as #{user.to_h['login'] || user.to_h['username'] || 'the token user'}",
-                       ms: Ci::Ping.since(started))
-        rescue Ci::Error, ArgumentError => e
-          Ci::Ping.new(ok: false, detail: e.message.truncate(160), ms: Ci::Ping.since(started))
+          Ping.new(ok: true, detail: "answers as #{user.to_h['login'] || user.to_h['username'] || 'the token user'}",
+                       ms: Ping.since(started))
+        rescue Error, ArgumentError => e
+          Ping.new(ok: false, detail: e.message.truncate(160), ms: Ping.since(started))
         end
 
         # Returns the memoized Ci::Gitlab::Client for the configured URL and token.

@@ -84,7 +84,7 @@ module WarpEngine
         def adapter(_base = nil)
           return nil if secret("token").blank?
 
-          WarpEngine::Ci::Scm::Gitea.new(url: internal_url, token: secret("token"), owner: config.owner)
+          Ci::Scm::Gitea.new(url: internal_url, token: secret("token"), owner: config.owner)
         end
 
         # Lets the push user write to the repository of +software+ and adds
@@ -93,7 +93,7 @@ module WarpEngine
           name = software.name
           task.step!("let #{PUSHER} push to #{config.owner}/#{name}")
           status, body = api(:put, "/repos/#{config.owner}/#{name}/collaborators/#{PUSHER}", { permission: "write" })
-          raise Local::Error, "gitea: #{body['message'] || status}" unless [ 204, 200 ].include?(status)
+          raise Error, "gitea: #{body['message'] || status}" unless [ 204, 200 ].include?(status)
 
           result[:pushUrl] = "http://#{PUSHER}:#{secret('pusher_token')}@localhost:#{config.scm_port}/#{config.owner}/#{name}.git"
           result[:repoUrl] = "#{public_url}/#{config.owner}/#{name}"
@@ -122,7 +122,7 @@ module WarpEngine
             code, output = runtime.exec(container, [ "gitea", "admin", "user", "change-password", "--username", ADMIN,
                                                      "--password", secret("admin_password"), "--must-change-password=false" ], user: "git")
           end
-          raise Local::Error, "gitea did not make #{ADMIN}: #{output.strip}" unless code.zero?
+          raise Error, "gitea did not make #{ADMIN}: #{output.strip}" unless code.zero?
         end
 
         def ensure_org(task)
@@ -130,7 +130,7 @@ module WarpEngine
 
           task.step!("create the organisation #{config.owner}")
           status, body = api(:post, "/orgs", { username: config.owner, visibility: "public" })
-          raise Local::Error, "gitea did not make #{config.owner}: #{body['message'] || status}" unless status == 201
+          raise Error, "gitea did not make #{config.owner}: #{body['message'] || status}" unless status == 201
         end
 
         def ensure_token(task)
@@ -138,7 +138,7 @@ module WarpEngine
 
           task.step!("issue the engine's gitea token")
           status, body = api(:post, "/users/#{ADMIN}/tokens", { name: "warp-engine-#{SecureRandom.hex(3)}", scopes: TOKEN_SCOPES })
-          raise Local::Error, "gitea did not issue a token: #{body['message'] || status}" unless status == 201
+          raise Error, "gitea did not issue a token: #{body['message'] || status}" unless status == 201
 
           store!(secrets: { "token" => body["sha1"] })
         end
@@ -149,7 +149,7 @@ module WarpEngine
             task.step!("create the push user #{PUSHER}")
             status, body = api(:post, "/admin/users", { username: PUSHER, email: "#{PUSHER}@warp-engine.local", password: secret("pusher_password"),
                                                          must_change_password: false })
-            raise Local::Error, "gitea did not make #{PUSHER}: #{body['message'] || status}" unless status == 201
+            raise Error, "gitea did not make #{PUSHER}: #{body['message'] || status}" unless status == 201
           end
           return if pusher_token_valid?
 
@@ -158,7 +158,7 @@ module WarpEngine
           status, body = http.json(:post, "#{internal_url}/api/v1/users/#{PUSHER}/tokens",
                                    { name: "git-#{SecureRandom.hex(3)}", scopes: %w[write:repository] },
                                    basic: [ PUSHER, secret("pusher_password") ])
-          raise Local::Error, "gitea did not issue the push token: #{body['message'] || status}" unless status == 201
+          raise Error, "gitea did not issue the push token: #{body['message'] || status}" unless status == 201
 
           store!(secrets: { "pusher_token" => body["sha1"] })
         end

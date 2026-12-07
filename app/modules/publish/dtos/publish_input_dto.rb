@@ -27,7 +27,7 @@ module WarpEngine
       validates :version, presence: true
       validates :platform, presence: true
       validates :commit, format: { with: /\A[0-9a-f]{7,64}\z/ }, allow_blank: true
-      validates :platform, inclusion: { in: ->(_) { WarpEngine::Platform.names } }, allow_blank: true
+      validates :platform, inclusion: { in: ->(_) { Platform.names } }, allow_blank: true
       validate :app_of_platform
 
       # Returns the validation errors joined into one sentence.
@@ -36,9 +36,9 @@ module WarpEngine
       private
 
       def app_of_platform
-        return if app.blank? || !WarpEngine::Platform.exists?(platform)
+        return if app.blank? || !Platform.exists?(platform)
 
-        apps = WarpEngine::Platform.find(platform).apps
+        apps = Platform.find(platform).apps
         errors.add(:app, apps.empty? ? "is not taken by the #{platform} platform" : "must be one of #{apps.join(', ')}") unless apps.include?(app.to_s)
       end
     end

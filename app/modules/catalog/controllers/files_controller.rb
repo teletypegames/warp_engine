@@ -25,12 +25,12 @@ module WarpEngine
       # is sent as public and immutable for a year: its version is in the URL
       # and its files never change.
       def show
-        result = WarpEngine::Catalog::FileService.new.show(path: params[:path], subject: current_subject)
+        result = FileService.new.show(path: params[:path], subject: current_subject)
         case result.type
         when :index, :moved then redirect_to file_path(path: result.path), status: :moved_permanently
         when :redirect      then redirect_to result.url, status: :moved_permanently
         when :file
-          expires_in 1.year, public: true, immutable: true if params[:path].to_s.start_with?("#{WarpEngine::Platform::Runtime::ROOT}/")
+          expires_in 1.year, public: true, immutable: true if params[:path].to_s.start_with?("#{Platform::Runtime::ROOT}/")
           send_file result.path, disposition: "inline", type: resolve_mime(result.path)
         when :not_found     then head :not_found
         end

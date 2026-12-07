@@ -30,7 +30,7 @@ module WarpEngine
       # +payload+, or +nil+ when it carries no WarpEngine::Catalog::Release.
       def self.publish(payload)
         release = payload[:release]
-        return nil unless release.is_a?(WarpEngine::Catalog::Release)
+        return nil unless release.is_a?(Release)
 
         new(kind: :publish, software: payload[:software] || release.software, release: release, record: release,
             platform: payload[:platform], origin: payload[:source].to_s == "sync" ? :sync : :ci)
@@ -40,9 +40,9 @@ module WarpEngine
       # WarpEngine::Catalog::Release or WarpEngine::Catalog::Software), or +nil+ for another record.
       def self.removal(record)
         case record
-        when WarpEngine::Catalog::Release
+        when Release
           new(kind: :remove_release, software: record.software, release: record, record: record, platform: nil, origin: :ci)
-        when WarpEngine::Catalog::Software
+        when Software
           new(kind: :remove_software, software: record, release: nil, record: record, platform: nil, origin: :ci)
         end
       end
@@ -50,7 +50,7 @@ module WarpEngine
       # Returns the +:images+ event of a <tt>warp_engine.software_images</tt>
       # +payload+ (+software_id+, +origin+), or +nil+ when the software is gone.
       def self.images(payload)
-        software = WarpEngine::Catalog::Software.kept.find_by(id: payload[:software_id])
+        software = Software.kept.find_by(id: payload[:software_id])
         return nil if software.nil?
 
         new(kind: :images, software: software, release: nil, record: software, platform: nil,

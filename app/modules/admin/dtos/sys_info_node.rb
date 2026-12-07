@@ -36,7 +36,7 @@ module WarpEngine
 
       # Returns its own status, or the worst of its own and its children's.
       def rolled_status
-        ([ status ] + children.map(&:rolled_status)).max_by { |candidate| WarpEngine::Admin::SysInfoService::RANK.fetch(candidate) }
+        ([ status ] + children.map(&:rolled_status)).max_by { |candidate| SysInfoService::RANK.fetch(candidate) }
       end
 
       # Returns +true+ when the rolled status is +error+ or +warn+.

@@ -2,7 +2,7 @@ module WarpEngine
   class Access
     # Starts the device authorization grant a client without a browser of its
     # own uses to sign in.
-    class DevicesController < WarpEngine::Access::BaseController
+    class DevicesController < BaseController
       resource_description do
         short "Device sign-in"
       end
@@ -30,8 +30,8 @@ module WarpEngine
           service.verification_url(base_url: request.base_url)
         end
 
-        render json: WarpEngine::Access::DeviceGrantSerializer.render_as_hash(grant, verification_url: url)
-      rescue WarpEngine::Access::DeviceGrantService::InvalidScopes => e
+        render json: DeviceGrantSerializer.render_as_hash(grant, verification_url: url)
+      rescue DeviceGrantService::InvalidScopes => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
     end

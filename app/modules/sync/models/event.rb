@@ -21,8 +21,8 @@ module WarpEngine
       belongs_to :software, optional: true, class_name: "WarpEngine::Catalog::Software"
       belongs_to :release, optional: true, class_name: "WarpEngine::Catalog::Release"
 
-      enum :direction, WarpEngine::Sync::Event::DIRECTIONS.index_by(&:itself)
-      enum :status, WarpEngine::Sync::Event::STATUSES.index_by(&:itself)
+      enum :direction, DIRECTIONS.index_by(&:itself)
+      enum :status, STATUSES.index_by(&:itself)
 
       validates :direction, :status, presence: true
 
@@ -31,7 +31,7 @@ module WarpEngine
       # Creates an event from +attributes+ when the events are on; returns it,
       # or +nil+ when they are off.
       def self.log(**attributes)
-        return nil unless WarpEngine::Sync.config.events?
+        return nil unless Sync.config.events?
 
         create!(attributes)
       end

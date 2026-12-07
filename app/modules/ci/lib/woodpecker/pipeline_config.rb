@@ -5,7 +5,7 @@ module WarpEngine
       # Woodpecker::Renderer, with the Gitea/Forgejo SCM scripts
       # (<tt>woodpecker/scripts/</tt>) and the +gitea_token+ secret for the tag
       # and release steps.
-      class PipelineConfig < WarpEngine::Ci::PipelineConfig
+      class PipelineConfig < Ci::PipelineConfig
         # The events a generated pipeline starts on (Renderer::EVENTS).
         EVENTS = Renderer::EVENTS
 

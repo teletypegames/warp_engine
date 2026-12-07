@@ -3,7 +3,7 @@ module WarpEngine
     # The store config of a store engine (WarpEngine::Clients) for
     # this catalog: the config.json the installer sets the store up with.
     class ConfigsController < ApiController
-      include WarpEngine::Clients::ConfigUrls
+      include ConfigUrls
 
       resource_description do
         short "Store engines"

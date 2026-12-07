@@ -8,7 +8,7 @@ module WarpEngine
       # its expected, required and optional asset kinds, plus +allKinds+, every
       # kind a release asset may have.
       def index
-        render json: WarpEngine::Publish::BuildsService.new.index
+        render json: BuildsService.new.index
       end
     end
   end

@@ -68,13 +68,13 @@ module WarpEngine
 
         # Returns the SCM provider (WarpEngine::Local::Providers::Gitea), or +nil+.
         def scm
-          record = WarpEngine::Local::ProviderState.find_by(role: "scm")
+          record = ProviderState.find_by(role: "scm")
           record&.provider
         end
 
         # Makes the OAuth app on the SCM and the agent secret, unless there.
         def prepare(task)
-          git = scm or raise Local::Error, "the CI needs the git server"
+          git = scm or raise Error, "the CI needs the git server"
           store!(secrets: { "agent_secret" => SecureRandom.hex(24) }) if secret("agent_secret").blank?
           redirect = "#{host_url}/authorize"
           return if secret("client_id").present? && setting("redirect") == redirect && oauth_app?(git)
@@ -84,7 +84,7 @@ module WarpEngine
           Array(apps).select { |app| app["name"] == OAUTH_APP }.each { |app| git.api(:delete, "/user/applications/oauth2/#{app['id']}") }
           status, body = git.api(:post, "/user/applications/oauth2", { name: OAUTH_APP, redirect_uris: [ redirect ],
                                                                          confidential_client: true, skip_secondary_authorization: true })
-          raise Local::Error, "gitea did not make the OAuth app: #{body['message'] || status}" unless status == 201
+          raise Error, "gitea did not make the OAuth app: #{body['message'] || status}" unless status == 201
 
           store!(settings: { "redirect" => redirect }, secrets: { "client_id" => body["client_id"], "client_secret" => body["client_secret"] })
         end
@@ -164,13 +164,13 @@ module WarpEngine
             url = URI.join(http.rewrite(url), response["location"]).to_s
             response = http.get(url)
           end
-          raise Local::Error, "the CI sign-in did not finish (#{response.code})" if http.cookie(internal_url, "user_sess").blank?
+          raise Error, "the CI sign-in did not finish (#{response.code})" if http.cookie(internal_url, "user_sess").blank?
 
           csrf = http.get("#{internal_url}/web-config.js").body.to_s[/WOODPECKER_CSRF\s*=\s*"([^"]+)"/, 1]
-          raise Local::Error, "the CI sent no CSRF token" if csrf.nil?
+          raise Error, "the CI sent no CSRF token" if csrf.nil?
 
           created = http.post_json("#{internal_url}/api/user/token", {}, headers: { "X-CSRF-TOKEN" => csrf })
-          raise Local::Error, "the CI did not issue a token (#{created.code})" unless created.is_a?(Net::HTTPSuccess)
+          raise Error, "the CI did not issue a token (#{created.code})" unless created.is_a?(Net::HTTPSuccess)
 
           created.body.strip
         end
@@ -181,7 +181,7 @@ module WarpEngine
           csrf = page[/name="_csrf"\s+value="([^"]+)"/, 1]
           form["_csrf"] = csrf if csrf
           response = http.post_form("#{git.internal_url}/user/login", form, headers: { "Origin" => git.internal_url })
-          raise Local::Error, "gitea refused the #{Gitea::ADMIN} sign-in" unless response.is_a?(Net::HTTPRedirection)
+          raise Error, "gitea refused the #{Gitea::ADMIN} sign-in" unless response.is_a?(Net::HTTPRedirection)
         end
 
         def grant(git, url, page)
@@ -199,7 +199,7 @@ module WarpEngine
           return if status.between?(200, 299)
 
           status, = http.json(:patch, "#{internal_url}/api/secrets/#{name}", body, bearer: secret("token"))
-          raise Local::Error, "the CI did not store #{name} (#{status})" unless status.between?(200, 299)
+          raise Error, "the CI did not store #{name} (#{status})" unless status.between?(200, 299)
         end
       end
     end

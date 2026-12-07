@@ -7,12 +7,12 @@ module WarpEngine
       # expected +kinds+, +required+ and +optional+ kinds; +allKinds+ lists every
       # WarpEngine::Catalog::ReleaseAsset kind.
       def index
-        platforms = WarpEngine::Platform.all.each_with_object({}) do |platform, hash|
+        platforms = Platform.all.each_with_object({}) do |platform, hash|
           hash[platform.name] = { label: platform.label, kinds: platform.expected_kinds,
                                   required: platform.required_kinds, optional: platform.optional_kinds }
         end
 
-        all_kinds = WarpEngine::Catalog::ReleaseAsset::KINDS
+        all_kinds = Catalog::ReleaseAsset::KINDS
 
         { platforms: platforms, allKinds: all_kinds }
       end
@@ -23,8 +23,8 @@ module WarpEngine
       # and the kinds the software disables excluded). Raises ActiveRecord::RecordNotFound for an unknown software and
       # ArgumentError for an unknown platform.
       def show(name)
-        software = WarpEngine::Catalog::Software.kept.find_by!(name: name)
-        platform = WarpEngine::Platform.find!(software.platform, app: software.try(:app)).without(software.disabled_kinds)
+        software = Catalog::Software.kept.find_by!(name: name)
+        platform = Platform.find!(software.platform, app: software.try(:app)).without(software.disabled_kinds)
         expected = platform.expected_kinds
 
         releases = software.releases.includes(:release_assets).order(updated_at: :desc)

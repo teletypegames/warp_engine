@@ -7,13 +7,13 @@ module WarpEngine
       self.table_name = "platform_links"
 
       # The built-in platforms (WarpEngine::Platform::BUILTIN).
-      SUPPORTED_PLATFORMS = WarpEngine::Platform::BUILTIN
+      SUPPORTED_PLATFORMS = Platform::BUILTIN
 
       include SoftDeletable
 
       validates :name, presence: true
       validates :url, presence: true
-      validates :platform, presence: true, inclusion: { in: ->(_) { WarpEngine::Platform.names } }
+      validates :platform, presence: true, inclusion: { in: ->(_) { Platform.names } }
 
       scope :ordered, -> { order(:position) }
 

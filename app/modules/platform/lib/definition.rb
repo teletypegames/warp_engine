@@ -223,7 +223,7 @@ module WarpEngine
       # [built]    the pipeline builds it (default +true+)
       # [always]   the pipeline always builds it (default: +required+)
       def kind(name, ext: nil, required: false, optional: false, built: true, always: required)
-        @kind_specs << KindSpec.new(kind: WarpEngine::AssetKinds.fetch(name), ext: ext, required: required,
+        @kind_specs << KindSpec.new(kind: AssetKinds.fetch(name), ext: ext, required: required,
                                     optional: optional, built: built, always: always)
       end
 

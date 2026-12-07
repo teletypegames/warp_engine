@@ -97,7 +97,7 @@ module WarpEngine
         # Returns the WarpEngine::Platform::Runtime::Controls rows the runtime generates
         # from +params+ (resolved parameters, see #resolve_params); empty when it
         # generates none.
-        def controls_for(params) = controls ? WarpEngine::Platform::Runtime::Controls.normalize(controls.call(params.to_h)) : []
+        def controls_for(params) = controls ? Controls.normalize(controls.call(params.to_h)) : []
 
         # Returns the errors of the binding parameters +params+ (a Hash), as an
         # Array of messages; empty when they fit.
@@ -142,7 +142,7 @@ module WarpEngine
         # Raises ArgumentError when it does not.
         def initialize(name)
           @name = name.to_s
-          raise ArgumentError, "runtime name #{@name.inspect} must match #{WarpEngine::Platform::Runtime::FORMAT.inspect}" unless @name.match?(WarpEngine::Platform::Runtime::FORMAT)
+          raise ArgumentError, "runtime name #{@name.inspect} must match #{FORMAT.inspect}" unless @name.match?(FORMAT)
 
           @label = @name.titleize
           @source = :download
@@ -150,9 +150,9 @@ module WarpEngine
           @files = []
           @components = {}
           @params = {}
-          @template = File.join(WarpEngine::Platform::Runtime::Builder::TEMPLATES, "#{@name}.html")
+          @template = File.join(TEMPLATES, "#{@name}.html")
           @controls = nil
-          builtin_notice = File.join(WarpEngine::Platform::Runtime::Builder::NOTICES, "#{@name}.txt")
+          builtin_notice = File.join(NOTICES, "#{@name}.txt")
           @notice = builtin_notice if File.file?(builtin_notice)
         end
 
@@ -175,11 +175,11 @@ module WarpEngine
         # (default: the builtin one). Raises ArgumentError when the file is
         # missing or empty.
         def version(version, source:, checksums: nil)
-          path = checksums || File.join(WarpEngine::Platform::Runtime::Builder::CHECKSUMS, "#{@name}-#{version}.sha256")
-          list = WarpEngine::Platform::Runtime::Builder.read_checksums(path)
+          path = checksums || File.join(CHECKSUMS, "#{@name}-#{version}.sha256")
+          list = Builder.read_checksums(path)
           raise ArgumentError, "#{@name} #{version}: no checksums in #{path}" if list.empty?
 
-          @versions[version.to_s] = WarpEngine::Platform::Runtime::Version.new(version: version.to_s, source: source.to_s, checksums: list.freeze)
+          @versions[version.to_s] = Version.new(version: version.to_s, source: source.to_s, checksums: list.freeze)
         end
 
         # Sets the files every version of an uploaded runtime holds.
@@ -188,12 +188,12 @@ module WarpEngine
         # Adds the component kind +kind+ whose files match the +patterns+
         # (globs with <tt>%{key}</tt>).
         def component(kind, *patterns)
-          @components[kind.to_s] = WarpEngine::Platform::Runtime::Component.new(kind: kind.to_s, patterns: patterns.flatten.map(&:to_s).freeze)
+          @components[kind.to_s] = Component.new(kind: kind.to_s, patterns: patterns.flatten.map(&:to_s).freeze)
         end
 
         # Adds the parameter +name+; see Param.
         def param(name, type: :string, required: false, component: nil, default: nil)
-          @params[name.to_sym] = WarpEngine::Platform::Runtime::Param.new(name: name.to_sym, type: type, required: required,
+          @params[name.to_sym] = Param.new(name: name.to_sym, type: type, required: required,
                                            component: component&.to_s, default: default.freeze)
         end
 
@@ -201,7 +201,7 @@ module WarpEngine
         # name or a path (default: the builtin <tt><name>.txt</tt> when there is one).
         def notice(value)
           value = value.to_s
-          @notice = File.exist?(value) ? value : File.join(WarpEngine::Platform::Runtime::Builder::NOTICES, value)
+          @notice = File.exist?(value) ? value : File.join(NOTICES, value)
         end
 
         # Sets the block that generates the controls help from the resolved
@@ -214,7 +214,7 @@ module WarpEngine
         # Sets the page template: a builtin template name or a path.
         def template(value)
           value = value.to_s
-          @template = File.exist?(value) ? value : File.join(WarpEngine::Platform::Runtime::Builder::TEMPLATES, value)
+          @template = File.exist?(value) ? value : File.join(TEMPLATES, value)
         end
 
         # Returns the Definition. Raises ArgumentError when the template is
@@ -224,7 +224,7 @@ module WarpEngine
           raise ArgumentError, "runtime #{@name}: a downloaded runtime needs a version" if @source == :download && @versions.empty?
           raise ArgumentError, "runtime #{@name}: no notice at #{@notice}" if @notice && !File.file?(@notice)
 
-          WarpEngine::Platform::Runtime::Definition.new(name: @name, label: @label, license: @license, source: @source, versions: @versions.freeze,
+          Definition.new(name: @name, label: @label, license: @license, source: @source, versions: @versions.freeze,
                          files: @files.freeze, components: @components.freeze, params: @params.freeze,
                          template: @template, notice: @notice, controls: @controls)
         end

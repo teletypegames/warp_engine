@@ -17,8 +17,8 @@ module WarpEngine
       # hex digest.
       attr_accessor :name, :version, :file, :sha256
 
-      validates :name, format: { with: WarpEngine::Publish::UploadInputDto::NAME_FORMAT }
-      validates :version, format: { with: WarpEngine::Publish::UploadInputDto::NAME_FORMAT }
+      validates :name, format: { with: NAME_FORMAT }
+      validates :version, format: { with: NAME_FORMAT }
       validate :not_a_folder_name
       validate :file_present
       validate :filename_prefixed
@@ -37,7 +37,7 @@ module WarpEngine
       private
 
       def not_a_folder_name
-        errors.add(:name, "is a reserved folder") if WarpEngine::Catalog::ReleaseLayout.reserved?(name)
+        errors.add(:name, "is a reserved folder") if Catalog::ReleaseLayout.reserved?(name)
         %i[name version].each { |field| errors.add(field, "must not be dots only") if public_send(field).to_s.match?(/\A\.+\z/) }
       end
 

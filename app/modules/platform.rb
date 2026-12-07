@@ -79,7 +79,7 @@ module WarpEngine
       #   WarpEngine::Platform.kind_list("web, win_x64 linux_x64") # => ["web", "win_x64", "linux_x64"]
       def kind_list(value)
         list = value.is_a?(Array) ? value : value.to_s.split(/[\s,]+/)
-        WarpEngine::AssetKinds.canonical_list(list.map { |kind| kind.to_s.strip }.reject(&:empty?))
+        AssetKinds.canonical_list(list.map { |kind| kind.to_s.strip }.reject(&:empty?))
       end
 
       # Returns what the host registered as +name+ (a Definition or a legacy
@@ -134,7 +134,7 @@ module WarpEngine
 
     # Returns +true+ when a store engine (WarpEngine::Clients) carries
     # the platform.
-    def in_stores? = WarpEngine::Clients.platforms.include?(name)
+    def in_stores? = Clients.platforms.include?(name)
 
     # Returns this platform without +kinds+ (see Platform.kind_list; the
     # names of #disableable_kinds count, any other is ignored): its pipeline
@@ -242,7 +242,7 @@ module WarpEngine
         if index
           options = change.except(:runtime, :as)
           attributes = options.slice(*WEB_BINDING_OPTIONS).transform_values { |value| value.is_a?(Symbol) ? value.to_s : value }
-          attributes[:controls] = WarpEngine::Platform::Runtime::Controls.normalize(attributes[:controls]) if attributes.key?(:controls)
+          attributes[:controls] = Runtime::Controls.normalize(attributes[:controls]) if attributes.key?(:controls)
           params = bindings[index].params.merge(options.except(*WEB_BINDING_OPTIONS)).freeze
           bindings[index] = bindings[index].with(**attributes, params: params)
         else
@@ -278,7 +278,7 @@ module WarpEngine
     def publish(software_name, version)
       return legacy_service_class.new.update(software_name, version) if legacy_registration
 
-      WarpEngine::Publish::Publisher.new(definition).publish(software_name, version)
+      Publish::Publisher.new(definition).publish(software_name, version)
     end
 
     # Returns the name.

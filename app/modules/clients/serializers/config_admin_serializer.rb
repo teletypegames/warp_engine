@@ -9,7 +9,7 @@ module WarpEngine
       field :store_key, name: :storeKey
       field :logo_urls, name: :logoUrls
       field :pinned_version, name: :pinnedVersion
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

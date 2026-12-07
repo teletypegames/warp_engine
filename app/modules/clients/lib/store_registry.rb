@@ -38,7 +38,7 @@ module WarpEngine
         # Returns the one Entry of the catalog at +catalog_url+
         # (StoreRegistry.own_entry).
         def stores(catalog_url:)
-          [ WarpEngine::Clients::StoreRegistry.own_entry(catalog_url) ]
+          [ StoreRegistry.own_entry(catalog_url) ]
         end
       end
 
@@ -57,7 +57,7 @@ module WarpEngine
         def stores(catalog_url:)
           entries.map do |entry|
             case entry
-            when :own, "own" then WarpEngine::Clients::StoreRegistry.own_entry(catalog_url)
+            when :own, "own" then StoreRegistry.own_entry(catalog_url)
             else entry
             end
           end
@@ -74,7 +74,7 @@ module WarpEngine
           case configured
           when nil, :own, "own" then own_registry
           when :none, "none", false then nil
-          when Array then WarpEngine::Clients::StoreRegistry::Fixed.new(configured)
+          when Array then Fixed.new(configured)
           else configured
           end
         end
@@ -99,12 +99,12 @@ module WarpEngine
         def own_entry(catalog_url)
           name = WarpEngine.config.store_name.to_s.strip
           name = URI.parse(catalog_url).host.to_s if name.empty?
-          WarpEngine::Clients::StoreRegistry::Entry.new(name: name, catalog_url: catalog_url)
+          Entry.new(name: name, catalog_url: catalog_url)
         end
 
         # Returns the memoized Own instance.
         def own_registry
-          @own_registry ||= WarpEngine::Clients::StoreRegistry::Own.new
+          @own_registry ||= Own.new
         end
 
         # Drops the memoized Own instance.
@@ -115,16 +115,16 @@ module WarpEngine
         private
 
         def entry(record)
-          return record if record.is_a?(WarpEngine::Clients::StoreRegistry::Entry) && valid?(record.name, record.catalog_url)
+          return record if record.is_a?(Entry) && valid?(record.name, record.catalog_url)
           return nil unless record.respond_to?(:to_h)
 
           values = record.to_h.transform_keys(&:to_s)
           name = values["name"].to_s.strip
           url = (values["catalog_url"] || values["catalogUrl"]).to_s.strip
-          valid?(name, url) ? WarpEngine::Clients::StoreRegistry::Entry.new(name: name, catalog_url: url) : nil
+          valid?(name, url) ? Entry.new(name: name, catalog_url: url) : nil
         end
 
-        def valid?(name, url) = name.to_s.strip.present? && WarpEngine::Clients::StoreRegistry::URL.match?(url.to_s)
+        def valid?(name, url) = name.to_s.strip.present? && URL.match?(url.to_s)
       end
     end
   end

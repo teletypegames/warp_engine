@@ -11,7 +11,7 @@ module WarpEngine
       # no files yields none.
       def self.of(software)
         software.software_images.includes(:image).ordered.filter_map do |link|
-          path = WarpEngine::Catalog::Images.file_path_for(link.image_id)
+          path = Catalog::Images.file_path_for(link.image_id)
           next nil if path.nil?
 
           record = link.image

@@ -21,8 +21,8 @@ module WarpEngine
       NOTES_LENGTH = 2000
 
       include SoftDeletable
-      include WarpEngine::Feeds::FeedRefreshing
-      include WarpEngine::Feeds::RemovalNotifying
+      include Feeds::FeedRefreshing
+      include Feeds::RemovalNotifying
 
       belongs_to :software, class_name: "WarpEngine::Catalog::Software"
       belongs_to :runtime_version, optional: true, class_name: "WarpEngine::Platform::RuntimeVersion"
@@ -36,35 +36,35 @@ module WarpEngine
       validates :version, presence: true
       validates :version, uniqueness: { scope: :software_id }
 
-      validates :channel, inclusion: { in: WarpEngine::Catalog::ReleaseChannel::ALL }
-      validates :origin, inclusion: { in: WarpEngine::Catalog::Release::ORIGINS }
-      validates :notes, length: { maximum: WarpEngine::Catalog::Release::NOTES_LENGTH }
+      validates :channel, inclusion: { in: ReleaseChannel::ALL }
+      validates :origin, inclusion: { in: ORIGINS }
+      validates :notes, length: { maximum: NOTES_LENGTH }
 
       validate :download_only_platform_cannot_be_web_playable
 
-      before_validation { self.channel = WarpEngine::Catalog::ReleaseChannel.of(version) }
+      before_validation { self.channel = ReleaseChannel.of(version) }
 
       # Returns +true+ when a sync peer pushed this release.
       def synced? = origin == "sync"
 
-      scope :listed, -> { where.not(channel: WarpEngine::Catalog::ReleaseChannel::DEV) }
+      scope :listed, -> { where.not(channel: ReleaseChannel::DEV) }
       scope :in_channels, ->(channels) { where(channel: Array(channels)) }
 
       # Returns the newest of +releases+ (by creation time, then id) on a channel
       # offered to a caller asking for +channel+ (WarpEngine::Catalog::ReleaseChannel.offered:
       # +stable+, or +stable+ and +beta+ for +beta+); +nil+ when there is none.
       # A development build is never the latest.
-      def self.latest(releases, channel: WarpEngine::Catalog::ReleaseChannel::STABLE)
-        offered = WarpEngine::Catalog::ReleaseChannel.offered(channel)
+      def self.latest(releases, channel: ReleaseChannel::STABLE)
+        offered = ReleaseChannel.offered(channel)
         releases.select { |r| offered.include?(r.channel) }.max_by { |r| [ r.created_at || Time.at(0), r.id ] }
       end
 
       # Returns +true+ for a development build (WarpEngine::Catalog::ReleaseChannel::DEV).
-      def dev? = channel == WarpEngine::Catalog::ReleaseChannel::DEV
+      def dev? = channel == ReleaseChannel::DEV
 
       # Returns the branch a development build was made of
       # (WarpEngine::Catalog::ReleaseChannel.branch_of), or +nil+.
-      def branch = WarpEngine::Catalog::ReleaseChannel.branch_of(version)
+      def branch = ReleaseChannel.branch_of(version)
 
       # Returns the software's platform, whose feeds to refresh.
       def feed_platform = software&.platform
@@ -72,7 +72,7 @@ module WarpEngine
       # Validation: adds an error when the software's platform expects no +html+
       # kind and the release has an +html+ asset.
       def download_only_platform_cannot_be_web_playable
-        platform = software && WarpEngine::Platform.find(software.platform, app: software.app)
+        platform = software && Platform.find(software.platform, app: software.app)
         return if platform.nil? || platform.expected_kinds.include?("html")
 
         has_html = release_assets.reject(&:marked_for_destruction?).any? { |a| a.kind == "html" }

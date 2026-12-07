@@ -8,7 +8,7 @@ module WarpEngine
     class SoftwareStatus < ApplicationRecord
       self.table_name = "software_statuses"
 
-      include WarpEngine::Feeds::FeedRefreshing
+      include Feeds::FeedRefreshing
 
       # Allowed characters of a status key: lower-case letters, digits,
       # underscore and hyphen.
@@ -23,7 +23,7 @@ module WarpEngine
         { key: "archived",    label: "Archived",       position: 4, default_visible: true,  badge: nil }
       ].freeze
 
-      validates :key, presence: true, uniqueness: true, length: { maximum: 32 }, format: { with: WarpEngine::Catalog::SoftwareStatus::KEY_FORMAT }
+      validates :key, presence: true, uniqueness: true, length: { maximum: 32 }, format: { with: KEY_FORMAT }
       validates :label, presence: true, length: { maximum: 128 }
       validates :position, numericality: { only_integer: true }
 
@@ -33,7 +33,7 @@ module WarpEngine
       def self.seed_defaults!
         return unless none?
 
-        WarpEngine::Catalog::SoftwareStatus::DEFAULTS.each { |attributes| create!(attributes) }
+        DEFAULTS.each { |attributes| create!(attributes) }
       end
 
       # Seeds the defaults when needed and returns every status in display order.

@@ -237,7 +237,7 @@ module WarpEngine
     # Returns the WarpEngine::Platform::Runtime::Definition. Raises ArgumentError for a
     # malformed name or definition.
     def register_runtime(name, &block)
-      builder = WarpEngine::Platform::Runtime::Builder.new(name)
+      builder = Platform::Runtime::Builder.new(name)
       builder.instance_eval(&block) if block
       @runtimes[name.to_s] = builder.build
     end
@@ -305,7 +305,7 @@ module WarpEngine
     # Returns the WarpEngine::Admin::Api::Configuration, creating it with its
     # defaults on first use.
     def admin_api
-      @admin_api ||= WarpEngine::Admin::Api::Configuration.new
+      @admin_api ||= Admin::Api::Configuration.new
     end
 
     # Returns the WarpEngine::Sync::Configuration, creating it with its

@@ -51,7 +51,7 @@ module WarpEngine
           rendered = render(entries)
           return false if rendered == text
 
-          WarpEngine::Files.atomic(path) { |temporary| File.write(temporary, rendered) }
+          Files.atomic(path) { |temporary| File.write(temporary, rendered) }
           true
         end
       end

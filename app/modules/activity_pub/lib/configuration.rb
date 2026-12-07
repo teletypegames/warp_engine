@@ -6,7 +6,7 @@ module WarpEngine
     # WarpEngine::ActivityPub.config. Off by default.
     class Configuration
       # The release channels a post may go out for: never +dev+.
-      CHANNELS = (WarpEngine::Catalog::ReleaseChannel::ALL - [ WarpEngine::Catalog::ReleaseChannel::DEV ]).freeze
+      CHANNELS = (Catalog::ReleaseChannel::ALL - [ Catalog::ReleaseChannel::DEV ]).freeze
 
       # The handles no software actor may take, besides #instance_handle and #reserved_handles.
       BUILTIN_RESERVED = %w[admin ap api root www].freeze

@@ -38,46 +38,46 @@ module WarpEngine
 
       # The marker keys the engine reads itself, which a platform's own option
       # must not take.
-      RESERVED_OPTIONS = (%w[platform name release app] + [ WarpEngine::Ci::PipelineConfig::DISABLE_OPTION ]).freeze
+      RESERVED_OPTIONS = (%w[platform name release app] + [ Ci::PipelineConfig::DISABLE_OPTION ]).freeze
 
       # The animation data a platform's graphics exports may add (Builder#graphics +meta+).
       GRAPHICS_META = %w[aseprite_json godot_tres love_lua].freeze
 
       # The CI adapters whose pipeline renderers every template is rendered with.
-      RENDERERS = [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].freeze
+      RENDERERS = [ Ci::Woodpecker::PipelineConfig, Ci::Gitlab::PipelineConfig ].freeze
 
       # Checks the platforms named +names+ (every platform when +nil+). With
       # +data+ +false+ the catalog's records (softwares, release assets,
       # installed runtimes) are left alone, so it needs no database. Returns a
       # Report.
       def check(names: nil, data: true)
-        platforms = names ? Array(names).map(&:to_s) : WarpEngine::Platform.names
+        platforms = names ? Array(names).map(&:to_s) : Platform.names
         @findings = []
         unknown(platforms)
-        known = platforms.select { |name| WarpEngine::Platform.exists?(name) }
-        known.each { |name| check_platform(WarpEngine::Platform.find!(name), data: data) }
+        known = platforms.select { |name| Platform.exists?(name) }
+        known.each { |name| check_platform(Platform.find!(name), data: data) }
         check_names_of_disabling
         check_labels(known)
         check_store_engines(known)
         check_feeds(known)
         check_host(known)
         check_softwares(known) if data
-        WarpEngine::Platform::IntegrityService::Report.new(known, @findings)
+        Report.new(known, @findings)
       end
 
       private
 
       def add(platform, severity, code, message)
-        @findings << WarpEngine::Platform::IntegrityService::Finding.new(platform: platform.to_s, severity: severity, code: code, message: message)
+        @findings << Finding.new(platform: platform.to_s, severity: severity, code: code, message: message)
       end
 
       def unknown(names)
-        (names - WarpEngine::Platform.names).each { |name| add(name, :error, "unknown", "#{name} is not a platform") }
+        (names - Platform.names).each { |name| add(name, :error, "unknown", "#{name} is not a platform") }
       end
 
       def check_platform(platform, data:)
         name = platform.name
-        add(name, :error, "name", "the name does not match #{WarpEngine::Ci::PipelineConfig::PLATFORM_FORMAT.inspect}") unless name.match?(WarpEngine::Ci::PipelineConfig::PLATFORM_FORMAT)
+        add(name, :error, "name", "the name does not match #{Ci::PipelineConfig::PLATFORM_FORMAT.inspect}") unless name.match?(Ci::PipelineConfig::PLATFORM_FORMAT)
         add(name, :warning, "label", "no label") if platform.label.blank?
         definition = platform.definition
         if definition.variants? && !definition.apps.include?(definition.default_app.to_s)
@@ -118,14 +118,14 @@ module WarpEngine
 
       def check_options(platform)
         platform.options.each do |option|
-          if WarpEngine::Platform::IntegrityService::RESERVED_OPTIONS.include?(option.name)
+          if RESERVED_OPTIONS.include?(option.name)
             add(platform.name, :error, "option_reserved", "marker option #{option.name} is a key the engine reads itself")
           end
           add(platform.name, :error, "option_values", "marker option #{option.name} takes no value") if option.values.empty? && option.pattern.nil?
-          unless WarpEngine::Platform::MarkerOption::GROUPS.include?(option.group)
-            add(platform.name, :error, "option_group", "marker option #{option.name}: group #{option.group.inspect} is not one of #{WarpEngine::Platform::MarkerOption::GROUPS.join(', ')}")
+          unless MarkerOption::GROUPS.include?(option.group)
+            add(platform.name, :error, "option_group", "marker option #{option.name}: group #{option.group.inspect} is not one of #{MarkerOption::GROUPS.join(', ')}")
           end
-          option.values.reject { |value| value.match?(WarpEngine::Ci::PipelineConfig::OPTION_FORMAT) }.each do |value|
+          option.values.reject { |value| value.match?(Ci::PipelineConfig::OPTION_FORMAT) }.each do |value|
             add(platform.name, :error, "option_value_format", "marker option #{option.name}: #{value.inspect} can never reach the template")
           end
         end
@@ -138,8 +138,8 @@ module WarpEngine
         profile = platform.graphics_profile
         return add(platform.name, :error, "graphics_unknown", "names the graphics profile #{reference.name}, which is not declared") if profile.nil?
 
-        unless reference.meta.nil? || WarpEngine::Platform::IntegrityService::GRAPHICS_META.include?(reference.meta)
-          add(platform.name, :error, "graphics_meta", "graphics meta #{reference.meta.inspect} is not one of #{WarpEngine::Platform::IntegrityService::GRAPHICS_META.join(', ')}")
+        unless reference.meta.nil? || GRAPHICS_META.include?(reference.meta)
+          add(platform.name, :error, "graphics_meta", "graphics meta #{reference.meta.inspect} is not one of #{GRAPHICS_META.join(', ')}")
         end
         check_graphics_palettes(platform, profile)
         profile.presets.each { |preset| check_graphics_preset(platform, profile, preset) }
@@ -186,7 +186,7 @@ module WarpEngine
         version = binding.runtime_object.current_version
         if version.nil?
           add(platform.name, :warning, "runtime_missing", "web binding #{binding.key}: runtime #{binding.runtime} has no installed version")
-        elsif !WarpEngine::Publish::WebBinder.components_installed?(version, binding)
+        elsif !Publish::WebBinder.components_installed?(version, binding)
           add(platform.name, :warning, "runtime_component", "web binding #{binding.key}: #{version.label} lacks a component the binding needs")
         end
       end
@@ -195,11 +195,11 @@ module WarpEngine
         return if platform.legacy?
 
         template = platform.definition.ci_template.to_s
-        path = Pathname.new(template).absolute? ? Pathname.new(template) : WarpEngine::Ci::PipelineConfig::TEMPLATES_DIR.join("#{template}.yaml.erb")
+        path = Pathname.new(template).absolute? ? Pathname.new(template) : Ci::PipelineConfig::TEMPLATES_DIR.join("#{template}.yaml.erb")
         return add(platform.name, :error, "ci_template_missing", "CI template #{template} is not there (#{path})") unless path.file?
 
         cases(platform).each do |options|
-          WarpEngine::Platform::IntegrityService::RENDERERS.each { |renderer| render(platform, renderer, options) }
+          RENDERERS.each { |renderer| render(platform, renderer, options) }
         end
       end
 
@@ -211,7 +211,7 @@ module WarpEngine
           disabled = variant.disableable_kinds
           [ base ] +
             platform.options.flat_map { |option| option.values.map { |value| base.merge(option.name => value) } } +
-            (disabled.any? ? [ base.merge(WarpEngine::Ci::PipelineConfig::DISABLE_OPTION => disabled.join(",")) ] : [])
+            (disabled.any? ? [ base.merge(Ci::PipelineConfig::DISABLE_OPTION => disabled.join(",")) ] : [])
         end
       end
 
@@ -230,12 +230,12 @@ module WarpEngine
       def case_text(options) = options.empty? ? "" : " with #{options.map { |key, value| "#{key}: #{value}" }.join(', ')}"
 
       def check_names_of_disabling
-        clash = [ WarpEngine::Platform::WEB, WarpEngine::Platform::STORES ] & WarpEngine::AssetKinds.names
+        clash = [ WEB, STORES ] & AssetKinds.names
         clash.each { |name| add("*", :error, "disable_name", "#{name} is an asset kind and a disable name at once") }
       end
 
       def check_labels(names)
-        names.map { |name| WarpEngine::Platform.find!(name) }.group_by(&:label).each do |label, platforms|
+        names.map { |name| Platform.find!(name) }.group_by(&:label).each do |label, platforms|
           next if label.blank? || platforms.size < 2
 
           add("*", :warning, "label_taken", "#{platforms.map(&:name).join(', ')} share the label #{label}")
@@ -243,9 +243,9 @@ module WarpEngine
       end
 
       def check_store_engines(names)
-        WarpEngine::Clients::ALL.each_value do |client|
+        Clients::ALL.each_value do |client|
           client.config_template.fetch("platforms", {}).each do |name, spec|
-            next if WarpEngine::Platform.exists?(name) && !names.include?(name)
+            next if Platform.exists?(name) && !names.include?(name)
 
             check_store_platform(client, name, spec)
           end
@@ -253,9 +253,9 @@ module WarpEngine
       end
 
       def check_store_platform(client, name, spec)
-        return add(name, :error, "store_platform", "the #{client.label} store carries #{name}, which is not a platform") unless WarpEngine::Platform.exists?(name)
+        return add(name, :error, "store_platform", "the #{client.label} store carries #{name}, which is not a platform") unless Platform.exists?(name)
 
-        platform = WarpEngine::Platform.find!(name)
+        platform = Platform.find!(name)
         kinds = (spec["kind"].is_a?(Hash) ? spec["kind"].values : Array(spec["kind"])).flatten.map(&:to_s)
         kinds.reject { |kind| platform.expected_kinds.include?(kind) || variants(platform).any? { |variant| variant.expected_kinds.include?(kind) } }.each do |kind|
           add(name, :error, "store_kind", "the #{client.label} store installs #{kind}, a kind the platform does not publish")
@@ -277,32 +277,32 @@ module WarpEngine
       end
 
       def check_feeds(names)
-        feeds = WarpEngine::Feeds.validate!
+        feeds = Feeds.validate!
         feeds.each do |feed|
           next unless feed.respond_to?(:kinds)
 
           feed.platforms.each do |name|
             next unless names.include?(name)
 
-            platform = WarpEngine::Platform.find!(name)
+            platform = Platform.find!(name)
             published = variants(platform).flat_map(&:expected_kinds)
             (feed.kinds - published).each do |kind|
               add(name, :error, "feed_kind", "feed #{feed.key} carries #{kind}, a kind the platform does not publish")
             end
           end
         end
-      rescue WarpEngine::ConfigurationError => e
+      rescue ConfigurationError => e
         add("*", :error, "feeds", e.message)
       end
 
       def check_host(names)
         configured = WarpEngine.ci.configured? ? WarpEngine.ci.platforms.to_h.transform_keys(&:to_s) : nil
         if configured
-          (configured.keys - WarpEngine::Platform.names).each { |name| add(name, :error, "ci_unknown", "the CI settings name #{name}, which is not a platform") }
-          names.each { |name| check_ci_spec(WarpEngine::Platform.find!(name), configured[name]) }
+          (configured.keys - Platform.names).each { |name| add(name, :error, "ci_unknown", "the CI settings name #{name}, which is not a platform") }
+          names.each { |name| check_ci_spec(Platform.find!(name), configured[name]) }
         end
         { "platform_tooling" => WarpEngine.config.platform_toolings, "platform_web" => WarpEngine.config.platform_web_changes }.each do |setting, by_platform|
-          (by_platform.keys.map(&:to_s) - WarpEngine::Platform.names).each do |name|
+          (by_platform.keys.map(&:to_s) - Platform.names).each do |name|
             add(name, :error, "#{setting}_unknown", "#{setting} names #{name}, which is not a platform")
           end
         end
@@ -316,17 +316,17 @@ module WarpEngine
         return if platform.legacy? || spec[:exporter].present?
 
         template = platform.definition.ci_template.to_s
-        path = Pathname.new(template).absolute? ? Pathname.new(template) : WarpEngine::Ci::PipelineConfig::TEMPLATES_DIR.join("#{template}.yaml.erb")
+        path = Pathname.new(template).absolute? ? Pathname.new(template) : Ci::PipelineConfig::TEMPLATES_DIR.join("#{template}.yaml.erb")
         return unless path.file? && path.read.include?("exporter")
 
         add(platform.name, :error, "ci_exporter", "its template runs a step in the exporter image, which the CI settings do not give")
       end
 
       def check_softwares(names)
-        WarpEngine::Catalog::Software.kept.where.not(platform: WarpEngine::Platform.names).group(:platform).count.each do |name, count|
+        Catalog::Software.kept.where.not(platform: Platform.names).group(:platform).count.each do |name, count|
           add(name.to_s, :error, "software_platform", "#{count} software#{'s' unless count == 1} on #{name.inspect}, which is not a platform")
         end
-        WarpEngine::Catalog::Software.kept.where(platform: names).find_each do |software|
+        Catalog::Software.kept.where(platform: names).find_each do |software|
           software.valid?
           messages = %i[app disabled_kinds].flat_map { |attribute| software.errors.full_messages_for(attribute) }
           messages.each { |message| add(software.platform, :error, "software_invalid", "#{software.name}: #{message}") }
@@ -335,10 +335,10 @@ module WarpEngine
       end
 
       def check_assets(software)
-        platform = WarpEngine::Platform.find(software.platform, app: software.app)
+        platform = Platform.find(software.platform, app: software.app)
         return if platform.nil?
 
-        unexpected = WarpEngine::Catalog::ReleaseAsset.kept.joins(:release).merge(WarpEngine::Catalog::Release.kept)
+        unexpected = Catalog::ReleaseAsset.kept.joins(:release).merge(Catalog::Release.kept)
                                              .where(releases: { software_id: software.id }).where.not(kind: platform.definition.expected_kinds).distinct.pluck(:kind)
         return if unexpected.empty?
 

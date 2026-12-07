@@ -2,7 +2,7 @@ module WarpEngine
   module Ci
     # Base controller of the CI pipeline endpoints. Responds 503
     # <tt>{ "error": "CI not configured" }</tt> when no CI adapter is configured.
-    class BaseController < WarpEngine::ApiController
+    class BaseController < ApiController
       before_action :require_ci!
 
       private
@@ -13,7 +13,7 @@ module WarpEngine
         render json: { error: "CI not configured" }, status: :service_unavailable
       end
 
-      def ci_repository_service = @ci_repository_service ||= WarpEngine::Ci::RepositoryService.new
+      def ci_repository_service = @ci_repository_service ||= RepositoryService.new
     end
   end
 end

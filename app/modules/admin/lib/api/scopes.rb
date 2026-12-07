@@ -13,7 +13,7 @@ module WarpEngine
         # (the +sync_pairings+ resource), nothing else.
         PAIR   = "sync:pair".freeze
         # Every admin scope; a token holding any of them is an admin token.
-        ALL    = [ WarpEngine::Admin::Api::Scopes::READ, WarpEngine::Admin::Api::Scopes::WRITE, WarpEngine::Admin::Api::Scopes::TOKENS, WarpEngine::Admin::Api::Scopes::PAIR ].freeze
+        ALL    = [ READ, WRITE, TOKENS, PAIR ].freeze
       end
     end
   end

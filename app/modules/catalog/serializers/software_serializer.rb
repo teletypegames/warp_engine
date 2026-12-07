@@ -32,7 +32,7 @@ module WarpEngine
       field(:ownerId) { |sw| sw.owner_id }
       field(:highlighted)  { |sw| sw.highlighted ? true : false }
       field(:disabledKinds) { |sw| sw.disabled_kinds }
-      field(:links) { |sw| WarpEngine::Catalog::SoftwareLinkSerializer.render_as_hash(sw.links) }
+      field(:links) { |sw| SoftwareLinkSerializer.render_as_hash(sw.links) }
       field(:source) { |sw|
         source = sw.source
         source && { url: source.url, ref: source.ref, public: source.public, verifiedAt: source.verified_at&.utc&.strftime(TS_FORMAT) }
@@ -40,21 +40,21 @@ module WarpEngine
       field(:forksAllowed) { |sw| sw.forkable? }
       field(:forkOf) { |sw|
         sw.fork? ? { engine: sw.fork_of_engine, name: sw.fork_of_name, version: sw.fork_of_version, repo: sw.fork_of_repo,
-                     local: WarpEngine::Forks.own?(sw.fork_of_engine) } : nil
+                     local: Forks.own?(sw.fork_of_engine) } : nil
       }
-      field(:forksCount) { |sw| WarpEngine::Current.fork_count(sw) }
+      field(:forksCount) { |sw| Current.fork_count(sw) }
       field(:fediverse) { |sw|
-        actor = WarpEngine::Current.fediverse_actor(sw)
-        actor && { handle: "@#{actor.handle}@#{WarpEngine::ActivityPub.domain}", url: WarpEngine::ActivityPub.actor_url(actor.id) }
+        actor = Current.fediverse_actor(sw)
+        actor && { handle: "@#{actor.handle}@#{ActivityPub.domain}", url: ActivityPub.actor_url(actor.id) }
       }
-      field(:platformLinks) { |sw| WarpEngine::Catalog::PlatformLinkSerializer.render_as_hash(WarpEngine::Catalog::PlatformLink.for_platform(sw.platform)) }
+      field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(PlatformLink.for_platform(sw.platform)) }
       field(:imageUrl) { |sw|
         si = sw.software_images.detect(&:is_default?) || sw.software_images.first
-        si ? WarpEngine::Catalog::Images.url_for(si.image_id) : nil
+        si ? Images.url_for(si.image_id) : nil
       }
       field(:images) { |sw|
         sw.software_images.map { |si|
-          { url: WarpEngine::Catalog::Images.url_for(si.image_id), isDefault: si.is_default?, position: si.position }
+          { url: Images.url_for(si.image_id), isDefault: si.is_default?, position: si.position }
         }
       }
     end

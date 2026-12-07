@@ -45,7 +45,7 @@ module WarpEngine
       # Returns the decrypted secret, or +nil+ when none is stored or it does
       # not decrypt with the current key.
       def secret
-        Sync::SecretBox.decrypt(self[:secret])
+        SecretBox.decrypt(self[:secret])
       end
 
       # Stores +value+ encrypted and keeps its prefix; a blank +value+ leaves
@@ -53,7 +53,7 @@ module WarpEngine
       def secret=(value)
         return if value.blank?
 
-        self[:secret] = Sync::SecretBox.encrypt(value.to_s.strip)
+        self[:secret] = SecretBox.encrypt(value.to_s.strip)
         self.secret_prefix = value.to_s.strip.first(8)
       end
 
@@ -63,14 +63,14 @@ module WarpEngine
       # Answers <tt>transport_option_<name></tt> with the option +name+, so a
       # form can show each transport option as a field of its own.
       def method_missing(method, *args)
-        return option(method.to_s.delete_prefix(WarpEngine::Sync::Peer::OPTION_READER)) if method.to_s.start_with?(WarpEngine::Sync::Peer::OPTION_READER) && args.empty?
+        return option(method.to_s.delete_prefix(OPTION_READER)) if method.to_s.start_with?(OPTION_READER) && args.empty?
 
         super
       end
 
       # Returns +true+ for the <tt>transport_option_<name></tt> readers (see #method_missing).
       def respond_to_missing?(method, include_private = false)
-        method.to_s.start_with?(WarpEngine::Sync::Peer::OPTION_READER) || super
+        method.to_s.start_with?(OPTION_READER) || super
       end
 
       # Returns the channels this peer narrows the outbound pushes to, as
@@ -85,13 +85,13 @@ module WarpEngine
       end
 
       # Returns the transport class (WarpEngine::Sync::Transports.find), or +nil+.
-      def transport_class = Sync::Transports.find(transport)
+      def transport_class = Transports.find(transport)
 
       # Returns a WarpEngine::Sync::Transport working for this peer. Raises
       # WarpEngine::Error for an unknown transport.
       def transport_instance
         klass = transport_class
-        raise WarpEngine::Error, "unknown sync transport #{transport.inspect}" if klass.nil?
+        raise Error, "unknown sync transport #{transport.inspect}" if klass.nil?
 
         klass.new(self)
       end
@@ -110,7 +110,7 @@ module WarpEngine
       def issue_inbound_token!
         transaction do
           previous = inbound_token
-          token = WarpEngine::Access::ApplicationToken.create!(name: "sync from #{label}", owner: self, scopes: [ WarpEngine::Access::ApplicationToken::SYNC_SCOPE ],
+          token = Access::ApplicationToken.create!(name: "sync from #{label}", owner: self, scopes: [ Access::ApplicationToken::SYNC_SCOPE ],
                                            unrestricted: true)
           update!(inbound_token: token)
           previous&.revoke!
@@ -139,7 +139,7 @@ module WarpEngine
       private
 
       def transport_is_known
-        errors.add(:transport, "is not a registered sync transport (#{Sync::Transports.keys.join(', ')})") if transport_class.nil?
+        errors.add(:transport, "is not a registered sync transport (#{Transports.keys.join(', ')})") if transport_class.nil?
       end
 
       def transport_options_are_complete
@@ -147,8 +147,8 @@ module WarpEngine
       end
 
       def allowed_channels_are_known
-        unknown = channels - WarpEngine::Catalog::ReleaseChannel::ALL
-        errors.add(:allowed_channels, "has unknown channels #{unknown.join(', ')} (#{WarpEngine::Catalog::ReleaseChannel::ALL.join(', ')})") if unknown.any?
+        unknown = channels - Catalog::ReleaseChannel::ALL
+        errors.add(:allowed_channels, "has unknown channels #{unknown.join(', ')} (#{Catalog::ReleaseChannel::ALL.join(', ')})") if unknown.any?
       end
 
       ActiveSupport.run_load_hooks(:warp_engine_sync_peer, self)

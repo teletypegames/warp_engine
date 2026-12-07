@@ -9,10 +9,10 @@ module WarpEngine
     # (#add). See WarpEngine::Sync::Transports::Http#deliver_images.
     class ImagesService
       # The manifest is not an Array of entries with a 64 hex digit sha256.
-      class InvalidManifest < WarpEngine::Error; end
+      class InvalidManifest < Error; end
 
       # The uploaded file's digest is not the one it was sent with.
-      class DigestMismatch < WarpEngine::Error; end
+      class DigestMismatch < Error; end
 
       # One manifest entry: the image's +sha256+, +filename+, +content_type+
       # and whether it is the +default+ one.
@@ -29,14 +29,14 @@ module WarpEngine
       # +filename+, +contentType+, +default+; string or symbol keys). Raises
       # InvalidManifest.
       def self.entries(raw)
-        raise WarpEngine::Sync::ImagesService::InvalidManifest, "images must be an array" unless raw.is_a?(Array)
+        raise InvalidManifest, "images must be an array" unless raw.is_a?(Array)
 
         raw.map do |item|
           item = item.to_h.stringify_keys
           sha = item["sha256"].to_s.downcase
-          raise WarpEngine::Sync::ImagesService::InvalidManifest, "every image needs a sha256 (64 hex digits)" unless sha.match?(WarpEngine::Sync::ImagesService::SHA256)
+          raise InvalidManifest, "every image needs a sha256 (64 hex digits)" unless sha.match?(SHA256)
 
-          WarpEngine::Sync::ImagesService::Entry.new(sha256: sha, filename: item["filename"].to_s, content_type: item["contentType"].to_s,
+          Entry.new(sha256: sha, filename: item["filename"].to_s, content_type: item["contentType"].to_s,
                     default: [ true, "true", "1" ].include?(item["default"]))
         end
       end
@@ -50,15 +50,15 @@ module WarpEngine
         links = software.software_images.ordered.to_a
         by_sha = links.each_with_object({}) { |link, map| (sha = link.sha256) && map[sha] ||= link }
         missing = entries.map(&:sha256).uniq - by_sha.keys
-        return WarpEngine::Sync::ImagesService::Outcome.new(applied: false, missing: missing) if missing.any?
+        return Outcome.new(applied: false, missing: missing) if missing.any?
 
-        WarpEngine::Catalog::SoftwareImage.transaction do
+        Catalog::SoftwareImage.transaction do
           kept = entries.uniq(&:sha256).each_with_index.map do |entry, index|
             by_sha[entry.sha256].tap { |link| link.update!(position: index, is_default: entry.default, origin: origin) }
           end
           (links - kept).each(&:destroy!)
         end
-        WarpEngine::Sync::ImagesService::Outcome.new(applied: true, missing: [])
+        Outcome.new(applied: true, missing: [])
       end
 
       # Adds the uploaded file +upload+ (an ActionDispatch::Http::UploadedFile)
@@ -72,9 +72,9 @@ module WarpEngine
         return existing if existing
 
         digest = Digest::SHA256.file(upload.tempfile.path).hexdigest
-        raise WarpEngine::Sync::ImagesService::DigestMismatch, "SHA256 mismatch" unless ActiveSupport::SecurityUtils.secure_compare(digest, sha)
+        raise DigestMismatch, "SHA256 mismatch" unless ActiveSupport::SecurityUtils.secure_compare(digest, sha)
 
-        WarpEngine::Catalog::SoftwareImage.create!(software: software, file_upload: upload, origin: origin,
+        Catalog::SoftwareImage.create!(software: software, file_upload: upload, origin: origin,
                               position: software.software_images.maximum(:position).to_i + 1)
       end
     end

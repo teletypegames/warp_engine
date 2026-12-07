@@ -5,7 +5,7 @@ module WarpEngine
     # token with the +sync+ scope in <tt>X-Update-Secret</tt> (see
     # WarpEngine::Access::UpdateAuthentication).
     class RemovalsController < ApiController
-      include WarpEngine::Access::UpdateAuthentication
+      include Access::UpdateAuthentication
 
       resource_description do
         short "Removals from sync"
@@ -31,14 +31,14 @@ module WarpEngine
       # <tt>{ "removed": [...], "software": ... }</tt>; 400 without a name,
       # and 401, 403, 404 and 409 as listed.
       def destroy
-        unless update_authorized?(required_scope: [ WarpEngine::Access::ApplicationToken::SYNC_SCOPE ])
+        unless update_authorized?(required_scope: [ Access::ApplicationToken::SYNC_SCOPE ])
           return render(json: { error: "Unauthorized" }, status: :unauthorized)
         end
 
         name = params[:name].to_s
         return render(json: { error: "name is required" }, status: :bad_request) if name.blank?
 
-        service = WarpEngine::Sync::InboundService.new
+        service = Sync::InboundService.new
         if (refusal = service.refuse_removal(token: current_application_token))
           log(name, nil, refusal.status, refusal.message)
           return render(json: { error: refusal.message }, status: refusal.status)
@@ -57,8 +57,8 @@ module WarpEngine
       private
 
       def log(name, peer, status, message)
-        WarpEngine::Sync::Event.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
-                                  software_id: WarpEngine::Catalog::Software.where(name: name).pick(:id), software_name: name,
+        Sync::Event.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
+                                  software_id: Catalog::Software.where(name: name).pick(:id), software_name: name,
                                   version: params[:version].presence, step: "remove", http_status: status, message: message,
                                   token_prefix: current_application_token&.token_prefix)
       end

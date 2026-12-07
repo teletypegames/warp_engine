@@ -32,6 +32,6 @@ module WarpEngine
 
     private
 
-    def resolve_mime(path) = WarpEngine::Storage.mime_for(path)
+    def resolve_mime(path) = Storage.mime_for(path)
   end
 end

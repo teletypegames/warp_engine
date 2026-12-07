@@ -30,7 +30,7 @@ module WarpEngine
       def reason_for(software, version)
         return "the release has no software" if software.nil?
 
-        channel = WarpEngine::Catalog::ReleaseChannel.of(version)
+        channel = Catalog::ReleaseChannel.of(version)
         return "the #{channel} channel is not in allowed_channels" unless list(:allowed_channels).include?(channel)
         return "the #{channel} channel is not in #{@peer.label}'s channels" if peer_refuses?(channel)
 
@@ -48,9 +48,9 @@ module WarpEngine
 
       # Returns +true+ when the kind lists of +config+ let the files of +kind+ go.
       def self.kind_allowed?(kind, config)
-        kind = WarpEngine::AssetKinds.canonical(kind)
-        allowed = WarpEngine::AssetKinds.canonical_list(config.try(:allowed_kinds))
-        return false if WarpEngine::AssetKinds.canonical_list(config.try(:denied_kinds)).include?(kind)
+        kind = AssetKinds.canonical(kind)
+        allowed = AssetKinds.canonical_list(config.try(:allowed_kinds))
+        return false if AssetKinds.canonical_list(config.try(:denied_kinds)).include?(kind)
 
         allowed.empty? || allowed.include?(kind)
       end

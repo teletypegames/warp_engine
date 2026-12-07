@@ -1,7 +1,7 @@
 module WarpEngine
   class Access
     # Revokes client bearer tokens (signing a client out).
-    class TokensController < WarpEngine::ApiController
+    class TokensController < ApiController
       resource_description do
         short "Client tokens"
       end
@@ -17,7 +17,7 @@ module WarpEngine
         token = current_access_token
         return head(:unauthorized) if token.nil?
 
-        WarpEngine::Access::DeviceGrantService.new.revoke(token: token)
+        DeviceGrantService.new.revoke(token: token)
         head :no_content
       end
     end

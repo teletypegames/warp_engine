@@ -29,7 +29,7 @@ module WarpEngine
         # Declares the builtin runtime +name+ with the Builder DSL. Returns its
         # Definition.
         def define(name, &block)
-          builder = WarpEngine::Platform::Runtime::Builder.new(name)
+          builder = Builder.new(name)
           builder.instance_eval(&block)
           builtin_definitions[name.to_s] = builder.build
         end
@@ -63,7 +63,7 @@ module WarpEngine
 
         # Returns the directory of the version +version+ of the runtime +name+,
         # relative to the file container.
-        def directory(name, version) = "#{WarpEngine::Platform::Runtime::ROOT}/#{name}-#{version}"
+        def directory(name, version) = "#{ROOT}/#{name}-#{version}"
       end
 
       # The runtime name as a String.
@@ -101,7 +101,7 @@ module WarpEngine
       # to: the chosen version, or for an uploaded runtime without a choice the
       # newest installed one. +nil+ when it is not installed.
       def current_version
-        scope = WarpEngine::Platform::RuntimeVersion.kept.where(name: name)
+        scope = RuntimeVersion.kept.where(name: name)
         version = chosen_version
         version ? scope.find_by(version: version) : scope.order(created_at: :desc, id: :desc).first
       end
@@ -110,7 +110,7 @@ module WarpEngine
       # [WarpEngine::Platform, WarpEngine::Platform::WebBinding] pairs (enabled
       # ones only, unless +all+).
       def bindings(all: false)
-        WarpEngine::Platform.all.flat_map do |platform|
+        Platform.all.flat_map do |platform|
           list = all ? platform.all_web_bindings : platform.web_bindings
           list.select { |binding| binding.runtime == name }.map { |binding| [ platform, binding ] }
         end
@@ -138,7 +138,7 @@ module WarpEngine
       # Returns +true+ when +other+ is a Runtime of the same name or a value
       # whose +to_s+ is the name. Also available as +eql?+.
       def ==(other)
-        other.is_a?(WarpEngine::Platform::Runtime) ? name == other.name : name == other.to_s
+        other.is_a?(Runtime) ? name == other.name : name == other.to_s
       end
       alias eql? ==
 

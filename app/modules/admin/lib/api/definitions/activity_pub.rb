@@ -8,9 +8,9 @@ module WarpEngine
         # 409 while ActivityPub is off.
         module ActivityPub
           # Short name of AdminApi::Schema.
-          S = WarpEngine::Admin::Api::Schema
+          S = Schema
           # Short name of Definitions::Schemas.
-          X = WarpEngine::Admin::Api::Definitions::Schemas
+          X = Schemas
 
           # The options of every resource here: available only while ActivityPub is on.
           OPTIONS = { condition: -> { WarpEngine::ActivityPub.enabled? },
@@ -32,9 +32,9 @@ module WarpEngine
           # on/off; followers get an +Update+), its followers (list, remove one)
           # and the backfill (WarpEngine::ActivityPub::CatalogService#backfill).
           def actors(api)
-            api.resource(:ap_actors, label: "Fediverse actors", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_actors", summary: "The fediverse actors of the catalog", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_actor,
-                     filters: { kind: WarpEngine::Admin::Api::Definitions::ActivityPub::S.enum(WarpEngine::ActivityPub::Actor::KINDS), enabled: WarpEngine::Admin::Api::Definitions::ActivityPub::S.boolean },
+            api.resource(:ap_actors, label: "Fediverse actors", **OPTIONS) do |r|
+              r.list "/ap_actors", summary: "The fediverse actors of the catalog", item: X.ap_actor,
+                     filters: { kind: S.enum(WarpEngine::ActivityPub::Actor::KINDS), enabled: S.boolean },
                      sort: { handle: :handle, createdAt: :created_at } do |ctx|
                 scope = WarpEngine::ActivityPub::Actor.kept.includes(:software)
                 scope = scope.where(kind: ctx[:kind]) if ctx[:kind].present?
@@ -42,21 +42,21 @@ module WarpEngine
                 ctx.list(scope, WarpEngine::ActivityPub::ActorAdminSerializer)
               end
 
-              r.get "/ap_actors/:id", summary: "One fediverse actor", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_actor do |ctx|
+              r.get "/ap_actors/:id", summary: "One fediverse actor", item: X.ap_actor do |ctx|
                 ctx.ok(WarpEngine::ActivityPub::ActorAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Actor.kept.find(ctx.id)))
               end
 
               r.update "/ap_actors/:id", summary: "Change the handle of an actor or turn it off; its followers get an Update",
-                                        body: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_actor_body, item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_actor do |ctx|
+                                        body: X.ap_actor_body, item: X.ap_actor do |ctx|
                 actor = WarpEngine::ActivityPub::Actor.kept.find(ctx.id)
                 WarpEngine::ActivityPub::CatalogService.new.change_actor(actor, ctx.attributes)
                 ctx.ok(WarpEngine::ActivityPub::ActorAdminSerializer.render_as_hash(actor))
               rescue ActiveRecord::RecordInvalid => e
-                raise WarpEngine::Admin::Api::Error.invalid(e.record)
+                raise Error.invalid(e.record)
               end
 
               r.action :get, "/ap_actors/:id/followers", name: :followers, many: true,
-                       summary: "The followers of an actor (newest 500)", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_follower do |ctx|
+                       summary: "The followers of an actor (newest 500)", item: X.ap_follower do |ctx|
                 actor = WarpEngine::ActivityPub::Actor.kept.find(ctx.id)
                 ctx.ok(WarpEngine::ActivityPub::FollowerAdminSerializer.render_as_hash(actor.followers.order(created_at: :desc).limit(500).to_a))
               end
@@ -67,9 +67,9 @@ module WarpEngine
                 ctx.no_content
               end
 
-              r.action :post, "/ap_actors/backfill", name: :backfill, item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_backfill,
+              r.action :post, "/ap_actors/backfill", name: :backfill, item: X.ap_backfill,
                        summary: "Give every eligible software an actor and write the posts of its releases, without sending them",
-                       body: WarpEngine::Admin::Api::Definitions::ActivityPub::S.object({ dryRun: WarpEngine::Admin::Api::Definitions::ActivityPub::S.boolean("Only list what it would do") }) do |ctx|
+                       body: S.object({ dryRun: S.boolean("Only list what it would do") }) do |ctx|
                 dry_run = ctx[:dryRun] == true
                 result = WarpEngine::ActivityPub::CatalogService.new.backfill(dry_run: dry_run)
                 ctx.ok({ dryRun: dry_run, actors: result.actors, notes: result.notes })
@@ -79,9 +79,9 @@ module WarpEngine
 
           # Declares the read-only +ap_notes+ resource on +api+: the posts, newest first.
           def notes(api)
-            api.resource(:ap_notes, label: "Fediverse posts", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_notes", summary: "The posts of the actors, newest first", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_note,
-                     filters: { actorId: WarpEngine::Admin::Api::Definitions::ActivityPub::S.integer, delivered: WarpEngine::Admin::Api::Definitions::ActivityPub::S.boolean },
+            api.resource(:ap_notes, label: "Fediverse posts", **OPTIONS) do |r|
+              r.list "/ap_notes", summary: "The posts of the actors, newest first", item: X.ap_note,
+                     filters: { actorId: S.integer, delivered: S.boolean },
                      sort: { publishedAt: :published_at, likesCount: :likes_count }, default_sort: "-publishedAt" do |ctx|
                 scope = WarpEngine::ActivityPub::Note.kept.includes(release: :software)
                 scope = scope.where(ap_actor_id: ctx[:actorId]) if ctx[:actorId].present?
@@ -89,7 +89,7 @@ module WarpEngine
                 ctx.list(scope, WarpEngine::ActivityPub::NoteAdminSerializer)
               end
 
-              r.get "/ap_notes/:id", summary: "One post", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_note do |ctx|
+              r.get "/ap_notes/:id", summary: "One post", item: X.ap_note do |ctx|
                 ctx.ok(WarpEngine::ActivityPub::NoteAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Note.find(ctx.id)))
               end
             end
@@ -97,9 +97,9 @@ module WarpEngine
 
           # Declares the +ap_deliveries+ resource on +api+: the delivery log, and sending one again.
           def deliveries(api)
-            api.resource(:ap_deliveries, label: "Fediverse deliveries", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_deliveries", summary: "The delivery log, newest first", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_delivery,
-                     filters: { status: WarpEngine::Admin::Api::Definitions::ActivityPub::S.enum(WarpEngine::ActivityPub::Delivery::STATUSES), actorId: WarpEngine::Admin::Api::Definitions::ActivityPub::S.integer, activityType: WarpEngine::Admin::Api::Definitions::ActivityPub::S.string },
+            api.resource(:ap_deliveries, label: "Fediverse deliveries", **OPTIONS) do |r|
+              r.list "/ap_deliveries", summary: "The delivery log, newest first", item: X.ap_delivery,
+                     filters: { status: S.enum(WarpEngine::ActivityPub::Delivery::STATUSES), actorId: S.integer, activityType: S.string },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
                 scope = WarpEngine::ActivityPub::Delivery.all
                 scope = scope.where(status: ctx[:status]) if ctx[:status].present?
@@ -108,11 +108,11 @@ module WarpEngine
                 ctx.list(scope, WarpEngine::ActivityPub::DeliveryAdminSerializer)
               end
 
-              r.get "/ap_deliveries/:id", summary: "One delivery", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_delivery do |ctx|
+              r.get "/ap_deliveries/:id", summary: "One delivery", item: X.ap_delivery do |ctx|
                 ctx.ok(WarpEngine::ActivityPub::DeliveryAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Delivery.find(ctx.id)))
               end
 
-              r.action :post, "/ap_deliveries/:id/retry", name: :retry, item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_delivery,
+              r.action :post, "/ap_deliveries/:id/retry", name: :retry, item: X.ap_delivery,
                        summary: "Send a delivery again" do |ctx|
                 delivery = WarpEngine::ActivityPub::DeliveryService.new.retry(WarpEngine::ActivityPub::Delivery.find(ctx.id))
                 ctx.ok(WarpEngine::ActivityPub::DeliveryAdminSerializer.render_as_hash(delivery))
@@ -123,18 +123,18 @@ module WarpEngine
           # Declares the +ap_blocked_domains+ resource on +api+: list, block
           # (drops the followers from there), unblock.
           def blocked_domains(api)
-            api.resource(:ap_blocked_domains, label: "Blocked fediverse domains", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_blocked_domains", summary: "The blocked domains (besides the configured ones)", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_blocked_domain,
+            api.resource(:ap_blocked_domains, label: "Blocked fediverse domains", **OPTIONS) do |r|
+              r.list "/ap_blocked_domains", summary: "The blocked domains (besides the configured ones)", item: X.ap_blocked_domain,
                      sort: { domain: :domain, createdAt: :created_at } do |ctx|
                 ctx.list(WarpEngine::ActivityPub::BlockedDomain.all, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
               end
 
               r.create "/ap_blocked_domains", summary: "Block a domain: its follows are refused, its followers dropped",
-                                             body: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_blocked_domain_body, required: %i[domain], item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_blocked_domain do |ctx|
+                                             body: X.ap_blocked_domain_body, required: %i[domain], item: X.ap_blocked_domain do |ctx|
                 record = WarpEngine::ActivityPub::CatalogService.new.block_domain(domain: ctx[:domain], reason: ctx[:reason])
                 ctx.created(WarpEngine::ActivityPub::BlockedDomainAdminSerializer.render_as_hash(record))
               rescue ActiveRecord::RecordInvalid => e
-                raise WarpEngine::Admin::Api::Error.invalid(e.record)
+                raise Error.invalid(e.record)
               end
 
               r.delete "/ap_blocked_domains/:id", summary: "Unblock a domain" do |ctx|
@@ -148,24 +148,24 @@ module WarpEngine
           # one follows; follow one (WarpEngine::ActivityPub::RemoteService#follow),
           # stop following (its releases go too).
           def remote_follows(api)
-            api.resource(:ap_remote_follows, label: "Followed engines", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_remote_follows", summary: "The engines this one follows", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_follow,
-                     filters: { status: WarpEngine::Admin::Api::Definitions::ActivityPub::S.enum(WarpEngine::ActivityPub::RemoteFollow::STATUSES) }, sort: { createdAt: :created_at } do |ctx|
+            api.resource(:ap_remote_follows, label: "Followed engines", **OPTIONS) do |r|
+              r.list "/ap_remote_follows", summary: "The engines this one follows", item: X.ap_remote_follow,
+                     filters: { status: S.enum(WarpEngine::ActivityPub::RemoteFollow::STATUSES) }, sort: { createdAt: :created_at } do |ctx|
                 scope = WarpEngine::ActivityPub::RemoteFollow.kept
                 scope = scope.where(status: ctx[:status]) if ctx[:status].present?
                 ctx.list(scope, WarpEngine::ActivityPub::RemoteFollowAdminSerializer)
               end
 
-              r.get "/ap_remote_follows/:id", summary: "One followed engine", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_follow do |ctx|
+              r.get "/ap_remote_follows/:id", summary: "One followed engine", item: X.ap_remote_follow do |ctx|
                 ctx.ok(WarpEngine::ActivityPub::RemoteFollowAdminSerializer.render_as_hash(WarpEngine::ActivityPub::RemoteFollow.kept.find(ctx.id)))
               end
 
               r.create "/ap_remote_follows", summary: "Follow another engine's catalog actor; pending until it accepts",
-                                            body: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_follow_body, required: %i[target], item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_follow do |ctx|
+                                            body: X.ap_remote_follow_body, required: %i[target], item: X.ap_remote_follow do |ctx|
                 follow = WarpEngine::ActivityPub::RemoteService.new.follow(ctx[:target])
                 ctx.created(WarpEngine::ActivityPub::RemoteFollowAdminSerializer.render_as_hash(follow))
               rescue WarpEngine::ActivityPub::RemoteService::NotAnEngine, WarpEngine::ActivityPub::Http::Failed => e
-                raise WarpEngine::Admin::Api::Error.new(422, e.message)
+                raise Error.new(422, e.message)
               end
 
               r.delete "/ap_remote_follows/:id", summary: "Stop following an engine; its releases go too" do |ctx|
@@ -178,9 +178,9 @@ module WarpEngine
           # Declares the +ap_remote_releases+ resource on +api+: the releases the
           # followed engines posted; hide one, delete one.
           def remote_releases(api)
-            api.resource(:ap_remote_releases, label: "Releases of followed engines", **WarpEngine::Admin::Api::Definitions::ActivityPub::OPTIONS) do |r|
-              r.list "/ap_remote_releases", summary: "The releases the followed engines posted, newest first", item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_release,
-                     filters: { followId: WarpEngine::Admin::Api::Definitions::ActivityPub::S.integer, hidden: WarpEngine::Admin::Api::Definitions::ActivityPub::S.boolean, software: WarpEngine::Admin::Api::Definitions::ActivityPub::S.string("Software name") },
+            api.resource(:ap_remote_releases, label: "Releases of followed engines", **OPTIONS) do |r|
+              r.list "/ap_remote_releases", summary: "The releases the followed engines posted, newest first", item: X.ap_remote_release,
+                     filters: { followId: S.integer, hidden: S.boolean, software: S.string("Software name") },
                      sort: { publishedAt: :published_at }, default_sort: "-publishedAt" do |ctx|
                 scope = WarpEngine::ActivityPub::RemoteRelease.kept
                 scope = scope.where(ap_remote_follow_id: ctx[:followId]) if ctx[:followId].present?
@@ -190,7 +190,7 @@ module WarpEngine
               end
 
               r.update "/ap_remote_releases/:id", summary: "Hide a release of a followed engine, or show it again",
-                                                 body: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_release_body, required: %i[hidden], item: WarpEngine::Admin::Api::Definitions::ActivityPub::X.ap_remote_release do |ctx|
+                                                 body: X.ap_remote_release_body, required: %i[hidden], item: X.ap_remote_release do |ctx|
                 record = WarpEngine::ActivityPub::RemoteRelease.kept.find(ctx.id)
                 record.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::ActivityPub::RemoteReleaseAdminSerializer.render_as_hash(ctx.save!(record)))

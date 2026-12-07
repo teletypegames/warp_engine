@@ -4,7 +4,7 @@ module WarpEngine
     # (WarpEngine::Clients) run, which an installed engine checks to
     # update itself.
     class ReleasesController < ApiController
-      include WarpEngine::Clients::ConfigUrls
+      include ConfigUrls
 
       resource_description do
         short "Store engines"

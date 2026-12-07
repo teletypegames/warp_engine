@@ -12,18 +12,18 @@ module WarpEngine
       REMOTE_NAME = "wplocal".freeze
 
       # [providers] the WarpEngine::Local::ProviderService that turns the providers on
-      def initialize(providers: WarpEngine::Local::ProviderService.new)
+      def initialize(providers: ProviderService.new)
         @providers = providers
       end
 
       # Queues the set-up of +software+ for +owner+ (who owns the CI token).
       # Returns the WarpEngine::Local::Task.
       def queue(software, owner)
-        raise Local::Error, Local.unavailable_reason unless Local.available?
+        raise Error, Local.unavailable_reason unless Local.available?
 
-        task = WarpEngine::Local::Task.create!(kind: "local_ci", target: software.id.to_s,
+        task = Task.create!(kind: "local_ci", target: software.id.to_s,
                                            result: { "ownerType" => owner.class.name, "ownerId" => owner.id })
-        WarpEngine::Local::TaskJob.perform_later(task.id)
+        TaskJob.perform_later(task.id)
         task
       end
 
@@ -31,13 +31,13 @@ module WarpEngine
       # Returns the result Hash. Raises WarpEngine::Local::Error or
       # WarpEngine::Ci::Scm::Error when a step fails.
       def setup(task)
-        software = WarpEngine::Catalog::Software.kept.find(task.target)
+        software = Catalog::Software.kept.find(task.target)
         owner = owner_of(task)
         scm = @providers.ensure_role(:scm, task)
         ci = @providers.ensure_role(:ci, task)
         task.step!("give #{software.name} its repository and CI")
-        connected = WarpEngine::Publish::ScaffoldService.new(scm: WarpEngine.scm, ci: WarpEngine.ci).connect(software: software, owner: owner)
-        result = { remoteName: WarpEngine::Local::CiService::REMOTE_NAME, ciRepositoryId: connected.ci_repository&.id, warnings: connected.warnings }
+        connected = Publish::ScaffoldService.new(scm: WarpEngine.scm, ci: WarpEngine.ci).connect(software: software, owner: owner)
+        result = { remoteName: REMOTE_NAME, ciRepositoryId: connected.ci_repository&.id, warnings: connected.warnings }
         [ scm, ci ].each { |provider| provider.connect(software, task, result) }
         result
       end
@@ -45,10 +45,10 @@ module WarpEngine
       # Stops CI for +software+ (its repository stays). Returns +true+ when a
       # repository was active.
       def teardown(software)
-        repository = WarpEngine::Ci::Repository.active.find_by(software: software)
+        repository = Ci::Repository.active.find_by(software: software)
         return false unless repository
 
-        WarpEngine::Ci::RepositorySyncService.new(ci: WarpEngine.ci).deactivate(repository.woodpecker_repo_id)
+        Ci::RepositorySyncService.new(ci: WarpEngine.ci).deactivate(repository.woodpecker_repo_id)
         true
       end
 
@@ -56,7 +56,7 @@ module WarpEngine
 
       def owner_of(task)
         data = task.result.to_h
-        data["ownerType"].to_s.safe_constantize&.find_by(id: data["ownerId"]) or raise Local::Error, "the owner of the CI token is gone"
+        data["ownerType"].to_s.safe_constantize&.find_by(id: data["ownerId"]) or raise Error, "the owner of the CI token is gone"
       end
     end
   end

@@ -13,7 +13,7 @@ module WarpEngine
         note = service.note(params[:id], deleted: true)
         return head(:not_found) if note.nil?
 
-        document = WarpEngine::ActivityPub::Documents.note(note)
+        document = Documents.note(note)
         return render_document(document, status: :gone) if document[:type] == "Tombstone"
         return redirect_to(document[:url], allow_other_host: true) if wants_html? && document[:url] != document[:id]
 

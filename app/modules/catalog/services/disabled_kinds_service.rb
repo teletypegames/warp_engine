@@ -23,20 +23,20 @@ module WarpEngine
             remove(asset) unless dry_run
           end
         end
-        WarpEngine::Catalog::DisabledKindsService::Report.new(lines, lines.size)
+        Report.new(lines, lines.size)
       end
 
       private
 
       def disabling
-        WarpEngine::Catalog::Software.kept.where.not(disabled_kinds: nil).select { |software| (software.disabled_kinds & WarpEngine::AssetKinds.names).any? }
+        Software.kept.where.not(disabled_kinds: nil).select { |software| (software.disabled_kinds & AssetKinds.names).any? }
       end
 
       def assets_of(software)
-        kinds = software.disabled_kinds & WarpEngine::AssetKinds.names
+        kinds = software.disabled_kinds & AssetKinds.names
         return [] if kinds.empty?
 
-        WarpEngine::Catalog::ReleaseAsset.kept.joins(:release).merge(WarpEngine::Catalog::Release.kept)
+        ReleaseAsset.kept.joins(:release).merge(Release.kept)
                                 .where(releases: { software_id: software.id }, kind: kinds).includes(:release).to_a
       end
 

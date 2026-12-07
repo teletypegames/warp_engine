@@ -23,7 +23,7 @@ module WarpEngine
 
         # Returns +source+ with every placeholder replaced from +values+ (a Hash).
         def render(source, values)
-          source.gsub(WarpEngine::Platform::Runtime::Template::PLACEHOLDER) do
+          source.gsub(PLACEHOLDER) do
             value = lookup(values, Regexp.last_match(2))
             Regexp.last_match(1) ? json(value) : ERB::Util.html_escape(value.to_s)
           end

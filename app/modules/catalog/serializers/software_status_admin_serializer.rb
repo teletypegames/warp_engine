@@ -7,8 +7,8 @@ module WarpEngine
       identifier :id
       fields :key, :label, :position, :badge
       field :default_visible, name: :defaultVisible
-      field(:softwareCount) { |status| WarpEngine::Catalog::Software.kept.where(status: status.key).count }
-      include WarpEngine::Admin::Timestamps
+      field(:softwareCount) { |status| Software.kept.where(status: status.key).count }
+      include Admin::Timestamps
     end
   end
 end

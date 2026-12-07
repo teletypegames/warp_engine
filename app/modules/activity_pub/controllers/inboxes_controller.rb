@@ -10,7 +10,7 @@ module WarpEngine
       # its status (202, or 400, 401, 403, 429) with
       # <tt>{ "status": ... }</tt>.
       def create
-        result = WarpEngine::ActivityPub::InboxService.new.receive(body: request.raw_post, headers: signed_headers,
+        result = InboxService.new.receive(body: request.raw_post, headers: signed_headers,
                                                                  method: request.method, path: request.fullpath)
         render json: { status: result.message }, status: result.status
       end

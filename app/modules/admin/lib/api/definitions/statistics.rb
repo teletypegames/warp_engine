@@ -5,9 +5,9 @@ module WarpEngine
         # The +downloads+ resource: the download log and its statistics.
         module Statistics
           # Short name of AdminApi::Schema.
-          S = WarpEngine::Admin::Api::Schema
+          S = Schema
           # Short name of Definitions::Schemas.
-          X = WarpEngine::Admin::Api::Definitions::Schemas
+          X = Schemas
 
           module_function
 
@@ -15,46 +15,46 @@ module WarpEngine
           # the summary, the top files and softwares and one software's statistics.
           def define(api)
             api.resource(:downloads, label: "Downloads") do |r|
-              r.list "/downloads", summary: "The download log", item: WarpEngine::Admin::Api::Definitions::Statistics::X.download,
+              r.list "/downloads", summary: "The download log", item: X.download,
                      filters: {
-                       filePath:  WarpEngine::Admin::Api::Definitions::Statistics::S.string("File path contains"),
-                       software:  WarpEngine::Admin::Api::Definitions::Statistics::S.string("Software title contains"),
-                       ipAddress: WarpEngine::Admin::Api::Definitions::Statistics::S.string("IP address contains"),
-                       userAgent: WarpEngine::Admin::Api::Definitions::Statistics::S.string("User-Agent contains"),
-                       referer:   WarpEngine::Admin::Api::Definitions::Statistics::S.string("Referer contains"),
-                       feed:    WarpEngine::Admin::Api::Definitions::Statistics::S.string("Feed key, exactly; \"none\" for the catalog API"),
-                       clientId:  WarpEngine::Admin::Api::Definitions::Statistics::S.string("Client-Id contains"),
-                       from:      WarpEngine::Admin::Api::Definitions::Statistics::S.datetime("Downloaded at or after"),
-                       to:        WarpEngine::Admin::Api::Definitions::Statistics::S.datetime("Downloaded before")
+                       filePath:  S.string("File path contains"),
+                       software:  S.string("Software title contains"),
+                       ipAddress: S.string("IP address contains"),
+                       userAgent: S.string("User-Agent contains"),
+                       referer:   S.string("Referer contains"),
+                       feed:    S.string("Feed key, exactly; \"none\" for the catalog API"),
+                       clientId:  S.string("Client-Id contains"),
+                       from:      S.datetime("Downloaded at or after"),
+                       to:        S.datetime("Downloaded before")
                      },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
                 ctx.list(filtered(ctx), WarpEngine::Catalog::DownloadAdminSerializer)
               end
 
               r.action :get, "/downloads/summary", name: :summary, summary: "Downloads in total, today, this week, this month",
-                       item: WarpEngine::Admin::Api::Definitions::Statistics::X.download_summary do |ctx|
+                       item: X.download_summary do |ctx|
                 ctx.ok(camelize(service.summary))
               end
 
               r.action :get, "/downloads/top_files", name: :top_files, summary: "The most downloaded files",
-                       item: WarpEngine::Admin::Api::Definitions::Statistics::X.file_downloads, many: true,
-                       query: { limit: WarpEngine::Admin::Api::Definitions::Statistics::S.integer("How many; 10 by default, 100 at most", minimum: 1) } do |ctx|
+                       item: X.file_downloads, many: true,
+                       query: { limit: S.integer("How many; 10 by default, 100 at most", minimum: 1) } do |ctx|
                 ctx.ok(camelize(service.top_files(limit: limit(ctx, 10))))
               end
 
               r.action :get, "/downloads/top_softwares", name: :top_softwares, summary: "The most downloaded softwares",
-                       item: WarpEngine::Admin::Api::Definitions::Statistics::X.software_downloads, many: true,
-                       query: { limit: WarpEngine::Admin::Api::Definitions::Statistics::S.integer("How many; 5 by default, 100 at most", minimum: 1) } do |ctx|
+                       item: X.software_downloads, many: true,
+                       query: { limit: S.integer("How many; 5 by default, 100 at most", minimum: 1) } do |ctx|
                 ctx.ok(camelize(service.top_softwares(limit: limit(ctx, 5))))
               end
 
               r.action :get, "/softwares/:id/download_stats", name: :software_stats,
                        summary: "Downloads of one software, by release and by file",
-                       item: WarpEngine::Admin::Api::Definitions::Statistics::X.software_download_stats do |ctx|
+                       item: X.software_download_stats do |ctx|
                 ctx.ok(camelize(service.for_software(WarpEngine::Catalog::Software.kept.find(ctx.id))))
               end
 
-              r.get "/downloads/:id", summary: "One download", item: WarpEngine::Admin::Api::Definitions::Statistics::X.download do |ctx|
+              r.get "/downloads/:id", summary: "One download", item: X.download do |ctx|
                 ctx.ok(WarpEngine::Catalog::DownloadAdminSerializer.render_as_hash(WarpEngine::Catalog::Download.kept.find(ctx.id)))
               end
             end
@@ -96,7 +96,7 @@ module WarpEngine
             date = Date.iso8601(text)
             (day_after ? date + 1 : date).to_time(:utc)
           rescue ArgumentError, Date::Error
-            raise WarpEngine::Admin::Api::Error.bad_request("#{name} must be an ISO 8601 time or date")
+            raise Error.bad_request("#{name} must be an ISO 8601 time or date")
           end
 
           # +value+ with every hash key, at any depth, in lower camel case.

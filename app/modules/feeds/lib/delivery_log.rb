@@ -37,7 +37,7 @@ module WarpEngine
 
       # Removes the lines older than +days+ days (nothing for 0 or less).
       # Returns how many it removed.
-      def prune(days = WarpEngine::Feeds::FeedDelivery::RETENTION_DAYS)
+      def prune(days = FeedDelivery::RETENTION_DAYS)
         return 0 unless days.to_i.positive?
 
         scope.where(created_at: ...days.to_i.days.ago).delete_all
@@ -45,10 +45,10 @@ module WarpEngine
 
       private
 
-      def scope = WarpEngine::Feeds::FeedDelivery.where(feed_key: feed.key)
+      def scope = FeedDelivery.where(feed_key: feed.key)
 
       def delivery(record)
-        WarpEngine::Feeds::Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.recipient,
+        Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.recipient,
                                  subject: record.subject, status: record.status, code: record.http_status,
                                  message: record.message, attempts: record.attempts, created_at: record.created_at)
       end

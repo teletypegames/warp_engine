@@ -53,7 +53,7 @@ module WarpEngine
         end
 
         # Returns +true+ when +key+ is a <tt>KeyboardEvent.code</tt> or an alias.
-        def key_known?(key) = WarpEngine::Platform::Runtime::Controls::ALIASES.include?(key) || WarpEngine::Platform::Runtime::Controls::CODE.match?(key)
+        def key_known?(key) = ALIASES.include?(key) || CODE.match?(key)
       end
     end
   end

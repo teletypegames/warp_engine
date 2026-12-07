@@ -16,7 +16,7 @@ module WarpEngine
       Response = ::Data.define(:status, :body, :json)
 
       # Raised when an address is not public, or a request fails or answers garbage.
-      class Failed < WarpEngine::Error; end
+      class Failed < Error; end
 
       module_function
 
@@ -59,7 +59,7 @@ module WarpEngine
         return true if ActivityPub.config.allow_private_hosts
 
         addresses = Resolv.getaddresses(uri.host)
-        addresses.any? && addresses.none? { |address| WarpEngine::Forks.private_address?(address) }
+        addresses.any? && addresses.none? { |address| Forks.private_address?(address) }
       rescue URI::InvalidURIError, IPAddr::InvalidAddressError
         false
       end
@@ -72,7 +72,7 @@ module WarpEngine
         uri = URI.parse(url)
         request = method == :post ? Net::HTTP::Post.new(uri) : Net::HTTP::Get.new(uri)
         request["Accept"] = accept
-        request["User-Agent"] = "WarpEngine/#{WarpEngine::VERSION} (+#{ActivityPub.base_url})"
+        request["User-Agent"] = "WarpEngine/#{VERSION} (+#{ActivityPub.base_url})"
         sign(request, method, url, body, signer)
         request.body = body if body
         answer = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",

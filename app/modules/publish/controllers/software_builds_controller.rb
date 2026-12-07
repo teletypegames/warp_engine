@@ -8,7 +8,7 @@ module WarpEngine
       # kinds it expects, and for every release version the kinds present and the
       # required ones missing. Responds 404 for an unknown software.
       def show
-        render json: WarpEngine::Publish::BuildsService.new.show(params[:name])
+        render json: BuildsService.new.show(params[:name])
       end
     end
   end

@@ -3,7 +3,7 @@ module WarpEngine
     # Serves a download from the file container: checks the access policy, logs a
     # WarpEngine::Catalog::Download and locates the file in the storage adapter.
     class DownloadService
-      include WarpEngine::Access::PolicyGuard
+      include Access::PolicyGuard
 
       # Locates the file at +path+ (relative to the storage) for download.
       #
@@ -27,7 +27,7 @@ module WarpEngine
       # access policy refuses.
       def locate(path:, ip:, user_agent:, referer:, subject: nil, request: nil, client_id: nil, feed: nil)
         relative = path.to_s
-        relative = WarpEngine::Catalog::ReleaseLayoutService.new.relocate(relative) || relative unless storage.file?(relative)
+        relative = ReleaseLayoutService.new.relocate(relative) || relative unless storage.file?(relative)
         return nil unless storage.file?(relative)
 
         asset = find_asset(relative)
@@ -58,13 +58,13 @@ module WarpEngine
       end
 
       def find_asset(relative)
-        WarpEngine::Catalog::ReleaseAsset.for_relative_path(relative)
+        ReleaseAsset.for_relative_path(relative)
       end
 
       def log_download(relative, asset:, ip:, user_agent:, referer:, subject:, client_id:, feed:)
         return if WarpEngine.config.ignored_user_agent?(user_agent)
 
-        download = WarpEngine::Catalog::Download.create!(
+        download = Download.create!(
           file_path: relative,
           release: asset&.release,
           ip_address: ip,

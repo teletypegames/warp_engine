@@ -128,7 +128,7 @@ module WarpEngine
 
         spec = @platforms[platform_name]
         options = clean_options(options)
-        base = WarpEngine::Platform.find(platform_name, app: options["app"])
+        base = Platform.find(platform_name, app: options["app"])
         return nil if spec.nil? || base.nil?
 
         problems = marker_problems(base, options)
@@ -153,7 +153,7 @@ module WarpEngine
       # demands it (WarpEngine::Platform#release_rule), otherwise the +release+
       # option when it is one of RELEASE_RULES, and <tt>"tag"</tt> by default.
       def release_rule(platform, options)
-        return "tag" if WarpEngine::Platform.find(platform)&.release_rule == "tag"
+        return "tag" if Platform.find(platform)&.release_rule == "tag"
 
         chosen = options.to_h.transform_keys(&:to_s)["release"]
         RELEASE_RULES.include?(chosen) ? chosen : "tag"
@@ -169,7 +169,7 @@ module WarpEngine
           next if %w[platform name].include?(key)
 
           clean[key] = if key == DISABLE_OPTION
-            WarpEngine::Platform.kind_list(value).join(",")
+            Platform.kind_list(value).join(",")
           elsif value.is_a?(Array)
             value.map(&:to_s).join(" ")
           elsif value == true || value == false
@@ -187,7 +187,7 @@ module WarpEngine
         declared = platform.options.index_by(&:name)
         options.filter_map do |key, value|
           if key == DISABLE_OPTION
-            unknown = WarpEngine::Platform.kind_list(value) - platform.disableable_kinds
+            unknown = Platform.kind_list(value) - platform.disableable_kinds
             "disable: #{platform.name} cannot turn off #{unknown.join(', ')}" if unknown.any?
           elsif key == "release"
             "release: #{value.inspect} is not one of #{RELEASE_RULES.join(', ')}" unless RELEASE_RULES.include?(value)
@@ -219,13 +219,13 @@ module WarpEngine
         platform = platform.to_s
         return nil unless @platforms.key?(platform)
 
-        WarpEngine::Platform.find(platform, app: app)&.built_kinds
+        Platform.find(platform, app: app)&.built_kinds
       end
 
       # Returns the shell command that prints the source version of +platform+:
       # WarpEngine::Platform#version_source, else METADATA_VERSION.
       def version_source(platform)
-        WarpEngine::Platform.find(platform)&.version_source.presence || METADATA_VERSION
+        Platform.find(platform)&.version_source.presence || METADATA_VERSION
       end
 
       # Returns the shell script of the +version+ step (<tt>scripts/version.sh</tt>

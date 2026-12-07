@@ -91,7 +91,7 @@ module WarpEngine
 
       def generate_user_code
         10.times do
-          candidate = Array.new(WarpEngine::Access::DeviceGrant::USER_CODE_LENGTH) { WarpEngine::Access::DeviceGrant::USER_CODE_ALPHABET.chars.sample }.join
+          candidate = Array.new(USER_CODE_LENGTH) { USER_CODE_ALPHABET.chars.sample }.join
           return candidate unless self.class.exists?(user_code: candidate)
         end
         raise "could not generate a free device user code"

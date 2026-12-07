@@ -28,10 +28,10 @@ module WarpEngine
       # pre-release, STABLE otherwise.
       def of(version)
         text = version.to_s
-        return WarpEngine::Catalog::ReleaseChannel::DEV if text.start_with?("dev-")
-        return WarpEngine::Catalog::ReleaseChannel::BETA if text.delete_prefix("v").match?(WarpEngine::Catalog::ReleaseChannel::PRE_RELEASE)
+        return DEV if text.start_with?("dev-")
+        return BETA if text.delete_prefix("v").match?(PRE_RELEASE)
 
-        WarpEngine::Catalog::ReleaseChannel::STABLE
+        STABLE
       end
 
       # Returns the channels whose releases a caller asking for +channel+ may get
@@ -39,8 +39,8 @@ module WarpEngine
       # for DEV or an unknown channel.
       def offered(channel)
         case channel.to_s
-        when WarpEngine::Catalog::ReleaseChannel::STABLE then [ WarpEngine::Catalog::ReleaseChannel::STABLE ]
-        when WarpEngine::Catalog::ReleaseChannel::BETA then [ WarpEngine::Catalog::ReleaseChannel::STABLE, WarpEngine::Catalog::ReleaseChannel::BETA ]
+        when STABLE then [ STABLE ]
+        when BETA then [ STABLE, BETA ]
         else raise ArgumentError, "no release is offered on the #{channel} channel"
         end
       end

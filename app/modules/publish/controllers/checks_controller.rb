@@ -27,7 +27,7 @@ module WarpEngine
       def create
         metadata = params[:metadata].respond_to?(:to_unsafe_h) ? params[:metadata].to_unsafe_h : {}
         kinds = params.key?(:kinds) ? Array(params[:kinds]) : nil
-        problems = WarpEngine::Publish::CheckService.new.check(platform: params[:platform].to_s, metadata: metadata,
+        problems = CheckService.new.check(platform: params[:platform].to_s, metadata: metadata,
                                                              version: params[:version].presence, kinds: kinds,
                                                              owner: bearer_owner).map(&:to_h)
 
@@ -38,7 +38,7 @@ module WarpEngine
 
       def bearer_owner
         token = request.authorization.to_s[/\ABearer (.+)\z/, 1]
-        WarpEngine::Access::ApplicationToken.authenticate(token)&.owner
+        Access::ApplicationToken.authenticate(token)&.owner
       end
     end
   end

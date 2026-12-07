@@ -17,7 +17,7 @@ module WarpEngine
       validates :object_uri, presence: true, uniqueness: true
       validates :software_name, :version, presence: true
 
-      scope :listed, -> { kept.where(hidden: false).joins(:ap_remote_follow).merge(WarpEngine::ActivityPub::RemoteFollow.accepted) }
+      scope :listed, -> { kept.where(hidden: false).joins(:ap_remote_follow).merge(RemoteFollow.accepted) }
       scope :newest_first, -> { order(published_at: :desc, id: :desc) }
 
       ActiveSupport.run_load_hooks(:warp_engine_ap_remote_release, self)

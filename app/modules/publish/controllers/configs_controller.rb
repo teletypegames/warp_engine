@@ -29,7 +29,7 @@ module WarpEngine
         return render json: { error: "Unknown platform" }, status: :not_found if config.nil?
 
         render plain: config, content_type: "text/yaml"
-      rescue WarpEngine::Ci::InvalidMarker => e
+      rescue Ci::InvalidMarker => e
         render json: { error: e.message, problems: e.problems }, status: :unprocessable_entity
       end
 
@@ -66,7 +66,7 @@ module WarpEngine
         end
 
         render json: ci.config_response(platform: marker[:platform], config: config)
-      rescue WarpEngine::Ci::InvalidMarker => e
+      rescue Ci::InvalidMarker => e
         render json: { error: e.message, problems: e.problems }, status: :unprocessable_entity
       end
 

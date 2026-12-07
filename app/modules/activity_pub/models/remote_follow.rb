@@ -16,7 +16,7 @@ module WarpEngine
       has_many :remote_releases, -> { kept }, class_name: "WarpEngine::ActivityPub::RemoteRelease", inverse_of: :ap_remote_follow, foreign_key: :ap_remote_follow_id
 
       validates :actor_uri, presence: true, uniqueness: true
-      validates :status, inclusion: { in: WarpEngine::ActivityPub::RemoteFollow::STATUSES }
+      validates :status, inclusion: { in: STATUSES }
 
       scope :accepted, -> { kept.where(status: "accepted") }
 

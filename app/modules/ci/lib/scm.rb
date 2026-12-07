@@ -19,7 +19,7 @@ module WarpEngine
       class Error < WarpEngine::Error; end
 
       # Raised when an operation needs an SCM and none is configured.
-      class NotConfigured < WarpEngine::Ci::Scm::Error; end
+      class NotConfigured < Error; end
 
       # The SCM used when the host configured none: it creates nothing.
       class Null
@@ -33,13 +33,13 @@ module WarpEngine
         def find_repo(_name) = nil
 
         # Raises NotConfigured.
-        def create_repo(**) = raise(WarpEngine::Ci::Scm::NotConfigured, "no SCM is configured (WarpEngine::Configuration#scm)")
+        def create_repo(**) = raise(NotConfigured, "no SCM is configured (WarpEngine::Configuration#scm)")
 
         # Returns +nil+: there is no SCM to ask.
         def open_pull_request(**) = nil
 
         # Raises NotConfigured.
-        def upsert_comment(**) = raise(WarpEngine::Ci::Scm::NotConfigured, "no SCM is configured (WarpEngine::Configuration#scm)")
+        def upsert_comment(**) = raise(NotConfigured, "no SCM is configured (WarpEngine::Configuration#scm)")
       end
 
       class << self
@@ -47,7 +47,7 @@ module WarpEngine
         # (WarpEngine::Local.scm_adapter), else the one the configuration
         # names, built again when the settings change.
         def adapter
-          local = WarpEngine::Local.scm_adapter
+          local = Local.scm_adapter
           return local if local
 
           settings = WarpEngine.config.scm_settings
@@ -62,10 +62,10 @@ module WarpEngine
         private
 
         def build(settings)
-          return WarpEngine::Ci::Scm::Null.new if settings.nil?
+          return Null.new if settings.nil?
 
           case settings[:type].to_s
-          when "gitea" then WarpEngine::Ci::Scm::Gitea.new(**settings.except(:type))
+          when "gitea" then Gitea.new(**settings.except(:type))
           else raise ConfigurationError, "unknown scm type #{settings[:type]}"
           end
         end
@@ -74,5 +74,5 @@ module WarpEngine
   end
 
   # Returns the SCM adapter (WarpEngine::Ci::Scm.adapter).
-  def self.scm = WarpEngine::Ci::Scm.adapter
+  def self.scm = Ci::Scm.adapter
 end

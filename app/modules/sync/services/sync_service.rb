@@ -7,7 +7,7 @@ module WarpEngine
     # log. See WarpEngine::Sync.
     class SyncService
       # Outbound sync is off, so nothing can be queued by hand either.
-      class DisabledError < WarpEngine::Error; end
+      class DisabledError < Error; end
 
       # What #plan found: the +releases+ to send, in the order they go, and the
       # +skipped+ ones as <tt>"name version: reason"</tt> lines.
@@ -29,7 +29,7 @@ module WarpEngine
       # [config] the WarpEngine::Sync::Configuration, by default WarpEngine::Sync.config
       def initialize(config: Sync.config)
         @config = config
-        @filter = Sync::Filter.new(config.outbound)
+        @filter = Filter.new(config.outbound)
       end
 
       # Queues a push of +release+ to every peer that takes outbound pushes,
@@ -43,7 +43,7 @@ module WarpEngine
       def dispatch(release, source: :ci)
         return [] unless @config.outbound.enabled? && source.to_s != "sync" && !release.try(:synced?)
 
-        WarpEngine::Sync::Peer.outbound.to_a.filter_map do |peer|
+        Peer.outbound.to_a.filter_map do |peer|
           reason = @filter.for(peer).reason(release)
           next enqueue(release, peer) if reason.nil?
 
@@ -65,10 +65,10 @@ module WarpEngine
       def dispatch_images(software, origin: "local")
         return [] unless @config.outbound.enabled? && origin.to_s != "sync" && software
 
-        newest = WarpEngine::Catalog::Release.latest(software.releases.kept.to_a.reject { |release| release.try(:synced?) })
+        newest = Catalog::Release.latest(software.releases.kept.to_a.reject { |release| release.try(:synced?) })
         return [] if newest.nil?
 
-        WarpEngine::Sync::Peer.outbound.to_a.select { |peer| images_go?(software, peer, newest) }.map { |peer| enqueue_images(software, peer) }
+        Peer.outbound.to_a.select { |peer| images_go?(software, peer, newest) }.map { |peer| enqueue_images(software, peer) }
       end
 
       # Pushes the release of the outbound sync log line +event+ to its peer
@@ -97,9 +97,9 @@ module WarpEngine
         releases = removable_releases(record)
         return [] if releases.empty?
 
-        version = record.is_a?(WarpEngine::Catalog::Release) ? record.version : nil
-        software = record.is_a?(WarpEngine::Catalog::Release) ? record.software : record
-        WarpEngine::Sync::Peer.outbound.to_a.filter_map do |peer|
+        version = record.is_a?(Catalog::Release) ? record.version : nil
+        software = record.is_a?(Catalog::Release) ? record.software : record
+        Peer.outbound.to_a.filter_map do |peer|
           filter = @filter.for(peer)
           next unless releases.any? { |release| filter.reason(release).nil? }
 
@@ -118,7 +118,7 @@ module WarpEngine
         filter = criteria.filter(@config.outbound).for(peer)
         releases = []
         skipped = []
-        WarpEngine::Catalog::Software.kept.includes(:releases).order(:name).each do |software|
+        Catalog::Software.kept.includes(:releases).order(:name).each do |software|
           next if criteria.reason(software)
 
           candidates = ordered(software.releases.to_a.reject { |release| release.try(:synced?) })
@@ -128,7 +128,7 @@ module WarpEngine
           skipped << "#{software.name}: #{held.any? ? filter.reason(held.last) : 'no release published here'}" if picked.empty? && !criteria.all?
           releases.concat(picked)
         end
-        WarpEngine::Sync::SyncService::Plan.new(releases: releases, skipped: skipped)
+        Plan.new(releases: releases, skipped: skipped)
       end
 
       # Queues the pushes of #plan for +criteria+ to each of +peers+ (every
@@ -139,15 +139,15 @@ module WarpEngine
       # them later.
       #
       # Returns a RunResult. Raises DisabledError while outbound sync is off.
-      def run(criteria, peers: WarpEngine::Sync::Peer.outbound.to_a)
-        raise WarpEngine::Sync::SyncService::DisabledError, "outbound sync is not enabled" unless @config.outbound.enabled?
+      def run(criteria, peers: Peer.outbound.to_a)
+        raise DisabledError, "outbound sync is not enabled" unless @config.outbound.enabled?
 
         targets = Array(peers).select { |peer| peer.outbound_enabled && peer.deleted_at.nil? }
         planned = plan(criteria, peer: targets.one? ? targets.first : nil)
         events = targets.flat_map do |peer|
           plan(criteria, peer: peer).releases.map { |release| enqueue(release, peer, criteria: criteria) }
         end
-        WarpEngine::Sync::SyncService::RunResult.new(releases: planned.releases, peers: targets, skipped: planned.skipped, events: events)
+        RunResult.new(releases: planned.releases, peers: targets, skipped: planned.skipped, events: events)
       end
 
       # Queues pushes to +peer+ of what it may be missing: the newest release
@@ -157,8 +157,8 @@ module WarpEngine
       # Returns a RunResult. Raises DisabledError while outbound sync is off and
       # ActiveRecord::RecordNotFound for an unknown +software+.
       def backfill(peer, software: nil, all: false)
-        WarpEngine::Catalog::Software.kept.find_by!(name: software) if software.present?
-        run(Sync::Criteria.build(mode: all ? "all" : "latest", softwares: software, config: @config.outbound), peers: [ peer ])
+        Catalog::Software.kept.find_by!(name: software) if software.present?
+        run(Criteria.build(mode: all ? "all" : "latest", softwares: software, config: @config.outbound), peers: [ peer ])
       end
 
       # Records a publish +peer+ pushed here with +token+ (an inbound
@@ -172,8 +172,8 @@ module WarpEngine
         when 403, 409 then "skipped"
         else "failed"
         end
-        software_id = release&.software_id || WarpEngine::Catalog::Software.kept.where(name: name).pick(:id)
-        WarpEngine::Sync::Event.log(direction: "inbound", status: status, sync_peer: peer, software_id: software_id, software_name: name,
+        software_id = release&.software_id || Catalog::Software.kept.where(name: name).pick(:id)
+        Event.log(direction: "inbound", status: status, sync_peer: peer, software_id: software_id, software_name: name,
                       platform: platform, version: version, release_id: release&.id, step: "publish",
                       http_status: http_status, message: message, token_prefix: token&.token_prefix)
       end
@@ -183,8 +183,8 @@ module WarpEngine
       # WarpEngine::Sync::Transport::CheckResult.
       def check(peer)
         peer.transport_instance.check
-      rescue WarpEngine::Error => e
-        Sync::Transport::CheckResult.new(ok: false, status: nil, version: nil, message: e.message)
+      rescue Error => e
+        Transport::CheckResult.new(ok: false, status: nil, version: nil, message: e.message)
       end
 
       # Returns the sync state of +software+, a StatusLine per kept peer and
@@ -192,13 +192,13 @@ module WarpEngine
       # outbound pushes (with why the newest release would not go), inbound
       # for one that may push here.
       def status(software)
-        newest = WarpEngine::Catalog::Release.latest(software.releases.to_a.reject { |release| release.try(:synced?) })
-        WarpEngine::Sync::Peer.kept.order(:label).flat_map do |peer|
+        newest = Catalog::Release.latest(software.releases.to_a.reject { |release| release.try(:synced?) })
+        Peer.kept.order(:label).flat_map do |peer|
           reason = newest ? @filter.for(peer).reason(newest) : "no release published here"
           reason ||= "outbound sync is off" unless @config.outbound.enabled?
           lines = []
-          lines << WarpEngine::Sync::SyncService::StatusLine.new(peer: peer, direction: "outbound", event: newest_event(software, peer, "outbound"), reason: reason) if peer.outbound_enabled
-          lines << WarpEngine::Sync::SyncService::StatusLine.new(peer: peer, direction: "inbound", event: newest_event(software, peer, "inbound"), reason: nil) if peer.inbound_enabled
+          lines << StatusLine.new(peer: peer, direction: "outbound", event: newest_event(software, peer, "outbound"), reason: reason) if peer.outbound_enabled
+          lines << StatusLine.new(peer: peer, direction: "inbound", event: newest_event(software, peer, "inbound"), reason: nil) if peer.inbound_enabled
           lines
         end
       end
@@ -206,52 +206,52 @@ module WarpEngine
       # Deletes the events older than +days+ days (by default
       # WarpEngine::Sync::Configuration#event_retention_days). Returns how many.
       def prune_events(days: @config.event_retention_days)
-        WarpEngine::Sync::Event.where(created_at: ...days.to_i.days.ago).delete_all
+        Event.where(created_at: ...days.to_i.days.ago).delete_all
       end
 
       private
 
       def enqueue(release, peer, criteria: nil)
-        event = WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, **WarpEngine::Sync::Event.release_attributes(release))
-        WarpEngine::Sync::PushJob.perform_later(release.id, peer.id, event&.id, criteria&.to_h&.transform_keys(&:to_s))
+        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, **Event.release_attributes(release))
+        PushJob.perform_later(release.id, peer.id, event&.id, criteria&.to_h&.transform_keys(&:to_s))
         event
       end
 
       def removable_releases(record)
         case record
-        when WarpEngine::Catalog::Release then record.synced? || record.software.nil? ? [] : [ record ]
-        when WarpEngine::Catalog::Software then WarpEngine::Catalog::Release.where(software_id: record.id).to_a.reject(&:synced?)
+        when Catalog::Release then record.synced? || record.software.nil? ? [] : [ record ]
+        when Catalog::Software then Catalog::Release.where(software_id: record.id).to_a.reject(&:synced?)
         else []
         end
       end
 
       def enqueue_removal(software, version, peer)
-        event = WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
+        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
                               software_id: software.id, software_name: software.name, platform: software.platform, version: version)
-        WarpEngine::Sync::RemovalJob.perform_later(peer.id, software.name, version, event&.id)
+        RemovalJob.perform_later(peer.id, software.name, version, event&.id)
         event
       end
 
       def images_go?(software, peer, newest)
         return false unless peer.transport_class&.images? && @filter.for(peer).reason(newest).nil?
 
-        !WarpEngine::Sync::Event.where(sync_peer_id: peer.id, software_id: software.id, step: "images", status: "queued").exists?
+        !Event.where(sync_peer_id: peer.id, software_id: software.id, step: "images", status: "queued").exists?
       end
 
       def enqueue_images(software, peer)
-        event = WarpEngine::Sync::Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
+        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
                               software_id: software.id, software_name: software.name, platform: software.platform)
-        WarpEngine::Sync::ImagesJob.set(wait: 10.seconds).perform_later(software.id, peer.id, event&.id)
+        ImagesJob.set(wait: 10.seconds).perform_later(software.id, peer.id, event&.id)
         event
       end
 
       def log_skipped(release, peer, reason)
-        WarpEngine::Sync::Event.log(direction: "outbound", status: "skipped", sync_peer: peer, message: reason,
-                      **WarpEngine::Sync::Event.release_attributes(release))
+        Event.log(direction: "outbound", status: "skipped", sync_peer: peer, message: reason,
+                      **Event.release_attributes(release))
       end
 
       def newest_event(software, peer, direction)
-        WarpEngine::Sync::Event.where(software_id: software.id, sync_peer_id: peer.id, direction: direction).recent.first
+        Event.where(software_id: software.id, sync_peer_id: peer.id, direction: direction).recent.first
       end
 
       def ordered(releases)

@@ -25,7 +25,7 @@ module WarpEngine
       # [runner]  callable taking the command Array and the timeout, returning
       #           <tt>[output, success]</tt> (default: runs git)
       # [timeout] seconds the check may take (default WarpEngine::Forks::Configuration#timeout)
-      def initialize(runner: nil, timeout: WarpEngine::Forks.config.timeout)
+      def initialize(runner: nil, timeout: Forks.config.timeout)
         @runner = runner || method(:run_git)
         @timeout = timeout
       end
@@ -44,23 +44,23 @@ module WarpEngine
       # Checks +url+ without saving anything. Returns a Result.
       def check(url)
         output, success = @runner.call([ "git", "-c", "credential.helper=", "ls-remote", "--heads", "--", url.to_s ], @timeout)
-        success ? WarpEngine::Catalog::SourceVerifyService::Result.new(public: true, error: nil) : WarpEngine::Catalog::SourceVerifyService::Result.new(public: false, error: output.to_s.strip.lines.last.to_s.strip.presence || "git ls-remote failed")
+        success ? Result.new(public: true, error: nil) : Result.new(public: false, error: output.to_s.strip.lines.last.to_s.strip.presence || "git ls-remote failed")
       rescue Errno::ENOENT
-        WarpEngine::Catalog::SourceVerifyService::Result.new(public: nil, error: "git is not installed on the engine")
+        Result.new(public: nil, error: "git is not installed on the engine")
       end
 
       # Checks every source that was never checked, and the ones checked longer
       # ago than +older_than+. Returns how many were checked.
-      def verify_due(older_than: WarpEngine::Forks.config.recheck_days.days)
-        sources = WarpEngine::Catalog::SoftwareSource.kept.where(verified_at: nil)
-                                            .or(WarpEngine::Catalog::SoftwareSource.kept.where(verified_at: ...older_than.ago))
+      def verify_due(older_than: Forks.config.recheck_days.days)
+        sources = SoftwareSource.kept.where(verified_at: nil)
+                                            .or(SoftwareSource.kept.where(verified_at: ...older_than.ago))
         sources.find_each.count { |source| verify(source) }
       end
 
       private
 
       def run_git(command, timeout)
-        Open3.popen2e(WarpEngine::Catalog::SourceVerifyService::GIT_ENV, *command, unsetenv_others: false) do |stdin, out, waiter|
+        Open3.popen2e(GIT_ENV, *command, unsetenv_others: false) do |stdin, out, waiter|
           stdin.close
           reader = Thread.new { out.read }
           unless waiter.join(timeout)

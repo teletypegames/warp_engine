@@ -12,10 +12,10 @@ module WarpEngine
       def show
         return head(:not_found) if served_actor.nil?
 
-        page = WarpEngine::ActivityPub::Documents.page_of(served_actor)
+        page = Documents.page_of(served_actor)
         return redirect_to(page, allow_other_host: true) if wants_html? && page.present?
 
-        render_document(WarpEngine::ActivityPub::Documents.actor(served_actor))
+        render_document(Documents.actor(served_actor))
       end
     end
   end

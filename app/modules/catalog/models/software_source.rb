@@ -22,7 +22,7 @@ module WarpEngine
       normalizes :ref, with: ->(value) { value.to_s.strip.presence }
 
       validates :url, presence: true
-      validates :url, format: { with: WarpEngine::Catalog::SoftwareSource::URL_FORMAT, message: "is not a git address (https://, ssh:// or user@host:path)" }, allow_blank: true
+      validates :url, format: { with: URL_FORMAT, message: "is not a git address (https://, ssh:// or user@host:path)" }, allow_blank: true
       validates :software_id, uniqueness: { conditions: -> { kept }, message: "has a source already: a software has one" },
                               if: -> { deleted_at.nil? }
 

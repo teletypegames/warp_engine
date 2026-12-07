@@ -9,44 +9,44 @@ module WarpEngine
     # +authenticate!+, which requires an admin bearer token
     # (WarpEngine::Admin::Api::Authenticator, 401 without one) and applies the
     # rate limit (429 with <tt>Retry-After</tt>).
-    class BaseController < WarpEngine::ApiController
+    class BaseController < ApiController
       wrap_parameters false
 
       before_action :set_admin_api_header
       before_action :require_enabled!
 
-      rescue_from WarpEngine::Admin::Api::Error, with: :render_admin_error
+      rescue_from Api::Error, with: :render_admin_error
 
       private
 
-      def admin_config = WarpEngine::Admin::Api.config
+      def admin_config = Api.config
 
       def set_admin_api_header
-        response.headers[WarpEngine::Admin::Api::HEADER] = WarpEngine::Admin::Api::VERSION.to_s
+        response.headers[Api::HEADER] = Api::VERSION.to_s
       end
 
       def require_enabled!
-        raise WarpEngine::Admin::Api::Error.not_found unless admin_config.enabled?
+        raise Api::Error.not_found unless admin_config.enabled?
       end
 
       def current_principal
         return @current_principal if defined?(@current_principal)
 
-        @current_principal = WarpEngine::Admin::Api::Authenticator.call(request)
+        @current_principal = Api::Authenticator.call(request)
       end
 
       def authenticate!
-        raise WarpEngine::Admin::Api::Error.unauthorized if current_principal.nil?
+        raise Api::Error.unauthorized if current_principal.nil?
 
         throttle!
       end
 
       def throttle!
-        return unless WarpEngine::Admin::Api::RateLimiter.exceeded?(current_principal)
+        return unless Api::RateLimiter.exceeded?(current_principal)
 
-        raise WarpEngine::Admin::Api::Error.new(
+        raise Api::Error.new(
           429, "Too many requests",
-          headers: { "Retry-After" => WarpEngine::Admin::Api::RateLimiter.retry_after.to_s }
+          headers: { "Retry-After" => Api::RateLimiter.retry_after.to_s }
         )
       end
 
@@ -56,7 +56,7 @@ module WarpEngine
       end
 
       def engine_base_url = "#{request.base_url}#{request.script_name}"
-      def server_url = "#{engine_base_url}#{WarpEngine::Admin::Api.url_path}"
+      def server_url = "#{engine_base_url}#{Api.url_path}"
     end
   end
 end

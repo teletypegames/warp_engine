@@ -223,7 +223,7 @@ module WarpEngine
 
         def base_url = option("host").to_s.strip.chomp("/")
 
-        def timeout = WarpEngine::Sync.config.outbound.timeout.to_i
+        def timeout = Sync.config.outbound.timeout.to_i
 
         def refused(response)
           status = [ 403, 409 ].include?(response.status) ? "skipped" : "failed"

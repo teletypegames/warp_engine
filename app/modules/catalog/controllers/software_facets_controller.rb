@@ -2,7 +2,7 @@ module WarpEngine
   module Catalog
     # Counts for the catalog's filter values.
     class SoftwareFacetsController < ApiController
-      include WarpEngine::Catalog::CatalogFilters
+      include CatalogFilters
 
       resource_description do
         short "Catalog facets"
@@ -34,7 +34,7 @@ module WarpEngine
       # per status, platform and category, how many softwares that value would
       # show given the other filters.
       def show
-        render json: WarpEngine::Catalog::SoftwareService.new.facets(subject: current_subject, **catalog_filters)
+        render json: SoftwareService.new.facets(subject: current_subject, **catalog_filters)
       end
     end
   end

@@ -8,18 +8,18 @@ module WarpEngine
         # The Definitions modules, in the order their resources are listed.
         def definitions
           [
-            WarpEngine::Admin::Api::Definitions::Meta,
-            WarpEngine::Admin::Api::Definitions::Catalog,
-            WarpEngine::Admin::Api::Definitions::Vocabulary,
-            WarpEngine::Admin::Api::Definitions::Statistics,
-            WarpEngine::Admin::Api::Definitions::Feeds,
-            WarpEngine::Admin::Api::Definitions::CiRepositories,
-            WarpEngine::Admin::Api::Definitions::Files,
-            WarpEngine::Admin::Api::Definitions::Runtimes,
-            WarpEngine::Admin::Api::Definitions::Sync,
-            WarpEngine::Admin::Api::Definitions::ActivityPub,
-            WarpEngine::Admin::Api::Definitions::Local,
-            WarpEngine::Admin::Api::Definitions::Tokens
+            Definitions::Meta,
+            Definitions::Catalog,
+            Definitions::Vocabulary,
+            Definitions::Statistics,
+            Definitions::Feeds,
+            Definitions::CiRepositories,
+            Definitions::Files,
+            Definitions::Runtimes,
+            Definitions::Sync,
+            Definitions::ActivityPub,
+            Definitions::Local,
+            Definitions::Tokens
           ]
         end
 
@@ -55,7 +55,7 @@ module WarpEngine
 
         # Runs every definition against a new Builder and returns the resources it collected.
         def build
-          builder = WarpEngine::Admin::Api::Registry::Builder.new
+          builder = Builder.new
           definitions.each { |definition| definition.define(builder) }
           builder.resources
         end
@@ -73,7 +73,7 @@ module WarpEngine
           # Declares a Resource named +name+ with +options+ (see Resource.new), yields it
           # for its operations and returns it.
           def resource(name, **options)
-            resource = WarpEngine::Admin::Api::Resource.new(name, **options)
+            resource = Resource.new(name, **options)
             yield resource
             @resources << resource
             resource

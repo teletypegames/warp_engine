@@ -9,11 +9,11 @@ module WarpEngine
 
       # Returns the active repositories with their softwares, as
       # <tt>GET /api/ci/repositories</tt> lists them.
-      def active = WarpEngine::Ci::Repository.active.includes(:software)
+      def active = Repository.active.includes(:software)
 
       # Returns the kept repository with the id +id+. Raises
       # ActiveRecord::RecordNotFound when there is none.
-      def find(id) = WarpEngine::Ci::Repository.kept.find(id)
+      def find(id) = Repository.kept.find(id)
 
       # Starts a run of +repository+ on +branch+. Returns what the CI adapter answers.
       def trigger(repository, branch: "main")

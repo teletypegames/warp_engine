@@ -12,7 +12,7 @@ module WarpEngine
         # cannot be sent again (inbound, or its release or peer is gone).
         def retry(id)
           event = WarpEngine::Sync::SyncService.new.retry(WarpEngine::Sync::Event.find(id))
-          raise WarpEngine::ConfigurationError, "sync event #{id} cannot be pushed again" if event.nil?
+          raise ConfigurationError, "sync event #{id} cannot be pushed again" if event.nil?
 
           delivery(event)
         end
@@ -30,7 +30,7 @@ module WarpEngine
         def scope = WarpEngine::Sync::Event.all
 
         def delivery(record)
-          WarpEngine::Feeds::Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.sync_peer&.label,
+          Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.sync_peer&.label,
                                    subject: [ record.software_name, record.version ].compact.join(" "),
                                    status: record.status == "running" ? "queued" : record.status, code: record.http_status,
                                    message: record.message, attempts: record.attempt.to_i, created_at: record.created_at)

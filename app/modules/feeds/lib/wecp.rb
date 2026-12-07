@@ -45,7 +45,7 @@ module WarpEngine
             mapper.get "remote_releases",       to: "activity_pub/remote_releases#index"
             mapper.get "download",             to: "catalog/downloads#show"
             mapper.get "stores",               to: "clients/stores#index", as: :stores
-            client_key = { client: Regexp.union(WarpEngine::Clients.keys) }
+            client_key = { client: Regexp.union(Clients.keys) }
             mapper.get "stores/:client/install.sh",  to: "clients/installers#show", format: false, constraints: client_key
             mapper.get "stores/:client/config.json", to: "clients/configs#show", format: false, constraints: client_key
             mapper.get "stores/:client/release",     to: "clients/releases#show", format: false, constraints: client_key
@@ -66,7 +66,7 @@ module WarpEngine
 
       # Returns the API shape version (WarpEngine::API_VERSION), the
       # +version+ of the descriptor.
-      def contract_version = WarpEngine::API_VERSION
+      def contract_version = API_VERSION
 
       # Returns no lines: the catalog API lists every visible title.
       def report = []

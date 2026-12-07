@@ -9,8 +9,8 @@ module WarpEngine
       field :is_default,  name: :isDefault
       field :position
       field :origin
-      field(:url) { |image| WarpEngine::Catalog::Images.url_for(image.image_id) }
-      include WarpEngine::Admin::Timestamps
+      field(:url) { |image| Images.url_for(image.image_id) }
+      include Admin::Timestamps
     end
   end
 end

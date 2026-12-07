@@ -38,7 +38,7 @@ module WarpEngine
       # Returns +true+ when the host allows live checks and there is a CI
       # server to ask.
       def live_available?
-        config.sys_info_live_checks != false && !WarpEngine.ci.is_a?(WarpEngine::Ci::Null)
+        config.sys_info_live_checks != false && !WarpEngine.ci.is_a?(Ci::Null)
       end
 
       # Returns the groups of the tree, in page order: each a Node with an
@@ -50,7 +50,7 @@ module WarpEngine
       # Returns how many leaves of the tree have each status, as a Hash of
       # status to count with every status present.
       def counts
-        WarpEngine::Admin::SysInfoService::STATUSES.to_h { |status| [ status, 0 ] }.merge(tree.flat_map(&:leaves).map(&:status).tally)
+        STATUSES.to_h { |status| [ status, 0 ] }.merge(tree.flat_map(&:leaves).map(&:status).tally)
       end
 
       # Returns the catalog numbers, as WarpEngine::Admin::SysInfoStat objects: softwares by status,
@@ -63,9 +63,9 @@ module WarpEngine
 
       def config = WarpEngine.config
 
-      def node(key, label, value = "", **options) = WarpEngine::Admin::SysInfoNode.new(key: key, label: label, value: value.to_s, **options)
+      def node(key, label, value = "", **options) = SysInfoNode.new(key: key, label: label, value: value.to_s, **options)
 
-      def group(key, label, icon:, intro:, children:) = WarpEngine::Admin::SysInfoNode.new(key: key, label: label, icon: icon, intro: intro, children: children)
+      def group(key, label, icon:, intro:, children:) = SysInfoNode.new(key: key, label: label, icon: icon, intro: intro, children: children)
 
       def list(values) = Array(values).map(&:to_s)
 
@@ -90,7 +90,7 @@ module WarpEngine
 
       def engine
         group("engine", "Engine", icon: :engine, intro: "Version, file container and catalog paging", children: [
-          node("engine.version", "Version", "WarpEngine #{WarpEngine::VERSION}", chips: [ "catalog API v#{WarpEngine::API_VERSION}" ]),
+          node("engine.version", "Version", "WarpEngine #{VERSION}", chips: [ "catalog API v#{API_VERSION}" ]),
           site_url,
           file_container,
           node("engine.upload", "Largest upload", size(config.max_upload_size)),
@@ -147,9 +147,9 @@ module WarpEngine
       end
 
       def adapters
-        storage_kind, storage_class = adapter_class(WarpEngine.storage, WarpEngine::Storage::LocalAdapter)
-        images_kind, images_class = adapter_class(WarpEngine.images, WarpEngine::Catalog::Images::HostModel)
-        access = if WarpEngine::Access::Policy.open?
+        storage_kind, storage_class = adapter_class(WarpEngine.storage, Storage::LocalAdapter)
+        images_kind, images_class = adapter_class(WarpEngine.images, Catalog::Images::HostModel)
+        access = if Access::Policy.open?
           node("adapters.access", "Access policy", "open: every title is free to download", status: "ok")
         else
           node("adapters.access", "Access policy", "host-supplied", status: "ok", chips: [ WarpEngine.access_policy.class.name ])
@@ -164,14 +164,14 @@ module WarpEngine
       end
 
       def store_registry
-        registry = WarpEngine::Clients::StoreRegistry.current
+        registry = Clients::StoreRegistry.current
         case registry
         when nil
           node("adapters.stores", "Store registry", "off: GET /api/stores answers 404", status: "off")
-        when WarpEngine::Clients::StoreRegistry::Own
+        when Clients::StoreRegistry::Own
           name = config.store_name.presence || "the host name of its address"
           node("adapters.stores", "Store registry", "this catalog alone, as #{name}", status: "ok")
-        when WarpEngine::Clients::StoreRegistry::Fixed
+        when Clients::StoreRegistry::Fixed
           node("adapters.stores", "Store registry", "a fixed list", status: "ok", chips: [ "#{registry.entries.size} entries" ])
         else
           node("adapters.stores", "Store registry", "host-supplied", status: "ok", chips: [ registry.class.name ])
@@ -203,7 +203,7 @@ module WarpEngine
 
       def ci
         adapter = WarpEngine.ci
-        if adapter.is_a?(WarpEngine::Ci::Null)
+        if adapter.is_a?(Ci::Null)
           return group("ci", "CI", icon: :branch, intro: "Builds, pipeline configs and secrets", children: [
             node("ci.off", "CI", "off", status: "off", hint: "This host builds nothing; /build/config and the pipeline actions are disabled.")
           ])
@@ -249,9 +249,9 @@ module WarpEngine
 
       def platforms
         built = WarpEngine.ci.platforms
-        children = WarpEngine::Platform.all.map do |platform|
+        children = Platform.all.map do |platform|
           origin = if platform.legacy? then "host (legacy service)"
-          elsif WarpEngine::Platform.registration(platform.name) then WarpEngine::Platform.builtin?(platform.name) ? "host (replaces built-in)" : "host"
+          elsif Platform.registration(platform.name) then Platform.builtin?(platform.name) ? "host (replaces built-in)" : "host"
           else "built-in"
           end
           built_here = built.key?(platform.name)
@@ -287,15 +287,15 @@ module WarpEngine
       end
 
       def runtimes
-        installed = WarpEngine::Platform::RuntimeVersion.kept.includes(:runtime_components).to_a
-        children = WarpEngine::Platform::Runtime.all.map { |runtime| runtime_node(runtime, installed.select { |version| version.name == runtime.name }) }
+        installed = Platform::RuntimeVersion.kept.includes(:runtime_components).to_a
+        children = Platform::Runtime.all.map { |runtime| runtime_node(runtime, installed.select { |version| version.name == runtime.name }) }
         group("runtimes", "Runtimes", icon: :code, intro: "Where the releases play on the web; rake warp_engine:runtimes:install fetches them",
                                       children: children)
       end
 
       def runtime_node(runtime, installed)
         key = "runtimes.#{runtime.name}"
-        origin = WarpEngine::Platform::Runtime.builtin?(runtime.name) && !config.runtimes.key?(runtime.name) ? "built-in" : "host"
+        origin = Platform::Runtime.builtin?(runtime.name) && !config.runtimes.key?(runtime.name) ? "built-in" : "host"
         current = runtime.current_version
         node(key, "#{runtime.name} · #{runtime.label}", origin, status: current ? "ok" : "info", children: [
           runtime_version_node(key, runtime, installed, current),
@@ -343,7 +343,7 @@ module WarpEngine
         return node("#{key}.verify", "Files", "nothing installed", status: "off") if installed.empty?
         return node("#{key}.verify", "Files", "not checked", hint: "The live checks read every file and compare its SHA-256.") unless live?
 
-        service = WarpEngine::Platform::RuntimeInstallService.new
+        service = Platform::RuntimeInstallService.new
         broken = installed.to_h { |version| [ version.version, service.verify(version) ] }.reject { |_, files| files.empty? }
         return node("#{key}.verify", "Files", "intact", status: "ok") if broken.empty?
 
@@ -353,9 +353,9 @@ module WarpEngine
 
       def feeds
         intro = "Where the catalog leaves the engine; refreshed by FeedRefreshJob"
-        all = WarpEngine::Feeds.validate!
+        all = Feeds.validate!
         group("feeds", "Feeds", icon: :send, intro: intro, children: all.map { |feed| feed_node(feed) })
-      rescue WarpEngine::ConfigurationError => e
+      rescue ConfigurationError => e
         group("feeds", "Feeds", icon: :send, intro: intro, children: [
           node("feeds.invalid", "Configuration", "invalid", status: "error", hint: e.message)
         ])
@@ -363,10 +363,10 @@ module WarpEngine
 
       def feed_node(feed)
         case feed
-        when WarpEngine::Feeds::Wecp
-          node("feeds.wecp", "wecp", "dynamic", status: "ok", chips: [ "/api", "/file", "API v#{WarpEngine::API_VERSION}" ])
-        when WarpEngine::Feeds::Directory then directory_node(feed)
-        when WarpEngine::Feeds::Assembly64 then assembly64_node(feed)
+        when Feeds::Wecp
+          node("feeds.wecp", "wecp", "dynamic", status: "ok", chips: [ "/api", "/file", "API v#{API_VERSION}" ])
+        when Feeds::Directory then directory_node(feed)
+        when Feeds::Assembly64 then assembly64_node(feed)
         else node("feeds.#{feed.key}", feed.key, feed.type, status: "ok", chips: list(feed.platforms))
         end
       end
@@ -409,7 +409,7 @@ module WarpEngine
                                                             hint: "The sync cannot write; readers keep the previous files.")
         end
 
-        index = File.join(directory, WarpEngine::Feeds::Directory::IndexFile::NAME)
+        index = File.join(directory, Feeds::Directory::IndexFile::NAME)
         return node("#{key}.folder", "Folder", directory, status: "warn", mono: true, chips: [ "no INDEX.TXT" ]) unless File.file?(index)
 
         node("#{key}.folder", "Folder", directory, status: "ok", mono: true, chips: [ "INDEX.TXT", ago(File.mtime(index)) ])
@@ -425,7 +425,7 @@ module WarpEngine
           node("#{key}.selection", "Selection", "the catalog cannot be read", status: "error", hint: "#{e.class}: #{e.message}".truncate(200))
         end
         node(key, feed.key, "dynamic", chips: feed.hosts.presence || [ "any host" ], children: [
-          node("#{key}.path", "Path", "/#{WarpEngine::Feeds::Assembly64::PATH}", mono: true),
+          node("#{key}.path", "Path", "/#{Feeds::Assembly64::PATH}", mono: true),
           node("#{key}.repo", "Repository", feed.repo_name, chips: [ feed.repo ]),
           node("#{key}.clients", "Clients", feed.client_ids.any? ? "" : "any Client-Id", chips: feed.client_ids),
           selection
@@ -433,7 +433,7 @@ module WarpEngine
       end
 
       def sync
-        settings = WarpEngine::Sync.config
+        settings = Sync.config
         unless settings.outbound.enabled? || settings.inbound.enabled?
           return group("sync", "Sync", icon: :send, intro: "Off in both directions", children: [
             node("sync.off", "Sync", "off", status: "off",
@@ -441,12 +441,12 @@ module WarpEngine
           ])
         end
 
-        peers = WarpEngine::Sync::Peer.kept.order(:label).to_a
+        peers = Sync::Peer.kept.order(:label).to_a
         children = [ sync_direction(settings.outbound, peers.select(&:outbound_enabled), "outbound"),
                      sync_direction(settings.inbound, peers.select(&:inbound_enabled), "inbound"),
-                     node("sync.transports", "Transports", "", chips: WarpEngine::Sync::Transports.keys,
-                                                               status: WarpEngine::Sync::Transports.validate!.any? ? "warn" : "ok",
-                                                               hint: WarpEngine::Sync::Transports.validate!.join("; ").presence),
+                     node("sync.transports", "Transports", "", chips: Sync::Transports.keys,
+                                                               status: Sync::Transports.validate!.any? ? "warn" : "ok",
+                                                               hint: Sync::Transports.validate!.join("; ").presence),
                      node("sync.events", "Event log", settings.events? ? "#{settings.verbose_events? ? 'verbose' : 'on'}, kept #{settings.event_retention_days} days" : "off",
                           status: settings.events? ? "ok" : "off") ]
         children << sync_failures if settings.events?
@@ -455,22 +455,22 @@ module WarpEngine
       end
 
       def forks
-        settings = WarpEngine::Forks.config
-        own = WarpEngine::Forks.engine_url
-        pending = WarpEngine::Forks::SoftwareFork.pending.count
-        sources = WarpEngine::Catalog::SoftwareSource.kept
+        settings = Forks.config
+        own = Forks.engine_url
+        pending = Forks::SoftwareFork.pending.count
+        sources = Catalog::SoftwareSource.kept
         children = [
           node("forks.engine_url", "Engine URL", own || "none", mono: true, status: own ? "ok" : "warn",
                                                                hint: own ? nil : "Set forks { engine_url ... } (or site_url): forks name this address as their parent."),
-          node("forks.announce", "Announce our forks", WarpEngine::Forks.announce? ? "on" : "off",
-               status: WarpEngine::Forks.announce? ? "ok" : "off",
-               hint: settings.announce && !WarpEngine::Forks.announce? ? "announce is set, but this engine is local or its engine URL is not public" : nil),
-          node("forks.accept", "Accept announcements", WarpEngine::Forks.accept_announcements? ? "on, moderation #{settings.moderation}" : "off",
-               status: WarpEngine::Forks.accept_announcements? ? "ok" : "off"),
+          node("forks.announce", "Announce our forks", Forks.announce? ? "on" : "off",
+               status: Forks.announce? ? "ok" : "off",
+               hint: settings.announce && !Forks.announce? ? "announce is set, but this engine is local or its engine URL is not public" : nil),
+          node("forks.accept", "Accept announcements", Forks.accept_announcements? ? "on, moderation #{settings.moderation}" : "off",
+               status: Forks.accept_announcements? ? "ok" : "off"),
           node("forks.pending", "Forks waiting for moderation", pending.to_s, status: pending.positive? ? "warn" : "ok"),
           node("forks.sources", "Source links", "#{sources.count} (#{sources.where(public: true).count} public, #{sources.where(public: nil).count} not checked)")
         ]
-        intro = [ ("announces" if WarpEngine::Forks.announce?), ("accepts announcements" if WarpEngine::Forks.accept_announcements?) ].compact.join(" and ")
+        intro = [ ("announces" if Forks.announce?), ("accepts announcements" if Forks.accept_announcements?) ].compact.join(" and ")
         group("forks", "Forks", icon: :branch, intro: intro.present? ? "On: #{intro}" : "Off", children: children)
       end
 
@@ -499,13 +499,13 @@ module WarpEngine
       end
 
       def sync_failures
-        failed = WarpEngine::Sync::Event.failed.where(created_at: 1.day.ago..).count
+        failed = Sync::Event.failed.where(created_at: 1.day.ago..).count
         node("sync.failures", "Failed pushes, last 24 hours", failed.to_s, status: failed.positive? ? "warn" : "ok")
       end
 
       def admin_api
         api = config.admin_api
-        intro = api.enabled? ? "On, at #{WarpEngine::Admin::Api.url_path}#{', read-only' if api.read_only?}" : "Off"
+        intro = api.enabled? ? "On, at #{Api.url_path}#{', read-only' if api.read_only?}" : "Off"
         unless api.enabled?
           return group("adminapi", "Admin API", icon: :terminal, intro: intro, children: [
             node("adminapi.off", "Admin API", "off", status: "off")
@@ -564,35 +564,35 @@ module WarpEngine
       end
 
       def softwares_stat
-        by_status = WarpEngine::Catalog::Software.kept.group(:status).count
+        by_status = Catalog::Software.kept.group(:status).count
         detail = by_status.sort_by { |_, count| -count }.map { |status, count| "#{count} #{status.presence || 'no status'}" }.join(" · ")
-        WarpEngine::Admin::SysInfoStat.new(label: "Softwares", value: by_status.values.sum, detail: detail.presence || "none yet")
+        SysInfoStat.new(label: "Softwares", value: by_status.values.sum, detail: detail.presence || "none yet")
       end
 
       def releases_stat
-        releases = WarpEngine::Catalog::Release.kept
-        WarpEngine::Admin::SysInfoStat.new(label: "Releases", value: releases.count, detail: "#{releases.where(created_at: Time.current.beginning_of_month..).count} this month")
+        releases = Catalog::Release.kept
+        SysInfoStat.new(label: "Releases", value: releases.count, detail: "#{releases.where(created_at: Time.current.beginning_of_month..).count} this month")
       end
 
       def downloads_stat
-        downloads = WarpEngine::Catalog::Download.kept
+        downloads = Catalog::Download.kept
         today = downloads.where(created_at: Time.current.beginning_of_day..).count
         month = downloads.where(created_at: 30.days.ago..).count
-        WarpEngine::Admin::SysInfoStat.new(label: "Downloads", value: today, detail: "today · #{ActiveSupport::NumberHelper.number_to_delimited(month)} in 30 days")
+        SysInfoStat.new(label: "Downloads", value: today, detail: "today · #{ActiveSupport::NumberHelper.number_to_delimited(month)} in 30 days")
       end
 
       def runtimes_stat
-        versions = WarpEngine::Platform::RuntimeVersion.kept
-        bound = WarpEngine::Catalog::Release.kept.where.not(runtime_version_id: nil).count
-        WarpEngine::Admin::SysInfoStat.new(label: "Runtimes", value: versions.count,
+        versions = Platform::RuntimeVersion.kept
+        bound = Catalog::Release.kept.where.not(runtime_version_id: nil).count
+        SysInfoStat.new(label: "Runtimes", value: versions.count,
                  detail: "#{versions.distinct.count(:name)} runtimes · #{size(versions.sum(:size_bytes))} · #{bound} releases play in one")
       end
 
       def feeds_stat
-        types = WarpEngine::Feeds.validate!.map(&:type).tally
-        WarpEngine::Admin::SysInfoStat.new(label: "Feeds", value: types.values.sum, detail: types.map { |type, count| "#{count} #{type}" }.join(" · "))
-      rescue WarpEngine::ConfigurationError
-        WarpEngine::Admin::SysInfoStat.new(label: "Feeds", value: "?", detail: "configuration invalid")
+        types = Feeds.validate!.map(&:type).tally
+        SysInfoStat.new(label: "Feeds", value: types.values.sum, detail: types.map { |type, count| "#{count} #{type}" }.join(" · "))
+      rescue ConfigurationError
+        SysInfoStat.new(label: "Feeds", value: "?", detail: "configuration invalid")
       end
     end
   end

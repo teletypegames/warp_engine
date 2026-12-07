@@ -15,7 +15,7 @@ module WarpEngine
     class Transport
       # The other side did not answer (refused, timed out, broken TLS): the
       # push is tried again.
-      class Unreachable < WarpEngine::Error; end
+      class Unreachable < Error; end
 
       # One setting of a transport: its +name+ (the key in the peer's
       # +transport_options+), a +label+, its +type+ (+:string+, +:text+ for

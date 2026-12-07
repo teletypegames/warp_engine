@@ -16,7 +16,7 @@ module WarpEngine
 
       # Returns the WarpEngine::Sync::Peer records that take outbound pushes, to
       # choose from, by label.
-      def available_peers = @available_peers ||= WarpEngine::Sync::Peer.outbound.order(:label).to_a
+      def available_peers = @available_peers ||= Peer.outbound.order(:label).to_a
 
       # Returns the chosen peers: those ticked (or named by +peer_ids+ in a
       # link), or every outbound one before the form was sent.
@@ -36,7 +36,7 @@ module WarpEngine
         channels = Array(@params["channels"]).compact_blank
         raise ArgumentError, "Choose at least one channel." if submitted? && channels.empty?
 
-        @criteria ||= WarpEngine::Sync::Criteria.build(
+        @criteria ||= Criteria.build(
           mode: @params["mode"], filtered: submitted? ? @params["filtered"] : true, channels: channels,
           softwares: @params["softwares"], platforms: @params["platforms"], categories: @params["categories"],
           statuses: @params["statuses"], skip_existing: submitted? ? @params["skip_existing"] : true
@@ -48,24 +48,24 @@ module WarpEngine
       def shown_criteria
         criteria
       rescue ArgumentError
-        WarpEngine::Sync::Criteria.build
+        Criteria.build
       end
 
       # Returns the platform names to narrow by.
-      def platforms = WarpEngine::Platform.names
+      def platforms = Platform.names
 
       # Returns the category keys to narrow by.
-      def categories = WarpEngine::Catalog::SoftwareCategory.ordered.pluck(:key)
+      def categories = Catalog::SoftwareCategory.ordered.pluck(:key)
 
       # Returns the status keys to narrow by.
-      def statuses = WarpEngine::Catalog::SoftwareStatus.keys
+      def statuses = Catalog::SoftwareStatus.keys
 
       # Returns the configured filter lists that are not empty, as
       # <tt>"name: values"</tt> lines, with the per-software switch first.
       def configured_filters
-        config = WarpEngine::Sync.config.outbound
+        config = Sync.config.outbound
         lines = config.software_switch ? [ "software_switch: #{config.software_switch}" ] : []
-        lines + (WarpEngine::Sync::Outbound.lists - [ :allowed_channels ]).filter_map do |name|
+        lines + (Outbound.lists - [ :allowed_channels ]).filter_map do |name|
           values = Array(config.public_send(name))
           "#{name}: #{values.join(', ')}" if values.any?
         end

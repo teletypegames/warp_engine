@@ -10,12 +10,12 @@ module WarpEngine
       # every allowed release when +all+. Does nothing for a peer gone in the
       # meantime or while outbound sync is off; logs the releases it skipped.
       def perform(sync_peer_id, software = nil, all = false)
-        peer = WarpEngine::Sync::Peer.kept.find_by(id: sync_peer_id)
+        peer = Peer.kept.find_by(id: sync_peer_id)
         return if peer.nil?
 
-        result = WarpEngine::Sync::SyncService.new.backfill(peer, software: software, all: all)
+        result = SyncService.new.backfill(peer, software: software, all: all)
         Rails.logger.info("[WarpEngine::Sync] #{peer.label}: #{result.queued} queued, #{result.skipped.size} skipped")
-      rescue WarpEngine::Sync::SyncService::DisabledError => e
+      rescue SyncService::DisabledError => e
         Rails.logger.warn("[WarpEngine::Sync] #{peer&.label}: #{e.message}")
       end
     end

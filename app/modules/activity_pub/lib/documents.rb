@@ -57,7 +57,7 @@ module WarpEngine
       def nodeinfo(actors:, posts:)
         {
           version: "2.1",
-          software: { name: "warp-engine", version: WarpEngine::VERSION, homepage: "https://wiki.teletypegames.org/engines/warp-engine" },
+          software: { name: "warp-engine", version: VERSION, homepage: "https://wiki.teletypegames.org/engines/warp-engine" },
           protocols: [ "activitypub" ], services: { inbound: [], outbound: [] }, openRegistrations: false,
           usage: { users: { total: actors, activeMonth: actors, activeHalfyear: actors }, localPosts: posts },
           metadata: { nodeName: instance_name }
@@ -127,14 +127,14 @@ module WarpEngine
 
       # Returns the <tt>we:</tt> terms of +release+ of +software+.
       def we_terms(software, release)
-        assets = WarpEngine::Catalog::ReleaseSerializer.assets_of(release).to_h do |asset|
-          [ asset.kind, ActivityPub.absolute(WarpEngine::Catalog::ReleaseSerializer.asset_path(release, asset.kind)) ]
+        assets = Catalog::ReleaseSerializer.assets_of(release).to_h do |asset|
+          [ asset.kind, ActivityPub.absolute(Catalog::ReleaseSerializer.asset_path(release, asset.kind)) ]
         end
         {
           "we:engine" => ActivityPub.base_url, "we:software" => software.name, "we:title" => software.title,
           "we:version" => release.version, "we:channel" => release.channel, "we:platform" => software.platform,
           "we:notes" => release.try(:notes).presence, "we:kinds" => assets.keys.sort, "we:assets" => assets,
-          "we:playUrl" => ActivityPub.absolute(WarpEngine::Catalog::ReleaseSerializer.play_url(release)),
+          "we:playUrl" => ActivityPub.absolute(Catalog::ReleaseSerializer.play_url(release)),
           "we:imageUrl" => image_url(software),
           "we:forkOf" => software.fork? ? { "engine" => software.fork_of_engine, "name" => software.fork_of_name } : nil
         }.compact
@@ -243,10 +243,10 @@ module WarpEngine
         notes = release.try(:notes).to_s
         {
           title: software.title.presence || software.name, version: release.version,
-          platform: WarpEngine::Platform.find(software.platform)&.label || software.platform,
-          beta: release.channel == WarpEngine::Catalog::ReleaseChannel::BETA ? Content::BETA_LINE : "",
+          platform: Platform.find(software.platform)&.label || software.platform,
+          beta: release.channel == Catalog::ReleaseChannel::BETA ? Content::BETA_LINE : "",
           summary: Content.summary(notes.presence || software.desc), notes: notes, desc: software.desc.to_s,
-          url: ActivityPub.software_page(software.name) || "", play_url: ActivityPub.absolute(WarpEngine::Catalog::ReleaseSerializer.play_url(release)) || "",
+          url: ActivityPub.software_page(software.name) || "", play_url: ActivityPub.absolute(Catalog::ReleaseSerializer.play_url(release)) || "",
           hashtags: tags.keys.map { |name| "##{name}" }.join(" ")
         }
       end
@@ -256,14 +256,14 @@ module WarpEngine
       # Configuration#hashtags.
       def hashtags(software)
         names = [ software.platform, software.category, *Array(ActivityPub.config.hashtags) ].filter_map { |name| Content.hashtag(name) }
-        href = WarpEngine::Forks.normalize_url(WarpEngine.config.site_url) || ActivityPub.base_url
+        href = Forks.normalize_url(WarpEngine.config.site_url) || ActivityPub.base_url
         names.uniq(&:downcase).to_h { |name| [ name.downcase, href ] }
       end
 
       # Returns the absolute address of the default image of +software+, or +nil+.
       def image_url(software)
         si = software.software_images.detect(&:is_default?) || software.software_images.first
-        si && ActivityPub.absolute(WarpEngine::Catalog::Images.url_for(si.image_id))
+        si && ActivityPub.absolute(Catalog::Images.url_for(si.image_id))
       end
 
       # Returns an +Image+ object for +url+ with the description +alt+, or +nil+ without a URL.
@@ -287,7 +287,7 @@ module WarpEngine
 
       # Returns the public page of +actor+: its software's page, or +nil+.
       def page_of(actor)
-        actor.software ? ActivityPub.software_page(actor.software.name) : WarpEngine::Forks.normalize_url(WarpEngine.config.site_url)
+        actor.software ? ActivityPub.software_page(actor.software.name) : Forks.normalize_url(WarpEngine.config.site_url)
       end
 
       # Returns the display name of the catalog's actor.

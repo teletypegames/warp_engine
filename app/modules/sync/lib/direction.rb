@@ -26,7 +26,7 @@ module WarpEngine
       def initialize
         @enabled = false
         self.class.lists.each { |list| instance_variable_set(:"@#{list}", []) }
-        @allowed_channels = [ WarpEngine::Catalog::ReleaseChannel::STABLE ]
+        @allowed_channels = [ Catalog::ReleaseChannel::STABLE ]
       end
 
       # Returns the list settings of the class: LISTS, plus a subclass's own.
@@ -52,8 +52,8 @@ module WarpEngine
       # Checks the lists. Raises ArgumentError for a platform or channel no
       # list may name. Returns the warnings worth logging (none here).
       def validate!
-        check_keys(%i[allowed_platforms denied_platforms], WarpEngine::Platform.names, "platform")
-        check_keys(%i[allowed_channels], WarpEngine::Catalog::ReleaseChannel::ALL, "channel")
+        check_keys(%i[allowed_platforms denied_platforms], Platform.names, "platform")
+        check_keys(%i[allowed_channels], Catalog::ReleaseChannel::ALL, "channel")
         []
       end
 
@@ -95,14 +95,14 @@ module WarpEngine
       end
 
       # Returns the list settings: Direction::LISTS and KIND_LISTS.
-      def self.lists = Direction::LISTS + KIND_LISTS
+      def self.lists = LISTS + KIND_LISTS
 
       # Whether the software admin shows the per-software switch.
       def software_switch? = software_switch.present?
 
       # Returns a copy that holds nothing back: no switch, no lists, every
       # kind, only the +channels+ (default every channel).
-      def permissive(channels: WarpEngine::Catalog::ReleaseChannel::ALL)
+      def permissive(channels: Catalog::ReleaseChannel::ALL)
         with(software_switch: false, **(self.class.lists - [ :allowed_channels ]).to_h { |list| [ list, [] ] },
              allowed_channels: Array(channels).map(&:to_s))
       end
@@ -115,7 +115,7 @@ module WarpEngine
         raise ArgumentError, "sync outbound software_switch must be one of #{SOFTWARE_SWITCHES.inspect}" unless SOFTWARE_SWITCHES.include?(software_switch)
 
         super
-        check_keys(KIND_LISTS, WarpEngine::AssetKinds.names + WarpEngine::AssetKinds::ALIASES.keys, "asset kind")
+        check_keys(KIND_LISTS, AssetKinds.names + AssetKinds::ALIASES.keys, "asset kind")
         required_kind_warnings
       end
 
@@ -124,7 +124,7 @@ module WarpEngine
       def required_kind_warnings
         return [] if allowed_kinds.blank? && denied_kinds.blank?
 
-        WarpEngine::Platform.all.flat_map do |platform|
+        Platform.all.flat_map do |platform|
           platform.required_kinds.reject { |kind| Filter.kind_allowed?(kind, self) }.map do |kind|
             "sync: the #{platform.name} platform requires #{kind}, so it goes although the kind lists leave it out"
           end

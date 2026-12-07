@@ -2,8 +2,8 @@ module WarpEngine
   module Ci
     # Starts runs of tracked CI repositories. Needs the update credential in
     # <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
-    class PipelineRunsController < WarpEngine::Ci::BaseController
-      include WarpEngine::Access::UpdateAuthentication
+    class PipelineRunsController < BaseController
+      include Access::UpdateAuthentication
 
       resource_description do
         short "CI pipeline runs"
@@ -26,7 +26,7 @@ module WarpEngine
       # Responds 401 without a valid update credential and 404 for an unknown
       # repository.
       def create
-        unless update_authorized?(required_scope: WarpEngine::Access::ApplicationToken::UPDATE_SCOPE)
+        unless update_authorized?(required_scope: Access::ApplicationToken::UPDATE_SCOPE)
           return render json: { error: "Unauthorized" }, status: :unauthorized
         end
 

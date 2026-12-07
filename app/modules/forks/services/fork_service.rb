@@ -23,11 +23,11 @@ module WarpEngine
 
       # Raised for an announcement that cannot be taken: a malformed engine
       # URL or name.
-      class InvalidAnnouncement < WarpEngine::Error; end
+      class InvalidAnnouncement < Error; end
 
       # Raised when one address sent more announcements in the hour than
       # WarpEngine::Forks::Configuration#announcements_per_hour.
-      class RateLimited < WarpEngine::Error; end
+      class RateLimited < Error; end
 
       # What reading a fork back found: the +title+ and the +fork_of+ Hash of
       # the child's catalog record, or the +error+.
@@ -53,9 +53,9 @@ module WarpEngine
       def announce_later(software, release: nil, feed_key: "forks")
         return false unless announceable?(software)
 
-        delivery = WarpEngine::Feeds::FeedDelivery.create!(feed_key: feed_key, recipient: software.fork_of_engine, software: software,
+        delivery = Feeds::FeedDelivery.create!(feed_key: feed_key, recipient: software.fork_of_engine, software: software,
                                                     release: release, subject: [ software.name, release&.version ].compact.join(" "))
-        WarpEngine::Forks::AnnounceJob.perform_later(software.id, delivery.id)
+        AnnounceJob.perform_later(software.id, delivery.id)
         true
       end
 
@@ -65,9 +65,9 @@ module WarpEngine
       # the HTTP status, or +nil+ when nothing was sent.
       def announce(software)
         return nil unless announceable?(software)
-        return nil unless WarpEngine::Forks.public_url?(software.fork_of_engine)
+        return nil unless Forks.public_url?(software.fork_of_engine)
 
-        @poster.call("#{software.fork_of_engine}/api/forks", { engine: WarpEngine::Forks.engine_url, name: software.name })
+        @poster.call("#{software.fork_of_engine}/api/forks", { engine: Forks.engine_url, name: software.name })
       end
 
       # Takes the announcement of the fork +name+ on the engine +engine+, sent
@@ -76,14 +76,14 @@ module WarpEngine
       # dropped quietly. Returns whether a verification was queued. Raises
       # InvalidAnnouncement or RateLimited.
       def receive(engine:, name:, remote_ip: nil)
-        url = WarpEngine::Forks.normalize_url(engine)
-        raise WarpEngine::Forks::ForkService::InvalidAnnouncement, "engine must be an http(s) URL" unless url.to_s.match?(%r{\Ahttps?://[^/\s]+}i)
-        raise WarpEngine::Forks::ForkService::InvalidAnnouncement, "name is not a software name" unless name.to_s.match?(WarpEngine::Forks::ForkService::NAME_FORMAT)
-        raise WarpEngine::Forks::ForkService::RateLimited, "too many announcements, try again later" if rate_limited?(remote_ip)
-        return false if WarpEngine::Forks.denied?(url) || WarpEngine::Forks.own?(url)
-        return false if WarpEngine::Feeds::Inbound.blocked?(WarpEngine::Feeds::Inbound.host_of(url))
+        url = Forks.normalize_url(engine)
+        raise InvalidAnnouncement, "engine must be an http(s) URL" unless url.to_s.match?(%r{\Ahttps?://[^/\s]+}i)
+        raise InvalidAnnouncement, "name is not a software name" unless name.to_s.match?(NAME_FORMAT)
+        raise RateLimited, "too many announcements, try again later" if rate_limited?(remote_ip)
+        return false if Forks.denied?(url) || Forks.own?(url)
+        return false if Feeds::Inbound.blocked?(Feeds::Inbound.host_of(url))
 
-        WarpEngine::Forks::VerifyJob.perform_later(url, name.to_s)
+        VerifyJob.perform_later(url, name.to_s)
         true
       end
 
@@ -94,19 +94,19 @@ module WarpEngine
       # keeps the administrator's decision (a +gone+ one comes back as new).
       # Returns the WarpEngine::Forks::SoftwareFork, or +nil+ when the fork was not confirmed.
       def verify(engine:, name:)
-        return nil if WarpEngine::Forks.denied?(engine) || !WarpEngine::Forks.public_url?(engine)
+        return nil if Forks.denied?(engine) || !Forks.public_url?(engine)
 
         lookup = lookup(engine, name)
         parent = lookup.error ? nil : parent_of(lookup.fork_of)
         return nil unless parent
 
         keys = { software_id: parent.id, engine_url: engine, name: name }
-        link = WarpEngine::Forks::SoftwareFork.kept.find_by(keys) || WarpEngine::Forks::SoftwareFork.revive(keys)
+        link = SoftwareFork.kept.find_by(keys) || SoftwareFork.revive(keys)
         reopened = link.new_record? || link.status == "gone"
-        link.status = WarpEngine::Forks.config.moderation == :auto ? "visible" : "pending" if reopened
+        link.status = Forks.config.moderation == :auto ? "visible" : "pending" if reopened
         link.assign_attributes(title: lookup.title.to_s.truncate(255).presence, checked_at: Time.current, last_error: nil)
         link.save!
-        ActiveSupport::Notifications.instrument(WarpEngine::Forks::ForkService::NOTIFICATION, software_fork: link, software: parent) if reopened && link.status == "pending"
+        ActiveSupport::Notifications.instrument(NOTIFICATION, software_fork: link, software: parent) if reopened && link.status == "pending"
         link
       end
 
@@ -119,9 +119,9 @@ module WarpEngine
         parent = lookup.error ? nil : parent_of(lookup.fork_of)
         if parent&.id == link.software_id
           reopened = link.status == "gone"
-          link.status = WarpEngine::Forks.config.moderation == :auto ? "visible" : "pending" if reopened
+          link.status = Forks.config.moderation == :auto ? "visible" : "pending" if reopened
           link.update!(title: lookup.title.to_s.truncate(255).presence || link.title, checked_at: Time.current, last_error: nil)
-          ActiveSupport::Notifications.instrument(WarpEngine::Forks::ForkService::NOTIFICATION, software_fork: link, software: link.software) if reopened && link.status == "pending"
+          ActiveSupport::Notifications.instrument(NOTIFICATION, software_fork: link, software: link.software) if reopened && link.status == "pending"
         else
           link.update!(status: "gone", checked_at: Time.current, last_error: (lookup.error || "the fork no longer names this software").truncate(512))
         end
@@ -132,9 +132,9 @@ module WarpEngine
       # longer ago than WarpEngine::Forks::Configuration#recheck_days. Returns
       # how many were rechecked.
       def recheck_due
-        due = WarpEngine::Forks::SoftwareFork.kept.where.not(status: "hidden")
-                                  .where(checked_at: nil).or(WarpEngine::Forks::SoftwareFork.kept.where.not(status: "hidden")
-                                  .where(checked_at: ...WarpEngine::Forks.config.recheck_days.days.ago))
+        due = SoftwareFork.kept.where.not(status: "hidden")
+                                  .where(checked_at: nil).or(SoftwareFork.kept.where.not(status: "hidden")
+                                  .where(checked_at: ...Forks.config.recheck_days.days.ago))
         due.find_each.count { |link| recheck(link) }
       end
 
@@ -142,8 +142,8 @@ module WarpEngine
       # within +scope+ (the softwares the caller may see) and its visible
       # WarpEngine::Forks::SoftwareFork records, each a Hash with +engine+, +name+,
       # +title+ and +local+.
-      def forks(software, scope: WarpEngine::Catalog::Software.kept)
-        own = WarpEngine::Forks.engine_url
+      def forks(software, scope: Catalog::Software.kept)
+        own = Forks.engine_url
         local = own ? scope.where(fork_of_engine: own, fork_of_name: software.name).order(:title).to_a : []
         remote = software.forks.where(status: "visible").order(:title, :name).to_a
         local.map { |child| { engine: own, name: child.name, title: child.title, local: true } } +
@@ -153,24 +153,24 @@ module WarpEngine
       private
 
       def announceable?(software)
-        software.is_a?(WarpEngine::Catalog::Software) && software.fork? && WarpEngine::Forks.announce? &&
-          !WarpEngine::Forks.own?(software.fork_of_engine)
+        software.is_a?(Catalog::Software) && software.fork? && Forks.announce? &&
+          !Forks.own?(software.fork_of_engine)
       end
 
       def parent_of(fork_of)
-        return nil unless fork_of.is_a?(Hash) && WarpEngine::Forks.own?(fork_of["engine"])
+        return nil unless fork_of.is_a?(Hash) && Forks.own?(fork_of["engine"])
 
-        WarpEngine::Catalog::Software.kept.find_by(name: fork_of["name"].to_s)
+        Catalog::Software.kept.find_by(name: fork_of["name"].to_s)
       end
 
       def lookup(engine, name)
         body = @fetcher.call("#{engine}/api/software?q=#{CGI.escape(name.to_s)}")
         record = softwares_in(body).find { |entry| entry.is_a?(Hash) && entry.dig("software", "name") == name.to_s }
-        return WarpEngine::Forks::ForkService::Lookup.new(title: nil, fork_of: nil, error: "#{name} is not in the catalog of #{engine}") unless record
+        return Lookup.new(title: nil, fork_of: nil, error: "#{name} is not in the catalog of #{engine}") unless record
 
-        WarpEngine::Forks::ForkService::Lookup.new(title: record.dig("software", "title"), fork_of: record.dig("software", "forkOf"), error: nil)
+        Lookup.new(title: record.dig("software", "title"), fork_of: record.dig("software", "forkOf"), error: nil)
       rescue StandardError => e
-        WarpEngine::Forks::ForkService::Lookup.new(title: nil, fork_of: nil, error: "#{engine} did not answer: #{e.message}")
+        Lookup.new(title: nil, fork_of: nil, error: "#{engine} did not answer: #{e.message}")
       end
 
       def softwares_in(body)
@@ -179,14 +179,14 @@ module WarpEngine
       end
 
       def rate_limited?(remote_ip)
-        WarpEngine::Feeds::Inbound::Guard.new(cache: @cache)
-                                         .over_limit?("fork_announcements", remote_ip, limit: WarpEngine::Forks.config.announcements_per_hour,
+        Feeds::Inbound::Guard.new(cache: @cache)
+                                         .over_limit?("fork_announcements", remote_ip, limit: Forks.config.announcements_per_hour,
                                                                                        period: 1.hour)
       end
 
       def http_get(url)
         response = request(URI.parse(url)) { |uri| Net::HTTP::Get.new(uri) }
-        raise WarpEngine::Error, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+        raise Error, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
         JSON.parse(response.body)
       end
@@ -201,11 +201,11 @@ module WarpEngine
       end
 
       def request(uri)
-        timeout = WarpEngine::Forks.config.timeout
+        timeout = Forks.config.timeout
         Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: timeout, read_timeout: timeout) do |http|
           message = yield(uri)
           message["Accept"] = "application/json"
-          message["User-Agent"] = "WarpEngine/#{WarpEngine::VERSION}"
+          message["User-Agent"] = "WarpEngine/#{VERSION}"
           http.request(message)
         end
       end

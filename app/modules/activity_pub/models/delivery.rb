@@ -12,7 +12,7 @@ module WarpEngine
 
       belongs_to :ap_actor, optional: true, class_name: "WarpEngine::ActivityPub::Actor"
 
-      enum :status, WarpEngine::ActivityPub::Delivery::STATUSES.index_by(&:itself)
+      enum :status, STATUSES.index_by(&:itself)
 
       validates :activity_type, :inbox, :payload, presence: true
 

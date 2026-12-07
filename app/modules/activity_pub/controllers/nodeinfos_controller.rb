@@ -8,7 +8,7 @@ module WarpEngine
       # <tt>GET /.well-known/nodeinfo</tt>: renders
       # WarpEngine::ActivityPub::Documents.nodeinfo_links.
       def index
-        render json: WarpEngine::ActivityPub::Documents.nodeinfo_links
+        render json: Documents.nodeinfo_links
       end
 
       api :GET, "/ap/nodeinfo/2.1", "The NodeInfo 2.1 document"
@@ -17,8 +17,8 @@ module WarpEngine
       # WarpEngine::ActivityPub::Documents.nodeinfo with the counts of
       # WarpEngine::ActivityPub::CatalogService#node_stats.
       def show
-        render json: WarpEngine::ActivityPub::Documents.nodeinfo(**service.node_stats),
-               content_type: "application/json; profile=\"#{WarpEngine::ActivityPub::Documents::NODEINFO_SCHEMA}#\""
+        render json: Documents.nodeinfo(**service.node_stats),
+               content_type: "application/json; profile=\"#{Documents::NODEINFO_SCHEMA}#\""
       end
     end
   end

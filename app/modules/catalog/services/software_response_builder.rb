@@ -13,14 +13,14 @@ module WarpEngine
       # web: ReleaseSerializer.play_url), the download totals from
       # +download_counts+ (release id => count) and the access of +subject+.
       # Returns a Hash.
-      def build_response(software, releases, download_counts, subject: nil, channel: WarpEngine::Catalog::ReleaseChannel::STABLE)
+      def build_response(software, releases, download_counts, subject: nil, channel: ReleaseChannel::STABLE)
         sorted = releases.reject(&:dev?).sort_by { |r| r.created_at || Time.at(0) }.reverse
-        latest = WarpEngine::Catalog::Release.latest(releases, channel: channel)
+        latest = Release.latest(releases, channel: channel)
 
-        web_playable = latest if latest && WarpEngine::Catalog::ReleaseSerializer.play_url(latest).present?
+        web_playable = latest if latest && ReleaseSerializer.play_url(latest).present?
         total_downloads = releases.sum { |r| download_counts.fetch(r.id, 0) }
 
-        WarpEngine::Catalog::SoftwareDetailSerializer.render_as_hash(software,
+        SoftwareDetailSerializer.render_as_hash(software,
           releases:        sorted,
           latest:          latest,
           web_playable:    web_playable,
@@ -37,7 +37,7 @@ module WarpEngine
       rescue StandardError => e
 
         Rails.logger.error("[WarpEngine::Access::Policy] #{e.class}: #{e.message}")
-        WarpEngine::Access.new(gated: true, entitled: false)
+        Access.new(gated: true, entitled: false)
       end
 
       # The softwares the access policy shows +subject+; an empty relation when
@@ -46,13 +46,13 @@ module WarpEngine
         WarpEngine.access_policy.visible_software_scope(subject: subject)
       rescue StandardError => e
         Rails.logger.error("[WarpEngine::Access::Policy] #{e.class}: #{e.message}")
-        WarpEngine::Catalog::Software.none
+        Software.none
       end
 
       # Returns a Hash of release id => count of kept downloads for +release_ids+.
       def download_counts_for(release_ids)
         return {} if release_ids.empty?
-        WarpEngine::Catalog::Download.kept.where(release_id: release_ids).group(:release_id).count
+        Download.kept.where(release_id: release_ids).group(:release_id).count
       end
     end
   end

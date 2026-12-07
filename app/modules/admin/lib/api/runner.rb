@@ -34,27 +34,27 @@ module WarpEngine
         # Runs the operation; see .call.
         def call
           gate!
-          context = WarpEngine::Admin::Api::Context.new(operation: @operation, principal: @principal, params: coerced_params,
+          context = Context.new(operation: @operation, principal: @principal, params: coerced_params,
                                 base_url: @base_url, via: @via)
           result = @operation.handler.call(context)
           instrument(result) unless @operation.read?
           result
-        rescue WarpEngine::Admin::Api::Error
+        rescue Error
           raise
         rescue ActiveRecord::RecordNotFound, Errno::ENOENT
-          raise WarpEngine::Admin::Api::Error.not_found
+          raise Error.not_found
         rescue ActiveRecord::RecordInvalid => e
-          raise WarpEngine::Admin::Api::Error.invalid(e.record)
+          raise Error.invalid(e.record)
         rescue ActiveRecord::InvalidForeignKey
-          raise WarpEngine::Admin::Api::Error.new(422, "Validation failed", details: { base: [ "refers to a record that does not exist" ] })
+          raise Error.new(422, "Validation failed", details: { base: [ "refers to a record that does not exist" ] })
         rescue ActiveRecord::RecordNotUnique, Errno::EEXIST
-          raise WarpEngine::Admin::Api::Error.conflict("Already exists")
+          raise Error.conflict("Already exists")
         rescue Errno::ENOTEMPTY
-          raise WarpEngine::Admin::Api::Error.conflict("Directory not empty")
-        rescue WarpEngine::Ci::Error => e
-          raise WarpEngine::Admin::Api::Error.new(502, "CI: #{e.message}")
+          raise Error.conflict("Directory not empty")
+        rescue Ci::Error => e
+          raise Error.new(502, "CI: #{e.message}")
         rescue ArgumentError => e
-          raise WarpEngine::Admin::Api::Error.bad_request(e.message)
+          raise Error.bad_request(e.message)
         end
 
         # Raises the Error that stops +principal+ from running +operation+: 404 when the
@@ -62,24 +62,24 @@ module WarpEngine
         # answer while unavailable, 405 for a write when read-only, 403 without the
         # needed scope. Returns +nil+ when allowed.
         def self.gate(operation, principal)
-          config = WarpEngine::Admin::Api.config
+          config = Api.config
           resource = operation.resource
 
-          raise WarpEngine::Admin::Api::Error.not_found unless config.enabled?
-          raise WarpEngine::Admin::Api::Error.not_found unless resource.always? || config.resource_enabled?(resource.name)
-          raise WarpEngine::Admin::Api::Error.unauthorized if principal.nil?
-          raise WarpEngine::Admin::Api::Error.new(resource.unavailable[:status], resource.unavailable[:message]) unless resource.available?
-          raise WarpEngine::Admin::Api::Error.read_only if config.read_only? && !operation.read?
+          raise Error.not_found unless config.enabled?
+          raise Error.not_found unless resource.always? || config.resource_enabled?(resource.name)
+          raise Error.unauthorized if principal.nil?
+          raise Error.new(resource.unavailable[:status], resource.unavailable[:message]) unless resource.available?
+          raise Error.read_only if config.read_only? && !operation.read?
 
           scope = operation.required_scope
-          raise WarpEngine::Admin::Api::Error.forbidden("This needs the #{scope} scope") unless scope == :any || principal.scope?(scope)
+          raise Error.forbidden("This needs the #{scope} scope") unless scope == :any || principal.scope?(scope)
         end
 
         # Whether .gate lets +principal+ run +operation+.
         def self.permitted?(operation, principal)
           gate(operation, principal)
           true
-        rescue WarpEngine::Admin::Api::Error
+        rescue Error
           false
         end
 
@@ -102,7 +102,7 @@ module WarpEngine
         def coerce(key, value, schema)
           return value unless value.is_a?(String)
 
-          types = WarpEngine::Admin::Api::Schema.types(schema)
+          types = Schema.types(schema)
           return nil if value.empty? && types.include?("null")
 
           if types.include?("integer")
@@ -113,14 +113,14 @@ module WarpEngine
             value
           end
         rescue ArgumentError
-          raise WarpEngine::Admin::Api::Error.bad_request("#{key} must be an integer")
+          raise Error.bad_request("#{key} must be an integer")
         end
 
         def boolean(key, value)
-          return true if WarpEngine::Admin::Api::Runner::TRUE_VALUES.include?(value.downcase)
-          return false if WarpEngine::Admin::Api::Runner::FALSE_VALUES.include?(value.downcase)
+          return true if TRUE_VALUES.include?(value.downcase)
+          return false if FALSE_VALUES.include?(value.downcase)
 
-          raise WarpEngine::Admin::Api::Error.bad_request("#{key} must be true or false")
+          raise Error.bad_request("#{key} must be true or false")
         end
 
         def instrument(result)

@@ -58,14 +58,14 @@ module WarpEngine
         repo = @scm.create_repo(name: name, description: description.presence || title)
         warnings = []
 
-        software = WarpEngine::Catalog::Software.create!(name: name, title: title, platform: platform, app: app.presence, status: WarpEngine::Publish::ScaffoldService::STATUS,
+        software = Catalog::Software.create!(name: name, title: title, platform: platform, app: app.presence, status: STATUS,
                                                 category: category.presence, desc: description.presence, owner: owner,
                                                 license: license.presence, **fork_attributes(fork_of))
-        WarpEngine::Catalog::SoftwareSource.create!(software: software, url: source_url(repo))
+        Catalog::SoftwareSource.create!(software: software, url: source_url(repo))
 
         repository = connect_ci(repo, software, owner, warnings)
-        ActiveSupport::Notifications.instrument(WarpEngine::Publish::ScaffoldService::NOTIFICATION, software: software, repo: repo, ci_repository: repository)
-        WarpEngine::Publish::ScaffoldService::Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
+        ActiveSupport::Notifications.instrument(NOTIFICATION, software: software, repo: repo, ci_repository: repository)
+        Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
       end
 
       # Gives the existing +software+ its repository and CI, the way #scaffold
@@ -77,14 +77,14 @@ module WarpEngine
       # Returns a Result. Raises Error without an SCM and WarpEngine::Ci::Scm::Error
       # when the SCM refuses.
       def connect(software:, owner:)
-        raise WarpEngine::Publish::ScaffoldService::Error, "no SCM is configured" unless @scm.configured?
+        raise Error, "no SCM is configured" unless @scm.configured?
 
         repo = @scm.find_repo(software.name) || @scm.create_repo(name: software.name, description: software.desc.presence || software.title)
-        WarpEngine::Catalog::SoftwareSource.create!(software: software, url: source_url(repo)) unless WarpEngine::Catalog::SoftwareSource.kept.exists?(software: software)
+        Catalog::SoftwareSource.create!(software: software, url: source_url(repo)) unless Catalog::SoftwareSource.kept.exists?(software: software)
         warnings = []
-        known = WarpEngine::Ci::Repository.kept.find_by(software: software, active: true, repo_owner: repo.owner, repo_name: repo.name)
+        known = Ci::Repository.kept.find_by(software: software, active: true, repo_owner: repo.owner, repo_name: repo.name)
         repository = known || connect_ci(repo, software, owner, warnings)
-        WarpEngine::Publish::ScaffoldService::Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
+        Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
       end
 
       private
@@ -99,12 +99,12 @@ module WarpEngine
       end
 
       def check!(name, title, platform, app)
-        raise WarpEngine::Publish::ScaffoldService::Error, "the name may have lower-case letters, digits and dashes" unless name.to_s.match?(WarpEngine::Publish::ScaffoldService::NAME_FORMAT)
-        raise WarpEngine::Publish::ScaffoldService::Error, "the title is missing" if title.blank?
-        raise WarpEngine::Publish::ScaffoldService::Error, "#{platform} is not a platform" unless WarpEngine::Platform.exists?(platform)
-        raise WarpEngine::Publish::ScaffoldService::Error, "#{platform} has no app #{app}" unless WarpEngine::Platform.find(platform, app: app)
-        raise WarpEngine::Publish::ScaffoldService::Error, "#{name} is taken in the catalog" if WarpEngine::Catalog::Software.exists?(name: name)
-        raise WarpEngine::Publish::ScaffoldService::Error, "no SCM is configured" unless @scm.configured?
+        raise Error, "the name may have lower-case letters, digits and dashes" unless name.to_s.match?(NAME_FORMAT)
+        raise Error, "the title is missing" if title.blank?
+        raise Error, "#{platform} is not a platform" unless Platform.exists?(platform)
+        raise Error, "#{platform} has no app #{app}" unless Platform.find(platform, app: app)
+        raise Error, "#{name} is taken in the catalog" if Catalog::Software.exists?(name: name)
+        raise Error, "no SCM is configured" unless @scm.configured?
       end
 
       def connect_ci(repo, software, owner, warnings)
@@ -113,7 +113,7 @@ module WarpEngine
           return nil
         end
 
-        repository = WarpEngine::Ci::RepositorySyncService.new(ci: @ci).activate_scm(repo.id)
+        repository = Ci::RepositorySyncService.new(ci: @ci).activate_scm(repo.id)
         repository.update!(software: software, platform: software.platform)
         provision_token(repository, software, owner, warnings)
         repository
@@ -123,11 +123,11 @@ module WarpEngine
       end
 
       def provision_token(repository, software, owner, warnings)
-        token = WarpEngine::Access::ApplicationToken.create!(
+        token = Access::ApplicationToken.create!(
           name: "#{software.name} CI", owner_type: owner.class.name, owner_id: owner.id,
-          scopes: [ WarpEngine::Access::ApplicationToken::UPDATE_SCOPE, WarpEngine::Access::ApplicationToken::UPLOAD_SCOPE ]
+          scopes: [ Access::ApplicationToken::UPDATE_SCOPE, Access::ApplicationToken::UPLOAD_SCOPE ]
         )
-        failed = WarpEngine::Ci::SecretSyncService.new(ci: @ci).provision(token.plain_token, repositories: [ repository ])[:failed]
+        failed = Ci::SecretSyncService.new(ci: @ci).provision(token.plain_token, repositories: [ repository ])[:failed]
         failed.each { |failure| warnings << "the CI secret was not set: #{failure[:error]}" }
       end
     end

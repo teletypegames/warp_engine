@@ -40,8 +40,8 @@ module WarpEngine
       def header
         [
           "WarpEngine release asset coverage — #{coverage.releases == :all ? 'every release' : 'latest release per software'}",
-          "expected: the kinds a platform's updater registers · #{WarpEngine::Publish::AssetCoverageReport::MARKERS[:missing]} the CI builds it · " \
-          "#{WarpEngine::Publish::AssetCoverageReport::MARKERS[:manual]} the CI does not, upload it by hand · #{WarpEngine::Publish::AssetCoverageReport::MARKERS[:optional]} optional, may be absent",
+          "expected: the kinds a platform's updater registers · #{MARKERS[:missing]} the CI builds it · " \
+          "#{MARKERS[:manual]} the CI does not, upload it by hand · #{MARKERS[:optional]} optional, may be absent",
           ""
         ]
       end
@@ -67,8 +67,8 @@ module WarpEngine
         return [ "  (no release to check)" ] unless row.released?
         return [ "  (this platform expects no assets)" ] if row.expected.empty? && row.present.empty?
 
-        row.expected.map { |kind| "  #{WarpEngine::Publish::AssetCoverageReport::MARKERS[row.state_of(kind)]} #{kind}" } +
-          row.unexpected.map { |kind| "  #{WarpEngine::Publish::AssetCoverageReport::MARKERS[:unexpected]} #{kind} (not expected on #{row.platform&.name})" }
+        row.expected.map { |kind| "  #{MARKERS[row.state_of(kind)]} #{kind}" } +
+          row.unexpected.map { |kind| "  #{MARKERS[:unexpected]} #{kind} (not expected on #{row.platform&.name})" }
       end
 
       def footer

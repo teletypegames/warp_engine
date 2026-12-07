@@ -9,12 +9,12 @@ module WarpEngine
 
       # Reads the outbox of the accepted WarpEngine::ActivityPub::RemoteFollow +follow_id+ and logs how many releases it took.
       def perform(follow_id)
-        follow = WarpEngine::ActivityPub::RemoteFollow.accepted.find_by(id: follow_id)
+        follow = RemoteFollow.accepted.find_by(id: follow_id)
         return if follow.nil?
 
-        count = WarpEngine::ActivityPub::RemoteService.new.backfill(follow)
+        count = RemoteService.new.backfill(follow)
         Rails.logger.info("[WarpEngine::ActivityPub] #{count} release(s) read from #{follow.actor_uri}")
-      rescue WarpEngine::ActivityPub::Http::Failed => e
+      rescue Http::Failed => e
         follow&.update!(last_error: e.message.truncate(500))
       end
     end

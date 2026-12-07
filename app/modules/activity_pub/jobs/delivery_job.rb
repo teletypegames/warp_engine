@@ -8,14 +8,14 @@ module WarpEngine
     class DeliveryJob < ApplicationJob
       queue_as :default
 
-      retry_on WarpEngine::ActivityPub::DeliveryService::Retry, wait: :polynomially_longer, attempts: 6 do |job, error|
+      retry_on DeliveryService::Retry, wait: :polynomially_longer, attempts: 6 do |job, error|
         Rails.logger.warn("[WarpEngine::ActivityPub] gave up on delivery #{job.arguments.first}: #{error.message}")
       end
 
       # Sends the delivery +delivery_id+; nothing when it is gone.
       def perform(delivery_id)
-        delivery = WarpEngine::ActivityPub::Delivery.find_by(id: delivery_id)
-        WarpEngine::ActivityPub::DeliveryService.new.deliver(delivery) if delivery
+        delivery = Delivery.find_by(id: delivery_id)
+        DeliveryService.new.deliver(delivery) if delivery
       end
     end
   end

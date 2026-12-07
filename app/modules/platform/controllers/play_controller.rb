@@ -30,11 +30,11 @@ module WarpEngine
       # WarpEngine::Platform::PlayService finds nothing to play and 403 when the access
       # policy refuses the payload.
       def show
-        page = WarpEngine::Platform::PlayService.new.page(name: params[:name], version: params[:version],
+        page = PlayService.new.page(name: params[:name], version: params[:version],
                                                 binding: params[:binding], subject: current_subject)
-        response.headers.merge!(WarpEngine::Platform::PlayController::ISOLATION_HEADERS) if page.isolated?
-        render html: WarpEngine::Platform::Runtime::Template.render(page.template, values(page)).html_safe
-      rescue WarpEngine::Platform::PlayService::NotFound
+        response.headers.merge!(ISOLATION_HEADERS) if page.isolated?
+        render html: Runtime::Template.render(page.template, values(page)).html_safe
+      rescue PlayService::NotFound
         head :not_found
       end
 
@@ -62,13 +62,13 @@ module WarpEngine
       def preview
         return render plain: "payload must be message", status: :bad_request unless params[:payload] == "message"
 
-        page = WarpEngine::Platform::PlayService.new.preview(platform: params[:platform], binding: params[:binding],
+        page = PlayService.new.preview(platform: params[:platform], binding: params[:binding],
                                                    params: params[:params].present? ? JSON.parse(params[:params]) : nil)
-        response.headers.merge!(WarpEngine::Platform::PlayController::ISOLATION_HEADERS) if page.isolated?
-        render html: WarpEngine::Platform::Runtime::Template.render(page.template, preview_values(page)).html_safe
+        response.headers.merge!(ISOLATION_HEADERS) if page.isolated?
+        render html: Runtime::Template.render(page.template, preview_values(page)).html_safe
       rescue JSON::ParserError
         render plain: "params must be JSON", status: :bad_request
-      rescue WarpEngine::Platform::PlayService::NotFound
+      rescue PlayService::NotFound
         head :not_found
       end
 

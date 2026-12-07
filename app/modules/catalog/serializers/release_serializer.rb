@@ -40,7 +40,7 @@ module WarpEngine
       # an empty String when it has none.
       def self.asset_path(release, kind)
         asset = assets_of(release).find { |a| a.kind == kind }
-        asset ? asset.path.gsub(file_path_from, WarpEngine::Catalog::ReleaseSerializer::FILE_PATH_TO) : ""
+        asset ? asset.path.gsub(file_path_from, FILE_PATH_TO) : ""
       end
 
       # URL prefix of the web player pages.
@@ -64,7 +64,7 @@ module WarpEngine
       # parameters, see WarpEngine::Platform::WebBinding#controls_for); empty
       # when it does not play in a runtime.
       def self.players(release)
-        platform = WarpEngine::Platform.for(release.software)
+        platform = Platform.for(release.software)
         return [] if platform.nil? || release.web_options.to_h["enabled"] == false
 
         kinds = assets_of(release).map(&:kind)
@@ -72,7 +72,7 @@ module WarpEngine
           next unless kinds.include?(binding.payload)
 
           version = player_version(release, binding)
-          next unless version && WarpEngine::Publish::WebBinder.components_installed?(version, binding)
+          next unless version && Publish::WebBinder.components_installed?(version, binding)
 
           own = binding.key == release.web_binding
           { binding: binding.key, runtime: binding.runtime, label: version.label,
@@ -94,21 +94,21 @@ module WarpEngine
       # that is still installed.
       def self.bound?(release)
         release.web_binding.present? && release.runtime_version_id.present? &&
-          WarpEngine::Current.runtime_version(release.runtime_version_id).present?
+          Current.runtime_version(release.runtime_version_id).present?
       end
 
       # Returns the <tt>/play/<name>/<version></tt> path of +release+.
       def self.play_path(release)
-        "#{WarpEngine::Catalog::ReleaseSerializer::PLAY_PATH}#{ERB::Util.url_encode(release.software.name)}/#{ERB::Util.url_encode(release.version)}"
+        "#{PLAY_PATH}#{ERB::Util.url_encode(release.software.name)}/#{ERB::Util.url_encode(release.version)}"
       end
 
       # Returns the WarpEngine::Platform::RuntimeVersion +release+ plays in with
       # +binding+: its own for its own binding, else the runtime's current one.
       def self.player_version(release, binding)
-        return WarpEngine::Current.runtime_version(release.runtime_version_id) if binding.key == release.web_binding
+        return Current.runtime_version(release.runtime_version_id) if binding.key == release.web_binding
 
         runtime = binding.runtime_object
-        runtime && WarpEngine::Current.current_runtime_version(runtime)
+        runtime && Current.current_runtime_version(runtime)
       end
       private_class_method :player_version
 
@@ -127,8 +127,8 @@ module WarpEngine
       field(:docsFolderPath) { |r| asset_path(r, "docs") }
       field(:assets) do |r|
         assets_of(r).map do |a|
-          asset = { kind: a.kind, path: a.path.gsub(file_path_from, WarpEngine::Catalog::ReleaseSerializer::FILE_PATH_TO) }
-          WarpEngine::AssetKinds.launchable?(a.kind) ? asset : asset.merge(launch: false)
+          asset = { kind: a.kind, path: a.path.gsub(file_path_from, FILE_PATH_TO) }
+          AssetKinds.launchable?(a.kind) ? asset : asset.merge(launch: false)
         end
       end
       field(:playUrl) { |r| play_url(r) }

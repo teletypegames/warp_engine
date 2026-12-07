@@ -9,7 +9,7 @@ module WarpEngine
       field :size_bytes, name: :sizeBytes
       field(:components) { |version| version.runtime_components.map { |component| { kind: component.kind, key: component.key } } }
       field(:releases) { |version| version.releases.count }
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

@@ -6,14 +6,14 @@ module WarpEngine
     # software's platform.
     class ReleaseAsset < ApplicationRecord
       # Every asset kind, in catalog order (WarpEngine::AssetKinds.names).
-      KINDS = WarpEngine::AssetKinds.names.freeze
+      KINDS = AssetKinds.names.freeze
 
       include SoftDeletable
-      include WarpEngine::Feeds::FeedRefreshing
+      include Feeds::FeedRefreshing
 
       belongs_to :release, class_name: "WarpEngine::Catalog::Release"
 
-      enum :kind, WarpEngine::Catalog::ReleaseAsset::KINDS.index_by(&:itself)
+      enum :kind, KINDS.index_by(&:itself)
 
       validates :path, presence: true
       validates :kind, uniqueness: { scope: :release_id }
@@ -21,7 +21,7 @@ module WarpEngine
       # Sets the kind, an old kind name read as its new one
       # (WarpEngine::AssetKinds.canonical).
       def kind=(value)
-        super(value.nil? ? nil : WarpEngine::AssetKinds.canonical(value))
+        super(value.nil? ? nil : AssetKinds.canonical(value))
       end
 
       # Returns the platform of the release's software, whose feeds to refresh.

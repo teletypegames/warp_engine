@@ -9,9 +9,9 @@ module WarpEngine
 
       # Checks the WarpEngine::Catalog::SoftwareSource +source_id+, or every due source when +nil+.
       def perform(source_id = nil)
-        service = WarpEngine::Catalog::SourceVerifyService.new
+        service = SourceVerifyService.new
         if source_id
-          service.verify(WarpEngine::Catalog::SoftwareSource.kept.find_by(id: source_id))
+          service.verify(SoftwareSource.kept.find_by(id: source_id))
         else
           count = service.verify_due
           Rails.logger.info("[WarpEngine::Forks] #{count} sources checked") if count.positive?

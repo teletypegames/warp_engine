@@ -23,8 +23,8 @@ module WarpEngine
         target = installed!(name, to)
         releases = source.releases.includes(:software).to_a
         lines = releases.map { |release| "#{release.software.name} #{release.version}: #{from} -> #{to}" }
-        WarpEngine::Catalog::Release.where(id: releases.map(&:id)).update_all(runtime_version_id: target.id, updated_at: Time.current) unless dry_run
-        WarpEngine::Platform::RuntimeMaintenanceService::Report.new(lines, releases.size)
+        Catalog::Release.where(id: releases.map(&:id)).update_all(runtime_version_id: target.id, updated_at: Time.current) unless dry_run
+        Report.new(lines, releases.size)
       end
 
       # Binds every release that plays from an +html+ folder but not in a
@@ -58,7 +58,7 @@ module WarpEngine
           release.update_columns(runtime_version_id: version.id, web_binding: binding.key, updated_at: Time.current)
           check(release, lines, label)
         end
-        WarpEngine::Platform::RuntimeMaintenanceService::Report.new(lines, count)
+        Report.new(lines, count)
       end
 
       # Soft-deletes the +html+ asset of every release that plays in a runtime
@@ -68,7 +68,7 @@ module WarpEngine
       def prune_html(dry_run: true, platforms: nil)
         lines = []
         count = 0
-        scope = WarpEngine::Catalog::Release.kept.where.not(runtime_version_id: nil).includes(:software, :release_assets)
+        scope = Catalog::Release.kept.where.not(runtime_version_id: nil).includes(:software, :release_assets)
         scope.find_each do |release|
           next if platforms && !Array(platforms).map(&:to_s).include?(release.software&.platform)
 
@@ -83,15 +83,15 @@ module WarpEngine
           FileUtils.rm_rf(html.path.to_s)
           FileUtils.rm_f(File.join(File.dirname(html.path.to_s.chomp("/")), "#{release.software.name}-#{release.version}.html.zip"))
         end
-        WarpEngine::Platform::RuntimeMaintenanceService::Report.new(lines, count)
+        Report.new(lines, count)
       end
 
       # Soft-deletes the installed runtime versions no kept release is bound to
       # and that are not the current version of their runtime, and removes
       # their files. Returns a Report.
       def gc(dry_run: true)
-        current = WarpEngine::Platform::Runtime.all.filter_map { |runtime| runtime.current_version&.id }
-        unused = WarpEngine::Platform::RuntimeVersion.kept.where.not(id: current).reject { |version| version.releases.exists? }
+        current = Runtime.all.filter_map { |runtime| runtime.current_version&.id }
+        unused = RuntimeVersion.kept.where.not(id: current).reject { |version| version.releases.exists? }
         lines = unused.map { |version| "#{version.label}: remove #{version.path} (#{ActiveSupport::NumberHelper.number_to_human_size(version.size_bytes)})" }
         unless dry_run
           unused.each do |version|
@@ -99,27 +99,27 @@ module WarpEngine
             FileUtils.rm_rf(File.join(WarpEngine.config.file_container_path, version.path))
           end
         end
-        WarpEngine::Platform::RuntimeMaintenanceService::Report.new(lines, unused.size)
+        Report.new(lines, unused.size)
       end
 
       private
 
       def installed!(name, version)
-        WarpEngine::Platform::RuntimeVersion.kept.find_by(name: name.to_s, version: version.to_s) ||
+        RuntimeVersion.kept.find_by(name: name.to_s, version: version.to_s) ||
           raise(ArgumentError, "#{name} #{version} is not installed")
       end
 
       def current_version(binding)
         version = binding.runtime_object&.current_version
-        version if version && WarpEngine::Publish::WebBinder.components_installed?(version, binding)
+        version if version && Publish::WebBinder.components_installed?(version, binding)
       end
 
       def candidates(platforms, unplayed)
-        WarpEngine::Catalog::Release.kept.where(runtime_version_id: nil).includes(:software, :release_assets).filter_map do |release|
+        Catalog::Release.kept.where(runtime_version_id: nil).includes(:software, :release_assets).filter_map do |release|
           software = release.software
           next if software.nil? || software.deleted_at || (platforms && !Array(platforms).map(&:to_s).include?(software.platform))
 
-          binding = WarpEngine::Platform.for(software)&.web_binding
+          binding = Platform.for(software)&.web_binding
           kinds = release.release_assets.map(&:kind)
           [ release, binding ] if binding&.valid? && (unplayed || kinds.include?("html")) && kinds.include?(binding.payload)
         end
@@ -132,9 +132,9 @@ module WarpEngine
         present = Dir.glob(File.join(folder, "**", "*")).select { |path| File.file?(path) }
                      .group_by { |path| File.basename(path) }
                      .transform_values { |paths| paths.to_set { |path| Digest::SHA256.file(path).hexdigest } }
-        versions = WarpEngine::Platform::RuntimeVersion.kept.where(name: binding.runtime).includes(:runtime_components).order(created_at: :desc)
+        versions = RuntimeVersion.kept.where(name: binding.runtime).includes(:runtime_components).order(created_at: :desc)
         versions.find do |version|
-          WarpEngine::Publish::WebBinder.components_installed?(version, binding) && held?(present, version, binding)
+          Publish::WebBinder.components_installed?(version, binding) && held?(present, version, binding)
         end
       end
 
@@ -155,13 +155,13 @@ module WarpEngine
           param.component.nil? || key.blank? ? [] : definition.components.fetch(param.component).files(key, digests)
         end
         base = definition.upload? ? digests.keys : definition.base_files(version.version) & digests.keys
-        [ base - components - [ WarpEngine::Platform::Runtime::NOTICE ], components ]
+        [ base - components - [ Runtime::NOTICE ], components ]
       end
 
       def playable?(release)
-        WarpEngine::Platform::PlayService.new.page(name: release.software.name, version: release.version, authorize: false)
+        PlayService.new.page(name: release.software.name, version: release.version, authorize: false)
         true
-      rescue WarpEngine::Platform::PlayService::NotFound
+      rescue PlayService::NotFound
         false
       end
 

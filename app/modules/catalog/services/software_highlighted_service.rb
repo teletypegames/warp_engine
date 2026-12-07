@@ -2,7 +2,7 @@ module WarpEngine
   module Catalog
     # Finds the highlighted software of the catalog.
     class SoftwareHighlightedService
-      include WarpEngine::Catalog::SoftwareResponseBuilder
+      include SoftwareResponseBuilder
 
       # Returns the catalog response of the newest highlighted software that the
       # access policy shows +subject+ (+nil+ for anonymous), built like a

@@ -100,7 +100,7 @@ module WarpEngine
       private
 
       def scope
-        relation = WarpEngine::Catalog::Software.kept.order(:name).includes(releases: :release_assets)
+        relation = Catalog::Software.kept.order(:name).includes(releases: :release_assets)
         relation = relation.where(name: name) if name
         relation = relation.where(platform: platform) if platform
         relation
@@ -115,12 +115,12 @@ module WarpEngine
       end
 
       def row(software, release, expected)
-        WarpEngine::Publish::AssetCoverageService::Row.new(
+        Row.new(
           software: software,
           release:  release,
-          platform: WarpEngine::Platform.for(software),
+          platform: Platform.for(software),
           expected: expected,
-          optional: WarpEngine::Platform.for(software)&.optional_kinds || [],
+          optional: Platform.for(software)&.optional_kinds || [],
           present:  release ? release.release_assets.map(&:kind).uniq : [],
           ci_kinds: ci_kinds(software.platform, software.try(:app))
         )
@@ -138,7 +138,7 @@ module WarpEngine
       end
 
       def expected_kinds(software)
-        WarpEngine::Platform.for(software)&.expected_kinds || []
+        Platform.for(software)&.expected_kinds || []
       end
 
       def select_releases(all)
@@ -150,7 +150,7 @@ module WarpEngine
       def sorted(all) = all.sort_by { |release| [ release.created_at || Time.at(0), release.id ] }.reverse
 
       def latest(all)
-        WarpEngine::Catalog::Release.latest(all)
+        Catalog::Release.latest(all)
       end
     end
   end

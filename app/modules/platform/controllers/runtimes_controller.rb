@@ -5,7 +5,7 @@ module WarpEngine
     # scope in <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication);
     # a database token restricted to its owner's softwares may not send one.
     class RuntimesController < ApiController
-      include WarpEngine::Access::UpdateAuthentication
+      include Access::UpdateAuthentication
 
       resource_description do
         short "Runtime upload"
@@ -33,7 +33,7 @@ module WarpEngine
       # +max_upload_size+, 409 when the version holds other files and 422 for
       # any other refusal.
       def create
-        unless update_authorized?(required_scope: WarpEngine::Access::ApplicationToken::UPLOAD_SCOPE)
+        unless update_authorized?(required_scope: Access::ApplicationToken::UPLOAD_SCOPE)
           return render json: { error: "Unauthorized" }, status: :unauthorized
         end
         return render json: { error: "Forbidden" }, status: :forbidden if restricted_token?
@@ -44,14 +44,14 @@ module WarpEngine
         max = WarpEngine.config.max_upload_size
         return render json: { error: "File too large" }, status: :payload_too_large if file.size > max
 
-        result = WarpEngine::Platform::RuntimeUploadService.new.upload(name: params[:name].to_s, version: params[:version].to_s,
+        result = RuntimeUploadService.new.upload(name: params[:name].to_s, version: params[:version].to_s,
                                                              zip_path: file.tempfile.path)
         version = result.runtime_version
         render json: { name: version.name, version: version.version, files: version.file_digests },
                status: result.created ? :created : :ok
-      rescue WarpEngine::Platform::RuntimeUploadService::Conflict => e
+      rescue RuntimeUploadService::Conflict => e
         render json: { error: e.message }, status: :conflict
-      rescue WarpEngine::Platform::RuntimeUploadService::Error => e
+      rescue RuntimeUploadService::Error => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
 

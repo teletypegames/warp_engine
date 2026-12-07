@@ -14,7 +14,7 @@ module WarpEngine
       field :message
       field :attempts
       field :delivered_at, name: :deliveredAt
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

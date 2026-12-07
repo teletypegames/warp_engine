@@ -15,7 +15,7 @@ module WarpEngine
       field :fork_of_name,    name: :forkOfName
       field :fork_of_version, name: :forkOfVersion
       field :fork_of_repo,    name: :forkOfRepo
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

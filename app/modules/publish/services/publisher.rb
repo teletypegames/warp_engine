@@ -22,10 +22,10 @@ module WarpEngine
       # WarpEngine::Publish::MissingAssetsError when a required kind is
       # missing, and ActiveRecord::RecordInvalid when a record does not save.
       def publish(name, version)
-        upload = Upload.new(name: name, version: version, root: WarpEngine::Catalog::ReleaseLayout.absolute_directory(name, version))
+        upload = Upload.new(name: name, version: version, root: Catalog::ReleaseLayout.absolute_directory(name, version))
         assets = Collector.new(@definition).collect(upload)
         missing = @definition.required_kinds - assets.keys
-        raise WarpEngine::Publish::MissingAssetsError.new(upload.versioned, missing) if missing.any?
+        raise MissingAssetsError.new(upload.versioned, missing) if missing.any?
 
         Recorder.new(@definition).record(MetadataReader.read(@metadata, upload), version, assets)
       end

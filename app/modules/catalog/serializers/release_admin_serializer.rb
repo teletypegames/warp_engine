@@ -10,8 +10,8 @@ module WarpEngine
       field :channel
       field :commit_sha, name: :commitSha
       field :notes
-      field(:assets) { |release| WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(release.release_assets.sort_by(&:kind)) }
-      include WarpEngine::Admin::Timestamps
+      field(:assets) { |release| ReleaseAssetAdminSerializer.render_as_hash(release.release_assets.sort_by(&:kind)) }
+      include Admin::Timestamps
     end
   end
 end

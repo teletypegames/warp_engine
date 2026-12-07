@@ -9,9 +9,9 @@ module WarpEngine
         # engine with the Docker socket); elsewhere they answer 404.
         module Local
           # Short name of AdminApi::Schema.
-          S = WarpEngine::Admin::Api::Schema
+          S = Schema
           # Short name of Definitions::Schemas.
-          X = WarpEngine::Admin::Api::Definitions::Schemas
+          X = Schemas
 
           module_function
 
@@ -20,7 +20,7 @@ module WarpEngine
             available = -> { WarpEngine::Local.available? }
             api.resource(:local_providers, label: "Local providers", condition: available) do |r|
               providers(r)
-              r.action :post, "/softwares/:softwareId/local_ci", name: :setup_ci, status: 202, item: WarpEngine::Admin::Api::Definitions::Local::X.local_task,
+              r.action :post, "/softwares/:softwareId/local_ci", name: :setup_ci, status: 202, item: X.local_task,
                        summary: "Set a software up on the local git server and CI (starting them when they are off); the task's result holds pushUrl" do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 accepted(ctx, WarpEngine::Local::CiService.new.queue(software, ctx.principal.owner))
@@ -33,7 +33,7 @@ module WarpEngine
             end
 
             api.resource(:local_tasks, label: "Local tasks", condition: available) do |r|
-              r.get "/local_tasks/:id", summary: "One local task: its state, steps and result", item: WarpEngine::Admin::Api::Definitions::Local::X.local_task do |ctx|
+              r.get "/local_tasks/:id", summary: "One local task: its state, steps and result", item: X.local_task do |ctx|
                 ctx.ok(task(WarpEngine::Local::Task.find(ctx.id)))
               end
             end
@@ -42,26 +42,26 @@ module WarpEngine
           # Declares the provider operations on the resource +r+: list,
           # enable, disable, remove (with +purge+) and the credentials.
           def providers(r)
-            key = { key: -> { WarpEngine::Admin::Api::Definitions::Local::S.enum(WarpEngine::Local::Providers.classes.map(&:key)) } }
-            r.action :get, "/local_providers", name: :list, many: true, item: WarpEngine::Admin::Api::Definitions::Local::X.local_provider,
+            key = { key: -> { S.enum(WarpEngine::Local::Providers.classes.map(&:key)) } }
+            r.action :get, "/local_providers", name: :list, many: true, item: X.local_provider,
                      summary: "The providers a local engine can run: git server, CI …, with their state" do |ctx|
               ctx.ok(WarpEngine::Local::ProviderService.new.list.map { |line| provider(line) })
             end
 
             { enable: "Start a provider (and what it needs) and set it up", disable: "Stop a provider (and what needs it); its data stays" }.each do |verb, summary|
-              r.action :post, "/local_providers/:key/#{verb}", name: verb, status: 202, item: WarpEngine::Admin::Api::Definitions::Local::X.local_task, summary: summary,
+              r.action :post, "/local_providers/:key/#{verb}", name: verb, status: 202, item: X.local_task, summary: summary,
                                                                  path_params: key do |ctx|
                 accepted(ctx, WarpEngine::Local::ProviderService.new.queue(verb.to_s, ctx[:key]))
               end
             end
 
-            r.action :delete, "/local_providers/:key", name: :remove, status: 202, item: WarpEngine::Admin::Api::Definitions::Local::X.local_task, path_params: key,
-                     query: { purge: WarpEngine::Admin::Api::Definitions::Local::S.boolean("Remove its data and generated sign-ins too") },
+            r.action :delete, "/local_providers/:key", name: :remove, status: 202, item: X.local_task, path_params: key,
+                     query: { purge: S.boolean("Remove its data and generated sign-ins too") },
                      summary: "Remove a provider's containers (with purge its data too)" do |ctx|
               accepted(ctx, WarpEngine::Local::ProviderService.new.queue(ctx[:purge] == true ? "purge" : "remove", ctx[:key]))
             end
 
-            r.action :get, "/local_providers/:key/credentials", name: :credentials, item: WarpEngine::Admin::Api::Definitions::Local::X.local_credentials, scope: WarpEngine::Admin::Api::Scopes::TOKENS,
+            r.action :get, "/local_providers/:key/credentials", name: :credentials, item: X.local_credentials, scope: Scopes::TOKENS,
                                                                   path_params: key,
                      summary: "The generated sign-in of a provider, to open it in a browser" do |ctx|
               record = WarpEngine::Local::ProviderState.find_by!(key: ctx[:key])
@@ -86,7 +86,7 @@ module WarpEngine
           def accepted(ctx, record)
             ctx.accepted(task(record))
           rescue WarpEngine::Local::Error => e
-            raise WarpEngine::Admin::Api::Error.conflict(e.message)
+            raise Error.conflict(e.message)
           end
         end
       end

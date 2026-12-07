@@ -14,16 +14,16 @@ module WarpEngine
       # token, in one transaction. Returns a Paired. Raises
       # ActiveRecord::RecordInvalid when the peer does not save.
       def pair(label:, owner:)
-        peer = WarpEngine::Sync::Peer.new(label: label, transport: "http", inbound_enabled: true, outbound_enabled: false, created_by: owner)
-        WarpEngine::Sync::Peer.transaction do
+        peer = Peer.new(label: label, transport: "http", inbound_enabled: true, outbound_enabled: false, created_by: owner)
+        Peer.transaction do
           peer.save!
-          WarpEngine::Sync::PeerService::Paired.new(peer: peer, token: peer.issue_inbound_token!)
+          Paired.new(peer: peer, token: peer.issue_inbound_token!)
         end
       end
 
       # Revokes the inbound token of +peer+ and soft-deletes it. Returns the peer.
       def remove(peer)
-        WarpEngine::Sync::Peer.transaction do
+        Peer.transaction do
           peer.inbound_token&.revoke!
           peer.soft_delete!
         end
@@ -33,7 +33,7 @@ module WarpEngine
       # Queues a WarpEngine::Sync::BackfillJob for +peer+: the newest allowed
       # release of every software, or every allowed one with +all+.
       def queue_push(peer, all: false)
-        WarpEngine::Sync::BackfillJob.perform_later(peer.id, nil, all)
+        BackfillJob.perform_later(peer.id, nil, all)
       end
     end
   end

@@ -21,8 +21,8 @@ module WarpEngine
       # The extensions a store logo may have.
       LOGO = %r{\Ahttps?://\S+\.(png|svg)\z}i
 
-      validates :client, presence: true, uniqueness: true, inclusion: { in: ->(_) { WarpEngine::Clients.keys } }
-      validates :store_key, format: { with: WarpEngine::Clients::Config::STORE_KEY }, allow_blank: true
+      validates :client, presence: true, uniqueness: true, inclusion: { in: ->(_) { Clients.keys } }
+      validates :store_key, format: { with: STORE_KEY }, allow_blank: true
       validates :subfolder, format: { with: %r{\A[^/]+\z} }, allow_blank: true
       validate :statuses_are_known
       validate :logos_are_images
@@ -46,12 +46,12 @@ module WarpEngine
       def statuses_are_known
         return if statuses.blank?
 
-        unknown = Array(statuses).map(&:to_s) - WarpEngine::Catalog::SoftwareStatus.keys
+        unknown = Array(statuses).map(&:to_s) - Catalog::SoftwareStatus.keys
         errors.add(:statuses, "has unknown statuses: #{unknown.join(', ')}") if unknown.any?
       end
 
       def logos_are_images
-        bad = Array(logo_urls).reject { |url| url.to_s.match?(WarpEngine::Clients::Config::LOGO) }
+        bad = Array(logo_urls).reject { |url| url.to_s.match?(LOGO) }
         errors.add(:logo_urls, "takes http(s) URLs of .png or .svg images: #{bad.join(', ')}") if bad.any?
       end
     end

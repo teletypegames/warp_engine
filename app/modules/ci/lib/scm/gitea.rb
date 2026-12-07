@@ -46,7 +46,7 @@ module WarpEngine
         # none. Raises Scm::Error when the SCM cannot be reached.
         def find_repo(name)
           to_repo(request(Net::HTTP::Get, "/api/v1/repos/#{@owner}/#{name}", nil))
-        rescue WarpEngine::Ci::Scm::Error => e
+        rescue Error => e
           raise unless e.message.include?("answered 404")
 
           nil
@@ -79,7 +79,7 @@ module WarpEngine
         private
 
         def to_repo(remote)
-          WarpEngine::Ci::Scm::Repo.new(id: remote["id"], owner: remote.dig("owner", "login") || @owner, name: remote["name"],
+          Repo.new(id: remote["id"], owner: remote.dig("owner", "login") || @owner, name: remote["name"],
                    html_url: remote["html_url"], clone_url: remote["clone_url"], ssh_url: remote["ssh_url"])
         end
 
@@ -99,11 +99,11 @@ module WarpEngine
           parsed = response.body.present? ? JSON.parse(response.body) : {}
           return parsed if response.is_a?(Net::HTTPSuccess)
 
-          raise WarpEngine::Ci::Scm::Error, "#{name} answered #{response.code}: #{parsed['message'] || response.message}"
+          raise Error, "#{name} answered #{response.code}: #{parsed['message'] || response.message}"
         rescue JSON::ParserError
-          raise WarpEngine::Ci::Scm::Error, "#{name} answered #{response&.code} with no JSON"
+          raise Error, "#{name} answered #{response&.code} with no JSON"
         rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout => e
-          raise WarpEngine::Ci::Scm::Error, "#{name} cannot be reached: #{e.message}"
+          raise Error, "#{name} cannot be reached: #{e.message}"
         end
       end
     end

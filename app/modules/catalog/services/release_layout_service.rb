@@ -25,18 +25,18 @@ module WarpEngine
       def restructure(dry_run: true)
         lines = []
         count = 0
-        skipped = WarpEngine::Catalog::ReleaseLayout.reserved + software_names
+        skipped = ReleaseLayout.reserved + software_names
         root.children.sort.each do |path|
           entry = path.basename.to_s
           next if entry.start_with?(".") || skipped.include?(entry)
 
-          name, version, new_name = WarpEngine::Catalog::ReleaseLayout.legacy_parts(entry, owners)
+          name, version, new_name = ReleaseLayout.legacy_parts(entry, owners)
           if name.nil?
             lines << "#{entry}: left, no release owns it"
             next
           end
 
-          target = File.join(WarpEngine::Catalog::ReleaseLayout.directory(name, version), new_name)
+          target = File.join(ReleaseLayout.directory(name, version), new_name)
           if root.join(target).exist?
             lines << "#{entry}: left, #{target} exists"
             next
@@ -46,8 +46,8 @@ module WarpEngine
           lines << "#{entry} -> #{target}"
           move(entry, target) unless dry_run
         end
-        WarpEngine::Feeds.refresh if !dry_run && count.positive?
-        WarpEngine::Catalog::ReleaseLayoutService::Report.new(lines, count)
+        Feeds.refresh if !dry_run && count.positive?
+        Report.new(lines, count)
       end
 
       # Returns where the flat-layout path +relative+ (relative to the file
@@ -68,17 +68,17 @@ module WarpEngine
 
       def root = Pathname.new(WarpEngine.config.file_container_path.to_s)
 
-      def software_names = WarpEngine::Catalog::Software.where.not(name: nil).pluck(:name)
+      def software_names = Software.where.not(name: nil).pluck(:name)
 
       def owners
-        @owners ||= WarpEngine::Catalog::ReleaseLayout.owners(release_pairs(WarpEngine::Catalog::Release.all), root_assets)
+        @owners ||= ReleaseLayout.owners(release_pairs(Release.all), root_assets)
       end
 
       def release_pairs(scope) = scope.joins(:software).where.not(version: nil).pluck("softwares.name", :version)
 
       def root_assets
         prefix = "#{root.to_s.chomp('/')}/"
-        WarpEngine::Catalog::ReleaseAsset.where("path LIKE ?", "#{WarpEngine::Catalog::ReleaseAsset.sanitize_sql_like(prefix)}%")
+        ReleaseAsset.where("path LIKE ?", "#{ReleaseAsset.sanitize_sql_like(prefix)}%")
                                 .includes(release: :software).each_with_object({}) do |asset, found|
           entry = asset.path.to_s.delete_prefix(prefix).chomp("/")
           next if entry.include?("/") || asset.release&.software&.name.blank? || asset.release.version.blank?
@@ -90,14 +90,14 @@ module WarpEngine
       def by_release(entry, rest)
         return nil unless entry.include?("-")
 
-        names = WarpEngine::Catalog::Software.where.not(name: nil).pluck(:name).select { |name| entry.start_with?("#{name}-") }
-        pairs = release_pairs(WarpEngine::Catalog::Release.where(software_id: WarpEngine::Catalog::Software.where(name: names).select(:id)))
-        name, version, new_name = WarpEngine::Catalog::ReleaseLayout.legacy_parts(entry, WarpEngine::Catalog::ReleaseLayout.owners(pairs))
-        name && File.join(*[ WarpEngine::Catalog::ReleaseLayout.directory(name, version), new_name, rest ].compact_blank)
+        names = Software.where.not(name: nil).pluck(:name).select { |name| entry.start_with?("#{name}-") }
+        pairs = release_pairs(Release.where(software_id: Software.where(name: names).select(:id)))
+        name, version, new_name = ReleaseLayout.legacy_parts(entry, ReleaseLayout.owners(pairs))
+        name && File.join(*[ ReleaseLayout.directory(name, version), new_name, rest ].compact_blank)
       end
 
       def by_asset(entry, rest)
-        asset = WarpEngine::Catalog::ReleaseAsset.where("path LIKE ?", "%/#{WarpEngine::Catalog::ReleaseAsset.sanitize_sql_like(entry)}").first
+        asset = ReleaseAsset.where("path LIKE ?", "%/#{ReleaseAsset.sanitize_sql_like(entry)}").first
         return nil if asset.nil?
 
         relative = asset.path.to_s.delete_prefix("#{root.to_s.chomp('/')}/")
@@ -120,9 +120,9 @@ module WarpEngine
       def repoint(entry, target)
         from = root.join(entry).to_s
         to = root.join(target).to_s
-        WarpEngine::Catalog::ReleaseAsset.where(path: [ from, "#{from}/" ]).update_all(path: to, updated_at: Time.current)
-        WarpEngine::Catalog::Download.where(file_path: entry).update_all(file_path: target)
-        WarpEngine::Catalog::Download.where("file_path LIKE ?", "#{WarpEngine::Catalog::Download.sanitize_sql_like(entry)}/%")
+        ReleaseAsset.where(path: [ from, "#{from}/" ]).update_all(path: to, updated_at: Time.current)
+        Download.where(file_path: entry).update_all(file_path: target)
+        Download.where("file_path LIKE ?", "#{Download.sanitize_sql_like(entry)}/%")
                             .update_all([ "file_path = CONCAT(?, SUBSTRING(file_path, ?))", target, entry.length + 1 ])
       end
     end

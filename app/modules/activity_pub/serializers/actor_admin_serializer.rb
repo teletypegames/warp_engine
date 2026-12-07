@@ -10,12 +10,12 @@ module WarpEngine
       field :software_id, name: :softwareId
       field(:softwareName) { |actor| actor.software&.name }
       field :handle
-      field(:address) { |actor| "@#{actor.handle}@#{WarpEngine::ActivityPub.domain}" }
-      field(:url) { |actor| WarpEngine::ActivityPub.actor_url(actor.id) }
+      field(:address) { |actor| "@#{actor.handle}@#{ActivityPub.domain}" }
+      field(:url) { |actor| ActivityPub.actor_url(actor.id) }
       field :enabled
       field(:followersCount) { |actor| actor.followers.count }
       field(:notesCount) { |actor| actor.notes.count }
-      include WarpEngine::Admin::Timestamps
+      include Admin::Timestamps
     end
   end
 end

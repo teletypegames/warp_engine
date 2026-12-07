@@ -21,7 +21,7 @@ module WarpEngine
             </head>
             <body>
               <div id="redoc"></div>
-              <script src="#{WarpEngine::Admin::Api::DocsPage::REDOC}"></script>
+              <script src="#{REDOC}"></script>
               <script>Redoc.init(#{spec}, {}, document.getElementById("redoc"));</script>
             </body>
             </html>

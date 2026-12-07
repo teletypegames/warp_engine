@@ -13,11 +13,11 @@ module WarpEngine
       formats [ "json" ]
     end
 
-    include WarpEngine::VersionHeader
-    include WarpEngine::ApiErrorRendering
-    include WarpEngine::Access::SubjectAuthentication
+    include VersionHeader
+    include ApiErrorRendering
+    include Access::SubjectAuthentication
 
-    rescue_from WarpEngine::AccessDenied do
+    rescue_from AccessDenied do
       render json: { error: "Forbidden" }, status: :forbidden
     end
   end

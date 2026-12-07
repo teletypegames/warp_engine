@@ -11,18 +11,18 @@ module WarpEngine
         # Returns the scope of the titles the catalog lists for +subject+: every
         # kept WarpEngine::Catalog::Software.
         def visible_software_scope(subject: nil)
-          WarpEngine::Catalog::Software.kept
+          Catalog::Software.kept
         end
 
         # Returns WarpEngine::Access::OPEN for any +software+ and +subject+.
         def access_for(software:, subject: nil)
-          Access::OPEN
+          OPEN
         end
 
         # Allows every download: returns WarpEngine::Access::Grant::OPEN. A policy
         # returning +nil+ here refuses the download.
         def authorize_download(asset: nil, subject: nil, request: nil)
-          Access::Grant::OPEN
+          Grant::OPEN
         end
       end
 
@@ -39,11 +39,11 @@ module WarpEngine
         end
 
         # Returns +true+ when the current policy is Open.
-        def open? = current.is_a?(WarpEngine::Access::Policy::Open)
+        def open? = current.is_a?(Open)
 
         # Returns the memoized Open instance.
         def open_policy
-          @open_policy ||= WarpEngine::Access::Policy::Open.new
+          @open_policy ||= Open.new
         end
 
         # Drops the memoized Open instance.

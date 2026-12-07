@@ -6,9 +6,9 @@ module WarpEngine
         # sources, forks, software images and the host-defined additional resources (extras).
         module Catalog
           # Short name of AdminApi::Schema.
-          S = WarpEngine::Admin::Api::Schema
+          S = Schema
           # Short name of Definitions::Schemas.
-          X = WarpEngine::Admin::Api::Definitions::Schemas
+          X = Schemas
 
           # What <tt>GET /softwares/:id</tt> can include, comma-separated in +include+.
           INCLUDES = %w[releases images links extras].freeze
@@ -30,16 +30,16 @@ module WarpEngine
           # Declares the +softwares+ resource on +api+: filtered list, get with includes, create, update, delete.
           def softwares(api)
             api.resource(:softwares, label: "Softwares") do |r|
-              r.list "/softwares", summary: "List the softwares", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software,
+              r.list "/softwares", summary: "List the softwares", item: X.software,
                      filters: {
-                       name:        WarpEngine::Admin::Api::Definitions::Catalog::S.string("Name contains"),
-                       title:       WarpEngine::Admin::Api::Definitions::Catalog::S.string("Title contains"),
-                       author:      WarpEngine::Admin::Api::Definitions::Catalog::S.string("Author contains"),
-                       platform:    WarpEngine::Admin::Api::Definitions::Catalog::S.enum(WarpEngine::Platform.names),
-                       status:      WarpEngine::Admin::Api::Definitions::Catalog::S.string("A status key"),
-                       category:    WarpEngine::Admin::Api::Definitions::Catalog::S.string("A category key"),
-                       highlighted: WarpEngine::Admin::Api::Definitions::Catalog::S.boolean,
-                       q:           WarpEngine::Admin::Api::Definitions::Catalog::S.string("Matched against title and name")
+                       name:        S.string("Name contains"),
+                       title:       S.string("Title contains"),
+                       author:      S.string("Author contains"),
+                       platform:    S.enum(Platform.names),
+                       status:      S.string("A status key"),
+                       category:    S.string("A category key"),
+                       highlighted: S.boolean,
+                       q:           S.string("Matched against title and name")
                      },
                      sort: { title: :title, name: :name, createdAt: :created_at, updatedAt: :updated_at } do |ctx|
                 scope = WarpEngine::Catalog::Software.kept.with_platform(ctx[:platform]).with_statuses(ctx[:status].presence)
@@ -51,34 +51,34 @@ module WarpEngine
                 ctx.list(scope, WarpEngine::Catalog::SoftwareAdminSerializer)
               end
 
-              r.get "/softwares/:id", summary: "One software, optionally with what belongs to it", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software,
-                    query: { include: WarpEngine::Admin::Api::Definitions::Catalog::S.string("Comma-separated: #{WarpEngine::Admin::Api::Definitions::Catalog::INCLUDES.join(', ')}") } do |ctx|
+              r.get "/softwares/:id", summary: "One software, optionally with what belongs to it", item: X.software,
+                    query: { include: S.string("Comma-separated: #{INCLUDES.join(', ')}") } do |ctx|
                 ctx.ok(software_payload(WarpEngine::Catalog::Software.kept.find(ctx.id), ctx[:include]))
               end
 
-              r.create "/softwares", summary: "Create a software (a deleted one of the name comes back)", body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_body,
-                       required: %i[name title platform], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software do |ctx|
+              r.create "/softwares", summary: "Create a software (a deleted one of the name comes back)", body: X.software_body,
+                       required: %i[name title platform], item: X.software do |ctx|
                 software = ctx.save!(revived(WarpEngine::Catalog::Software, ctx.attributes, :name))
                 ctx.created(WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(software))
               end
 
               r.action :post, "/softwares/scaffold", name: :scaffold, status: 201,
                        summary: "Start a software: SCM repository, CI, CI token and a draft catalog entry",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.scaffold_body, required: %i[name title platform], item: WarpEngine::Admin::Api::Definitions::Catalog::X.scaffold do |ctx|
-                result = WarpEngine::Publish::ScaffoldService.new.scaffold(
+                       body: X.scaffold_body, required: %i[name title platform], item: X.scaffold do |ctx|
+                result = Publish::ScaffoldService.new.scaffold(
                   name: ctx[:name].to_s, title: ctx[:title].to_s, platform: ctx[:platform].to_s, app: ctx[:app].presence,
                   owner: ctx.principal.owner,
                   category: ctx[:category], description: ctx[:description], license: ctx[:license],
                   fork_of: ctx[:forkOf].presence
                 )
                 ctx.created(scaffold_payload(result))
-              rescue WarpEngine::Publish::ScaffoldService::Error => e
-                raise WarpEngine::Admin::Api::Error.conflict(e.message)
-              rescue WarpEngine::Ci::Scm::Error => e
-                raise WarpEngine::Admin::Api::Error.new(502, e.message)
+              rescue Publish::ScaffoldService::Error => e
+                raise Error.conflict(e.message)
+              rescue Ci::Scm::Error => e
+                raise Error.new(502, e.message)
               end
 
-              r.update "/softwares/:id", summary: "Change a software", body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_body, item: WarpEngine::Admin::Api::Definitions::Catalog::X.software do |ctx|
+              r.update "/softwares/:id", summary: "Change a software", body: X.software_body, item: X.software do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx.id)
                 software.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(ctx.save!(software)))
@@ -94,8 +94,8 @@ module WarpEngine
           # Declares the +releases+ resource on +api+: a software's releases, add, get, update, delete.
           def releases(api)
             api.resource(:releases, label: "Releases") do |r|
-              r.list "/softwares/:softwareId/releases", summary: "The releases of a software", item: WarpEngine::Admin::Api::Definitions::Catalog::X.release,
-                     filters: { commitSha: WarpEngine::Admin::Api::Definitions::Catalog::S.string("The commit the CI built the release from"), channel: WarpEngine::Admin::Api::Definitions::Catalog::S.enum(WarpEngine::Catalog::ReleaseChannel::ALL) },
+              r.list "/softwares/:softwareId/releases", summary: "The releases of a software", item: X.release,
+                     filters: { commitSha: S.string("The commit the CI built the release from"), channel: S.enum(WarpEngine::Catalog::ReleaseChannel::ALL) },
                      sort: { createdAt: :created_at, version: :version }, default_sort: "-createdAt" do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 scope = software.releases.includes(:release_assets)
@@ -105,17 +105,17 @@ module WarpEngine
               end
 
               r.create "/softwares/:softwareId/releases", summary: "Add a release (a deleted one of the version comes back)",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.release_body, required: %i[version], item: WarpEngine::Admin::Api::Definitions::Catalog::X.release do |ctx|
+                       body: X.release_body, required: %i[version], item: X.release do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 release = ctx.save!(revived(WarpEngine::Catalog::Release, ctx.attributes.merge("software_id" => software.id), :software_id, :version))
                 ctx.created(WarpEngine::Catalog::ReleaseAdminSerializer.render_as_hash(release))
               end
 
-              r.get "/releases/:id", summary: "One release with its assets", item: WarpEngine::Admin::Api::Definitions::Catalog::X.release do |ctx|
+              r.get "/releases/:id", summary: "One release with its assets", item: X.release do |ctx|
                 ctx.ok(WarpEngine::Catalog::ReleaseAdminSerializer.render_as_hash(release(ctx.id)))
               end
 
-              r.update "/releases/:id", summary: "Change a release", body: WarpEngine::Admin::Api::Definitions::Catalog::X.release_body, item: WarpEngine::Admin::Api::Definitions::Catalog::X.release do |ctx|
+              r.update "/releases/:id", summary: "Change a release", body: X.release_body, item: X.release do |ctx|
                 release = release(ctx.id)
                 release.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::ReleaseAdminSerializer.render_as_hash(ctx.save!(release)))
@@ -133,25 +133,25 @@ module WarpEngine
           def release_assets(api)
             api.resource(:release_assets, label: "Release assets") do |r|
               r.action :get, "/releases/:releaseId/assets", name: :list, summary: "The assets of a release",
-                       item: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset, many: true do |ctx|
+                       item: X.release_asset, many: true do |ctx|
                 assets = release(ctx[:releaseId]).release_assets.sort_by(&:kind)
                 ctx.ok(WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(assets))
               end
 
-              r.create "/releases/:releaseId/assets", summary: "Add an asset to a release", body: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset_body,
-                       required: %i[kind path], item: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset do |ctx|
+              r.create "/releases/:releaseId/assets", summary: "Add an asset to a release", body: X.release_asset_body,
+                       required: %i[kind path], item: X.release_asset do |ctx|
                 release = release(ctx[:releaseId])
-                check_web_playable!(release, WarpEngine::AssetKinds.canonical(ctx[:kind]))
+                check_web_playable!(release, AssetKinds.canonical(ctx[:kind]))
                 attributes = asset_attributes(ctx.attributes).merge("release_id" => release.id)
                 asset = ctx.save!(revived(WarpEngine::Catalog::ReleaseAsset, attributes, :release_id, :kind))
                 ctx.created(WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(asset))
               end
 
-              r.get "/assets/:id", summary: "One asset", item: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset do |ctx|
+              r.get "/assets/:id", summary: "One asset", item: X.release_asset do |ctx|
                 ctx.ok(WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(asset(ctx.id)))
               end
 
-              r.update "/assets/:id", summary: "Change an asset", body: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset_body, item: WarpEngine::Admin::Api::Definitions::Catalog::X.release_asset do |ctx|
+              r.update "/assets/:id", summary: "Change an asset", body: X.release_asset_body, item: X.release_asset do |ctx|
                 asset = asset(ctx.id)
                 check_web_playable!(asset.release, ctx[:kind]) if ctx.key?(:kind)
                 asset.assign_attributes(asset_attributes(ctx.attributes))
@@ -170,28 +170,28 @@ module WarpEngine
           # software), get, and moderate (change the status).
           def forks(api)
             api.resource(:forks, label: "Forks") do |r|
-              r.list "/forks", summary: "The forks other engines announced", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_fork,
-                     filters: { status: WarpEngine::Admin::Api::Definitions::Catalog::S.enum(WarpEngine::Forks::SoftwareFork::STATUSES), softwareId: WarpEngine::Admin::Api::Definitions::Catalog::S.integer },
+              r.list "/forks", summary: "The forks other engines announced", item: X.software_fork,
+                     filters: { status: S.enum(Forks::SoftwareFork::STATUSES), softwareId: S.integer },
                      sort: { createdAt: :created_at, checkedAt: :checked_at }, default_sort: "-createdAt" do |ctx|
-                scope = WarpEngine::Forks::SoftwareFork.kept.includes(:software)
+                scope = Forks::SoftwareFork.kept.includes(:software)
                 scope = scope.where(status: ctx[:status]) if ctx[:status].present?
                 scope = scope.where(software_id: ctx[:softwareId]) if ctx[:softwareId].present?
-                ctx.list(scope, WarpEngine::Forks::SoftwareForkAdminSerializer)
+                ctx.list(scope, Forks::SoftwareForkAdminSerializer)
               end
 
-              r.get "/forks/:id", summary: "One announced fork", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_fork do |ctx|
-                ctx.ok(WarpEngine::Forks::SoftwareForkAdminSerializer.render_as_hash(WarpEngine::Forks::SoftwareFork.kept.find(ctx.id)))
+              r.get "/forks/:id", summary: "One announced fork", item: X.software_fork do |ctx|
+                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(Forks::SoftwareFork.kept.find(ctx.id)))
               end
 
               r.update "/forks/:id", summary: "Moderate an announced fork: visible lists it, hidden keeps it out",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_fork_body, required: %i[status], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_fork do |ctx|
-                fork = WarpEngine::Forks::SoftwareFork.kept.find(ctx.id)
+                       body: X.software_fork_body, required: %i[status], item: X.software_fork do |ctx|
+                fork = Forks::SoftwareFork.kept.find(ctx.id)
                 fork.assign_attributes(ctx.attributes)
-                ctx.ok(WarpEngine::Forks::SoftwareForkAdminSerializer.render_as_hash(ctx.save!(fork)))
+                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(ctx.save!(fork)))
               end
 
               r.delete "/forks/:id", summary: "Delete an announced fork (soft); a new announcement brings it back as pending" do |ctx|
-                WarpEngine::Forks::SoftwareFork.kept.find(ctx.id).soft_delete!
+                Forks::SoftwareFork.kept.find(ctx.id).soft_delete!
                 ctx.no_content
               end
             end
@@ -202,23 +202,23 @@ module WarpEngine
           def links(api)
             api.resource(:links, label: "Links") do |r|
               r.action :get, "/softwares/:softwareId/links", name: :list,
-                       summary: "The links of a software", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link, many: true do |ctx|
+                       summary: "The links of a software", item: X.software_link, many: true do |ctx|
                 links = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).links.order(:id)
                 ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(links))
               end
 
               r.create "/softwares/:softwareId/links", summary: "Add a link",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link_body, required: %i[label url], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link do |ctx|
+                       body: X.software_link_body, required: %i[label url], item: X.software_link do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 link = ctx.save!(WarpEngine::Catalog::SoftwareLink.new(ctx.attributes.merge("software" => software)))
                 ctx.created(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(link))
               end
 
-              r.get "/links/:id", summary: "One link", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link do |ctx|
+              r.get "/links/:id", summary: "One link", item: X.software_link do |ctx|
                 ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareLink.kept.find(ctx.id)))
               end
 
-              r.update "/links/:id", summary: "Change a link", body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link_body, item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_link do |ctx|
+              r.update "/links/:id", summary: "Change a link", body: X.software_link_body, item: X.software_link do |ctx|
                 link = WarpEngine::Catalog::SoftwareLink.kept.find(ctx.id)
                 link.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(ctx.save!(link)))
@@ -237,15 +237,15 @@ module WarpEngine
           def sources(api)
             api.resource(:sources, label: "Sources") do |r|
               r.get "/softwares/:softwareId/source", summary: "The source repository of a software (404 when it has none)",
-                                                     item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_source do |ctx|
+                                                     item: X.software_source do |ctx|
                 source = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).source
-                raise WarpEngine::Admin::Api::Error.not_found if source.nil?
+                raise Error.not_found if source.nil?
 
                 ctx.ok(WarpEngine::Catalog::SoftwareSourceAdminSerializer.render_as_hash(source))
               end
 
               r.action :put, "/softwares/:softwareId/source", name: :set, summary: "Set the source repository of a software",
-                                                              body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_source_body, required: %i[url], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_source do |ctx|
+                                                              body: X.software_source_body, required: %i[url], item: X.software_source do |ctx|
                 source = WarpEngine::Catalog::SoftwareSource.for(WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]))
                 source.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareSourceAdminSerializer.render_as_hash(ctx.save!(source)))
@@ -253,7 +253,7 @@ module WarpEngine
 
               r.delete "/softwares/:softwareId/source", summary: "Delete the source repository of a software (soft)" do |ctx|
                 source = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).source
-                raise WarpEngine::Admin::Api::Error.not_found if source.nil?
+                raise Error.not_found if source.nil?
 
                 source.soft_delete!
                 ctx.no_content
@@ -266,37 +266,37 @@ module WarpEngine
           def software_images(api)
             api.resource(:software_images, label: "Software images") do |r|
               r.action :get, "/softwares/:softwareId/images", name: :list, summary: "The images of a software, in order",
-                       item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image, many: true do |ctx|
+                       item: X.software_image, many: true do |ctx|
                 images = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).software_images
                 ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(images))
               end
 
               r.create "/softwares/:softwareId/images", summary: "Link an image of the image library to a software",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image_body, required: %i[imageId], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image do |ctx|
+                       body: X.software_image_body, required: %i[imageId], item: X.software_image do |ctx|
                 unless WarpEngine::Catalog::Images.model.exists?(ctx[:imageId])
-                  raise WarpEngine::Admin::Api::Error.new(422, "Validation failed", details: { imageId: [ "is not in the image library" ] })
+                  raise Error.new(422, "Validation failed", details: { imageId: [ "is not in the image library" ] })
                 end
                 ctx.created(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(add_image(ctx, ctx.attributes)))
               end
 
               r.create "/softwares/:softwareId/images/upload", name: :upload,
                        summary: "Upload a new image into the library and link it to a software",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image_upload_body, required: %i[file], item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image,
+                       body: X.software_image_upload_body, required: %i[file], item: X.software_image,
                        multipart: true do |ctx|
                 upload = ctx[:file]
-                raise WarpEngine::Admin::Api::Error.bad_request("file must be an uploaded file") unless upload.respond_to?(:original_filename)
+                raise Error.bad_request("file must be an uploaded file") unless upload.respond_to?(:original_filename)
 
                 attributes = ctx.attributes("isDefault", "position").merge("file_upload" => upload)
                 ctx.created(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(add_image(ctx, attributes)))
               end
 
-              r.get "/software_images/:id", summary: "One software image", item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image do |ctx|
+              r.get "/software_images/:id", summary: "One software image", item: X.software_image do |ctx|
                 ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareImage.find(ctx.id)))
               end
 
               r.update "/software_images/:id", summary: "Make an image the default, or move it",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::S.object({ isDefault: WarpEngine::Admin::Api::Definitions::Catalog::S.boolean, position: WarpEngine::Admin::Api::Definitions::Catalog::S.integer(minimum: 0) }),
-                       item: WarpEngine::Admin::Api::Definitions::Catalog::X.software_image do |ctx|
+                       body: S.object({ isDefault: S.boolean, position: S.integer(minimum: 0) }),
+                       item: X.software_image do |ctx|
                 image = WarpEngine::Catalog::SoftwareImage.find(ctx.id)
                 image.assign_attributes(ctx.attributes.merge("origin" => "local"))
                 ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(ctx.save!(image)))
@@ -313,21 +313,21 @@ module WarpEngine
           # what a WarpEngine::Feeds::AdditionalResource holds for a software. Available when the
           # host defines any for the API.
           def extras(api)
-            association = -> { WarpEngine::Admin::Api::Definitions::Catalog::S.enum(WarpEngine::Feeds::AdditionalResource.api_for(:software).map(&:association)) }
+            association = -> { S.enum(WarpEngine::Feeds::AdditionalResource.api_for(:software).map(&:association)) }
 
             api.resource(:extras, label: "Additional resources",
                                   condition: -> { WarpEngine::Feeds::AdditionalResource.api_for(:software).any? }) do |r|
               r.get "/softwares/:softwareId/extras/:association", summary: "What a host-defined resource holds for a software",
-                    item: WarpEngine::Admin::Api::Definitions::Catalog::X.extra, path_params: { association: association } do |ctx|
+                    item: X.extra, path_params: { association: association } do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 ctx.ok(extra_payload(extra(ctx[:association]), software))
               end
 
               r.update "/softwares/:softwareId/extras/:association",
                        summary: "Replace what a host-defined resource holds for a software (nested attributes)",
-                       body: WarpEngine::Admin::Api::Definitions::Catalog::S.object({ value: { description: "An object, or an array of objects when multiple; " \
+                       body: S.object({ value: { description: "An object, or an array of objects when multiple; " \
                                                               "an entry with id and _destroy removes one" } }),
-                       required: %i[value], item: WarpEngine::Admin::Api::Definitions::Catalog::X.extra, path_params: { association: association } do |ctx|
+                       required: %i[value], item: X.extra, path_params: { association: association } do |ctx|
                 software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
                 extra = extra(ctx[:association])
                 software.assign_attributes(extra.attributes_key => extra.nested_attributes(ctx[:value]))
@@ -355,8 +355,8 @@ module WarpEngine
           def software_payload(software, include)
             data = WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(software)
             wanted = include.to_s.split(",").map(&:strip)
-            unknown = wanted - WarpEngine::Admin::Api::Definitions::Catalog::INCLUDES
-            raise WarpEngine::Admin::Api::Error.bad_request("Unknown include: #{unknown.join(', ')}") if unknown.any?
+            unknown = wanted - INCLUDES
+            raise Error.bad_request("Unknown include: #{unknown.join(', ')}") if unknown.any?
 
             if wanted.include?("releases")
               data[:releases] = WarpEngine::Catalog::ReleaseAdminSerializer.render_as_hash(software.releases.includes(:release_assets).order(created_at: :desc))
@@ -372,7 +372,7 @@ module WarpEngine
           # The API-enabled WarpEngine::Feeds::AdditionalResource of association +name+. Raises a 404 Error.
           def extra(name)
             WarpEngine::Feeds::AdditionalResource.api_for(:software).find { |e| e.association.to_s == name.to_s } ||
-              raise(WarpEngine::Admin::Api::Error.not_found)
+              raise(Error.not_found)
           end
 
           # The +Extra+ answer of +extra+ for +software+.
@@ -397,7 +397,7 @@ module WarpEngine
           # The release asset +attributes+ of a request body with an old kind name
           # read as its new one (WarpEngine::AssetKinds.canonical).
           def asset_attributes(attributes)
-            attributes.key?("kind") ? attributes.merge("kind" => WarpEngine::AssetKinds.canonical(attributes["kind"])) : attributes
+            attributes.key?("kind") ? attributes.merge("kind" => AssetKinds.canonical(attributes["kind"])) : attributes
           end
 
           # The kept WarpEngine::Catalog::Release +id+ of a kept software. Raises ActiveRecord::RecordNotFound.
@@ -415,10 +415,10 @@ module WarpEngine
           # Raises a 422 Error when +kind+ is +html+ and the platform of +release+ is download only.
           def check_web_playable!(release, kind)
             software = release.software
-            platform = software && WarpEngine::Platform.find(software.platform, app: software.app)
+            platform = software && Platform.find(software.platform, app: software.app)
             return if kind.to_s != "html" || platform.nil? || platform.expected_kinds.include?("html")
 
-            raise WarpEngine::Admin::Api::Error.new(422, "Validation failed",
+            raise Error.new(422, "Validation failed",
                             details: { kind: [ "#{platform.label} releases cannot be web playable (download only)" ] })
           end
 

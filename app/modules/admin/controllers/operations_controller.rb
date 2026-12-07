@@ -3,7 +3,7 @@ module WarpEngine
     # Runs the REST operations of the Admin API. Every operation in
     # WarpEngine::Admin::Api::Registry is routed here with its key in the
     # +operation+ route default.
-    class OperationsController < WarpEngine::Admin::BaseController
+    class OperationsController < BaseController
       # Request parameters Rails adds for routing, removed before the parameters
       # reach an operation.
       IGNORED_PARAMS = %w[controller action operation format].freeze
@@ -16,11 +16,11 @@ module WarpEngine
       # result's status, or 204 with no body. Authentication and scope checks are
       # the runner's.
       def execute
-        operation = WarpEngine::Admin::Api::Registry.find(params[:operation])
-        raise WarpEngine::Admin::Api::Error.not_found if operation.nil?
+        operation = Api::Registry.find(params[:operation])
+        raise Api::Error.not_found if operation.nil?
 
         throttle! if current_principal
-        result = WarpEngine::Admin::Api::Runner.call(
+        result = Api::Runner.call(
           operation, principal: current_principal, params: operation_params, base_url: engine_base_url, via: :http
         )
 
@@ -34,7 +34,7 @@ module WarpEngine
       private
 
       def operation_params
-        params.to_unsafe_h.except(*WarpEngine::Admin::OperationsController::IGNORED_PARAMS)
+        params.to_unsafe_h.except(*IGNORED_PARAMS)
       end
     end
   end

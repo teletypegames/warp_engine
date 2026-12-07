@@ -28,7 +28,7 @@ module WarpEngine
       validates :repo_owner, presence: true
       validates :repo_name, presence: true
       validates :platform, presence: true,
-                inclusion: { in: ->(_) { WarpEngine::Platform.names + [ WarpEngine::Ci::Repository::UNKNOWN_PLATFORM ] } }
+                inclusion: { in: ->(_) { Platform.names + [ UNKNOWN_PLATFORM ] } }
 
       scope :active, -> { kept.where(active: true) }
 
@@ -59,7 +59,7 @@ module WarpEngine
       def claim_software_from_other_repositories
         return if software_id.blank?
 
-        others = WarpEngine::Ci::Repository.where(software_id: software_id).where.not(id: id)
+        others = Repository.where(software_id: software_id).where.not(id: id)
         @software_taken_from = others.map(&:full_name)
         return if @software_taken_from.empty?
 
