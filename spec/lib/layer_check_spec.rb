@@ -7,6 +7,10 @@ RSpec.describe WarpEngine::LayerCheck do
     expect(check.problems.select { |problem| problem.rule == :layers }.map(&:to_s)).to eq([])
   end
 
+  it "finds no model query outside the models and the repositories" do
+    expect(check.problems.select { |problem| problem.rule == :queries }.map(&:to_s)).to eq([])
+  end
+
   it "finds no module referring to a module it may not" do
     expect(check.problems.select { |problem| problem.rule == :modules }.map(&:to_s)).to eq([])
   end

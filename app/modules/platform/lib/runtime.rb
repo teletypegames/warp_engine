@@ -100,11 +100,7 @@ module WarpEngine
       # Returns the installed WarpEngine::Platform::RuntimeVersion the new releases bind
       # to: the chosen version, or for an uploaded runtime without a choice the
       # newest installed one. +nil+ when it is not installed.
-      def current_version
-        scope = RuntimeVersion.kept.where(name: name)
-        version = chosen_version
-        version ? scope.find_by(version: version) : scope.order(created_at: :desc, id: :desc).first
-      end
+      def current_version = RuntimeVersionRepository.current_for(self)
 
       # Returns the platform web bindings that use this runtime, as
       # [WarpEngine::Platform, WarpEngine::Platform::WebBinding] pairs (enabled

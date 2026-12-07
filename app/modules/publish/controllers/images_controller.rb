@@ -96,7 +96,7 @@ module WarpEngine
         return render(json: { error: "name is required" }, status: :bad_request) if name.blank?
         return render(json: { error: "Forbidden" }, status: :forbidden) unless software_ownership_authorized?(name)
 
-        software = Catalog::Software.kept.find_by(name: name)
+        software = Catalog::SoftwareRepository.find_kept_by_name(name)
         if sync_request? && (refusal = Sync::InboundService.new.refuse_images(token: current_application_token, software: software))
           return render(json: { error: refusal.message }, status: refusal.status)
         end

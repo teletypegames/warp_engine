@@ -6,7 +6,7 @@ module WarpEngine
         # (WarpEngine::Platform::RuntimeVersion) and installing a downloaded runtime
         # (WarpEngine::Platform::RuntimeInstallService).
         module Runtimes
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -20,13 +20,11 @@ module WarpEngine
             api.resource(:runtimes, label: "Runtimes") do |r|
               r.list "/runtimes", summary: "The installed runtime versions", item: X.runtime_version,
                      filters: { name: S.string }, sort: { name: :name, createdAt: :created_at } do |ctx|
-                scope = Platform::RuntimeVersion.kept.includes(:runtime_components)
-                scope = scope.where(name: ctx[:name]) if ctx[:name].present?
-                ctx.list(scope, Platform::RuntimeVersionAdminSerializer)
+                ctx.list(Platform::RuntimeVersionRepository.installed(name: ctx[:name]), Platform::RuntimeVersionAdminSerializer)
               end
 
               r.get "/runtimes/:id", summary: "One installed runtime version", item: X.runtime_version do |ctx|
-                ctx.ok(Platform::RuntimeVersionAdminSerializer.render_as_hash(Platform::RuntimeVersion.kept.find(ctx.id)))
+                ctx.ok(Platform::RuntimeVersionAdminSerializer.render_as_hash(Platform::RuntimeVersionRepository.find_kept(ctx.id)))
               end
 
               r.action :post, "/runtimes/install", name: :install,

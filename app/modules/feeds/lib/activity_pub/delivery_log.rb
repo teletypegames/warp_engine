@@ -9,19 +9,19 @@ module WarpEngine
         # (WarpEngine::ActivityPub::DeliveryService#retry) and returns it as a
         # WarpEngine::Feeds::Delivery. Raises ActiveRecord::RecordNotFound for an
         # unknown line.
-        def retry(id) = delivery(WarpEngine::ActivityPub::DeliveryService.new.retry(WarpEngine::ActivityPub::Delivery.find(id)))
+        def retry(id) = delivery(WarpEngine::ActivityPub::DeliveryService.new.retry(WarpEngine::ActivityPub::DeliveryRepository.find(id)))
 
         # Removes the deliveries older than +days+ days, by default the
         # ActivityPub settings' +delivery_retention_days+. Returns how many it removed.
         def prune(days = WarpEngine::ActivityPub.config.delivery_retention_days)
           return 0 unless days.to_i.positive?
 
-          scope.where(created_at: ...days.to_i.days.ago).delete_all
+          WarpEngine::ActivityPub::DeliveryRepository.delete_older_than(days.to_i.days.ago)
         end
 
         private
 
-        def scope = WarpEngine::ActivityPub::Delivery.all
+        def scope = WarpEngine::ActivityPub::DeliveryRepository.new.scope
 
         def delivery(record)
           Delivery.new(id: record.id, feed: feed.key, direction: "outbound", recipient: record.inbox,

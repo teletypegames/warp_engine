@@ -52,8 +52,7 @@ module WarpEngine
       # Checks every source that was never checked, and the ones checked longer
       # ago than +older_than+. Returns how many were checked.
       def verify_due(older_than: Forks.config.recheck_days.days)
-        sources = SoftwareSource.kept.where(verified_at: nil)
-                                            .or(SoftwareSource.kept.where(verified_at: ...older_than.ago))
+        sources = SoftwareSourceRepository.due_for_verification(older_than)
         sources.find_each.count { |source| verify(source) }
       end
 

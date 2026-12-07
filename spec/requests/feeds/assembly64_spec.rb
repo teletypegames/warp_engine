@@ -14,7 +14,7 @@ RSpec.describe "Assembly64 feed", type: :request do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after do

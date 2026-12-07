@@ -17,7 +17,7 @@ module WarpEngine
       # Returns a Line per registered provider.
       def list
         reason = Local.unavailable_reason
-        records = ProviderState.all.index_by(&:key)
+        records = ProviderStateRepository.by_key
         Providers.classes.map do |klass|
           record = records[klass.key]
           Line.new(key: klass.key, label: klass.label, role: klass.role.to_s, requires: klass.requires.map(&:to_s),
@@ -33,7 +33,7 @@ module WarpEngine
         raise Error, Local.unavailable_reason unless Local.available?
         raise ArgumentError, "no local provider #{target}" if kind != "local_ci" && Providers.find(target).nil?
 
-        task = Task.create!(kind: kind, target: target.to_s)
+        task = TaskRepository.create!(kind: kind, target: target.to_s)
         TaskJob.perform_later(task.id)
         task
       end
@@ -62,7 +62,7 @@ module WarpEngine
       def enable(key, task)
         klass = Providers.find(key) or raise ArgumentError, "no local provider #{key}"
         klass.requires.each { |role| ensure_role(role, task) }
-        record = ProviderState.for(key)
+        record = ProviderStateRepository.for(key)
         record.mark!("starting")
         start(record.provider, task)
         record.mark!("ready")
@@ -77,7 +77,7 @@ module WarpEngine
       # is on, else the first registered for the role): every step is
       # idempotent, and a container made from an older spec is replaced.
       def ensure_role(role, task)
-        key = ProviderState.where(role: role.to_s).where.not(state: "off").pick(:key) || Providers.for_role(role).first&.key
+        key = ProviderStateRepository.on_key_with_role(role) || Providers.for_role(role).first&.key
         raise Error, "no local provider plays #{role}" if key.nil?
 
         enable(key, task).provider
@@ -87,7 +87,7 @@ module WarpEngine
       def disable(key, task)
         klass = Providers.find(key) or raise ArgumentError, "no local provider #{key}"
         dependents(klass).each { |dependent| disable(dependent.key, task) }
-        record = ProviderState.find_by(key: key)
+        record = ProviderStateRepository.find_by(key: key)
         return nil unless record
 
         record.provider.containers.reverse_each do |spec|
@@ -102,7 +102,7 @@ module WarpEngine
       def remove(key, task, purge: false)
         klass = Providers.find(key) or raise ArgumentError, "no local provider #{key}"
         dependents(klass).each { |dependent| remove(dependent.key, task, purge: purge) }
-        record = ProviderState.find_by(key: key)
+        record = ProviderStateRepository.find_by(key: key)
         return nil unless record
 
         provider = record.provider
@@ -122,7 +122,7 @@ module WarpEngine
       private
 
       def dependents(klass)
-        on = ProviderState.where.not(state: %w[off]).pluck(:key)
+        on = ProviderStateRepository.on_keys
         Providers.classes.select { |other| other.requires.map(&:to_s).include?(klass.role.to_s) && on.include?(other.key) }
       end
 

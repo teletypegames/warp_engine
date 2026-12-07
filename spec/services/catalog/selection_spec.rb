@@ -8,7 +8,7 @@ RSpec.describe WarpEngine::Catalog::Selection do
   before do
     allow(WarpEngine.config).to receive(:file_container_path).and_return(container)
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after do

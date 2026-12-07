@@ -38,7 +38,7 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
       f.input :name, hint: "The store's name on the machine; blank: the catalog's store name or host"
       f.input :store_key, label: "Store id", hint: "Folder and file names on the machine; blank: from the host"
       f.input :subfolder, hint: "Where the games go; blank: the store id"
-      f.input :statuses, as: :check_boxes, collection: WarpEngine::Catalog::SoftwareStatus.keys,
+      f.input :statuses, as: :check_boxes, collection: WarpEngine::Catalog::SoftwareStatusRepository.keys,
                          hint: "What the store installs; none: the statuses shown by default"
       f.input :logo_urls, as: :text, input_html: { rows: 3, value: Array(f.object.logo_urls).join("\n") },
                           hint: "One http(s) URL per line, .png or .svg"

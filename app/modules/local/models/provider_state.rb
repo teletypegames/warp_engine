@@ -17,13 +17,6 @@ module WarpEngine
 
       scope :ready, -> { where(state: "ready") }
 
-      # Returns the record of +key+, created (+off+) with the role of its class
-      # when there is none. Raises ArgumentError for an unknown key.
-      def self.for(key)
-        klass = Providers.find(key) or raise ArgumentError, "no local provider #{key}"
-        find_or_create_by!(key: klass.key) { |record| record.role = klass.role.to_s }
-      end
-
       # Returns the WarpEngine::Local::Provider working on this record.
       def provider = Providers.find(key).new(self)
 

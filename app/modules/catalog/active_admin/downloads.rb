@@ -65,7 +65,7 @@ ActiveAdmin.register WarpEngine::Catalog::Download, as: "Download" do
   filter :ip_address_cont, label: "IP address"
   filter :user_agent_cont, label: "User-Agent"
   filter :referer_cont, label: "Referer"
-  filter :feed, as: :select, collection: -> { WarpEngine::Catalog::Download.distinct.where.not(feed: nil).order(:feed).pluck(:feed) }
+  filter :feed, as: :select, collection: -> { WarpEngine::Catalog::DownloadRepository.feeds }
   filter :client_id_cont, label: "Client-Id"
   filter :created_at
 

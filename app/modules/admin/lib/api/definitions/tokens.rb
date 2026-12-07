@@ -5,7 +5,7 @@ module WarpEngine
         # The +application_tokens+ and +device_grants+ resources, both needing the
         # Scopes::TOKENS scope. A caller can never grant more than it holds.
         module Tokens
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -98,56 +98,21 @@ module WarpEngine
               r.list "/device_grants", summary: "Device sign-ins, newest first", item: X.device_grant,
                      filters: { state: S.enum(%w[pending approved denied]) },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
-                scope = Access::DeviceGrant.all
-                scope = case ctx[:state]
-                when "pending"  then scope.pending
-                when "approved" then scope.where.not(approved_at: nil)
-                when "denied"   then scope.where.not(denied_at: nil)
-                else scope
-                end
-                ctx.list(scope, Access::DeviceGrantAdminSerializer)
+                ctx.list(Access::DeviceGrantRepository.listing(state: ctx[:state]), Access::DeviceGrantAdminSerializer)
               end
 
               r.get "/device_grants/:id", summary: "One device sign-in", item: X.device_grant do |ctx|
-                ctx.ok(Access::DeviceGrantAdminSerializer.render_as_hash(Access::DeviceGrant.find(ctx.id)))
+                ctx.ok(Access::DeviceGrantAdminSerializer.render_as_hash(Access::DeviceGrantRepository.find(ctx.id)))
               end
             end
           end
 
           # The active WarpEngine::Access::ApplicationToken +id+. Raises ActiveRecord::RecordNotFound.
-          def token(id) = Access::ApplicationToken.active.find(id)
+          def token(id) = Access::ApplicationTokenRepository.find_active(id)
 
           # The kept tokens matching the +state+ (active, expired) and +kind+ (publishing, clients,
           # admin, sync) params of +ctx+.
-          def filtered(ctx)
-            scope = Access::ApplicationToken.kept
-            scope = case ctx[:state]
-            when "active"  then scope.where("expires_at IS NULL OR expires_at > ?", Time.current)
-            when "expired" then scope.where(expires_at: ..Time.current)
-            else scope
-            end
-            case ctx[:kind]
-            when "clients"    then scope.where(contains(Access::ApplicationToken::CATALOG_SCOPE))
-            when "admin"      then scope.where(admin_sql)
-            when "sync"       then scope.where(contains(Access::ApplicationToken::SYNC_SCOPE))
-            when "publishing"
-              scope.where("NOT #{contains(Access::ApplicationToken::CATALOG_SCOPE)} AND NOT (#{admin_sql}) " \
-                          "AND NOT #{contains(Access::ApplicationToken::SYNC_SCOPE)}")
-            else scope
-            end
-          end
-
-          # An SQL condition: the +scopes+ JSON column contains +scope+, on every database
-          # (the column's text holds the scope as a quoted JSON string).
-          def contains(scope)
-            pattern = "%#{ActiveRecord::Base.sanitize_sql_like(scope.to_json)}%"
-            ActiveRecord::Base.sanitize_sql_array([ "COALESCE(scopes, '[]') LIKE ?", pattern ])
-          end
-
-          # An SQL condition: the token holds any admin scope.
-          def admin_sql
-            Scopes::ALL.map { |scope| contains(scope) }.join(" OR ")
-          end
+          def filtered(ctx) = Access::ApplicationTokenRepository.listing(state: ctx[:state], kind: ctx[:kind])
 
           # Raises a 403 Error when +principal+ may not grant a token with +scopes+,
           # +unrestricted+ and +expires_at+: admin scopes it lacks, unrestricted without

@@ -54,7 +54,7 @@ module WarpEngine
       validates :platform, presence: true, inclusion: { in: ->(_) { Platform.names } }
       validate :app_of_platform
       validate :disabled_kinds_of_platform
-      validates :status, inclusion: { in: ->(_) { SoftwareStatus.keys } }, allow_blank: true
+      validates :status, inclusion: { in: ->(_) { SoftwareStatusRepository.keys } }, allow_blank: true
       validates :category, length: { maximum: 64 }, allow_nil: true
       validates :fork_of_name, presence: true, if: -> { fork_of_engine.present? }
       validates :directory_name, length: { maximum: 32 }, format: { with: Names::PATTERN },
@@ -100,11 +100,6 @@ module WarpEngine
       # Returns +true+ when the web play is turned off (#disabled_kinds).
       def web_disabled? = kind_disabled?(Platform::WEB)
 
-      # Returns every status key (WarpEngine::Catalog::SoftwareStatus.keys).
-      def self.statuses
-        SoftwareStatus.keys
-      end
-
       private
 
       def feed_platform
@@ -113,7 +108,7 @@ module WarpEngine
       end
 
       def register_category
-        SoftwareCategory.register(category) if saved_change_to_category? && category.present?
+        SoftwareCategoryRepository.register(category) if saved_change_to_category? && category.present?
       end
 
       def app_of_platform

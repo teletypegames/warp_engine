@@ -35,7 +35,7 @@ RSpec.describe "Admin API tokens", type: :request do
     expect(response).to have_http_status(:created)
     plain = json["data"]["plainToken"]
     expect(plain).to be_present
-    token = WarpEngine::Access::ApplicationToken.authenticate(plain, required_scope: "update")
+    token = WarpEngine::Access::ApplicationTokenRepository.authenticate(plain, required_scope: "update")
     expect(token.owner).to eq(admin_owner)
     expect(json["data"]["sync"]).to be_nil
 

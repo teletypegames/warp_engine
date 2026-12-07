@@ -12,7 +12,7 @@ module WarpEngine
           # A component schema: its +name+ and the +schema+ hash.
           Named = Struct.new(:name, :schema)
 
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
 
           module_function

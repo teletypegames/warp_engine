@@ -86,10 +86,10 @@ RSpec.describe "Admin API sync", type: :request do
     api_post "/sync_peers/#{peer.id}/inbound_token", {}
     first = json["data"]["plainToken"]
     expect(response).to have_http_status(:created)
-    expect(WarpEngine::Access::ApplicationToken.authenticate(first, required_scope: "sync").owner).to eq(peer)
+    expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(first, required_scope: "sync").owner).to eq(peer)
 
     api_post "/sync_peers/#{peer.id}/inbound_token", {}
-    expect(WarpEngine::Access::ApplicationToken.authenticate(first)).to be_nil
+    expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(first)).to be_nil
     api_get "/sync_peers/#{peer.id}"
     expect(json["data"]["inboundTokenPrefix"]).to eq(peer.reload.inbound_token.token_prefix)
     expect(response.body).not_to include(first)

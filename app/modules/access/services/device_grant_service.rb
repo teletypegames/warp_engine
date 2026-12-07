@@ -32,7 +32,7 @@ module WarpEngine
         raise InvalidScopes, "unknown scopes: #{unknown.join(', ')}" if unknown.any?
 
         scopes.any? ? ensure_tools_configured! : ensure_configured!
-        DeviceGrant.create!(client_name: client_name.presence&.truncate(128), scopes: scopes.presence)
+        DeviceGrantRepository.create!(client_name: client_name.presence&.truncate(128), scopes: scopes.presence)
       end
 
       # Reports the state of the grant +device_code+.
@@ -43,7 +43,7 @@ module WarpEngine
       # on this call, so later polls return <tt>[:approved, nil]</tt>. Raises
       # UnknownCode and NotConfigured.
       def poll(device_code:)
-        grant = DeviceGrant.find_by(device_code: device_code.to_s)
+        grant = DeviceGrantRepository.find_by_device_code(device_code)
         grant&.tool? ? ensure_tools_configured! : ensure_configured!
         raise UnknownCode if grant.nil?
 
@@ -63,7 +63,7 @@ module WarpEngine
       def approve(user_code:, subject:)
         ensure_configured!
 
-        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        grant = DeviceGrantRepository.find_pending_by_user_code(user_code)
         raise UnknownCode if grant.nil? || grant.tool?
 
         issue(grant, owner_type: WarpEngine.config.access_token_owner_class, subject: subject,
@@ -88,7 +88,7 @@ module WarpEngine
       # Returns the pending tool grant +user_code+. Raises UnknownCode when there
       # is none.
       def find_pending_tool(user_code)
-        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        grant = DeviceGrantRepository.find_pending_by_user_code(user_code)
         raise UnknownCode if grant.nil? || !grant.tool?
 
         grant
@@ -107,7 +107,7 @@ module WarpEngine
       def deny(user_code:)
         ensure_configured!
 
-        grant = DeviceGrant.find_pending_by_user_code(user_code)
+        grant = DeviceGrantRepository.find_pending_by_user_code(user_code)
         raise UnknownCode if grant.nil?
 
         grant.update!(denied_at: Time.current)
@@ -150,8 +150,8 @@ module WarpEngine
 
       def issue(grant, owner_type:, subject:, scopes:)
         ActiveRecord::Base.transaction do
-          token = ApplicationToken.create!(name: grant.client_name.presence || "Client",
-                                                       owner_type: owner_type, owner_id: subject.id, scopes: scopes)
+          token = ApplicationTokenRepository.create!(name: grant.client_name.presence || "Client",
+                                                     owner_type: owner_type, owner_id: subject.id, scopes: scopes)
           grant.update!(subject_type: owner_type, subject_id: subject.id, application_token: token,
                         issued_token: token.plain_token, approved_at: Time.current)
         end

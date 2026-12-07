@@ -21,8 +21,8 @@ module WarpEngine
       def queue(software, owner)
         raise Error, Local.unavailable_reason unless Local.available?
 
-        task = Task.create!(kind: "local_ci", target: software.id.to_s,
-                                           result: { "ownerType" => owner.class.name, "ownerId" => owner.id })
+        task = TaskRepository.create!(kind: "local_ci", target: software.id.to_s,
+                                     result: { "ownerType" => owner.class.name, "ownerId" => owner.id })
         TaskJob.perform_later(task.id)
         task
       end
@@ -31,7 +31,7 @@ module WarpEngine
       # Returns the result Hash. Raises WarpEngine::Local::Error or
       # WarpEngine::Ci::Scm::Error when a step fails.
       def setup(task)
-        software = Catalog::Software.kept.find(task.target)
+        software = Catalog::SoftwareRepository.find_kept(task.target)
         owner = owner_of(task)
         scm = @providers.ensure_role(:scm, task)
         ci = @providers.ensure_role(:ci, task)
@@ -45,7 +45,7 @@ module WarpEngine
       # Stops CI for +software+ (its repository stays). Returns +true+ when a
       # repository was active.
       def teardown(software)
-        repository = Ci::Repository.active.find_by(software: software)
+        repository = Ci::CiRepositoryRepository.find_active_for(software)
         return false unless repository
 
         Ci::RepositorySyncService.new(ci: WarpEngine.ci).deactivate(repository.woodpecker_repo_id)

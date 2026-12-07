@@ -68,7 +68,7 @@ module WarpEngine
 
         # Returns the SCM provider (WarpEngine::Local::Providers::Gitea), or +nil+.
         def scm
-          record = ProviderState.find_by(role: "scm")
+          record = ProviderStateRepository.find_by(role: "scm")
           record&.provider
         end
 

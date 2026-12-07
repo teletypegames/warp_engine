@@ -4,7 +4,7 @@ module WarpEngine
       module Definitions
         # The +downloads+ resource: the download log and its statistics.
         module Statistics
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -51,11 +51,11 @@ module WarpEngine
               r.action :get, "/softwares/:id/download_stats", name: :software_stats,
                        summary: "Downloads of one software, by release and by file",
                        item: X.software_download_stats do |ctx|
-                ctx.ok(camelize(service.for_software(WarpEngine::Catalog::Software.kept.find(ctx.id))))
+                ctx.ok(camelize(service.for_software(WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id))))
               end
 
               r.get "/downloads/:id", summary: "One download", item: X.download do |ctx|
-                ctx.ok(WarpEngine::Catalog::DownloadAdminSerializer.render_as_hash(WarpEngine::Catalog::Download.kept.find(ctx.id)))
+                ctx.ok(WarpEngine::Catalog::DownloadAdminSerializer.render_as_hash(WarpEngine::Catalog::DownloadRepository.find_kept(ctx.id)))
               end
             end
           end
@@ -64,7 +64,7 @@ module WarpEngine
           # title, +from+/+to+ times or dates; a +to+ date takes in the whole day). Raises a 400
           # Error for a malformed time.
           def filtered(ctx)
-            scope = WarpEngine::Catalog::Download.kept.includes(:release)
+            scope = WarpEngine::Catalog::DownloadRepository.kept.includes(:release)
             { filePath: :file_path, ipAddress: :ip_address, userAgent: :user_agent, referer: :referer, clientId: :client_id }.each do |param, column|
               scope = scope.where("downloads.#{column} LIKE ?", like(ctx[param])) if ctx[param].present?
             end

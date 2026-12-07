@@ -37,7 +37,7 @@ module WarpEngine
       # other side does not answer, so the job tries again.
       def push(release, peer, event: nil, attempt: 1, filter: nil, skip_existing: false)
         @filter = filter if filter
-        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, **Event.release_attributes(release))
+        event ||= EventRepository.log_release(release, direction: "outbound", status: "queued", sync_peer: peer)
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @files_count = 0
         @bytes = 0
@@ -62,8 +62,8 @@ module WarpEngine
       # other side refuses on purpose; +failed+ or +succeeded+ otherwise.
       # Raises WarpEngine::Sync::Transport::Unreachable (after logging it).
       def push_images(software, peer, event: nil, attempt: 1)
-        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
-                                software_id: software.id, software_name: software.name, platform: software.platform)
+        event ||= EventRepository.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
+                                          software_id: software.id, software_name: software.name, platform: software.platform)
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @files_count = 0
         @bytes = 0
@@ -94,8 +94,8 @@ module WarpEngine
       # +failed+ or +succeeded+ otherwise. Raises
       # WarpEngine::Sync::Transport::Unreachable (after logging it).
       def push_removal(peer, name:, version: nil, event: nil, attempt: 1)
-        event ||= Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
-                                software_name: name, version: version)
+        event ||= EventRepository.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
+                                          software_name: name, version: version)
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @step = "remove"
         reason = removal_skip_reason(peer)

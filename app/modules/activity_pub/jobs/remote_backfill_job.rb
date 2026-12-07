@@ -9,7 +9,7 @@ module WarpEngine
 
       # Reads the outbox of the accepted WarpEngine::ActivityPub::RemoteFollow +follow_id+ and logs how many releases it took.
       def perform(follow_id)
-        follow = RemoteFollow.accepted.find_by(id: follow_id)
+        follow = RemoteFollowRepository.find_accepted(follow_id)
         return if follow.nil?
 
         count = RemoteService.new.backfill(follow)

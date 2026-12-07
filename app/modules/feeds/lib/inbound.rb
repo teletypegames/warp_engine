@@ -21,7 +21,7 @@ module WarpEngine
       # WarpEngine::ActivityPub::BlockedDomain records, downcased, without repeats.
       def blocked_domains
         (Array(WarpEngine.config.blocked_domains) + Array(WarpEngine.config.activity_pub.blocked_domains) +
-          WarpEngine::ActivityPub::BlockedDomain.pluck(:domain)).map { |name| name.to_s.downcase }.reject(&:empty?).uniq
+          WarpEngine::ActivityPub::BlockedDomainRepository.domains).map { |name| name.to_s.downcase }.reject(&:empty?).uniq
       end
 
       # Returns +true+ when +domain+ or a parent domain of it is in

@@ -53,8 +53,8 @@ module WarpEngine
       def announce_later(software, release: nil, feed_key: "forks")
         return false unless announceable?(software)
 
-        delivery = Feeds::FeedDelivery.create!(feed_key: feed_key, recipient: software.fork_of_engine, software: software,
-                                                    release: release, subject: [ software.name, release&.version ].compact.join(" "))
+        delivery = Feeds::FeedDeliveryRepository.create!(feed_key: feed_key, recipient: software.fork_of_engine, software: software,
+                                                              release: release, subject: [ software.name, release&.version ].compact.join(" "))
         AnnounceJob.perform_later(software.id, delivery.id)
         true
       end
@@ -101,7 +101,7 @@ module WarpEngine
         return nil unless parent
 
         keys = { software_id: parent.id, engine_url: engine, name: name }
-        link = SoftwareFork.kept.find_by(keys) || SoftwareFork.revive(keys)
+        link = SoftwareForkRepository.find_or_revive(keys)
         reopened = link.new_record? || link.status == "gone"
         link.status = Forks.config.moderation == :auto ? "visible" : "pending" if reopened
         link.assign_attributes(title: lookup.title.to_s.truncate(255).presence, checked_at: Time.current, last_error: nil)
@@ -132,9 +132,7 @@ module WarpEngine
       # longer ago than WarpEngine::Forks::Configuration#recheck_days. Returns
       # how many were rechecked.
       def recheck_due
-        due = SoftwareFork.kept.where.not(status: "hidden")
-                                  .where(checked_at: nil).or(SoftwareFork.kept.where.not(status: "hidden")
-                                  .where(checked_at: ...Forks.config.recheck_days.days.ago))
+        due = SoftwareForkRepository.due_since(Forks.config.recheck_days.days.ago)
         due.find_each.count { |link| recheck(link) }
       end
 
@@ -142,7 +140,7 @@ module WarpEngine
       # within +scope+ (the softwares the caller may see) and its visible
       # WarpEngine::Forks::SoftwareFork records, each a Hash with +engine+, +name+,
       # +title+ and +local+.
-      def forks(software, scope: Catalog::Software.kept)
+      def forks(software, scope: Catalog::SoftwareRepository.kept)
         own = Forks.engine_url
         local = own ? scope.where(fork_of_engine: own, fork_of_name: software.name).order(:title).to_a : []
         remote = software.forks.where(status: "visible").order(:title, :name).to_a
@@ -160,7 +158,7 @@ module WarpEngine
       def parent_of(fork_of)
         return nil unless fork_of.is_a?(Hash) && Forks.own?(fork_of["engine"])
 
-        Catalog::Software.kept.find_by(name: fork_of["name"].to_s)
+        Catalog::SoftwareRepository.find_kept_by_name(fork_of["name"].to_s)
       end
 
       def lookup(engine, name)

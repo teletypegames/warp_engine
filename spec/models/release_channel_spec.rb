@@ -20,13 +20,13 @@ RSpec.describe WarpEngine::Catalog::Release, "channels" do
     beta = release("1.3.0-beta.1", 2.days.ago)
     release("dev-1.3.0-feature", 1.day.ago)
 
-    expect(described_class.latest(software.releases.to_a)).to eq(stable)
-    expect(described_class.latest(software.releases.to_a, channel: "beta")).to eq(beta)
+    expect(WarpEngine::Catalog::ReleaseChannel.latest(software.releases.to_a)).to eq(stable)
+    expect(WarpEngine::Catalog::ReleaseChannel.latest(software.releases.to_a, channel: "beta")).to eq(beta)
   end
 
   it "has no latest release when every one is a development build" do
     release("dev-0.1-develop", 1.day.ago)
 
-    expect(described_class.latest(software.releases.to_a)).to be_nil
+    expect(WarpEngine::Catalog::ReleaseChannel.latest(software.releases.to_a)).to be_nil
   end
 end

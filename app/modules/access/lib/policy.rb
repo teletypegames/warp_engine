@@ -3,7 +3,7 @@ module WarpEngine
     # Decides who may see a title and who may download it. The policy is an
     # object with three methods (+visible_software_scope+, +access_for+,
     # +authorize_download+), set with <tt>access_policy</tt> in the configuration;
-    # the default is AccessPolicy::Open.
+    # the default is WarpEngine::Access::Policy::Open.
     module Policy
       # The default policy: every kept software is listed, nothing is gated and
       # every download is allowed.
@@ -11,7 +11,7 @@ module WarpEngine
         # Returns the scope of the titles the catalog lists for +subject+: every
         # kept WarpEngine::Catalog::Software.
         def visible_software_scope(subject: nil)
-          Catalog::Software.kept
+          Catalog::SoftwareRepository.kept
         end
 
         # Returns WarpEngine::Access::OPEN for any +software+ and +subject+.

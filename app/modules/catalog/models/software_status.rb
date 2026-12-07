@@ -3,8 +3,9 @@ module WarpEngine
     # A status a software may carry (table +software_statuses+): its +key+ (the
     # value of WarpEngine::Catalog::Software +status+), a display +label+ and +position+
     # (scope +ordered+), whether clients list it by default
-    # (+default_visible+) and a +badge+ style hint. The table seeds itself with
-    # DEFAULTS when empty. Changes refresh every directory.
+    # (+default_visible+) and a +badge+ style hint.
+    # WarpEngine::Catalog::SoftwareStatusRepository seeds DEFAULTS into an empty
+    # table. Changes refresh every directory.
     class SoftwareStatus < ApplicationRecord
       self.table_name = "software_statuses"
 
@@ -28,29 +29,6 @@ module WarpEngine
       validates :position, numericality: { only_integer: true }
 
       scope :ordered, -> { order(:position, :key) }
-
-      # Creates DEFAULTS when the table is empty; does nothing otherwise.
-      def self.seed_defaults!
-        return unless none?
-
-        DEFAULTS.each { |attributes| create!(attributes) }
-      end
-
-      # Seeds the defaults when needed and returns every status in display order.
-      def self.ensured
-        seed_defaults!
-        ordered
-      end
-
-      # Returns every status key in display order.
-      def self.keys
-        ensured.pluck(:key)
-      end
-
-      # Returns the keys of the statuses listed by default, in display order.
-      def self.default_visible_keys
-        ensured.where(default_visible: true).pluck(:key)
-      end
     end
   end
 end

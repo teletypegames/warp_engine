@@ -69,7 +69,7 @@ module WarpEngine
 
         version = (version || runtime.chosen_version).to_s
         spec = definition.versions[version] || raise(Error, "#{name} has no version #{version}")
-        record = RuntimeVersion.find_by(name: name, version: version)
+        record = RuntimeVersionRepository.find_by(name: name, version: version)
         wanted = merge_components(components || runtime.required_components, record)
         files = definition.base_files(version) + component_files(definition, spec, wanted)
 

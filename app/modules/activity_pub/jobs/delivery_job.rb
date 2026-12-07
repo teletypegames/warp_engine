@@ -14,7 +14,7 @@ module WarpEngine
 
       # Sends the delivery +delivery_id+; nothing when it is gone.
       def perform(delivery_id)
-        delivery = Delivery.find_by(id: delivery_id)
+        delivery = DeliveryRepository.find_by(id: delivery_id)
         DeliveryService.new.deliver(delivery) if delivery
       end
     end

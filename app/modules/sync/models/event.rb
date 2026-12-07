@@ -28,20 +28,6 @@ module WarpEngine
 
       scope :recent, -> { order(created_at: :desc, id: :desc) }
 
-      # Creates an event from +attributes+ when the events are on; returns it,
-      # or +nil+ when they are off.
-      def self.log(**attributes)
-        return nil unless Sync.config.events?
-
-        create!(attributes)
-      end
-
-      # Fills the release columns from +release+ into +attributes+ and returns them.
-      def self.release_attributes(release)
-        { release_id: release.id, software_id: release.software_id, software_name: release.software&.name,
-          platform: release.software&.platform, version: release.version }
-      end
-
       # Allows the peer and software associations in Ransack searches.
       def self.ransackable_associations(auth_object = nil) = %w[sync_peer software]
 

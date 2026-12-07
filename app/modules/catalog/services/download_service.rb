@@ -58,13 +58,13 @@ module WarpEngine
       end
 
       def find_asset(relative)
-        ReleaseAsset.for_relative_path(relative)
+        ReleaseAssetRepository.for_relative_path(relative)
       end
 
       def log_download(relative, asset:, ip:, user_agent:, referer:, subject:, client_id:, feed:)
         return if WarpEngine.config.ignored_user_agent?(user_agent)
 
-        download = Download.create!(
+        download = DownloadRepository.create!(
           file_path: relative,
           release: asset&.release,
           ip_address: ip,

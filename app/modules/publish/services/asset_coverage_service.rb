@@ -100,7 +100,7 @@ module WarpEngine
       private
 
       def scope
-        relation = Catalog::Software.kept.order(:name).includes(releases: :release_assets)
+        relation = Catalog::SoftwareRepository.by_name.includes(releases: :release_assets)
         relation = relation.where(name: name) if name
         relation = relation.where(platform: platform) if platform
         relation
@@ -150,7 +150,7 @@ module WarpEngine
       def sorted(all) = all.sort_by { |release| [ release.created_at || Time.at(0), release.id ] }.reverse
 
       def latest(all)
-        Catalog::Release.latest(all)
+        Catalog::ReleaseChannel.latest(all)
       end
     end
   end

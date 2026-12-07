@@ -5,7 +5,7 @@ module WarpEngine
         # The +ci_repositories+ resource: the CI repositories (WarpEngine::Ci::Repository), syncing
         # them, listing and triggering their pipeline runs. Answers 503 while CI is not configured.
         module CiRepositories
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -24,9 +24,7 @@ module WarpEngine
               r.list "/ci_repositories", summary: "The CI repositories the engine knows", item: X.ci_repository,
                      filters: { platform: S.string, active: S.boolean },
                      sort: { repoName: :repo_name, lastPipelineAt: :last_pipeline_at } do |ctx|
-                scope = Ci::Repository.kept
-                scope = scope.where(platform: ctx[:platform]) if ctx[:platform].present?
-                scope = scope.where(active: ctx[:active]) if ctx.key?(:active)
+                scope = Ci::CiRepositoryRepository.listing(platform: ctx[:platform], active: ctx[:active])
                 ctx.list(scope, Ci::RepositoryAdminSerializer)
               end
 
@@ -37,12 +35,12 @@ module WarpEngine
               end
 
               r.get "/ci_repositories/:id", summary: "One CI repository", item: X.ci_repository do |ctx|
-                ctx.ok(Ci::RepositoryAdminSerializer.render_as_hash(Ci::Repository.kept.find(ctx.id)))
+                ctx.ok(Ci::RepositoryAdminSerializer.render_as_hash(Ci::CiRepositoryRepository.find_kept(ctx.id)))
               end
 
               r.update "/ci_repositories/:id", summary: "Set a CI repository's platform or software", body: X.ci_repository_body,
                        item: X.ci_repository do |ctx|
-                repository = Ci::Repository.kept.find(ctx.id)
+                repository = Ci::CiRepositoryRepository.find_kept(ctx.id)
                 repository.assign_attributes(ctx.attributes)
                 ctx.ok(Ci::RepositoryAdminSerializer.render_as_hash(ctx.save!(repository)))
               end
@@ -50,14 +48,14 @@ module WarpEngine
               r.action :get, "/ci_repositories/:id/runs", name: :runs, summary: "The pipeline runs of a CI repository, newest first",
                        item: X.pipeline_run, many: true,
                        query: { page: S.integer("Page of the CI server's listing, from 1", minimum: 1) } do |ctx|
-                repository = Ci::Repository.kept.find(ctx.id)
+                repository = Ci::CiRepositoryRepository.find_kept(ctx.id)
                 runs = Ci::RepositoryService.new.runs(repository, page: [ ctx[:page].to_i, 1 ].max)
                 ctx.ok(runs.map(&:as_json))
               end
 
               r.action :post, "/ci_repositories/:id/trigger", name: :trigger, summary: "Start a pipeline run",
                        item: X.pipeline_run, body: S.object({ branch: S.string("Default: main") }) do |ctx|
-                repository = Ci::Repository.kept.find(ctx.id)
+                repository = Ci::CiRepositoryRepository.find_kept(ctx.id)
                 raise Error.conflict("#{repository.full_name} is inactive") unless repository.active
 
                 run = Ci::RepositoryService.new.trigger(repository, branch: ctx[:branch].presence || "main")

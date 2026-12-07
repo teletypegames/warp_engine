@@ -76,8 +76,8 @@ RSpec.describe WarpEngine::Access::ApplicationToken, "sync scope" do
   it "authenticates with any of several scopes" do
     token = create(:application_token, scopes: [ "sync" ], owner: peer)
 
-    expect(described_class.authenticate(token.plain_token, required_scope: %w[upload sync])).to eq(token)
-    expect(described_class.authenticate(token.plain_token, required_scope: "upload")).to be_nil
+    expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(token.plain_token, required_scope: %w[upload sync])).to eq(token)
+    expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(token.plain_token, required_scope: "upload")).to be_nil
   end
 
   it "is not written to any CI repository" do

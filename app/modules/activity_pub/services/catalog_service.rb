@@ -13,14 +13,14 @@ module WarpEngine
       # Returns the catalog's own actor, created (with its keys) on first use,
       # under the configured handle.
       def instance_actor
-        actor = Actor.kept.find_by(kind: "instance")
+        actor = ActorRepository.find_instance
         handle = ActivityPub.config.instance_handle.to_s.downcase
-        return Actor.create!(kind: "instance", handle: handle) if actor.nil?
+        return ActorRepository.create!(kind: "instance", handle: handle) if actor.nil?
 
         actor.update!(handle: handle) if actor.handle != handle
         actor
       rescue ActiveRecord::RecordNotUnique
-        Actor.kept.find_by!(kind: "instance")
+        ActorRepository.find_instance!
       end
 
       # Whether +software+ may have an actor: the public rule has nothing
@@ -39,19 +39,19 @@ module WarpEngine
       # name gives no valid, free, unreserved handle or the software is not
       # #eligible?).
       def actor_for(software, create: true)
-        actor = Actor.kept.find_by(software_id: software.id)
+        actor = ActorRepository.find_for_software(software.id)
         return actor if actor || !create || !eligible?(software)
 
         handle = Handle.from_name(software.name)
         return nil if handle.nil? || Handle.reserved?(handle)
-        return nil if Actor.where(handle: handle).where.not(software_id: software.id).exists?
+        return nil if ActorRepository.handle_taken?(handle, except_software_id: software.id)
 
-        revived = Actor.revive(software_id: software.id)
+        revived = ActorRepository.revive_for_software(software.id)
         revived.assign_attributes(kind: "software", handle: revived.handle.presence || handle)
         revived.save!
         revived
       rescue ActiveRecord::RecordNotUnique
-        Actor.kept.find_by(software_id: software.id)
+        ActorRepository.find_for_software(software.id)
       end
 
       # Posts the release +release+ (after a publish): the first publish of a
@@ -66,7 +66,7 @@ module WarpEngine
         actor = actor_for(release.software)
         return nil unless actor&.enabled
 
-        note = Note.find_by(ap_actor_id: actor.id, release_id: release.id)
+        note = NoteRepository.find_for(actor, release)
         return post(actor, release) if note.nil?
 
         note.restore! if note.deleted_at
@@ -95,7 +95,7 @@ module WarpEngine
       def update_actor(software_id)
         return 0 unless ActivityPub.enabled?
 
-        actor = Actor.enabled.find_by(software_id: software_id)
+        actor = ActorRepository.find_enabled_for_software(software_id)
         return 0 if actor.nil?
 
         actor.touch
@@ -119,7 +119,7 @@ module WarpEngine
       def backfill(dry_run: false)
         actors = []
         notes = []
-        Catalog::Software.kept.includes(:releases).find_each do |software|
+        Catalog::SoftwareRepository.with_releases.find_each do |software|
           next unless eligible?(software)
 
           actor = actor_for(software, create: false)
@@ -137,7 +137,7 @@ module WarpEngine
       # Returns the kept, enabled WarpEngine::ActivityPub::Actor with the id +id+ whose
       # software (if any) is still #eligible?, or +nil+.
       def actor(id)
-        actor = Actor.enabled.includes(software: :software_images).find_by(id: id)
+        actor = ActorRepository.find_enabled(id)
         return nil if actor.nil? || (!actor.instance? && !eligible?(actor.software))
 
         actor
@@ -151,7 +151,7 @@ module WarpEngine
         return nil if user.nil? || domain != ActivityPub.domain
         return instance_actor if user == ActivityPub.config.instance_handle.to_s.downcase
 
-        found = Actor.enabled.find_by(handle: user)
+        found = ActorRepository.find_enabled_by_handle(user)
         found && actor(found.id)
       end
 
@@ -159,8 +159,7 @@ module WarpEngine
       # served (#actor), or +nil+; a deleted one with +deleted+ (for its
       # +Tombstone+).
       def note(id, deleted: false)
-        scope = deleted ? Note.all : Note.kept
-        note = scope.includes(release: { software: :software_images }).find_by(id: id)
+        note = NoteRepository.find_with_release(id, deleted: deleted)
         note && actor(note.ap_actor_id) ? note : nil
       end
 
@@ -168,7 +167,7 @@ module WarpEngine
       # <tt>[activities, more]</tt>: the +Create+ of its posts, newest first,
       # or for the catalog's actor the +Announce+ of every post.
       def outbox(actor, page:)
-        scope = actor.instance? ? Note.kept.joins(:ap_actor).merge(Actor.enabled) : actor.notes
+        scope = actor.instance? ? NoteRepository.of_enabled_actors : actor.notes
         notes = scope.newest_first.includes(release: { software: :software_images }).offset((page - 1) * PAGE_SIZE)
                      .limit(PAGE_SIZE + 1).to_a
         more = notes.size > PAGE_SIZE
@@ -182,14 +181,14 @@ module WarpEngine
 
       # Returns how many posts the outbox of +actor+ holds.
       def outbox_size(actor)
-        actor.instance? ? Note.kept.joins(:ap_actor).merge(Actor.enabled).count : actor.notes.count
+        actor.instance? ? NoteRepository.of_enabled_actors.count : actor.notes.count
       end
 
       # Returns the NodeInfo counts of this server as keywords for
       # WarpEngine::ActivityPub::Documents.nodeinfo: +actors+ (the enabled
       # actors) and +posts+ (their kept posts).
       def node_stats
-        { actors: Actor.kept.enabled.count, posts: outbox_size(instance_actor) }
+        { actors: ActorRepository.enabled_count, posts: outbox_size(instance_actor) }
       end
 
       # Returns the pinned posts of +actor+: its newest kept note.
@@ -205,7 +204,7 @@ module WarpEngine
         inboxes = recipients.map(&:delivery_inbox).compact.uniq
         inboxes.reject! { |inbox| ActivityPub.blocked?(ActivityPub.host_of(inbox)) }
         inboxes.each do |inbox|
-          delivery = Delivery.create!(ap_actor: actor, activity_type: activity[:type].to_s,
+          delivery = DeliveryRepository.create!(ap_actor: actor, activity_type: activity[:type].to_s,
                                                     activity_uri: activity[:id].to_s, inbox: inbox, payload: payload)
           DeliveryJob.perform_later(delivery.id)
         end
@@ -216,8 +215,8 @@ module WarpEngine
       # the followers from it. Returns the record. Raises
       # ActiveRecord::RecordInvalid for a malformed or already blocked domain.
       def block_domain(domain:, reason: nil)
-        record = BlockedDomain.create!(domain: domain, reason: reason)
-        Follower.where(domain: record.domain).or(Follower.where("domain LIKE ?", "%.#{record.domain}")).delete_all
+        record = BlockedDomainRepository.create!(domain: domain, reason: reason)
+        FollowerRepository.remove_domain(record.domain)
         record
       end
 
@@ -227,7 +226,7 @@ module WarpEngine
         days = ActivityPub.config.delivery_retention_days.to_i
         return 0 unless days.positive?
 
-        Delivery.where(created_at: ...days.days.ago).delete_all
+        DeliveryRepository.delete_older_than(days.days.ago)
       end
 
       private
@@ -238,24 +237,24 @@ module WarpEngine
       end
 
       def post(actor, release)
-        note = Note.create!(ap_actor: actor, release: release, published_at: Time.current, delivered: true)
+        note = NoteRepository.create!(ap_actor: actor, release: release, published_at: Time.current, delivered: true)
         deliver(actor, Documents.create(note), actor.followers.to_a)
         instance = instance_actor
         deliver(instance, Documents.announce(instance, note), instance.followers.to_a)
         note
       rescue ActiveRecord::RecordNotUnique
-        Note.find_by(ap_actor_id: actor.id, release_id: release.id)
+        NoteRepository.find_for(actor, release)
       end
 
       def remove_release(release)
-        Note.kept.where(release_id: release.id).includes(:ap_actor).sum do |note|
+        NoteRepository.kept_for_release(release).sum do |note|
           note.soft_delete!
           deliver(note.ap_actor, Documents.delete(note), note_recipients(note.ap_actor))
         end
       end
 
       def remove_software(software)
-        actor = Actor.kept.find_by(software_id: software.id)
+        actor = ActorRepository.find_for_software(software.id)
         return 0 if actor.nil?
 
         count = deliver(actor, Documents.delete_actor(actor), note_recipients(actor))
@@ -271,12 +270,12 @@ module WarpEngine
       def backfill_notes(software, actor, dry_run, notes)
         channels = Array(ActivityPub.config.channels).map(&:to_s)
         software.releases.select { |release| channels.include?(release.channel) }.each do |release|
-          next if actor && Note.exists?(ap_actor_id: actor.id, release_id: release.id)
+          next if actor && NoteRepository.posted?(actor, release)
 
           notes << "#{software.name} #{release.version}"
           next if dry_run || actor.nil?
 
-          Note.create!(ap_actor: actor, release: release, published_at: release.created_at || Time.current, delivered: false)
+          NoteRepository.create!(ap_actor: actor, release: release, published_at: release.created_at || Time.current, delivered: false)
         end
       end
     end

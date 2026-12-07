@@ -6,23 +6,23 @@ module WarpEngine
       # day), +week+ and +month+ (the last week and month), all counted from +now+.
       def summary(now: Time.current)
         {
-          total: Download.count,
-          today: Download.where(created_at: now.beginning_of_day..).count,
-          week:  Download.where(created_at: 1.week.ago(now)..).count,
-          month: Download.where(created_at: 1.month.ago(now)..).count
+          total: DownloadRepository.count,
+          today: DownloadRepository.count_since(now.beginning_of_day),
+          week:  DownloadRepository.count_since(1.week.ago(now)),
+          month: DownloadRepository.count_since(1.month.ago(now))
         }
       end
 
       # Returns the +limit+ most downloaded files, most downloaded first, as Hashes
       # with +file_path+, +downloads+ and +last_download_at+.
       def top_files(limit: 10)
-        by_file(Download.all).first(limit)
+        by_file(DownloadRepository.all).first(limit)
       end
 
       # Returns the +limit+ most downloaded softwares, most downloaded first, as
       # Hashes with +software_id+, +name+, +title+ and +downloads+.
       def top_softwares(limit: 5)
-        Download.joins(release: :software)
+        DownloadRepository.with_software
                 .group("softwares.id", "softwares.name", "softwares.title")
                 .order(Arel.sql("COUNT(*) DESC"))
                 .limit(limit)
@@ -32,7 +32,7 @@ module WarpEngine
 
       # Returns the downloads of each file of +release+, in the format of #top_files.
       def for_release(release)
-        by_file(Download.where(release_id: release.id))
+        by_file(DownloadRepository.of_release(release.id))
       end
 
       # Returns the downloads of +software+: the +total+, and +releases+, one Hash
@@ -41,7 +41,7 @@ module WarpEngine
       def for_software(software)
         releases = software.releases.to_a
         {
-          total:    Download.joins(:release).where(releases: { software_id: software.id }).count,
+          total:    DownloadRepository.count_of_software(software),
           releases: releases.map do |release|
             files = for_release(release)
             { release_id: release.id, version: release.version, downloads: files.sum { |f| f[:downloads] }, files: files }

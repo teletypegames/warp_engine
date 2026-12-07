@@ -17,8 +17,8 @@ module WarpEngine
       # WarpEngine::Sync::Event +event_id+ (when the events are on). A peer gone
       # in the meantime marks the event +skipped+.
       def perform(sync_peer_id, name, version = nil, event_id = nil)
-        event = event_id && Event.find_by(id: event_id)
-        peer = Peer.kept.find_by(id: sync_peer_id)
+        event = event_id && EventRepository.find_by(id: event_id)
+        peer = PeerRepository.find_kept_by_id(sync_peer_id)
         return event&.update!(status: "skipped", message: "the peer is gone") if peer.nil?
 
         PushService.new.push_removal(peer, name: name, version: version, event: event, attempt: executions)

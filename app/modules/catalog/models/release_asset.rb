@@ -27,14 +27,6 @@ module WarpEngine
       # Returns the platform of the release's software, whose feeds to refresh.
       def feed_platform = release&.software&.platform
 
-      # Finds the asset of the file at +relative+, a path relative to the file
-      # container: by its exact absolute path, else by the first path ending in
-      # it. Returns the WarpEngine::Catalog::ReleaseAsset or +nil+.
-      def self.for_relative_path(relative)
-        absolute = File.join(WarpEngine.config.file_container_path, relative.to_s)
-        find_by(path: absolute) || where("path LIKE ?", "%/#{sanitize_sql_like(relative.to_s)}").first
-      end
-
       ActiveSupport.run_load_hooks(:warp_engine_release_asset, self)
     end
   end

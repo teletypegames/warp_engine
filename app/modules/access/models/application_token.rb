@@ -74,23 +74,6 @@ module WarpEngine
         Digest::SHA256.hexdigest(token)
       end
 
-      # Finds the active token whose digest matches the plain +token+.
-      #
-      # [required_scope] a scope the token must carry, an Array of scopes of
-      #                  which it must carry one, or +nil+ for any
-      #
-      # Returns the WarpEngine::Access::ApplicationToken, or +nil+ when +token+ is blank,
-      # unknown, revoked, expired or lacks the scope.
-      def self.authenticate(token, required_scope: nil)
-        return nil if token.blank?
-
-        record = active.find_by(token_digest: digest(token))
-        return nil if record.nil?
-        return nil if required_scope.present? && !Array(record.scopes).intersect?(Array(required_scope))
-
-        record
-      end
-
       # Returns whether the token carries any Admin API scope.
       def admin?
         Array(scopes).intersect?(ADMIN_SCOPES)

@@ -28,7 +28,7 @@ module WarpEngine
         remote = remote_actors.find(actor_uri, refresh: true)
         engine_url = engine_of!(actor_uri)
         instance = service.instance_actor
-        record = RemoteFollow.kept.find_by(actor_uri: remote.uri) || RemoteFollow.revive(actor_uri: remote.uri)
+        record = RemoteFollowRepository.find_kept_by_actor(remote.uri) || RemoteFollowRepository.revive_for_actor(remote.uri)
         record.assign_attributes(handle: remote.handle, inbox: remote.inbox, engine_url: engine_url, status: "pending",
                                  follow_uri: "#{ActivityPub.actor_url(instance.id)}#follows/#{SecureRandom.hex(8)}", last_error: nil)
         record.save!
@@ -54,7 +54,7 @@ module WarpEngine
       # its outbox (WarpEngine::ActivityPub::RemoteBackfillJob). Returns the
       # follow, or +nil+ when it answers none of ours.
       def answered(activity, sender, accepted:)
-        follow = RemoteFollow.kept.find_by(actor_uri: sender.uri)
+        follow = RemoteFollowRepository.find_kept_by_actor(sender.uri)
         return nil if follow.nil?
 
         inner = ActivityPub.id_of(activity["object"])
@@ -93,7 +93,7 @@ module WarpEngine
         return 0 if object_uri.blank?
 
         host = ActivityPub.host_of(sender.uri)
-        RemoteRelease.kept.where(object_uri: object_uri).select { |release| ActivityPub.host_of(release.object_uri) == host }
+        RemoteReleaseRepository.kept_by_object_uri(object_uri).select { |release| ActivityPub.host_of(release.object_uri) == host }
                                    .each(&:soft_delete!).size
       end
 
@@ -125,19 +125,19 @@ module WarpEngine
         terms = we_terms(object)
         return nil if terms["software"].blank? || terms["version"].blank?
 
-        record = RemoteRelease.find_or_initialize_by(object_uri: object["id"])
+        record = RemoteReleaseRepository.find_or_initialize_by_object_uri(object["id"])
         record.assign_attributes(release_attributes(follow, object, terms).merge(deleted_at: nil))
         record.save!
         record
       rescue ActiveRecord::RecordNotUnique
-        RemoteRelease.find_by(object_uri: object["id"])
+        RemoteReleaseRepository.find_by(object_uri: object["id"])
       end
 
       # Returns the listed WarpEngine::ActivityPub::RemoteRelease records (of accepted
       # follows, not hidden), newest first, at most +limit+, as the Hashes of
       # <tt>GET /api/remote_releases</tt>.
       def listed(limit:)
-        RemoteRelease.listed.includes(:ap_remote_follow).newest_first.limit(limit).map do |release|
+        RemoteReleaseRepository.listed(limit: limit).map do |release|
           { engine: release.ap_remote_follow.engine_url, software: release.software_name, title: release.title,
             version: release.version, channel: release.channel, platform: release.platform, pageUrl: release.page_url,
             playUrl: release.play_url, imageUrl: release.image_url, notes: release.notes, assets: release.assets || {},
@@ -151,7 +151,7 @@ module WarpEngine
         return nil unless ActivityPub.config.follow_engines
 
         host = ActivityPub.host_of(actor_uri)
-        RemoteFollow.accepted.to_a.find { |follow| ActivityPub.host_of(follow.actor_uri) == host }
+        RemoteFollowRepository.accepted.to_a.find { |follow| ActivityPub.host_of(follow.actor_uri) == host }
       end
 
       def resolve(target)

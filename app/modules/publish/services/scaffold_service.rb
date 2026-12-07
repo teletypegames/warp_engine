@@ -58,10 +58,10 @@ module WarpEngine
         repo = @scm.create_repo(name: name, description: description.presence || title)
         warnings = []
 
-        software = Catalog::Software.create!(name: name, title: title, platform: platform, app: app.presence, status: STATUS,
+        software = Catalog::SoftwareRepository.create!(name: name, title: title, platform: platform, app: app.presence, status: STATUS,
                                                 category: category.presence, desc: description.presence, owner: owner,
                                                 license: license.presence, **fork_attributes(fork_of))
-        Catalog::SoftwareSource.create!(software: software, url: source_url(repo))
+        Catalog::SoftwareSourceRepository.create!(software: software, url: source_url(repo))
 
         repository = connect_ci(repo, software, owner, warnings)
         ActiveSupport::Notifications.instrument(NOTIFICATION, software: software, repo: repo, ci_repository: repository)
@@ -80,9 +80,9 @@ module WarpEngine
         raise Error, "no SCM is configured" unless @scm.configured?
 
         repo = @scm.find_repo(software.name) || @scm.create_repo(name: software.name, description: software.desc.presence || software.title)
-        Catalog::SoftwareSource.create!(software: software, url: source_url(repo)) unless Catalog::SoftwareSource.kept.exists?(software: software)
+        Catalog::SoftwareSourceRepository.create!(software: software, url: source_url(repo)) unless Catalog::SoftwareSourceRepository.kept_for?(software)
         warnings = []
-        known = Ci::Repository.kept.find_by(software: software, active: true, repo_owner: repo.owner, repo_name: repo.name)
+        known = Ci::CiRepositoryRepository.find_active_by_full_name(software: software, owner: repo.owner, name: repo.name)
         repository = known || connect_ci(repo, software, owner, warnings)
         Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
       end
@@ -103,7 +103,7 @@ module WarpEngine
         raise Error, "the title is missing" if title.blank?
         raise Error, "#{platform} is not a platform" unless Platform.exists?(platform)
         raise Error, "#{platform} has no app #{app}" unless Platform.find(platform, app: app)
-        raise Error, "#{name} is taken in the catalog" if Catalog::Software.exists?(name: name)
+        raise Error, "#{name} is taken in the catalog" if Catalog::SoftwareRepository.exists?(name: name)
         raise Error, "no SCM is configured" unless @scm.configured?
       end
 
@@ -123,7 +123,7 @@ module WarpEngine
       end
 
       def provision_token(repository, software, owner, warnings)
-        token = Access::ApplicationToken.create!(
+        token = Access::ApplicationTokenRepository.create!(
           name: "#{software.name} CI", owner_type: owner.class.name, owner_id: owner.id,
           scopes: [ Access::ApplicationToken::UPDATE_SCOPE, Access::ApplicationToken::UPLOAD_SCOPE ]
         )

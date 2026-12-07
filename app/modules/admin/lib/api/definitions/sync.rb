@@ -7,7 +7,7 @@ module WarpEngine
         # peer's secret is write-only; its inbound token is shown once, in the
         # answer that issued it.
         module Sync
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -84,7 +84,7 @@ module WarpEngine
             owner = pairer!(ctx).owner
             raise Error.forbidden("Pairing needs a token with an owner") if owner.nil?
 
-            WarpEngine::Sync::Peer.paired_by(owner).where(inbound_enabled: true)
+            WarpEngine::Sync::PeerRepository.paired_inbound(owner)
           end
 
           # The +SyncPairing+ answer of +record+, with the plain +token+ when one was just issued.
@@ -107,7 +107,7 @@ module WarpEngine
               r.list "/sync_peers", summary: "The engines this one syncs with", item: X.sync_peer,
                      filters: { outboundEnabled: S.boolean, inboundEnabled: S.boolean, transport: S.string },
                      sort: { label: :label, lastSyncedAt: :last_synced_at } do |ctx|
-                scope = WarpEngine::Sync::Peer.kept
+                scope = WarpEngine::Sync::PeerRepository.kept
                 scope = scope.where(outbound_enabled: ctx[:outboundEnabled]) if ctx.key?(:outboundEnabled)
                 scope = scope.where(inbound_enabled: ctx[:inboundEnabled]) if ctx.key?(:inboundEnabled)
                 scope = scope.where(transport: ctx[:transport]) if ctx[:transport].present?
@@ -162,7 +162,7 @@ module WarpEngine
                        item: X.sync_push,
                        body: S.object(X.sync_run_body[:properties].merge(peerIds: S.array(S.integer, "Default: every outbound peer"))) do |ctx|
                 ids = Array(ctx[:peerIds]).map(&:to_i)
-                peers = ids.any? ? WarpEngine::Sync::Peer.outbound.where(id: ids).to_a : WarpEngine::Sync::Peer.outbound.to_a
+                peers = WarpEngine::Sync::PeerRepository.outbound(ids: ids).to_a
                 ctx.ok(run(ctx, peers))
               end
             end
@@ -176,17 +176,17 @@ module WarpEngine
                      filters: { syncPeerId: S.integer, softwareId: S.integer, direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS),
                                 status: S.enum(WarpEngine::Sync::Event::STATUSES), software: S.string("Software name") },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
-                ctx.list(events(ctx, WarpEngine::Sync::Event.all), WarpEngine::Sync::EventAdminSerializer)
+                ctx.list(events(ctx, WarpEngine::Sync::EventRepository.all), WarpEngine::Sync::EventAdminSerializer)
               end
 
               r.get "/sync_events/:id", summary: "One sync event", item: X.sync_event do |ctx|
-                ctx.ok(WarpEngine::Sync::EventAdminSerializer.render_as_hash(WarpEngine::Sync::Event.find(ctx.id)))
+                ctx.ok(WarpEngine::Sync::EventAdminSerializer.render_as_hash(WarpEngine::Sync::EventRepository.find(ctx.id)))
               end
 
               r.action :get, "/softwares/:softwareId/sync_events", name: :for_software, many: true,
                        summary: "The newest 100 sync events of one software", item: X.sync_event,
                        query: { direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS) } do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 scope = software.sync_events.limit(100)
                 scope = scope.where(direction: ctx[:direction]) if ctx[:direction].present?
                 ctx.ok(WarpEngine::Sync::EventAdminSerializer.render_as_hash(scope.to_a))
@@ -195,7 +195,7 @@ module WarpEngine
               r.action :get, "/softwares/:softwareId/sync_status", name: :status, many: true,
                        summary: "The sync state of one software: per peer and direction, the newest event and why it would not go",
                        item: X.sync_status do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 lines = WarpEngine::Sync::SyncService.new.status(software)
                 ctx.ok(lines.map do |line|
                   { peerId: line.peer.id, peer: line.peer.label, direction: line.direction, reason: line.reason,
@@ -249,7 +249,7 @@ module WarpEngine
           end
 
           # The kept WarpEngine::Sync::Peer +id+. Raises ActiveRecord::RecordNotFound.
-          def peer(id) = WarpEngine::Sync::Peer.kept.find(id)
+          def peer(id) = WarpEngine::Sync::PeerRepository.find_kept(id)
         end
       end
     end

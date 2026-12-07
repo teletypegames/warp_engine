@@ -8,7 +8,7 @@ module WarpEngine
         # on them. Served only while the providers are available (a local
         # engine with the Docker socket); elsewhere they answer 404.
         module Local
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -22,19 +22,19 @@ module WarpEngine
               providers(r)
               r.action :post, "/softwares/:softwareId/local_ci", name: :setup_ci, status: 202, item: X.local_task,
                        summary: "Set a software up on the local git server and CI (starting them when they are off); the task's result holds pushUrl" do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 accepted(ctx, WarpEngine::Local::CiService.new.queue(software, ctx.principal.owner))
               end
 
               r.action :delete, "/softwares/:softwareId/local_ci", name: :teardown_ci, summary: "Stop the local CI for a software (its repository stays)" do |ctx|
-                WarpEngine::Local::CiService.new.teardown(WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]))
+                WarpEngine::Local::CiService.new.teardown(WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]))
                 ctx.no_content
               end
             end
 
             api.resource(:local_tasks, label: "Local tasks", condition: available) do |r|
               r.get "/local_tasks/:id", summary: "One local task: its state, steps and result", item: X.local_task do |ctx|
-                ctx.ok(task(WarpEngine::Local::Task.find(ctx.id)))
+                ctx.ok(task(WarpEngine::Local::TaskRepository.find(ctx.id)))
               end
             end
           end
@@ -64,7 +64,7 @@ module WarpEngine
             r.action :get, "/local_providers/:key/credentials", name: :credentials, item: X.local_credentials, scope: Scopes::TOKENS,
                                                                   path_params: key,
                      summary: "The generated sign-in of a provider, to open it in a browser" do |ctx|
-              record = WarpEngine::Local::ProviderState.find_by!(key: ctx[:key])
+              record = WarpEngine::Local::ProviderStateRepository.find_by!(key: ctx[:key])
               ctx.ok(record.provider.credentials.transform_keys(&:to_s))
             end
           end

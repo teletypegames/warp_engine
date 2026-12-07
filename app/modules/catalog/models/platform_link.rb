@@ -17,11 +17,6 @@ module WarpEngine
 
       scope :ordered, -> { order(:position) }
 
-      # Returns the kept links of +platform+ in position order, as an Array.
-      def self.for_platform(platform)
-        kept.ordered.where(platform: platform).to_a
-      end
-
       ActiveSupport.run_load_hooks(:warp_engine_platform_link, self)
     end
   end

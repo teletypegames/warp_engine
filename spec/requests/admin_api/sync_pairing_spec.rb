@@ -17,7 +17,7 @@ RSpec.describe "Admin API sync pairing", type: :request do
     peer = WarpEngine::Sync::Peer.last
     expect(json["data"]).to include("id" => peer.id, "label" => "laptop local", "plainToken" => be_present)
     expect(peer).to have_attributes(inbound_enabled: true, outbound_enabled: false, created_by: admin_owner)
-    expect(WarpEngine::Access::ApplicationToken.authenticate(json["data"]["plainToken"], required_scope: "sync")).to eq(peer.inbound_token)
+    expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(json["data"]["plainToken"], required_scope: "sync")).to eq(peer.inbound_token)
 
     api_get "/sync_pairings/#{peer.id}", token: pair_token
     expect(json["data"]["plainToken"]).to be_nil

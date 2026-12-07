@@ -16,7 +16,7 @@ module WarpEngine
 
       # Returns the WarpEngine::Sync::Peer records that take outbound pushes, to
       # choose from, by label.
-      def available_peers = @available_peers ||= Peer.outbound.order(:label).to_a
+      def available_peers = @available_peers ||= PeerRepository.outbound_by_label.to_a
 
       # Returns the chosen peers: those ticked (or named by +peer_ids+ in a
       # link), or every outbound one before the form was sent.
@@ -55,10 +55,10 @@ module WarpEngine
       def platforms = Platform.names
 
       # Returns the category keys to narrow by.
-      def categories = Catalog::SoftwareCategory.ordered.pluck(:key)
+      def categories = Catalog::SoftwareCategoryRepository.keys
 
       # Returns the status keys to narrow by.
-      def statuses = Catalog::SoftwareStatus.keys
+      def statuses = Catalog::SoftwareStatusRepository.keys
 
       # Returns the configured filter lists that are not empty, as
       # <tt>"name: values"</tt> lines, with the per-software switch first.

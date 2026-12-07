@@ -15,7 +15,7 @@ module WarpEngine
       # Does nothing for a release that is no development build, has no branch,
       # no CI repository or no open pull request; an SCM error is logged, not raised.
       def perform(release_id)
-        release = Catalog::Release.kept.find_by(id: release_id)
+        release = Catalog::ReleaseRepository.find_kept_by_id(release_id)
         return unless release&.dev? && release.branch
 
         repository = release.software&.ci_repository

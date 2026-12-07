@@ -68,18 +68,17 @@ module WarpEngine
 
       def root = Pathname.new(WarpEngine.config.file_container_path.to_s)
 
-      def software_names = Software.where.not(name: nil).pluck(:name)
+      def software_names = SoftwareRepository.names
 
       def owners
-        @owners ||= ReleaseLayout.owners(release_pairs(Release.all), root_assets)
+        @owners ||= ReleaseLayout.owners(release_pairs(ReleaseRepository.all), root_assets)
       end
 
       def release_pairs(scope) = scope.joins(:software).where.not(version: nil).pluck("softwares.name", :version)
 
       def root_assets
         prefix = "#{root.to_s.chomp('/')}/"
-        ReleaseAsset.where("path LIKE ?", "#{ReleaseAsset.sanitize_sql_like(prefix)}%")
-                                .includes(release: :software).each_with_object({}) do |asset, found|
+        ReleaseAssetRepository.under(prefix).includes(release: :software).each_with_object({}) do |asset, found|
           entry = asset.path.to_s.delete_prefix(prefix).chomp("/")
           next if entry.include?("/") || asset.release&.software&.name.blank? || asset.release.version.blank?
 
@@ -90,14 +89,14 @@ module WarpEngine
       def by_release(entry, rest)
         return nil unless entry.include?("-")
 
-        names = Software.where.not(name: nil).pluck(:name).select { |name| entry.start_with?("#{name}-") }
-        pairs = release_pairs(Release.where(software_id: Software.where(name: names).select(:id)))
+        names = software_names.select { |name| entry.start_with?("#{name}-") }
+        pairs = release_pairs(ReleaseRepository.of_software_named(names))
         name, version, new_name = ReleaseLayout.legacy_parts(entry, ReleaseLayout.owners(pairs))
         name && File.join(*[ ReleaseLayout.directory(name, version), new_name, rest ].compact_blank)
       end
 
       def by_asset(entry, rest)
-        asset = ReleaseAsset.where("path LIKE ?", "%/#{ReleaseAsset.sanitize_sql_like(entry)}").first
+        asset = ReleaseAssetRepository.ending_in(entry)
         return nil if asset.nil?
 
         relative = asset.path.to_s.delete_prefix("#{root.to_s.chomp('/')}/")
@@ -120,10 +119,8 @@ module WarpEngine
       def repoint(entry, target)
         from = root.join(entry).to_s
         to = root.join(target).to_s
-        ReleaseAsset.where(path: [ from, "#{from}/" ]).update_all(path: to, updated_at: Time.current)
-        Download.where(file_path: entry).update_all(file_path: target)
-        Download.where("file_path LIKE ?", "#{Download.sanitize_sql_like(entry)}/%")
-                            .update_all([ "file_path = CONCAT(?, SUBSTRING(file_path, ?))", target, entry.length + 1 ])
+        ReleaseAssetRepository.move_path(from, to)
+        DownloadRepository.move_file_path(entry, target)
       end
     end
   end

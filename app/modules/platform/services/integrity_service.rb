@@ -323,10 +323,10 @@ module WarpEngine
       end
 
       def check_softwares(names)
-        Catalog::Software.kept.where.not(platform: Platform.names).group(:platform).count.each do |name, count|
+        Catalog::SoftwareRepository.counts_off_platforms(Platform.names).each do |name, count|
           add(name.to_s, :error, "software_platform", "#{count} software#{'s' unless count == 1} on #{name.inspect}, which is not a platform")
         end
-        Catalog::Software.kept.where(platform: names).find_each do |software|
+        Catalog::SoftwareRepository.on_platforms(names).find_each do |software|
           software.valid?
           messages = %i[app disabled_kinds].flat_map { |attribute| software.errors.full_messages_for(attribute) }
           messages.each { |message| add(software.platform, :error, "software_invalid", "#{software.name}: #{message}") }
@@ -338,8 +338,8 @@ module WarpEngine
         platform = Platform.find(software.platform, app: software.app)
         return if platform.nil?
 
-        unexpected = Catalog::ReleaseAsset.kept.joins(:release).merge(Catalog::Release.kept)
-                                             .where(releases: { software_id: software.id }).where.not(kind: platform.definition.expected_kinds).distinct.pluck(:kind)
+        unexpected = Catalog::ReleaseAssetRepository.kept_of_software(software)
+                                               .where.not(kind: platform.definition.expected_kinds).distinct.pluck(:kind)
         return if unexpected.empty?
 
         add(software.platform, :warning, "unexpected_assets", "#{software.name} has #{unexpected.join(', ')} assets, kinds #{platform.label} does not publish")

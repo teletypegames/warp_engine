@@ -24,7 +24,7 @@ module WarpEngine
       def peer_of(token)
         return nil unless token&.owner_type == Access::ApplicationToken::SYNC_OWNER_TYPE
 
-        Peer.kept.find_by(id: token.owner_id)
+        PeerRepository.find_kept_by_id(token.owner_id)
       end
 
       # Returns a Refusal (403) when an upload of the +version+ of the software
@@ -44,7 +44,7 @@ module WarpEngine
         refused = refuse_peer(token)
         return refused if refused
 
-        software = Catalog::Software.kept.find_by(name: input.name)
+        software = Catalog::SoftwareRepository.find_kept_by_name(input.name)
         metadata = metadata_of(input)
         refused = refusal(@filter.reason_for(candidate(name: input.name, platform: input.platform,
                                                        category: metadata[:category].presence || software&.category,
@@ -89,7 +89,7 @@ module WarpEngine
       # a Removal: 404 when the software or version is not here, 409 when it
       # is not the peer's to remove, 200 otherwise.
       def remove(peer:, name:, version: nil)
-        software = Catalog::Software.kept.find_by(name: name.to_s)
+        software = Catalog::SoftwareRepository.find_kept_by_name(name.to_s)
         return Removal.new(status: 404, versions: [], software: false, message: "no such software here") if software.nil?
 
         releases = software.releases.to_a

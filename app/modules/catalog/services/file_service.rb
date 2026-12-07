@@ -41,7 +41,7 @@ module WarpEngine
       def authorize!(relative, subject)
         return Access::Grant::OPEN if Access::Policy.open? || runtime_file?(relative)
 
-        authorize_download!(asset: ReleaseAsset.for_relative_path(relative), subject: subject)
+        authorize_download!(asset: ReleaseAssetRepository.for_relative_path(relative), subject: subject)
       end
 
       def storage

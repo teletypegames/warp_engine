@@ -34,7 +34,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
 
   describe "software categories" do
     it "lists the ones waiting for review and clears the flag" do
-      WarpEngine::Catalog::SoftwareCategory.register("shooter")
+      WarpEngine::Catalog::SoftwareCategoryRepository.register("shooter")
       create(:software, category: "shooter")
 
       api_get "/software_categories", params: { needsReview: "true" }

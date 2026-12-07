@@ -38,15 +38,12 @@ module WarpEngine
         super(list.map(&:to_s).compact_blank.presence)
       end
 
-      # Returns the record of +client+, or a new unsaved one.
-      def self.for(client) = find_or_initialize_by(client: client.to_s)
-
       private
 
       def statuses_are_known
         return if statuses.blank?
 
-        unknown = Array(statuses).map(&:to_s) - Catalog::SoftwareStatus.keys
+        unknown = Array(statuses).map(&:to_s) - Catalog::SoftwareStatusRepository.keys
         errors.add(:statuses, "has unknown statuses: #{unknown.join(', ')}") if unknown.any?
       end
 

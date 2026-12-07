@@ -25,8 +25,8 @@ ActiveAdmin.register WarpEngine::Sync::Event, as: "Sync Event" do
     actions
   end
 
-  filter :sync_peer, as: :select, collection: -> { WarpEngine::Sync::Peer.kept.order(:label).map { |peer| [ peer.label, peer.id ] } }
-  filter :software, as: :select, collection: -> { WarpEngine::Catalog::Software.kept.order(:name).map { |software| [ software.name, software.id ] } }
+  filter :sync_peer, as: :select, collection: -> { WarpEngine::Sync::PeerRepository.by_label.map { |peer| [ peer.label, peer.id ] } }
+  filter :software, as: :select, collection: -> { WarpEngine::Catalog::SoftwareRepository.by_name.map { |software| [ software.name, software.id ] } }
   filter :direction, as: :select, collection: WarpEngine::Sync::Event::DIRECTIONS
   filter :status, as: :select, collection: WarpEngine::Sync::Event::STATUSES
   filter :software_name_cont, label: "Software name"

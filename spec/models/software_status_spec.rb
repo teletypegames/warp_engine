@@ -2,14 +2,14 @@ require "rails_helper"
 
 RSpec.describe WarpEngine::Catalog::SoftwareStatus, type: :model do
   it "is seeded with the four statuses the catalog always had, in order" do
-    expect(described_class.keys).to eq(%w[released demo development archived])
-    expect(described_class.default_visible_keys).to eq(%w[released demo archived])
+    expect(WarpEngine::Catalog::SoftwareStatusRepository.keys).to eq(%w[released demo development archived])
+    expect(WarpEngine::Catalog::SoftwareStatusRepository.default_visible_keys).to eq(%w[released demo archived])
   end
 
   it "puts the four back into an empty table the moment anything asks, so a schema-loaded database works" do
     described_class.delete_all
 
-    expect(described_class.keys).to eq(%w[released demo development archived])
+    expect(WarpEngine::Catalog::SoftwareStatusRepository.keys).to eq(%w[released demo development archived])
     expect(create(:software)).to be_persisted
   end
 

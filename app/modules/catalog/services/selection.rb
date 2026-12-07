@@ -5,7 +5,7 @@ module WarpEngine
   module Catalog
     # What a feed offers an anonymous caller: of every kept software of the
     # +platforms+ whose status is listed and which the access policy shows
-    # without a gate, the latest stable release (WarpEngine::Catalog::Release.latest)
+    # without a gate, the latest stable release (WarpEngine::Catalog::ReleaseChannel.latest)
     # that has an asset of each of the +kinds+ whose file exists. One decision
     # shared by every feed, so a directory and a served feed always list the
     # same titles.
@@ -61,9 +61,9 @@ module WarpEngine
       end
 
       # Returns the status keys listed: #statuses, or the default visible keys
-      # of WarpEngine::Catalog::SoftwareStatus.
+      # of WarpEngine::Catalog::SoftwareStatusRepository.
       def listed_statuses
-        statuses.presence || SoftwareStatus.default_visible_keys
+        statuses.presence || SoftwareStatusRepository.default_visible_keys
       end
 
       # Returns the candidates: the kept softwares of the platforms with a
@@ -71,7 +71,7 @@ module WarpEngine
       # first, with their releases, assets and images loaded.
       def candidates
         listed = listed_statuses
-        return Software.none if listed.empty? || platforms.empty?
+        return SoftwareRepository.none if listed.empty? || platforms.empty?
 
         WarpEngine.access_policy.visible_software_scope(subject: nil)
                   .where(platform: platforms, status: listed)
@@ -144,7 +144,7 @@ module WarpEngine
           path = asset && absolute(asset.path)
           sources[release] = path if path && File.file?(path)
         end
-        release = Release.latest(sources.keys)
+        release = ReleaseChannel.latest(sources.keys)
         release ? [ release, sources[release] ] : nil
       end
 

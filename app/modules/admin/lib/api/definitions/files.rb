@@ -4,7 +4,7 @@ module WarpEngine
       module Definitions
         # The +files+ resource: browsing and changing the artifact store through WarpEngine::Admin::FileManagerService.
         module Files
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas

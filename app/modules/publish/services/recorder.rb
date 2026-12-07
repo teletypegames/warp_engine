@@ -28,16 +28,15 @@ module WarpEngine
       def record(metadata, version, assets)
         attributes = software_attributes(metadata)
         ActiveRecord::Base.transaction do
-          software = restore(Catalog::Software.find_or_initialize_by(name: attributes[:name]), attributes.except(:name))
-          restore(Catalog::SoftwareLink.find_or_initialize_by(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
+          software = restore(Catalog::SoftwareRepository.find_or_initialize_by_name(attributes[:name]), attributes.except(:name))
+          restore(Catalog::SoftwareLinkRepository.find_or_initialize_label(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
           record_source(software, metadata[:repo]) if metadata[:repo].present?
 
-          release = restore(Catalog::Release.find_or_initialize_by(software_id: software.id, version: version), release_attributes(metadata))
+          release = restore(Catalog::ReleaseRepository.find_or_initialize_version(software_id: software.id, version: version), release_attributes(metadata))
           assets.each do |kind, path|
-            restore(Catalog::ReleaseAsset.find_or_initialize_by(release_id: release.id, kind: kind), path: path)
+            restore(Catalog::ReleaseAssetRepository.find_or_initialize_kind(release_id: release.id, kind: kind), path: path)
           end
-          Catalog::ReleaseAsset.kept.where(release_id: release.id).where.not(kind: @definition.expected_kinds)
-                                  .find_each(&:soft_delete!)
+          Catalog::ReleaseAssetRepository.kept_of_release_except(release.id, @definition.expected_kinds).find_each(&:soft_delete!)
           WebBinder.new(Platform.find(@definition.name, app: @definition.app)).bind(release, metadata[:web])
           release
         end
@@ -59,7 +58,7 @@ module WarpEngine
       end
 
       def record_source(software, url)
-        restore(Catalog::SoftwareSource.for(software), url: url)
+        restore(Catalog::SoftwareSourceRepository.for_software(software), url: url)
       end
 
       def restore(record, attributes)

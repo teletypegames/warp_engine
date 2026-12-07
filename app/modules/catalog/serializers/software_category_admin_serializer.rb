@@ -7,7 +7,7 @@ module WarpEngine
       identifier :id
       fields :key, :label, :position
       field :needs_review, name: :needsReview
-      field(:softwareCount) { |category| Software.kept.where(category: category.key).count }
+      field(:softwareCount) { |category| SoftwareRepository.count_kept_in_category(category.key) }
       include Admin::Timestamps
     end
   end

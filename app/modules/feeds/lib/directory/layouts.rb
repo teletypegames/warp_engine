@@ -160,7 +160,7 @@ module WarpEngine
               ("year=#{entry.year}" if entry.year) ].compact.map { |line| "#{line}\r\n" }.join
           end
 
-          def genre(category) = Catalog::SoftwareCategory.find_by(key: category)&.label.presence || category
+          def genre(category) = Catalog::SoftwareCategoryRepository.label_of(category).presence || category
 
           def manifest_text(staging)
             Dir.glob("**/*", base: staging).select { |relative| File.file?(File.join(staging, relative)) }

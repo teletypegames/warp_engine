@@ -141,7 +141,7 @@ RSpec.describe "Device sign-in", type: :request do
     it "is not accepted as a publishing credential" do
       token
 
-      expect(WarpEngine::Access::ApplicationToken.authenticate(token, required_scope: "update")).to be_nil
+      expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(token, required_scope: "update")).to be_nil
     end
 
     it "identifies the subject on a catalog request" do
@@ -178,7 +178,7 @@ RSpec.describe "Device sign-in", type: :request do
       delete "/api/auth/token", headers: { "Authorization" => "Bearer #{value}" }
 
       expect(response).to have_http_status(:no_content)
-      expect(WarpEngine::Access::ApplicationToken.authenticate(value, required_scope: "catalog")).to be_nil
+      expect(WarpEngine::Access::ApplicationTokenRepository.authenticate(value, required_scope: "catalog")).to be_nil
     end
 
     it "refuses to revoke without a token" do

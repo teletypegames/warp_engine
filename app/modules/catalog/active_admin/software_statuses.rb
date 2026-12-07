@@ -12,7 +12,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareStatus, as: "Software Status" 
     column :label
     column :default_visible
     column :badge
-    column(:softwares) { |status| WarpEngine::Catalog::Software.where(status: status.key).count }
+    column(:softwares) { |status| WarpEngine::Catalog::SoftwareRepository.count_with_status(status.key) }
     actions
   end
 

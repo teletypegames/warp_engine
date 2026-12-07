@@ -46,7 +46,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   filter :title
   filter :author
   filter :platform, as: :select, collection: WarpEngine::Platform.names
-  filter :status,   as: :select, collection: -> { WarpEngine::Catalog::SoftwareStatus.keys }
+  filter :status,   as: :select, collection: -> { WarpEngine::Catalog::SoftwareStatusRepository.keys }
   filter :category
   filter :highlighted
 
@@ -72,7 +72,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     end
   end
 
-  sidebar "Sync", only: :show, if: -> { WarpEngine::Sync::Peer.kept.exists? } do
+  sidebar "Sync", only: :show, if: -> { WarpEngine::Sync::PeerRepository.any_kept? } do
     lines = WarpEngine::Sync::SyncService.new.status(resource)
     if lines.any?
       table_for lines do
@@ -144,8 +144,8 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :title
         f.input :author
         f.input :platform, as: :select, collection: WarpEngine::Platform.names
-        f.input :status,   as: :select, collection: WarpEngine::Catalog::SoftwareStatus.ensured.map { |s| [ s.label, s.key ] }
-        f.input :category, as: :datalist, collection: WarpEngine::Catalog::SoftwareCategory.ordered.pluck(:key),
+        f.input :status,   as: :select, collection: WarpEngine::Catalog::SoftwareStatusRepository.ensured.map { |s| [ s.label, s.key ] }
+        f.input :category, as: :datalist, collection: WarpEngine::Catalog::SoftwareCategoryRepository.keys,
                 hint: "A key from the category vocabulary; a new word is added to it for review. Empty means uncategorised."
         f.input :highlighted
         f.input :directory_name, hint: "File name on a directory (A-Z, 0-9, -); empty uses the name"
@@ -249,7 +249,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
     def build_new_resource
       attributes = resource_params.first || {}
-      WarpEngine::Catalog::Software.revive(name: attributes[:name]).tap { |software| software.assign_attributes(attributes) }
+      WarpEngine::Catalog::SoftwareRepository.revive_by_name(attributes[:name]).tap { |software| software.assign_attributes(attributes) }
     end
 
     def destroy

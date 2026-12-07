@@ -7,7 +7,7 @@ module WarpEngine
         # and the engines this one follows with their releases. Answered with
         # 409 while ActivityPub is off.
         module ActivityPub
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -36,19 +36,17 @@ module WarpEngine
               r.list "/ap_actors", summary: "The fediverse actors of the catalog", item: X.ap_actor,
                      filters: { kind: S.enum(WarpEngine::ActivityPub::Actor::KINDS), enabled: S.boolean },
                      sort: { handle: :handle, createdAt: :created_at } do |ctx|
-                scope = WarpEngine::ActivityPub::Actor.kept.includes(:software)
-                scope = scope.where(kind: ctx[:kind]) if ctx[:kind].present?
-                scope = scope.where(enabled: ctx[:enabled]) if ctx.key?(:enabled)
-                ctx.list(scope, WarpEngine::ActivityPub::ActorAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::ActorRepository.listing(ctx.attributes(:kind, :enabled)),
+                         WarpEngine::ActivityPub::ActorAdminSerializer)
               end
 
               r.get "/ap_actors/:id", summary: "One fediverse actor", item: X.ap_actor do |ctx|
-                ctx.ok(WarpEngine::ActivityPub::ActorAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Actor.kept.find(ctx.id)))
+                ctx.ok(WarpEngine::ActivityPub::ActorAdminSerializer.render_as_hash(WarpEngine::ActivityPub::ActorRepository.find_kept!(ctx.id)))
               end
 
               r.update "/ap_actors/:id", summary: "Change the handle of an actor or turn it off; its followers get an Update",
                                         body: X.ap_actor_body, item: X.ap_actor do |ctx|
-                actor = WarpEngine::ActivityPub::Actor.kept.find(ctx.id)
+                actor = WarpEngine::ActivityPub::ActorRepository.find_kept!(ctx.id)
                 WarpEngine::ActivityPub::CatalogService.new.change_actor(actor, ctx.attributes)
                 ctx.ok(WarpEngine::ActivityPub::ActorAdminSerializer.render_as_hash(actor))
               rescue ActiveRecord::RecordInvalid => e
@@ -57,13 +55,13 @@ module WarpEngine
 
               r.action :get, "/ap_actors/:id/followers", name: :followers, many: true,
                        summary: "The followers of an actor (newest 500)", item: X.ap_follower do |ctx|
-                actor = WarpEngine::ActivityPub::Actor.kept.find(ctx.id)
+                actor = WarpEngine::ActivityPub::ActorRepository.find_kept!(ctx.id)
                 ctx.ok(WarpEngine::ActivityPub::FollowerAdminSerializer.render_as_hash(actor.followers.order(created_at: :desc).limit(500).to_a))
               end
 
               r.action :delete, "/ap_followers/:id", name: :remove_follower,
                        summary: "Remove a follower (it may follow again; block its domain to stop it)" do |ctx|
-                WarpEngine::ActivityPub::Follower.find(ctx.id).delete
+                WarpEngine::ActivityPub::FollowerRepository.find(ctx.id).delete
                 ctx.no_content
               end
 
@@ -83,14 +81,12 @@ module WarpEngine
               r.list "/ap_notes", summary: "The posts of the actors, newest first", item: X.ap_note,
                      filters: { actorId: S.integer, delivered: S.boolean },
                      sort: { publishedAt: :published_at, likesCount: :likes_count }, default_sort: "-publishedAt" do |ctx|
-                scope = WarpEngine::ActivityPub::Note.kept.includes(release: :software)
-                scope = scope.where(ap_actor_id: ctx[:actorId]) if ctx[:actorId].present?
-                scope = scope.where(delivered: ctx[:delivered]) if ctx.key?(:delivered)
-                ctx.list(scope, WarpEngine::ActivityPub::NoteAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::NoteRepository.listing(ctx.attributes(:actorId, :delivered)),
+                         WarpEngine::ActivityPub::NoteAdminSerializer)
               end
 
               r.get "/ap_notes/:id", summary: "One post", item: X.ap_note do |ctx|
-                ctx.ok(WarpEngine::ActivityPub::NoteAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Note.find(ctx.id)))
+                ctx.ok(WarpEngine::ActivityPub::NoteAdminSerializer.render_as_hash(WarpEngine::ActivityPub::NoteRepository.find(ctx.id)))
               end
             end
           end
@@ -101,20 +97,17 @@ module WarpEngine
               r.list "/ap_deliveries", summary: "The delivery log, newest first", item: X.ap_delivery,
                      filters: { status: S.enum(WarpEngine::ActivityPub::Delivery::STATUSES), actorId: S.integer, activityType: S.string },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
-                scope = WarpEngine::ActivityPub::Delivery.all
-                scope = scope.where(status: ctx[:status]) if ctx[:status].present?
-                scope = scope.where(ap_actor_id: ctx[:actorId]) if ctx[:actorId].present?
-                scope = scope.where(activity_type: ctx[:activityType]) if ctx[:activityType].present?
-                ctx.list(scope, WarpEngine::ActivityPub::DeliveryAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::DeliveryRepository.listing(ctx.attributes(:status, :actorId, :activityType)),
+                         WarpEngine::ActivityPub::DeliveryAdminSerializer)
               end
 
               r.get "/ap_deliveries/:id", summary: "One delivery", item: X.ap_delivery do |ctx|
-                ctx.ok(WarpEngine::ActivityPub::DeliveryAdminSerializer.render_as_hash(WarpEngine::ActivityPub::Delivery.find(ctx.id)))
+                ctx.ok(WarpEngine::ActivityPub::DeliveryAdminSerializer.render_as_hash(WarpEngine::ActivityPub::DeliveryRepository.find(ctx.id)))
               end
 
               r.action :post, "/ap_deliveries/:id/retry", name: :retry, item: X.ap_delivery,
                        summary: "Send a delivery again" do |ctx|
-                delivery = WarpEngine::ActivityPub::DeliveryService.new.retry(WarpEngine::ActivityPub::Delivery.find(ctx.id))
+                delivery = WarpEngine::ActivityPub::DeliveryService.new.retry(WarpEngine::ActivityPub::DeliveryRepository.find(ctx.id))
                 ctx.ok(WarpEngine::ActivityPub::DeliveryAdminSerializer.render_as_hash(delivery))
               end
             end
@@ -126,7 +119,7 @@ module WarpEngine
             api.resource(:ap_blocked_domains, label: "Blocked fediverse domains", **OPTIONS) do |r|
               r.list "/ap_blocked_domains", summary: "The blocked domains (besides the configured ones)", item: X.ap_blocked_domain,
                      sort: { domain: :domain, createdAt: :created_at } do |ctx|
-                ctx.list(WarpEngine::ActivityPub::BlockedDomain.all, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::BlockedDomainRepository.listing, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
               end
 
               r.create "/ap_blocked_domains", summary: "Block a domain: its follows are refused, its followers dropped",
@@ -138,7 +131,7 @@ module WarpEngine
               end
 
               r.delete "/ap_blocked_domains/:id", summary: "Unblock a domain" do |ctx|
-                WarpEngine::ActivityPub::BlockedDomain.find(ctx.id).destroy!
+                WarpEngine::ActivityPub::BlockedDomainRepository.find(ctx.id).destroy!
                 ctx.no_content
               end
             end
@@ -151,13 +144,12 @@ module WarpEngine
             api.resource(:ap_remote_follows, label: "Followed engines", **OPTIONS) do |r|
               r.list "/ap_remote_follows", summary: "The engines this one follows", item: X.ap_remote_follow,
                      filters: { status: S.enum(WarpEngine::ActivityPub::RemoteFollow::STATUSES) }, sort: { createdAt: :created_at } do |ctx|
-                scope = WarpEngine::ActivityPub::RemoteFollow.kept
-                scope = scope.where(status: ctx[:status]) if ctx[:status].present?
-                ctx.list(scope, WarpEngine::ActivityPub::RemoteFollowAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::RemoteFollowRepository.listing(ctx.attributes(:status)),
+                         WarpEngine::ActivityPub::RemoteFollowAdminSerializer)
               end
 
               r.get "/ap_remote_follows/:id", summary: "One followed engine", item: X.ap_remote_follow do |ctx|
-                ctx.ok(WarpEngine::ActivityPub::RemoteFollowAdminSerializer.render_as_hash(WarpEngine::ActivityPub::RemoteFollow.kept.find(ctx.id)))
+                ctx.ok(WarpEngine::ActivityPub::RemoteFollowAdminSerializer.render_as_hash(WarpEngine::ActivityPub::RemoteFollowRepository.find_kept!(ctx.id)))
               end
 
               r.create "/ap_remote_follows", summary: "Follow another engine's catalog actor; pending until it accepts",
@@ -169,7 +161,7 @@ module WarpEngine
               end
 
               r.delete "/ap_remote_follows/:id", summary: "Stop following an engine; its releases go too" do |ctx|
-                WarpEngine::ActivityPub::RemoteService.new.unfollow(WarpEngine::ActivityPub::RemoteFollow.kept.find(ctx.id))
+                WarpEngine::ActivityPub::RemoteService.new.unfollow(WarpEngine::ActivityPub::RemoteFollowRepository.find_kept!(ctx.id))
                 ctx.no_content
               end
             end
@@ -182,22 +174,19 @@ module WarpEngine
               r.list "/ap_remote_releases", summary: "The releases the followed engines posted, newest first", item: X.ap_remote_release,
                      filters: { followId: S.integer, hidden: S.boolean, software: S.string("Software name") },
                      sort: { publishedAt: :published_at }, default_sort: "-publishedAt" do |ctx|
-                scope = WarpEngine::ActivityPub::RemoteRelease.kept
-                scope = scope.where(ap_remote_follow_id: ctx[:followId]) if ctx[:followId].present?
-                scope = scope.where(hidden: ctx[:hidden]) if ctx.key?(:hidden)
-                scope = scope.where(software_name: ctx[:software]) if ctx[:software].present?
-                ctx.list(scope, WarpEngine::ActivityPub::RemoteReleaseAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::RemoteReleaseRepository.listing(ctx.attributes(:followId, :hidden, :software)),
+                         WarpEngine::ActivityPub::RemoteReleaseAdminSerializer)
               end
 
               r.update "/ap_remote_releases/:id", summary: "Hide a release of a followed engine, or show it again",
                                                  body: X.ap_remote_release_body, required: %i[hidden], item: X.ap_remote_release do |ctx|
-                record = WarpEngine::ActivityPub::RemoteRelease.kept.find(ctx.id)
+                record = WarpEngine::ActivityPub::RemoteReleaseRepository.find_kept!(ctx.id)
                 record.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::ActivityPub::RemoteReleaseAdminSerializer.render_as_hash(ctx.save!(record)))
               end
 
               r.delete "/ap_remote_releases/:id", summary: "Delete a release of a followed engine (soft); a new post brings it back" do |ctx|
-                WarpEngine::ActivityPub::RemoteRelease.kept.find(ctx.id).soft_delete!
+                WarpEngine::ActivityPub::RemoteReleaseRepository.find_kept!(ctx.id).soft_delete!
                 ctx.no_content
               end
             end

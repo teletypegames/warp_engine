@@ -19,9 +19,9 @@ module WarpEngine
       # or the configured one. A release or peer gone in the meantime marks
       # the event +skipped+.
       def perform(release_id, sync_peer_id, event_id = nil, criteria = nil)
-        event = event_id && Event.find_by(id: event_id)
-        release = Catalog::Release.kept.find_by(id: release_id)
-        peer = Peer.kept.find_by(id: sync_peer_id)
+        event = event_id && EventRepository.find_by(id: event_id)
+        release = Catalog::ReleaseRepository.find_kept_by_id(release_id)
+        peer = PeerRepository.find_kept_by_id(sync_peer_id)
         return event&.update!(status: "skipped", message: "the release or the peer is gone") if release.nil? || peer.nil?
 
         run = criteria.present? ? Criteria.from_h(criteria) : nil

@@ -60,7 +60,7 @@ module WarpEngine
         comparable_version = comparable(version)
         return nil if comparable_version.nil?
 
-        newest = Catalog::Software.find_by(name: name)&.releases.to_a.filter_map { |release| comparable(release.version) }.max
+        newest = Catalog::SoftwareRepository.find_by(name: name)&.releases.to_a.filter_map { |release| comparable(release.version) }.max
         return nil if newest.nil? || comparable_version >= newest
 
         "#{name} #{version} is older than #{newest}, which is published already"

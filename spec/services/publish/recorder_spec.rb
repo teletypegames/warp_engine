@@ -4,7 +4,7 @@ RSpec.describe WarpEngine::Publish::Recorder do
   let(:recorder) { described_class.new(WarpEngine::Platform.find!("c64").definition) }
   let(:metadata) { { name: "ariadne", title: "Ariadne" } }
 
-  before { WarpEngine::Catalog::SoftwareStatus.seed_defaults! }
+  before { WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults! }
 
   it "brings back a deleted software and a deleted release of the same version" do
     first = recorder.record(metadata, "1.0.0", { "package" => "ariadne-1.0.0.prg" })

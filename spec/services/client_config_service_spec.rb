@@ -65,7 +65,7 @@ RSpec.describe WarpEngine::Clients::ConfigService do
       expect(config.dig("store", "api", "release")).to eq("/api/stores/batocera/release")
       expect(config.dig("paths", "subfolder")).to eq("games")
       expect(config.dig("emulationstation", "folder_name")).to eq("www.games.example")
-      expect(config.dig("catalog", "statuses")).to eq(WarpEngine::Catalog::SoftwareStatus.default_visible_keys)
+      expect(config.dig("catalog", "statuses")).to eq(WarpEngine::Catalog::SoftwareStatusRepository.default_visible_keys)
       expect(config.dig("emulationstation", "menu", "logo")).to be_nil
       expect(config["platforms"].keys).to all(satisfy { |name| WarpEngine::Platform.exists?(name) })
     end

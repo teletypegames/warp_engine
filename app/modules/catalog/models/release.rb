@@ -50,15 +50,6 @@ module WarpEngine
       scope :listed, -> { where.not(channel: ReleaseChannel::DEV) }
       scope :in_channels, ->(channels) { where(channel: Array(channels)) }
 
-      # Returns the newest of +releases+ (by creation time, then id) on a channel
-      # offered to a caller asking for +channel+ (WarpEngine::Catalog::ReleaseChannel.offered:
-      # +stable+, or +stable+ and +beta+ for +beta+); +nil+ when there is none.
-      # A development build is never the latest.
-      def self.latest(releases, channel: ReleaseChannel::STABLE)
-        offered = ReleaseChannel.offered(channel)
-        releases.select { |r| offered.include?(r.channel) }.max_by { |r| [ r.created_at || Time.at(0), r.id ] }
-      end
-
       # Returns +true+ for a development build (WarpEngine::Catalog::ReleaseChannel::DEV).
       def dev? = channel == ReleaseChannel::DEV
 

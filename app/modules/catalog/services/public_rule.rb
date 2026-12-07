@@ -3,7 +3,7 @@ module WarpEngine
     # The rule every public feed (WarpEngine::Feeds::Base#public?) holds and no
     # setting turns off: a development build never goes out, and neither does
     # a software that is removed, whose status the clients do not list by
-    # default (WarpEngine::Catalog::SoftwareStatus.default_visible_keys), that the
+    # default (WarpEngine::Catalog::SoftwareStatusRepository.default_visible_keys), that the
     # access policy hides from an anonymous caller or that it gates. The
     # trusted sync feed is not under it; its own filters decide.
     #
@@ -23,7 +23,7 @@ module WarpEngine
       # Returns why +software+ may not appear on a public feed, as a
       # sentence, or +nil+ when it may; +listed+ as in #reason.
       def software_reason(software, listed: nil)
-        listed ||= SoftwareStatus.default_visible_keys
+        listed ||= SoftwareStatusRepository.default_visible_keys
         return "the release has no software" if software.nil?
         return "the software is removed" if software.deleted_at
         return "the #{software.status} status is not listed" unless listed.include?(software.status)

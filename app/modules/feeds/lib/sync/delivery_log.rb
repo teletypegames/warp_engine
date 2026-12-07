@@ -11,7 +11,7 @@ module WarpEngine
         # unknown line and WarpEngine::ConfigurationError for a line that
         # cannot be sent again (inbound, or its release or peer is gone).
         def retry(id)
-          event = WarpEngine::Sync::SyncService.new.retry(WarpEngine::Sync::Event.find(id))
+          event = WarpEngine::Sync::SyncService.new.retry(WarpEngine::Sync::EventRepository.find(id))
           raise ConfigurationError, "sync event #{id} cannot be pushed again" if event.nil?
 
           delivery(event)
@@ -27,7 +27,7 @@ module WarpEngine
 
         private
 
-        def scope = WarpEngine::Sync::Event.all
+        def scope = WarpEngine::Sync::EventRepository.all
 
         def delivery(record)
           Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.sync_peer&.label,

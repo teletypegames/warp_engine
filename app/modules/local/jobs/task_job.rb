@@ -9,7 +9,7 @@ module WarpEngine
       # Runs the queued WarpEngine::Local::Task +task_id+; one that is
       # gone or not queued is left alone.
       def perform(task_id)
-        task = Task.find_by(id: task_id, state: "queued")
+        task = TaskRepository.find_queued(task_id)
         ProviderService.new.run(task) if task
       end
     end

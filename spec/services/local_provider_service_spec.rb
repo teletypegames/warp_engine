@@ -30,7 +30,7 @@ RSpec.describe WarpEngine::Local::ProviderService do
   it "issues a new push token when the git server no longer takes the stored one" do
     stub_gitea_bootstrap
     stub_request(:get, "#{LocalHelpers::GITEA}/repos/search?limit=1").to_return(status: 401, body: "{}")
-    record = WarpEngine::Local::ProviderState.for("gitea")
+    record = WarpEngine::Local::ProviderStateRepository.for("gitea")
     record.secrets = { "pusher_password" => "pw", "pusher_token" => "stale" }
     record.save!
 
@@ -42,19 +42,19 @@ RSpec.describe WarpEngine::Local::ProviderService do
   it "names the containers and volumes with the configured prefix" do
     WarpEngine.config.local.name_prefix = "warp-example"
     stub_request(:get, "http://warp-example-gitea:3000/api/healthz").to_return(status: 200)
-    gitea = WarpEngine::Local::ProviderState.for("gitea").provider
+    gitea = WarpEngine::Local::ProviderStateRepository.for("gitea").provider
 
     expect(gitea.containers.map(&:name)).to eq([ "warp-example-gitea" ])
     expect(gitea.volumes).to eq([ "warp-example-gitea-data" ])
     expect(gitea.internal_url).to eq("http://warp-example-gitea:3000")
-    expect(WarpEngine::Local::ProviderState.for("woodpecker").provider.containers.map(&:name))
+    expect(WarpEngine::Local::ProviderStateRepository.for("woodpecker").provider.containers.map(&:name))
       .to eq(%w[warp-example-woodpecker warp-example-woodpecker-agent])
   end
 
   it "publishes the CI's web UI on a CI port and signs in through the public addresses" do
     WarpEngine.config.local.ci_port = 8000
     ready_provider("gitea")
-    woodpecker = WarpEngine::Local::ProviderState.for("woodpecker").provider
+    woodpecker = WarpEngine::Local::ProviderStateRepository.for("woodpecker").provider
     server = woodpecker.containers.first
 
     expect(server.ports).to eq(8000 => 8000)

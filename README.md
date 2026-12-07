@@ -1830,7 +1830,7 @@ its own default address and lets its user change it.
 
 **What goes on a directory.** Every kept software of the platform whose status is listed and
 which the access policy shows an anonymous caller without a gate; of each, the latest
-release (`Release.latest_non_dev`) that has the asset. The file is named after the
+release (`WarpEngine::Catalog::ReleaseChannel.latest`) that has the asset. The file is named after the
 software's `directory_name`, or, without one, its `name` — in capitals, with anything but
 `A–Z`, `0–9` and `-` turned into a dash, cut to fit `name_length`. Two titles that would
 share a name: the older one keeps it, the other is left off and reported.
@@ -2817,6 +2817,337 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 `unsigned` and `auto_increment` are accepted and left out (`WarpEngine::PortableMigrations`), so
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
+
+## Modules and layers
+
+The engine is organised by module first, layer second:
+
+```
+app/modules/
+  core/            WarpEngine itself: base classes, errors, configuration, storage, the engine
+  catalog/         WarpEngine::Catalog: software, releases, assets, downloads, images, the catalog API
+  platform/        WarpEngine::Platform: platforms, runtimes, /play
+  publish/         WarpEngine::Publish: /build/*, uploads, removals, asset coverage
+  ci/              WarpEngine::Ci: CI repositories, Woodpecker/GitLab, SCM adapters
+  access/          WarpEngine::Access: access policy, application tokens, device sign-in
+  clients/         WarpEngine::Clients: store engines, client configs, the store registry
+  feeds/           WarpEngine::Feeds: directories, WECP, inbound/outbound feeds
+  sync/            WarpEngine::Sync: peers, events, transports
+  forks/           WarpEngine::Forks
+  activity_pub/    WarpEngine::ActivityPub
+  local/           WarpEngine::Local: local providers and tasks
+  admin/           WarpEngine::Admin: the Admin API and the ActiveAdmin pages
+  sync.rb …        the module itself, beside its folder
+```
+
+Inside a module the folders are its layers, each loaded into the module's namespace
+(`app/modules/sync/services/push_service.rb` is `WarpEngine::Sync::PushService`):
+
+| Layer | Holds | Loaded by |
+|---|---|---|
+| `controllers` | HTTP only: parse, call one service, render | Rails (reloadable) |
+| `models` | data rules: associations, validations, scopes | Rails |
+| `repositories` | every query of a model (`Catalog::SoftwareRepository`) | Rails |
+| `services` | one use case each, `*Service` | Rails |
+| `serializers`, `dtos`, `forms`, `jobs`, `concerns` | what their names say | Rails |
+| `lib` | code that is not reloaded: DSLs, adapters, the engine class | the gem's own Zeitwerk loader |
+| `active_admin` | the ActiveAdmin pages | ActiveAdmin's `load_paths` |
+
+Only `models` and `repositories` call a model class (`Software.where`, `Peer.create!`); everything
+else asks a repository. A repository is an instance over an optional narrower scope
+(`Catalog::ReleaseRepository.new(software.releases)`), and its class answers for a default
+instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
+is listed in `WarpEngine::LayerCheck::DEPENDENCIES`. `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
+checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 10.0
+
+10.0 moves the engine into modules (see *Modules and layers*). The URLs, the route helpers,
+the tables, the JSON, the Admin API (paths and OpenAPI schema names) and the models' param keys,
+route keys and i18n keys (`WarpEngine::ApplicationRecord::MODEL_NAMES`) are unchanged; Ruby
+names are not, and there are no aliases.
+
+1. **Drain the job queue first.** Queued Solid Queue jobs carry the old class names and fail
+   after the upgrade: stop enqueuing (or wait) until `solid_queue_ready_executions` and the
+   scheduled ones are empty, then deploy.
+2. **Run the migrations.** `20261207150001_rename_warp_engine_10_types` rewrites the polymorphic
+   type columns that hold engine class names (`application_tokens.owner_type`,
+   `softwares.owner_type`, `device_grants.subject_type`, `sync_peers.created_by_type`).
+3. **Rename the job classes in `config/recurring.yml`**, e.g.
+   `WarpEngine::DevReleasePruneJob` → `WarpEngine::Publish::DevReleasePruneJob`,
+   `WarpEngine::SyncEventPruneJob` → `WarpEngine::Sync::EventPruneJob`,
+   `WarpEngine::ActivityPubPruneJob` → `WarpEngine::ActivityPub::PruneJob`,
+   `WarpEngine::FeedDeliveryPruneJob` → `WarpEngine::Feeds::DeliveryPruneJob`,
+   `WarpEngine::SourceVerifyJob` → `WarpEngine::Catalog::SourceVerifyJob`,
+   `WarpEngine::ForkRecheckJob` → `WarpEngine::Forks::RecheckJob`.
+4. **Rename the constants the host uses** (`class_name:` strings included). The catalog's
+   words moved under `WarpEngine::Catalog` (`WarpEngine::Software` → `WarpEngine::Catalog::Software`),
+   `WarpEngine::Images` → `WarpEngine::Catalog::Images`, `WarpEngine::AccessPolicy` →
+   `WarpEngine::Access::Policy`, `WarpEngine::CI` → `WarpEngine::Ci`. The load hook names
+   (`:warp_engine_software` …) did not change.
+5. **Model class methods that queried moved to repositories:**
+   - `Catalog::SoftwareSource.for(software)` → `Catalog::SoftwareSourceRepository.for_software(software)`
+   - `Catalog::SoftwareStatus.seed_defaults!`, `.ensured`, `.keys`, `.default_visible_keys` → `Catalog::SoftwareStatusRepository.*`
+   - `Catalog::Software.statuses` → `Catalog::SoftwareStatusRepository.keys`
+   - `Catalog::SoftwareCategory.register(key)` → `Catalog::SoftwareCategoryRepository.register(key)`
+   - `Catalog::PlatformLink.for_platform(platform)` → `Catalog::PlatformLinkRepository.for_platform(platform)`
+   - `Catalog::ReleaseAsset.for_relative_path(path)` → `Catalog::ReleaseAssetRepository.for_relative_path(path)`
+   - `Catalog::Release.latest(releases, channel:)` → `Catalog::ReleaseChannel.latest(releases, channel:)`
+   - `Access::ApplicationToken.authenticate(token, required_scope:)` → `Access::ApplicationTokenRepository.authenticate`
+   - `Access::DeviceGrant.find_pending_by_user_code`, `.sweep_expired!` → `Access::DeviceGrantRepository.*`
+   - `Ci::Repository.find_or_initialize_by_remote_repo_id(id)` → `Ci::CiRepositoryRepository.find_or_initialize_by_remote_repo_id(id)`
+   - `Clients::Config.for(client)` (was `ClientConfig.for`) → `Clients::ConfigRepository.for_client(client)`
+   - `Sync::Event.log(**attrs)` → `Sync::EventRepository.log`; `Sync::Event.release_attributes` → `Sync::EventRepository.log_release(release, **attrs)`
+   - `Local::ProviderState.for(key)` → `Local::ProviderStateRepository.for(key)`
+
+   Scopes stay on the models; `ApplicationToken.digest` and `DeviceGrant.normalize_user_code` too.
+6. The presenters are gone: `WarpEngine::FileIcon` is `WarpEngine::Admin::Icons.file_svg`, the
+   system information is `WarpEngine::Admin::SysInfoService`.
+7. **Host routes that point at an engine controller** take its new path, e.g.
+   `get "stores", to: "/warp_engine/api/stores#index"` → `to: "/warp_engine/clients/stores#index"`
+   (the controllers are listed below).
+8. Admin API: `GET /ci_repositories?active` with no value no longer filters (it returned nothing).
+
+Every renamed constant:
+
+**Models**
+
+- `WarpEngine::ApActor` → `WarpEngine::ActivityPub::Actor`
+- `WarpEngine::ApBlockedDomain` → `WarpEngine::ActivityPub::BlockedDomain`
+- `WarpEngine::ApDelivery` → `WarpEngine::ActivityPub::Delivery`
+- `WarpEngine::ApFollower` → `WarpEngine::ActivityPub::Follower`
+- `WarpEngine::ApNote` → `WarpEngine::ActivityPub::Note`
+- `WarpEngine::ApReaction` → `WarpEngine::ActivityPub::Reaction`
+- `WarpEngine::ApRemoteActor` → `WarpEngine::ActivityPub::RemoteActor`
+- `WarpEngine::ApRemoteFollow` → `WarpEngine::ActivityPub::RemoteFollow`
+- `WarpEngine::ApRemoteRelease` → `WarpEngine::ActivityPub::RemoteRelease`
+- `WarpEngine::ApplicationToken` → `WarpEngine::Access::ApplicationToken`
+- `WarpEngine::CatalogEvent` → `WarpEngine::Catalog::Event`
+- `WarpEngine::CiRepository` → `WarpEngine::Ci::Repository`
+- `WarpEngine::ClientConfig` → `WarpEngine::Clients::Config`
+- `WarpEngine::DeviceGrant` → `WarpEngine::Access::DeviceGrant`
+- `WarpEngine::Download` → `WarpEngine::Catalog::Download`
+- `WarpEngine::FeedDelivery` → `WarpEngine::Feeds::FeedDelivery`
+- `WarpEngine::LocalProvider` → `WarpEngine::Local::ProviderState`
+- `WarpEngine::LocalTask` → `WarpEngine::Local::Task`
+- `WarpEngine::PlatformLink` → `WarpEngine::Catalog::PlatformLink`
+- `WarpEngine::Release` → `WarpEngine::Catalog::Release`
+- `WarpEngine::ReleaseAsset` → `WarpEngine::Catalog::ReleaseAsset`
+- `WarpEngine::RuntimeComponent` → `WarpEngine::Platform::RuntimeComponent`
+- `WarpEngine::RuntimeVersion` → `WarpEngine::Platform::RuntimeVersion`
+- `WarpEngine::Software` → `WarpEngine::Catalog::Software`
+- `WarpEngine::SoftwareCategory` → `WarpEngine::Catalog::SoftwareCategory`
+- `WarpEngine::SoftwareFork` → `WarpEngine::Forks::SoftwareFork`
+- `WarpEngine::SoftwareImage` → `WarpEngine::Catalog::SoftwareImage`
+- `WarpEngine::SoftwareLink` → `WarpEngine::Catalog::SoftwareLink`
+- `WarpEngine::SoftwareSource` → `WarpEngine::Catalog::SoftwareSource`
+- `WarpEngine::SoftwareStatus` → `WarpEngine::Catalog::SoftwareStatus`
+- `WarpEngine::SyncEvent` → `WarpEngine::Sync::Event`
+- `WarpEngine::SyncPeer` → `WarpEngine::Sync::Peer`
+
+**Controllers**
+
+- `WarpEngine::Api::Admin::BaseController` → `WarpEngine::Admin::BaseController`
+- `WarpEngine::Api::Admin::DocumentsController` → `WarpEngine::Admin::DocumentsController`
+- `WarpEngine::Api::Admin::McpController` → `WarpEngine::Admin::McpController`
+- `WarpEngine::Api::Admin::OperationsController` → `WarpEngine::Admin::OperationsController`
+- `WarpEngine::Api::Auth::BaseController` → `WarpEngine::Access::BaseController`
+- `WarpEngine::Api::Auth::DeviceTokensController` → `WarpEngine::Access::DeviceTokensController`
+- `WarpEngine::Api::Auth::DevicesController` → `WarpEngine::Access::DevicesController`
+- `WarpEngine::Api::Auth::TokensController` → `WarpEngine::Access::TokensController`
+- `WarpEngine::Api::BuildsController` → `WarpEngine::Publish::BuildsController`
+- `WarpEngine::Api::Ci::BaseController` → `WarpEngine::Ci::BaseController`
+- `WarpEngine::Api::Ci::PipelineRunsController` → `WarpEngine::Ci::PipelineRunsController`
+- `WarpEngine::Api::Ci::RepositoriesController` → `WarpEngine::Ci::RepositoriesController`
+- `WarpEngine::Api::Clients::ConfigsController` → `WarpEngine::Clients::ConfigsController`
+- `WarpEngine::Api::Clients::InstallersController` → `WarpEngine::Clients::InstallersController`
+- `WarpEngine::Api::Clients::ReleasesController` → `WarpEngine::Clients::ReleasesController`
+- `WarpEngine::Api::DownloadsController` → `WarpEngine::Catalog::DownloadsController`
+- `WarpEngine::Api::ForksController` → `WarpEngine::Forks::ForksController`
+- `WarpEngine::Api::RemoteReleasesController` → `WarpEngine::ActivityPub::RemoteReleasesController`
+- `WarpEngine::Api::ServiceController` → `WarpEngine::Feeds::ServiceController`
+- `WarpEngine::Api::SoftwareBuildsController` → `WarpEngine::Publish::SoftwareBuildsController`
+- `WarpEngine::Api::SoftwareController` → `WarpEngine::Catalog::SoftwareController`
+- `WarpEngine::Api::SoftwareFacetsController` → `WarpEngine::Catalog::SoftwareFacetsController`
+- `WarpEngine::Api::SoftwareHighlightedController` → `WarpEngine::Catalog::SoftwareHighlightedController`
+- `WarpEngine::Api::SoftwareVocabularyController` → `WarpEngine::Catalog::SoftwareVocabularyController`
+- `WarpEngine::Api::StoresController` → `WarpEngine::Clients::StoresController`
+- `WarpEngine::Build::ChecksController` → `WarpEngine::Publish::ChecksController`
+- `WarpEngine::Build::ConfigsController` → `WarpEngine::Publish::ConfigsController`
+- `WarpEngine::Build::ImagesController` → `WarpEngine::Publish::ImagesController`
+- `WarpEngine::Build::PlatformsController` → `WarpEngine::Platform::PlatformsController`
+- `WarpEngine::Build::PublishController` → `WarpEngine::Publish::PublishController`
+- `WarpEngine::Build::RemovalsController` → `WarpEngine::Publish::RemovalsController`
+- `WarpEngine::Build::RuntimesController` → `WarpEngine::Platform::RuntimesController`
+- `WarpEngine::Build::UploadsController` → `WarpEngine::Publish::UploadsController`
+- `WarpEngine::FilesController` → `WarpEngine::Catalog::FilesController`
+- `WarpEngine::PlayController` → `WarpEngine::Platform::PlayController`
+- `WarpEngine::WellKnownController` → `WarpEngine::Feeds::WellKnownController`
+
+**Services**
+
+- `WarpEngine::ActivityPubDeliveryService` → `WarpEngine::ActivityPub::DeliveryService`
+- `WarpEngine::ActivityPubInboxService` → `WarpEngine::ActivityPub::InboxService`
+- `WarpEngine::ActivityPubRemoteActorService` → `WarpEngine::ActivityPub::RemoteActorService`
+- `WarpEngine::ActivityPubRemoteService` → `WarpEngine::ActivityPub::RemoteService`
+- `WarpEngine::ActivityPubService` → `WarpEngine::ActivityPub::CatalogService`
+- `WarpEngine::ApplicationTokenService` → `WarpEngine::Access::ApplicationTokenService`
+- `WarpEngine::AssetCoverageService` → `WarpEngine::Publish::AssetCoverageService`
+- `WarpEngine::BuildsService` → `WarpEngine::Publish::BuildsService`
+- `WarpEngine::CiRepositoryService` → `WarpEngine::Ci::RepositoryService`
+- `WarpEngine::CiRepositorySyncService` → `WarpEngine::Ci::RepositorySyncService`
+- `WarpEngine::ClientConfigService` → `WarpEngine::Clients::ConfigService`
+- `WarpEngine::DevReleaseService` → `WarpEngine::Publish::DevReleaseService`
+- `WarpEngine::DeviceGrantService` → `WarpEngine::Access::DeviceGrantService`
+- `WarpEngine::DisabledKindsService` → `WarpEngine::Catalog::DisabledKindsService`
+- `WarpEngine::DownloadService` → `WarpEngine::Catalog::DownloadService`
+- `WarpEngine::DownloadStatsService` → `WarpEngine::Catalog::DownloadStatsService`
+- `WarpEngine::FileManagerService` → `WarpEngine::Admin::FileManagerService`
+- `WarpEngine::FileService` → `WarpEngine::Catalog::FileService`
+- `WarpEngine::ForkService` → `WarpEngine::Forks::ForkService`
+- `WarpEngine::LocalCiService` → `WarpEngine::Local::CiService`
+- `WarpEngine::LocalProviderService` → `WarpEngine::Local::ProviderService`
+- `WarpEngine::PlatformDescriptionService` → `WarpEngine::Platform::DescriptionService`
+- `WarpEngine::PlatformIntegrityService` → `WarpEngine::Platform::IntegrityService`
+- `WarpEngine::PlayService` → `WarpEngine::Platform::PlayService`
+- `WarpEngine::PublishCheckService` → `WarpEngine::Publish::CheckService`
+- `WarpEngine::PublishService` → `WarpEngine::Publish::PublishService`
+- `WarpEngine::ReleaseLayoutService` → `WarpEngine::Catalog::ReleaseLayoutService`
+- `WarpEngine::RuntimeInstallService` → `WarpEngine::Platform::RuntimeInstallService`
+- `WarpEngine::RuntimeMaintenanceService` → `WarpEngine::Platform::RuntimeMaintenanceService`
+- `WarpEngine::RuntimeUploadService` → `WarpEngine::Platform::RuntimeUploadService`
+- `WarpEngine::ScaffoldService` → `WarpEngine::Publish::ScaffoldService`
+- `WarpEngine::SecretSyncService` → `WarpEngine::Ci::SecretSyncService`
+- `WarpEngine::SoftwareHighlightedService` → `WarpEngine::Catalog::SoftwareHighlightedService`
+- `WarpEngine::SoftwareService` → `WarpEngine::Catalog::SoftwareService`
+- `WarpEngine::SourceVerifyService` → `WarpEngine::Catalog::SourceVerifyService`
+- `WarpEngine::SyncImagesService` → `WarpEngine::Sync::ImagesService`
+- `WarpEngine::SyncInboundService` → `WarpEngine::Sync::InboundService`
+- `WarpEngine::SyncPeerService` → `WarpEngine::Sync::PeerService`
+- `WarpEngine::SyncPushService` → `WarpEngine::Sync::PushService`
+- `WarpEngine::SyncService` → `WarpEngine::Sync::SyncService`
+
+**Serializers**
+
+- `WarpEngine::Admin::ApActorSerializer` → `WarpEngine::ActivityPub::ActorAdminSerializer`
+- `WarpEngine::Admin::ApBlockedDomainSerializer` → `WarpEngine::ActivityPub::BlockedDomainAdminSerializer`
+- `WarpEngine::Admin::ApDeliverySerializer` → `WarpEngine::ActivityPub::DeliveryAdminSerializer`
+- `WarpEngine::Admin::ApFollowerSerializer` → `WarpEngine::ActivityPub::FollowerAdminSerializer`
+- `WarpEngine::Admin::ApNoteSerializer` → `WarpEngine::ActivityPub::NoteAdminSerializer`
+- `WarpEngine::Admin::ApRemoteFollowSerializer` → `WarpEngine::ActivityPub::RemoteFollowAdminSerializer`
+- `WarpEngine::Admin::ApRemoteReleaseSerializer` → `WarpEngine::ActivityPub::RemoteReleaseAdminSerializer`
+- `WarpEngine::Admin::ApplicationTokenSerializer` → `WarpEngine::Access::ApplicationTokenAdminSerializer`
+- `WarpEngine::Admin::CiRepositorySerializer` → `WarpEngine::Ci::RepositoryAdminSerializer`
+- `WarpEngine::Admin::ClientConfigSerializer` → `WarpEngine::Clients::ConfigAdminSerializer`
+- `WarpEngine::Admin::DeviceGrantSerializer` → `WarpEngine::Access::DeviceGrantAdminSerializer`
+- `WarpEngine::Admin::DownloadSerializer` → `WarpEngine::Catalog::DownloadAdminSerializer`
+- `WarpEngine::Admin::PlatformLinkSerializer` → `WarpEngine::Catalog::PlatformLinkAdminSerializer`
+- `WarpEngine::Admin::ReleaseAssetSerializer` → `WarpEngine::Catalog::ReleaseAssetAdminSerializer`
+- `WarpEngine::Admin::ReleaseSerializer` → `WarpEngine::Catalog::ReleaseAdminSerializer`
+- `WarpEngine::Admin::RuntimeVersionSerializer` → `WarpEngine::Platform::RuntimeVersionAdminSerializer`
+- `WarpEngine::Admin::SoftwareCategorySerializer` → `WarpEngine::Catalog::SoftwareCategoryAdminSerializer`
+- `WarpEngine::Admin::SoftwareForkSerializer` → `WarpEngine::Forks::SoftwareForkAdminSerializer`
+- `WarpEngine::Admin::SoftwareImageSerializer` → `WarpEngine::Catalog::SoftwareImageAdminSerializer`
+- `WarpEngine::Admin::SoftwareLinkSerializer` → `WarpEngine::Catalog::SoftwareLinkAdminSerializer`
+- `WarpEngine::Admin::SoftwareSerializer` → `WarpEngine::Catalog::SoftwareAdminSerializer`
+- `WarpEngine::Admin::SoftwareSourceSerializer` → `WarpEngine::Catalog::SoftwareSourceAdminSerializer`
+- `WarpEngine::Admin::SoftwareStatusSerializer` → `WarpEngine::Catalog::SoftwareStatusAdminSerializer`
+- `WarpEngine::Admin::SyncEventSerializer` → `WarpEngine::Sync::EventAdminSerializer`
+- `WarpEngine::Admin::SyncPeerSerializer` → `WarpEngine::Sync::PeerAdminSerializer`
+- `WarpEngine::CiRepositorySerializer` → `WarpEngine::Ci::RepositorySerializer`
+- `WarpEngine::DeviceGrantSerializer` → `WarpEngine::Access::DeviceGrantSerializer`
+- `WarpEngine::PlatformLinkSerializer` → `WarpEngine::Catalog::PlatformLinkSerializer`
+- `WarpEngine::ReleaseSerializer` → `WarpEngine::Catalog::ReleaseSerializer`
+- `WarpEngine::SoftwareDetailSerializer` → `WarpEngine::Catalog::SoftwareDetailSerializer`
+- `WarpEngine::SoftwareLinkSerializer` → `WarpEngine::Catalog::SoftwareLinkSerializer`
+- `WarpEngine::SoftwareSerializer` → `WarpEngine::Catalog::SoftwareSerializer`
+
+**Jobs**
+
+- `WarpEngine::ActivityPubDeliveryJob` → `WarpEngine::ActivityPub::DeliveryJob`
+- `WarpEngine::ActivityPubDispatchJob` → `WarpEngine::ActivityPub::DispatchJob`
+- `WarpEngine::ActivityPubPruneJob` → `WarpEngine::ActivityPub::PruneJob`
+- `WarpEngine::ActivityPubRemoteBackfillJob` → `WarpEngine::ActivityPub::RemoteBackfillJob`
+- `WarpEngine::CiRepositorySyncJob` → `WarpEngine::Ci::RepositorySyncJob`
+- `WarpEngine::DevReleasePruneJob` → `WarpEngine::Publish::DevReleasePruneJob`
+- `WarpEngine::FeedDeliveryPruneJob` → `WarpEngine::Feeds::DeliveryPruneJob`
+- `WarpEngine::FeedRefreshJob` → `WarpEngine::Feeds::RefreshJob`
+- `WarpEngine::ForkAnnounceJob` → `WarpEngine::Forks::AnnounceJob`
+- `WarpEngine::ForkRecheckJob` → `WarpEngine::Forks::RecheckJob`
+- `WarpEngine::ForkVerifyJob` → `WarpEngine::Forks::VerifyJob`
+- `WarpEngine::LocalTaskJob` → `WarpEngine::Local::TaskJob`
+- `WarpEngine::PreviewCommentJob` → `WarpEngine::Ci::PreviewCommentJob`
+- `WarpEngine::SourceVerifyJob` → `WarpEngine::Catalog::SourceVerifyJob`
+- `WarpEngine::SyncBackfillJob` → `WarpEngine::Sync::BackfillJob`
+- `WarpEngine::SyncEventPruneJob` → `WarpEngine::Sync::EventPruneJob`
+- `WarpEngine::SyncImagesJob` → `WarpEngine::Sync::ImagesJob`
+- `WarpEngine::SyncPushJob` → `WarpEngine::Sync::PushJob`
+- `WarpEngine::SyncRemovalJob` → `WarpEngine::Sync::RemovalJob`
+
+**Everything else**
+
+- `WarpEngine::AccessPolicy` → `WarpEngine::Access::Policy`
+- `WarpEngine::AccessPolicyGuard` → `WarpEngine::Access::PolicyGuard`
+- `WarpEngine::AdditionalResource` → `WarpEngine::Feeds::AdditionalResource`
+- `WarpEngine::AdminApi` → `WarpEngine::Admin::Api`
+- `WarpEngine::AdminApi::Authenticator` → `WarpEngine::Admin::Api::Authenticator`
+- `WarpEngine::AdminApi::Configuration` → `WarpEngine::Admin::Api::Configuration`
+- `WarpEngine::AdminApi::Context` → `WarpEngine::Admin::Api::Context`
+- `WarpEngine::AdminApi::Definitions::ActivityPub` → `WarpEngine::Admin::Api::Definitions::ActivityPub`
+- `WarpEngine::AdminApi::Definitions::Catalog` → `WarpEngine::Admin::Api::Definitions::Catalog`
+- `WarpEngine::AdminApi::Definitions::CiRepositories` → `WarpEngine::Admin::Api::Definitions::CiRepositories`
+- `WarpEngine::AdminApi::Definitions::Feeds` → `WarpEngine::Admin::Api::Definitions::Feeds`
+- `WarpEngine::AdminApi::Definitions::Files` → `WarpEngine::Admin::Api::Definitions::Files`
+- `WarpEngine::AdminApi::Definitions::Local` → `WarpEngine::Admin::Api::Definitions::Local`
+- `WarpEngine::AdminApi::Definitions::Meta` → `WarpEngine::Admin::Api::Definitions::Meta`
+- `WarpEngine::AdminApi::Definitions::Runtimes` → `WarpEngine::Admin::Api::Definitions::Runtimes`
+- `WarpEngine::AdminApi::Definitions::Schemas` → `WarpEngine::Admin::Api::Definitions::Schemas`
+- `WarpEngine::AdminApi::Definitions::Statistics` → `WarpEngine::Admin::Api::Definitions::Statistics`
+- `WarpEngine::AdminApi::Definitions::Sync` → `WarpEngine::Admin::Api::Definitions::Sync`
+- `WarpEngine::AdminApi::Definitions::Tokens` → `WarpEngine::Admin::Api::Definitions::Tokens`
+- `WarpEngine::AdminApi::Definitions::Vocabulary` → `WarpEngine::Admin::Api::Definitions::Vocabulary`
+- `WarpEngine::AdminApi::DocsPage` → `WarpEngine::Admin::Api::DocsPage`
+- `WarpEngine::AdminApi::Error` → `WarpEngine::Admin::Api::Error`
+- `WarpEngine::AdminApi::Mcp` → `WarpEngine::Admin::Api::Mcp`
+- `WarpEngine::AdminApi::OpenApi` → `WarpEngine::Admin::Api::OpenApi`
+- `WarpEngine::AdminApi::Operation` → `WarpEngine::Admin::Api::Operation`
+- `WarpEngine::AdminApi::Principal` → `WarpEngine::Admin::Api::Principal`
+- `WarpEngine::AdminApi::RateLimiter` → `WarpEngine::Admin::Api::RateLimiter`
+- `WarpEngine::AdminApi::Registry` → `WarpEngine::Admin::Api::Registry`
+- `WarpEngine::AdminApi::Resource` → `WarpEngine::Admin::Api::Resource`
+- `WarpEngine::AdminApi::Result` → `WarpEngine::Admin::Api::Result`
+- `WarpEngine::AdminApi::Runner` → `WarpEngine::Admin::Api::Runner`
+- `WarpEngine::AdminApi::Schema` → `WarpEngine::Admin::Api::Schema`
+- `WarpEngine::AdminApi::Scopes` → `WarpEngine::Admin::Api::Scopes`
+- `WarpEngine::AdminIcons` → `WarpEngine::Admin::Icons`
+- `WarpEngine::ApiReference` → `WarpEngine::Admin::ApiReference`
+- `WarpEngine::AssetCoverageChecklist` → `WarpEngine::Publish::AssetCoverageReport`
+- `WarpEngine::CatalogFilters` → `WarpEngine::Catalog::CatalogFilters`
+- `WarpEngine::ClientConfigUrls` → `WarpEngine::Clients::ConfigUrls`
+- `WarpEngine::FeedRefreshing` → `WarpEngine::Feeds::FeedRefreshing`
+- `WarpEngine::FileIcon` → WarpEngine::Admin::Icons (`file_svg`, `for_file`)
+- `WarpEngine::FileResultDto` → `WarpEngine::Catalog::FileResultDto`
+- `WarpEngine::Images` → `WarpEngine::Catalog::Images`
+- `WarpEngine::Platforms::Builds` → `WarpEngine::Publish::PlatformBuilds`
+- `WarpEngine::Platforms::MissingAssetsError` → `WarpEngine::Publish::MissingAssetsError`
+- `WarpEngine::Platforms::Updatable` → `WarpEngine::Publish::Updatable`
+- `WarpEngine::PublishInputDto` → `WarpEngine::Publish::PublishInputDto`
+- `WarpEngine::ReleaseChannel` → `WarpEngine::Catalog::ReleaseChannel`
+- `WarpEngine::ReleaseLayout` → `WarpEngine::Catalog::ReleaseLayout`
+- `WarpEngine::RemovalNotifying` → `WarpEngine::Feeds::RemovalNotifying`
+- `WarpEngine::Runtime` → `WarpEngine::Platform::Runtime`
+- `WarpEngine::Runtime::Controls` → `WarpEngine::Platform::Runtime::Controls`
+- `WarpEngine::Runtime::Definition` → `WarpEngine::Platform::Runtime::Definition`
+- `WarpEngine::Runtime::Template` → `WarpEngine::Platform::Runtime::Template`
+- `WarpEngine::Scm` → `WarpEngine::Ci::Scm`
+- `WarpEngine::Scm::Gitea` → `WarpEngine::Ci::Scm::Gitea`
+- `WarpEngine::SoftwareResponseBuilder` → `WarpEngine::Catalog::SoftwareResponseBuilder`
+- `WarpEngine::StoreRegistry` → `WarpEngine::Clients::StoreRegistry`
+- `WarpEngine::SubjectAuthentication` → `WarpEngine::Access::SubjectAuthentication`
+- `WarpEngine::SyncRunnerForm` → `WarpEngine::Sync::RunnerForm`
+- `WarpEngine::SysInfo` → `WarpEngine::Admin::SysInfoService`
+- `WarpEngine::UpdateAuthentication` → `WarpEngine::Access::UpdateAuthentication`
+- `WarpEngine::UploadInputDto` → `WarpEngine::Publish::UploadInputDto`
 
 ## Upgrading to 9.14
 

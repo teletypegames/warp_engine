@@ -26,6 +26,10 @@ module WarpEngine
   def self.config: () -> untyped
 
   module Catalog
+    class SoftwareRepository
+      def self.kept: () -> untyped
+    end
+
     class Software
       def self.kept: () -> untyped
     end

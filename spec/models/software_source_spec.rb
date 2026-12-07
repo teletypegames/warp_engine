@@ -27,7 +27,7 @@ RSpec.describe WarpEngine::Catalog::SoftwareSource do
     old = described_class.create!(software: software, url: "https://git.example/a.git")
     old.soft_delete!
 
-    expect(described_class.for(software)).to have_attributes(id: old.id, deleted_at: nil)
+    expect(WarpEngine::Catalog::SoftwareSourceRepository.for_software(software)).to have_attributes(id: old.id, deleted_at: nil)
   end
 
   it "wants a git address" do

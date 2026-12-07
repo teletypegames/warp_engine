@@ -50,7 +50,7 @@ module WarpEngine
       # Returns the +:images+ event of a <tt>warp_engine.software_images</tt>
       # +payload+ (+software_id+, +origin+), or +nil+ when the software is gone.
       def self.images(payload)
-        software = Software.kept.find_by(id: payload[:software_id])
+        software = SoftwareRepository.find_kept_by_id(payload[:software_id])
         return nil if software.nil?
 
         new(kind: :images, software: software, release: nil, record: software, platform: nil,

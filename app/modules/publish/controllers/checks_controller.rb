@@ -38,7 +38,7 @@ module WarpEngine
 
       def bearer_owner
         token = request.authorization.to_s[/\ABearer (.+)\z/, 1]
-        Access::ApplicationToken.authenticate(token)&.owner
+        Access::ApplicationTokenRepository.authenticate(token)&.owner
       end
     end
   end

@@ -28,14 +28,6 @@ module WarpEngine
 
       before_save :clear_verification, if: -> { will_save_change_to_url? || will_save_change_to_ref? }
 
-      # Returns the source of +software+: the kept one, else the latest
-      # soft-deleted one brought back in memory (not saved), else a new one.
-      def self.for(software)
-        kept.find_by(software_id: software.id) ||
-          where(software_id: software.id).order(deleted_at: :desc).first&.tap { |source| source.deleted_at = nil } ||
-          new(software: software)
-      end
-
       private
 
       def clear_verification

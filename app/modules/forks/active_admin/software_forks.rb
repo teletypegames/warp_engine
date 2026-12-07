@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Forks::SoftwareFork, as: "Software Fork" do
   actions :index, :show, :destroy
 
   menu parent: "WarpEngine", priority: 13, label: "Forks",
-       if: -> { WarpEngine::Forks.accept_announcements? || WarpEngine::Forks::SoftwareFork.kept.exists? }
+       if: -> { WarpEngine::Forks.accept_announcements? || WarpEngine::Forks::SoftwareForkRepository.any_kept? }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
@@ -50,7 +50,7 @@ ActiveAdmin.register WarpEngine::Forks::SoftwareFork, as: "Software Fork" do
     actions
   end
 
-  filter :software, as: :select, collection: -> { WarpEngine::Catalog::Software.kept.order(:name).map { |software| [ software.name, software.id ] } }
+  filter :software, as: :select, collection: -> { WarpEngine::Catalog::SoftwareRepository.by_name.map { |software| [ software.name, software.id ] } }
   filter :status, as: :select, collection: WarpEngine::Forks::SoftwareFork::STATUSES
   filter :child_engine_cont, label: "Engine"
   filter :created_at

@@ -74,7 +74,7 @@ module WarpEngine
         digest = Digest::SHA256.file(upload.tempfile.path).hexdigest
         raise DigestMismatch, "SHA256 mismatch" unless ActiveSupport::SecurityUtils.secure_compare(digest, sha)
 
-        Catalog::SoftwareImage.create!(software: software, file_upload: upload, origin: origin,
+        Catalog::SoftwareImageRepository.create!(software: software, file_upload: upload, origin: origin,
                               position: software.software_images.maximum(:position).to_i + 1)
       end
     end

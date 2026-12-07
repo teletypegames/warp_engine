@@ -47,7 +47,7 @@ RSpec.describe "Tool sign-in", type: :request do
       post "/api/auth/device/token", params: { device_code: started["deviceCode"] }
       body = JSON.parse(response.body)
       expect(body["state"]).to eq("approved")
-      token = WarpEngine::Access::ApplicationToken.authenticate(body["token"])
+      token = WarpEngine::Access::ApplicationTokenRepository.authenticate(body["token"])
       expect(token).to have_attributes(owner: admin, scopes: %w[admin:read], name: "WarpEngine Toolbox")
 
       get "/api/admin/v2/me", headers: { "Authorization" => "Bearer #{body['token']}" }

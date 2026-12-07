@@ -62,7 +62,7 @@ module WarpEngine
         return [ Problem.new(field: "directory_name", message: "may only have A-Z, 0-9 and -", level: "error") ] unless normalized.match?(Names::PATTERN)
         return [ Problem.new(field: "directory_name", message: "is longer than 32 characters", level: "error") ] if normalized.length > 32
 
-        taken = Catalog::Software.kept.where(platform: platform.name, directory_name: normalized).where.not(name: name).exists?
+        taken = Catalog::SoftwareRepository.directory_name_taken?(platform: platform.name, directory_name: normalized, name: name)
         taken ? [ Problem.new(field: "directory_name", message: "#{normalized} is taken on the #{platform.label} directory", level: "error") ] : []
       end
 
@@ -76,7 +76,7 @@ module WarpEngine
       def ownership_problems(name, owner)
         return [] if owner.nil? || name.blank? || !WarpEngine.config.enforce_software_ownership
 
-        software = Catalog::Software.kept.find_by(name: name)
+        software = Catalog::SoftwareRepository.find_kept_by_name(name)
         return [] if software.nil? || software.owner_id.nil?
         return [] if software.owner_type == owner.class.name && software.owner_id == owner.id
 

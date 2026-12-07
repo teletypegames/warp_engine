@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "publishing the source and the parent of a fork" do
   let(:recorder) { WarpEngine::Publish::Recorder.new(WarpEngine::Platform.find!("c64").definition) }
 
-  before { WarpEngine::Catalog::SoftwareStatus.seed_defaults! }
+  before { WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults! }
 
   it "spreads a nested fork_of into the flat keys, a flat key winning" do
     metadata = WarpEngine::Publish::MetadataReader.flatten_fork_of(

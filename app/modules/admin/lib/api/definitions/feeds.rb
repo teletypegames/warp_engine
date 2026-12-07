@@ -7,7 +7,7 @@ module WarpEngine
         # <tt>rake warp_engine:feeds:check</tt>), and the delivery log of the
         # pushing feeds with a retry.
         module Feeds
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -50,7 +50,7 @@ module WarpEngine
             api.resource(:blocked_domains, label: "Blocked domains") do |r|
               r.list "/blocked_domains", summary: "The domains the public receiving feeds refuse (besides the configured ones)",
                                          item: X.ap_blocked_domain, sort: { domain: :domain, createdAt: :created_at } do |ctx|
-                ctx.list(WarpEngine::ActivityPub::BlockedDomain.all, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
+                ctx.list(WarpEngine::ActivityPub::BlockedDomainRepository.listing, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
               end
 
               r.create "/blocked_domains", summary: "Block a domain on every public receiving feed: fork announcements and follows from there are refused, its followers dropped",
@@ -62,7 +62,7 @@ module WarpEngine
               end
 
               r.delete "/blocked_domains/:id", summary: "Unblock a domain" do |ctx|
-                WarpEngine::ActivityPub::BlockedDomain.find(ctx.id).destroy!
+                WarpEngine::ActivityPub::BlockedDomainRepository.find(ctx.id).destroy!
                 ctx.no_content
               end
             end

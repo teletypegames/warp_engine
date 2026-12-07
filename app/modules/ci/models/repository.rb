@@ -49,11 +49,6 @@ module WarpEngine
         self.woodpecker_repo_id = value
       end
 
-      # Returns the record of the CI repository +id+, or a new unsaved one.
-      def self.find_or_initialize_by_remote_repo_id(id)
-        find_or_initialize_by(woodpecker_repo_id: id)
-      end
-
       private
 
       def claim_software_from_other_repositories

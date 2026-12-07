@@ -287,7 +287,7 @@ module WarpEngine
       end
 
       def runtimes
-        installed = Platform::RuntimeVersion.kept.includes(:runtime_components).to_a
+        installed = Platform::RuntimeVersionRepository.installed.to_a
         children = Platform::Runtime.all.map { |runtime| runtime_node(runtime, installed.select { |version| version.name == runtime.name }) }
         group("runtimes", "Runtimes", icon: :code, intro: "Where the releases play on the web; rake warp_engine:runtimes:install fetches them",
                                       children: children)
@@ -441,7 +441,7 @@ module WarpEngine
           ])
         end
 
-        peers = Sync::Peer.kept.order(:label).to_a
+        peers = Sync::PeerRepository.by_label.to_a
         children = [ sync_direction(settings.outbound, peers.select(&:outbound_enabled), "outbound"),
                      sync_direction(settings.inbound, peers.select(&:inbound_enabled), "inbound"),
                      node("sync.transports", "Transports", "", chips: Sync::Transports.keys,
@@ -457,8 +457,8 @@ module WarpEngine
       def forks
         settings = Forks.config
         own = Forks.engine_url
-        pending = Forks::SoftwareFork.pending.count
-        sources = Catalog::SoftwareSource.kept
+        pending = Forks::SoftwareForkRepository.pending_count
+        sources = Catalog::SoftwareSourceRepository.kept
         children = [
           node("forks.engine_url", "Engine URL", own || "none", mono: true, status: own ? "ok" : "warn",
                                                                hint: own ? nil : "Set forks { engine_url ... } (or site_url): forks name this address as their parent."),
@@ -499,7 +499,7 @@ module WarpEngine
       end
 
       def sync_failures
-        failed = Sync::Event.failed.where(created_at: 1.day.ago..).count
+        failed = Sync::EventRepository.failed_since(1.day.ago).count
         node("sync.failures", "Failed pushes, last 24 hours", failed.to_s, status: failed.positive? ? "warn" : "ok")
       end
 
@@ -564,28 +564,28 @@ module WarpEngine
       end
 
       def softwares_stat
-        by_status = Catalog::Software.kept.group(:status).count
+        by_status = Catalog::SoftwareRepository.counts_by_status
         detail = by_status.sort_by { |_, count| -count }.map { |status, count| "#{count} #{status.presence || 'no status'}" }.join(" · ")
         SysInfoStat.new(label: "Softwares", value: by_status.values.sum, detail: detail.presence || "none yet")
       end
 
       def releases_stat
-        releases = Catalog::Release.kept
+        releases = Catalog::ReleaseRepository.kept
         SysInfoStat.new(label: "Releases", value: releases.count, detail: "#{releases.where(created_at: Time.current.beginning_of_month..).count} this month")
       end
 
       def downloads_stat
-        downloads = Catalog::Download.kept
+        downloads = Catalog::DownloadRepository.kept
         today = downloads.where(created_at: Time.current.beginning_of_day..).count
         month = downloads.where(created_at: 30.days.ago..).count
         SysInfoStat.new(label: "Downloads", value: today, detail: "today · #{ActiveSupport::NumberHelper.number_to_delimited(month)} in 30 days")
       end
 
       def runtimes_stat
-        versions = Platform::RuntimeVersion.kept
-        bound = Catalog::Release.kept.where.not(runtime_version_id: nil).count
-        SysInfoStat.new(label: "Runtimes", value: versions.count,
-                 detail: "#{versions.distinct.count(:name)} runtimes · #{size(versions.sum(:size_bytes))} · #{bound} releases play in one")
+        totals = Platform::RuntimeVersionRepository.totals
+        bound = Catalog::ReleaseRepository.bound_to_runtime.count
+        SysInfoStat.new(label: "Runtimes", value: totals[:versions],
+                 detail: "#{totals[:runtimes]} runtimes · #{size(totals[:size_bytes])} · #{bound} releases play in one")
       end
 
       def feeds_stat

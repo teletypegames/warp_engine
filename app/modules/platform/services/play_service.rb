@@ -65,7 +65,7 @@ module WarpEngine
       # +false+ skips the policy (the maintenance checks). Raises NotFound, or
       # WarpEngine::AccessDenied when the policy refuses the payload.
       def page(name:, version:, binding: nil, subject: nil, authorize: true)
-        software = Catalog::Software.kept.find_by(name: name.to_s) || raise(NotFound, "no software #{name}")
+        software = Catalog::SoftwareRepository.find_kept_by_name(name.to_s) || raise(NotFound, "no software #{name}")
         release = software.releases.find_by(version: version.to_s) || raise(NotFound, "no release #{version}")
         platform = Platform.for(software) || raise(NotFound, "unknown platform")
         chosen, runtime_version = resolve(platform, release, binding)

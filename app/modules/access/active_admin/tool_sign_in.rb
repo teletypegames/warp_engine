@@ -3,7 +3,7 @@ ActiveAdmin.register_page "Tool Sign In" do
 
   content title: "Tool sign-in" do
     code = params[:code].to_s
-    grant = code.present? ? WarpEngine::Access::DeviceGrant.find_pending_by_user_code(code) : nil
+    grant = code.present? ? WarpEngine::Access::DeviceGrantRepository.find_pending_by_user_code(code) : nil
     render "warp_engine/admin/tool_sign_in", code: code, grant: grant&.tool? ? grant : nil
   end
 

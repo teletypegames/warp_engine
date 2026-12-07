@@ -3,7 +3,7 @@ module WarpEngine
     module Api
       # The Admin API settings of the host, set in the <tt>admin_api</tt> block of
       # <tt>WarpEngine.configure</tt> (WarpEngine::Configuration::AdminApiDSL) and read
-      # through AdminApi.config.
+      # through WarpEngine::Admin::Api.config.
       class Configuration
         # The resources left out of the MCP tools unless the host says otherwise.
         DEFAULT_MCP_EXCLUDE = %i[application_tokens device_grants].freeze

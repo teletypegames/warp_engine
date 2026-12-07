@@ -243,7 +243,7 @@ module WarpEngine
         { "type" => { hash: "object", boolean: "boolean" }.fetch(param.type, "string") }
       end
 
-      def categories = Catalog::SoftwareCategory.ordered.pluck(:key)
+      def categories = Catalog::SoftwareCategoryRepository.keys
     end
   end
 end

@@ -69,41 +69,6 @@ RSpec.describe WarpEngine::Access::ApplicationToken, type: :model do
     end
   end
 
-  describe ".authenticate" do
-    it "returns the token for a valid plain token and scope" do
-      token = create(:application_token)
-
-      expect(described_class.authenticate(token.plain_token, required_scope: "update")).to eq(token)
-    end
-
-    it "returns nil for a blank or unknown token" do
-      create(:application_token)
-
-      expect(described_class.authenticate(nil)).to be_nil
-      expect(described_class.authenticate("")).to be_nil
-      expect(described_class.authenticate("nem-letezo")).to be_nil
-    end
-
-    it "returns nil when the required scope is missing" do
-      token = create(:application_token, scopes: [ "deploy" ])
-
-      expect(described_class.authenticate(token.plain_token, required_scope: "update")).to be_nil
-    end
-
-    it "returns nil for an expired token" do
-      token = create(:application_token, :expired)
-
-      expect(described_class.authenticate(token.plain_token, required_scope: "update")).to be_nil
-    end
-
-    it "returns nil for a revoked token" do
-      token = create(:application_token)
-      token.revoke!
-
-      expect(described_class.authenticate(token.plain_token, required_scope: "update")).to be_nil
-    end
-  end
-
   describe "#revoke!" do
     it "soft deletes the token" do
       token = create(:application_token)

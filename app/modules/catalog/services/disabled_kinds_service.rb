@@ -29,15 +29,14 @@ module WarpEngine
       private
 
       def disabling
-        Software.kept.where.not(disabled_kinds: nil).select { |software| (software.disabled_kinds & AssetKinds.names).any? }
+        SoftwareRepository.with_disabled_kinds.select { |software| (software.disabled_kinds & AssetKinds.names).any? }
       end
 
       def assets_of(software)
         kinds = software.disabled_kinds & AssetKinds.names
         return [] if kinds.empty?
 
-        ReleaseAsset.kept.joins(:release).merge(Release.kept)
-                                .where(releases: { software_id: software.id }, kind: kinds).includes(:release).to_a
+        ReleaseAssetRepository.kept_of_software(software).where(kind: kinds).includes(:release).to_a
       end
 
       def remove(asset)

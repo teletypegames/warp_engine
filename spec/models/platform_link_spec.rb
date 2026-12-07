@@ -39,25 +39,25 @@ RSpec.describe WarpEngine::Catalog::PlatformLink, type: :model do
   end
 
   describe ".ordered" do
-    it "is what .for_platform uses, so the API keeps its link order" do
+    it "is what WarpEngine::Catalog::PlatformLinkRepository.for_platform uses, so the API keeps its link order" do
       second = create(:platform_link, platform: "tic80", position: 2)
       first  = create(:platform_link, platform: "tic80", position: 1)
 
-      expect(WarpEngine::Catalog::PlatformLink.for_platform("tic80")).to eq([ first, second ])
+      expect(WarpEngine::Catalog::PlatformLinkRepository.for_platform("tic80")).to eq([ first, second ])
     end
   end
 
-  describe ".for_platform" do
+  describe "WarpEngine::Catalog::PlatformLinkRepository.for_platform" do
     it "returns links for given platform only" do
       tic80_link = create(:platform_link, platform: "tic80")
       create(:platform_link, platform: "love")
 
-      result = WarpEngine::Catalog::PlatformLink.for_platform("tic80")
+      result = WarpEngine::Catalog::PlatformLinkRepository.for_platform("tic80")
       expect(result).to eq([ tic80_link ])
     end
 
     it "returns empty array for platform without links" do
-      expect(WarpEngine::Catalog::PlatformLink.for_platform("godot")).to eq([])
+      expect(WarpEngine::Catalog::PlatformLinkRepository.for_platform("godot")).to eq([])
     end
   end
 end

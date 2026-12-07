@@ -45,6 +45,18 @@ module WarpEngine
         end
       end
 
+      # Returns the newest of +releases+ (by creation time, then id) on a channel
+      # offered to a caller asking for +channel+ (#offered: +stable+, or
+      # +stable+ and +beta+ for +beta+); +nil+ when there is none. A
+      # development build is never the latest.
+      #
+      # [releases] WarpEngine::Catalog::Release records, already loaded
+      # [channel]  the channel the caller asks for
+      def latest(releases, channel: STABLE)
+        channels = offered(channel)
+        releases.select { |r| channels.include?(r.channel) }.max_by { |r| [ r.created_at || Time.at(0), r.id ] }
+      end
+
       # Returns the branch a development build was made of: what follows
       # <tt>dev-</tt> and the version numbers (<tt>dev-1.2.0-feature-x</tt> →
       # <tt>feature-x</tt>; the CI writes the branch with its slashes as dashes),

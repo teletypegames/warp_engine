@@ -77,11 +77,11 @@ module WarpEngine
         counts = visible_scope(subject).group(:category).count
         {
           api: API_VERSION,
-          statuses: SoftwareStatus.ensured.map do |status|
+          statuses: SoftwareStatusRepository.ensured.map do |status|
             { key: status.key, label: status.label, position: status.position,
               defaultVisible: status.default_visible, badge: status.badge }
           end,
-          categories: SoftwareCategory.ordered.map do |category|
+          categories: SoftwareCategoryRepository.ordered.map do |category|
             { key: category.key, label: category.label, position: category.position,
               count: counts.fetch(category.key, 0) }
           end

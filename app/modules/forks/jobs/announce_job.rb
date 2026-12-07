@@ -12,9 +12,9 @@ module WarpEngine
       # finishes the WarpEngine::Feeds::FeedDelivery +delivery_id+ (when given): +succeeded+
       # on a 2xx, +failed+ on another status, +skipped+ when nothing was sent.
       def perform(software_id, delivery_id = nil)
-        delivery = delivery_id && Feeds::FeedDelivery.find_by(id: delivery_id)
+        delivery = delivery_id && Feeds::FeedDeliveryRepository.find_by(id: delivery_id)
         delivery&.update!(attempts: delivery.attempts + 1)
-        software = Catalog::Software.kept.find_by(id: software_id)
+        software = Catalog::SoftwareRepository.find_kept_by_id(software_id)
         status = software && ForkService.new.announce(software)
         record(delivery, status)
         Rails.logger.info("[WarpEngine::Forks] announced #{software.name} to #{software.fork_of_engine}: HTTP #{status}") if status

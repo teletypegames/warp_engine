@@ -57,8 +57,8 @@ module WarpEngine
       private
 
       def log(name, peer, status, message)
-        Sync::Event.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
-                                  software_id: Catalog::Software.where(name: name).pick(:id), software_name: name,
+        Sync::EventRepository.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
+                                  software_id: Catalog::SoftwareRepository.id_of(name), software_name: name,
                                   version: params[:version].presence, step: "remove", http_status: status, message: message,
                                   token_prefix: current_application_token&.token_prefix)
       end

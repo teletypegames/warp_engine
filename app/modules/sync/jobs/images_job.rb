@@ -17,9 +17,9 @@ module WarpEngine
       # the events are on). A software or peer gone in the meantime marks the
       # event +skipped+.
       def perform(software_id, sync_peer_id, event_id = nil)
-        event = event_id && Event.find_by(id: event_id)
-        software = Catalog::Software.kept.find_by(id: software_id)
-        peer = Peer.kept.find_by(id: sync_peer_id)
+        event = event_id && EventRepository.find_by(id: event_id)
+        software = Catalog::SoftwareRepository.find_kept_by_id(software_id)
+        peer = PeerRepository.find_kept_by_id(sync_peer_id)
         return event&.update!(status: "skipped", message: "the software or the peer is gone") if software.nil? || peer.nil?
 
         PushService.new.push_images(software, peer, event: event, attempt: executions)

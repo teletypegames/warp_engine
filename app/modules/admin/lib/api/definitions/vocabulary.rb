@@ -5,7 +5,7 @@ module WarpEngine
         # The vocabulary resources: software statuses, software categories, platform links and the
         # store engines' settings.
         module Vocabulary
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -81,11 +81,11 @@ module WarpEngine
             api.resource(:client_configs, label: "Store engines") do |r|
               r.list "/client_configs", summary: "List the store engine settings", item: X.client_config,
                      sort: { client: :client } do |ctx|
-                ctx.list(Clients::Config.all, serializer.call)
+                ctx.list(Clients::ConfigRepository.listing, serializer.call)
               end
 
               r.get "/client_configs/:id", summary: "One store engine's settings", item: X.client_config do |ctx|
-                ctx.ok(serializer.call.render_as_hash(Clients::Config.find(ctx.id)))
+                ctx.ok(serializer.call.render_as_hash(Clients::ConfigRepository.find(ctx.id)))
               end
 
               r.create "/client_configs", summary: "Set a store engine up", body: X.client_config_body,
@@ -95,13 +95,13 @@ module WarpEngine
 
               r.update "/client_configs/:id", summary: "Change a store engine's settings", body: X.client_config_body,
                                              item: X.client_config do |ctx|
-                record = Clients::Config.find(ctx.id)
+                record = Clients::ConfigRepository.find(ctx.id)
                 record.assign_attributes(ctx.attributes)
                 ctx.ok(serializer.call.render_as_hash(ctx.save!(record)))
               end
 
               r.delete "/client_configs/:id", summary: "Drop a store engine's settings (back to the defaults)" do |ctx|
-                Clients::Config.find(ctx.id).destroy!
+                Clients::ConfigRepository.find(ctx.id).destroy!
                 ctx.no_content
               end
             end
@@ -113,13 +113,12 @@ module WarpEngine
               r.list "/platform_links", summary: "List the platform links", item: X.platform_link,
                      filters: { platform: S.enum(Platform.names) },
                      sort: { platform: :platform, position: :position, name: :name } do |ctx|
-                scope = WarpEngine::Catalog::PlatformLink.kept
-                scope = scope.where(platform: ctx[:platform]) if ctx[:platform].present?
+                scope = WarpEngine::Catalog::PlatformLinkRepository.kept(platform: ctx[:platform])
                 ctx.list(scope, WarpEngine::Catalog::PlatformLinkAdminSerializer)
               end
 
               r.get "/platform_links/:id", summary: "One platform link", item: X.platform_link do |ctx|
-                ctx.ok(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::PlatformLink.kept.find(ctx.id)))
+                ctx.ok(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::PlatformLinkRepository.find_kept(ctx.id)))
               end
 
               r.create "/platform_links", summary: "Add a platform link", body: X.platform_link_body,
@@ -130,13 +129,13 @@ module WarpEngine
 
               r.update "/platform_links/:id", summary: "Change a platform link", body: X.platform_link_body,
                        item: X.platform_link do |ctx|
-                link = WarpEngine::Catalog::PlatformLink.kept.find(ctx.id)
+                link = WarpEngine::Catalog::PlatformLinkRepository.find_kept(ctx.id)
                 link.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::PlatformLinkAdminSerializer.render_as_hash(ctx.save!(link)))
               end
 
               r.delete "/platform_links/:id", summary: "Delete a platform link (soft)" do |ctx|
-                WarpEngine::Catalog::PlatformLink.kept.find(ctx.id).soft_delete!
+                WarpEngine::Catalog::PlatformLinkRepository.find_kept(ctx.id).soft_delete!
                 ctx.no_content
               end
             end
@@ -144,7 +143,7 @@ module WarpEngine
 
           # WarpEngine::Catalog::SoftwareStatus, after seeding its default rows.
           def seeded_statuses
-            WarpEngine::Catalog::SoftwareStatus.seed_defaults!
+            WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
             WarpEngine::Catalog::SoftwareStatus
           end
         end

@@ -12,7 +12,7 @@ module WarpEngine
       # fetching its actor when it is unknown, older than TTL, or +refresh+.
       # Raises WarpEngine::ActivityPub::Http::Failed when it cannot be read.
       def for_key(key_id, refresh: false)
-        known = RemoteActor.find_by(key_id: key_id)
+        known = RemoteActorRepository.find_by(key_id: key_id)
         return known if known && !refresh && known.fetched_at && known.fetched_at > TTL.ago
 
         fetch(known&.uri || key_id.to_s.sub(/#.*\z/, ""))
@@ -22,14 +22,14 @@ module WarpEngine
       # store when it is fresh and not +refresh+). Raises
       # WarpEngine::ActivityPub::Http::Failed when it cannot be read or is not an actor.
       def find(uri, refresh: false)
-        known = RemoteActor.find_by(uri: uri)
+        known = RemoteActorRepository.find_by(uri: uri)
         return known if known && !refresh && known.fetched_at && known.fetched_at > TTL.ago
 
         fetch(uri)
       end
 
       # Forgets the actor +uri+. Returns how many records went.
-      def forget(uri) = RemoteActor.where(uri: uri).delete_all
+      def forget(uri) = RemoteActorRepository.delete_by_uri(uri)
 
       private
 
@@ -43,13 +43,13 @@ module WarpEngine
       end
 
       def store(json, key)
-        record = RemoteActor.find_or_initialize_by(uri: json["id"])
+        record = RemoteActorRepository.find_or_initialize_by_uri(json["id"])
         record.update!(key_id: key["id"].presence || record.key_id, public_key: key["publicKeyPem"].presence || record.public_key,
                        inbox: json["inbox"], shared_inbox: json.dig("endpoints", "sharedInbox").presence,
                        handle: handle_of(json), fetched_at: Time.current)
         record
       rescue ActiveRecord::RecordNotUnique
-        RemoteActor.find_by!(uri: json["id"])
+        RemoteActorRepository.find_by!(uri: json["id"])
       end
 
       def handle_of(json)

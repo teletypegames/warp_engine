@@ -56,7 +56,7 @@ module WarpEngine
 
         new_token = nil
         ActiveRecord::Base.transaction do
-          new_token = Access::ApplicationToken.create!(
+          new_token = Access::ApplicationTokenRepository.create!(
             name:         "#{application_token.name} (rotated #{Date.current})",
             owner_id:     application_token.owner_id,
             owner_type:   application_token.owner_type,
@@ -88,13 +88,11 @@ module WarpEngine
         if application_token.sync?
           []
         elsif application_token.unrestricted?
-          Repository.active.to_a
+          CiRepositoryRepository.active.to_a
         else
-          software_ids = Catalog::Software.kept.where(
-            owner_type: application_token.owner_type,
-            owner_id:   application_token.owner_id
-          ).pluck(:id)
-          Repository.active.where(software_id: software_ids).to_a
+          software_ids = Catalog::SoftwareRepository.kept_ids_owned_by(owner_type: application_token.owner_type,
+                                                                       owner_id: application_token.owner_id)
+          CiRepositoryRepository.active_for_softwares(software_ids)
         end
       end
     end

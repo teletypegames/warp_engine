@@ -28,7 +28,7 @@ module WarpEngine
           token = bearer_token(request)
           return nil if token.blank?
 
-          record = Access::ApplicationToken.authenticate(token)
+          record = Access::ApplicationTokenRepository.authenticate(token)
           return nil if record.nil? || !record.admin?
           return nil unless record.owner_type == Api.config.owner_class_name
 

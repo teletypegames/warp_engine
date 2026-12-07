@@ -41,7 +41,7 @@ module WarpEngine
 
         Dir.mktmpdir("warp_engine_runtime") do |dir|
           digests = extract(zip_path, dir, definition)
-          existing = RuntimeVersion.kept.find_by(name: name.to_s, version: version)
+          existing = RuntimeVersionRepository.find_installed(name.to_s, version)
           if existing
             raise Conflict, "#{name} #{version} is installed with other files" unless existing.file_digests.except(Runtime::NOTICE) == digests
 
@@ -93,7 +93,7 @@ module WarpEngine
         FileUtils.rm_rf(target)
         Files.atomic(target) { |temporary| FileUtils.cp_r(dir, temporary) }
 
-        record = RuntimeVersion.find_or_initialize_by(name: name, version: version)
+        record = RuntimeVersionRepository.find_or_initialize(name, version)
         record.update!(source: "upload", path: directory, files: digests, deleted_at: nil,
                        size_bytes: digests.keys.sum { |file| File.size(File.join(target, file)) })
         record

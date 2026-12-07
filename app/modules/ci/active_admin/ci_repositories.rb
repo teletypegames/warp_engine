@@ -47,7 +47,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     f.inputs do
       f.input :platform, as: :select, collection: -> { WarpEngine::Platform.names }
       f.input :software_id, as: :select,
-              collection: WarpEngine::Catalog::Software.kept.order(:title).map { |s| [ s.title, s.id ] },
+              collection: WarpEngine::Catalog::SoftwareRepository.by_title.map { |s| [ s.title, s.id ] },
               include_blank: "- none -",
               hint: "One repository per software. Picking one that another repository already " \
                     "has moves the link here — that repository is left without a software, " \
@@ -101,7 +101,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   end
 
   member_action :trigger, method: :post do
-    repository = WarpEngine::Ci::Repository.find(params[:id])
+    repository = WarpEngine::Ci::CiRepositoryRepository.find(params[:id])
     WarpEngine::Ci::RepositoryService.new.trigger(repository)
     redirect_to resource_path(repository), notice: "Pipeline triggered for #{repository.full_name}"
   rescue => e

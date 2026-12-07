@@ -14,7 +14,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareCategory, as: "Software Catego
     column :key
     column :label
     column :needs_review
-    column(:softwares) { |category| WarpEngine::Catalog::Software.where(category: category.key).count }
+    column(:softwares) { |category| WarpEngine::Catalog::SoftwareRepository.count_in_category(category.key) }
     actions
   end
 

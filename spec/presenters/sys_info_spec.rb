@@ -166,7 +166,7 @@ RSpec.describe WarpEngine::Admin::SysInfoService do
       feeds: [ { key: "c64", type: "directory", platform: "c64", kind: "package", path: "directories/C64", extension: ".PRG" },
                  { key: "c64_disks", type: "directory", platform: "c64", kind: "package", path: "directories/C64DISK", extension: ".D64" } ]
     )
-    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
     software = create(:software, name: "prypjat", platform: "c64", status: "released")
     path = File.join(container, "prypjat-1.0.0.d64")
     File.binwrite(path, "disk")

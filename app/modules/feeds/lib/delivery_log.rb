@@ -45,7 +45,7 @@ module WarpEngine
 
       private
 
-      def scope = FeedDelivery.where(feed_key: feed.key)
+      def scope = FeedDeliveryRepository.for_feed(feed.key)
 
       def delivery(record)
         Delivery.new(id: record.id, feed: feed.key, direction: record.direction, recipient: record.recipient,

@@ -25,7 +25,7 @@ module WarpEngine
                 dry_run: true, now: Time.current)
         cutoff = now - ttl_days.to_i.days
         @kept = Array(keep_branches).map { |branch| branch.to_s.tr("/", "-") }
-        doomed = Catalog::Release.kept.where(channel: Catalog::ReleaseChannel::DEV).includes(:software, :release_assets)
+        doomed = Catalog::ReleaseRepository.dev_builds
                                     .group_by { |release| [ release.software_id, release.branch || release.version ] }
                                     .flat_map { |_, builds| doomed_of(builds, cutoff) }
         lines = doomed.map { |release, reason| "#{release.software&.name} #{release.version}: #{reason}" }

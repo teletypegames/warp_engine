@@ -65,7 +65,7 @@ module LocalHelpers
   end
 
   def ready_provider(key, settings: {}, secrets: {})
-    WarpEngine::Local::ProviderState.for(key).tap do |record|
+    WarpEngine::Local::ProviderStateRepository.for(key).tap do |record|
       record.update!(state: "ready", settings: settings)
       record.secrets = secrets
       record.save!

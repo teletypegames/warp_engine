@@ -57,27 +57,56 @@ and the value objects they pass. Do not type the rest of the engine.
 
     bundle exec rbs -I sig -I steep/stubs validate && bundle exec steep check
 
-## Layers
+## Modules and layers
 
-Keep new code in the layer its neighbours are in; 2.0 made them agree.
+The code is organised by module, then layer: `app/modules/<module>/<layer>/`,
+`<module>.rb` beside its folder, every layer folder loaded into the module's
+namespace (`app/modules/sync/services/push_service.rb` is
+`WarpEngine::Sync::PushService`; `core` is `WarpEngine` itself). Layers:
+`controllers models repositories services serializers dtos forms jobs concerns`
+(Rails, reloadable), `lib` (the gem's own Zeitwerk loader, not reloaded) and
+`active_admin`. There is no presenter layer and no folder repeats the
+namespace. README *Modules and layers* is the map.
 
-- **Models** (`app/models`) hold data rules only. They do not reach up into
-  services or feeds; what both need (e.g. the name rules of
-  `WarpEngine::Names`) lives in a neutral module in `lib/warp_engine`.
-  Soft-deletable records are only ever soft-deleted (`soft_delete!`, a nested
-  `_destroy` included), never destroyed.
-- **Services** (`app/services`) are named `*Service`, except the parts of one
-  (`Publish::*`) and the catalog's selection (`Catalog::Selection`). They take keyword
-  arguments, return data or result objects, raise their own errors (beside
-  them, not in `errors.rb`), and know no routes or URLs.
+`rake app:warp_engine:layers:check` (in the gem; `warp_engine:layers:check`
+in a host) checks it, and `spec/lib/layer_check_spec.rb` runs it:
+
+- **layers**: a module folder holds only the layers above.
+- **queries**: only `models` and `repositories` call a model class
+  (`Software.where`, `Peer.create!`); everything else asks a repository.
+- **modules**: a module refers only to the modules
+  `WarpEngine::LayerCheck::DEPENDENCIES` allows. A new edge is a deliberate
+  change of that map.
+
+Per layer:
+
+- **Models** hold data rules only (associations, validations, scopes). They
+  do not reach up into services or feeds; what both need (e.g. the name rules
+  of `WarpEngine::Names`) lives in a neutral `lib` module. Soft-deletable
+  records are only ever soft-deleted (`soft_delete!`, a nested `_destroy`
+  included), never destroyed. `ApplicationRecord.model_name` keeps the names
+  before the modules (param and route keys): a new model whose name differs
+  from its class name without the module goes into `MODEL_NAMES`.
+- **Repositories** (`<Model>Repository < ApplicationRepository`, `def
+  self.model`) hold every query of a model, as methods named after what they
+  find (`find_kept_by_name!`, `due_for_refresh`), not a `where` proxy. An
+  instance takes an optional narrower scope; the class answers for a default
+  instance. Model class methods that query or write belong here.
+- **Services** are named `*Service`, except the parts of one (`Publish::*`)
+  and the catalog's selection (`Catalog::Selection`). They take keyword
+  arguments, return data or result objects (DTOs), raise their own errors
+  (beside them, not in `errors.rb`), and know no routes or URLs.
 - **Controllers** stay thin: parse the request, call one service, render. They
   share request parsing through concerns (`CatalogFilters`), the version header
   through `VersionHeader`, and use nested `module ... class` declarations.
-- **Admin layers** (ActiveAdmin and the Admin API) are CRUD over the models;
-  anything more than a save goes through a service. The admin pages bring
-  their own styles and scripts (`app/assets/*/warp_engine/admin.*`), use no
-  emoji (`WarpEngine::Admin::Icons` instead), no hardcoded colors (the host's
-  `--c-*` tokens via `var(--we-*)`), and no host paths.
+  Routes keep the URLs and helper names and point at the module's controller
+  (`to: "catalog/software#index"`).
+- **Admin layers** (ActiveAdmin and the Admin API) are CRUD over the models
+  through repositories; anything more than a save goes through a service. The
+  admin pages bring their own styles and scripts
+  (`app/assets/*/warp_engine/admin.*`), use no emoji (`WarpEngine::Admin::Icons`
+  instead), no hardcoded colors (the host's `--c-*` tokens via `var(--we-*)`),
+  and no host paths.
 - **Feeds**: one shape for every type — `app/modules/feeds/lib/TYPE.rb`
   (options, `validate!`, `descriptor`, `draw_routes` or `sync!`) plus the
   objects that do the work in `app/modules/feeds/lib/TYPE/`, taking the

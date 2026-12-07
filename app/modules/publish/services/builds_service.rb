@@ -23,7 +23,7 @@ module WarpEngine
       # and the kinds the software disables excluded). Raises ActiveRecord::RecordNotFound for an unknown software and
       # ArgumentError for an unknown platform.
       def show(name)
-        software = Catalog::Software.kept.find_by!(name: name)
+        software = Catalog::SoftwareRepository.find_kept_by_name!(name)
         platform = Platform.find!(software.platform, app: software.try(:app)).without(software.disabled_kinds)
         expected = platform.expected_kinds
 

@@ -47,7 +47,7 @@ module WarpEngine
         actor = Current.fediverse_actor(sw)
         actor && { handle: "@#{actor.handle}@#{ActivityPub.domain}", url: ActivityPub.actor_url(actor.id) }
       }
-      field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(PlatformLink.for_platform(sw.platform)) }
+      field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(PlatformLinkRepository.for_platform(sw.platform)) }
       field(:imageUrl) { |sw|
         si = sw.software_images.detect(&:is_default?) || sw.software_images.first
         si ? Images.url_for(si.image_id) : nil

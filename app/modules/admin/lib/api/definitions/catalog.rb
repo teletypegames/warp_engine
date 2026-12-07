@@ -5,7 +5,7 @@ module WarpEngine
         # The catalog resources: softwares, releases, release assets, links,
         # sources, forks, software images and the host-defined additional resources (extras).
         module Catalog
-          # Short name of AdminApi::Schema.
+          # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
           # Short name of Definitions::Schemas.
           X = Schemas
@@ -42,8 +42,8 @@ module WarpEngine
                        q:           S.string("Matched against title and name")
                      },
                      sort: { title: :title, name: :name, createdAt: :created_at, updatedAt: :updated_at } do |ctx|
-                scope = WarpEngine::Catalog::Software.kept.with_platform(ctx[:platform]).with_statuses(ctx[:status].presence)
-                                            .with_category(ctx[:category]).search(ctx[:q])
+                scope = WarpEngine::Catalog::SoftwareRepository.admin_listing(platform: ctx[:platform], statuses: ctx[:status].presence,
+                                                                        category: ctx[:category], search: ctx[:q])
                 %i[name title author].each do |column|
                   scope = scope.where("softwares.#{column} LIKE ?", like(ctx[column])) if ctx[column].present?
                 end
@@ -53,7 +53,7 @@ module WarpEngine
 
               r.get "/softwares/:id", summary: "One software, optionally with what belongs to it", item: X.software,
                     query: { include: S.string("Comma-separated: #{INCLUDES.join(', ')}") } do |ctx|
-                ctx.ok(software_payload(WarpEngine::Catalog::Software.kept.find(ctx.id), ctx[:include]))
+                ctx.ok(software_payload(WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id), ctx[:include]))
               end
 
               r.create "/softwares", summary: "Create a software (a deleted one of the name comes back)", body: X.software_body,
@@ -79,13 +79,13 @@ module WarpEngine
               end
 
               r.update "/softwares/:id", summary: "Change a software", body: X.software_body, item: X.software do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx.id)
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id)
                 software.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(ctx.save!(software)))
               end
 
               r.delete "/softwares/:id", summary: "Delete a software (soft): it and its releases leave every listing" do |ctx|
-                WarpEngine::Catalog::Software.kept.find(ctx.id).soft_delete!
+                WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id).soft_delete!
                 ctx.no_content
               end
             end
@@ -97,7 +97,7 @@ module WarpEngine
               r.list "/softwares/:softwareId/releases", summary: "The releases of a software", item: X.release,
                      filters: { commitSha: S.string("The commit the CI built the release from"), channel: S.enum(WarpEngine::Catalog::ReleaseChannel::ALL) },
                      sort: { createdAt: :created_at, version: :version }, default_sort: "-createdAt" do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 scope = software.releases.includes(:release_assets)
                 scope = scope.where(commit_sha: ctx[:commitSha]) if ctx[:commitSha].present?
                 scope = scope.where(channel: ctx[:channel]) if ctx[:channel].present?
@@ -106,7 +106,7 @@ module WarpEngine
 
               r.create "/softwares/:softwareId/releases", summary: "Add a release (a deleted one of the version comes back)",
                        body: X.release_body, required: %i[version], item: X.release do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 release = ctx.save!(revived(WarpEngine::Catalog::Release, ctx.attributes.merge("software_id" => software.id), :software_id, :version))
                 ctx.created(WarpEngine::Catalog::ReleaseAdminSerializer.render_as_hash(release))
               end
@@ -173,25 +173,25 @@ module WarpEngine
               r.list "/forks", summary: "The forks other engines announced", item: X.software_fork,
                      filters: { status: S.enum(Forks::SoftwareFork::STATUSES), softwareId: S.integer },
                      sort: { createdAt: :created_at, checkedAt: :checked_at }, default_sort: "-createdAt" do |ctx|
-                scope = Forks::SoftwareFork.kept.includes(:software)
+                scope = Forks::SoftwareForkRepository.kept.includes(:software)
                 scope = scope.where(status: ctx[:status]) if ctx[:status].present?
                 scope = scope.where(software_id: ctx[:softwareId]) if ctx[:softwareId].present?
                 ctx.list(scope, Forks::SoftwareForkAdminSerializer)
               end
 
               r.get "/forks/:id", summary: "One announced fork", item: X.software_fork do |ctx|
-                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(Forks::SoftwareFork.kept.find(ctx.id)))
+                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(Forks::SoftwareForkRepository.find_kept(ctx.id)))
               end
 
               r.update "/forks/:id", summary: "Moderate an announced fork: visible lists it, hidden keeps it out",
                        body: X.software_fork_body, required: %i[status], item: X.software_fork do |ctx|
-                fork = Forks::SoftwareFork.kept.find(ctx.id)
+                fork = Forks::SoftwareForkRepository.find_kept(ctx.id)
                 fork.assign_attributes(ctx.attributes)
                 ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(ctx.save!(fork)))
               end
 
               r.delete "/forks/:id", summary: "Delete an announced fork (soft); a new announcement brings it back as pending" do |ctx|
-                Forks::SoftwareFork.kept.find(ctx.id).soft_delete!
+                Forks::SoftwareForkRepository.find_kept(ctx.id).soft_delete!
                 ctx.no_content
               end
             end
@@ -203,29 +203,29 @@ module WarpEngine
             api.resource(:links, label: "Links") do |r|
               r.action :get, "/softwares/:softwareId/links", name: :list,
                        summary: "The links of a software", item: X.software_link, many: true do |ctx|
-                links = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).links.order(:id)
+                links = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).links.order(:id)
                 ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(links))
               end
 
               r.create "/softwares/:softwareId/links", summary: "Add a link",
                        body: X.software_link_body, required: %i[label url], item: X.software_link do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 link = ctx.save!(WarpEngine::Catalog::SoftwareLink.new(ctx.attributes.merge("software" => software)))
                 ctx.created(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(link))
               end
 
               r.get "/links/:id", summary: "One link", item: X.software_link do |ctx|
-                ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareLink.kept.find(ctx.id)))
+                ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareLinkRepository.find_kept(ctx.id)))
               end
 
               r.update "/links/:id", summary: "Change a link", body: X.software_link_body, item: X.software_link do |ctx|
-                link = WarpEngine::Catalog::SoftwareLink.kept.find(ctx.id)
+                link = WarpEngine::Catalog::SoftwareLinkRepository.find_kept(ctx.id)
                 link.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(ctx.save!(link)))
               end
 
               r.delete "/links/:id", summary: "Delete a link (soft)" do |ctx|
-                WarpEngine::Catalog::SoftwareLink.kept.find(ctx.id).soft_delete!
+                WarpEngine::Catalog::SoftwareLinkRepository.find_kept(ctx.id).soft_delete!
                 ctx.no_content
               end
             end
@@ -238,7 +238,7 @@ module WarpEngine
             api.resource(:sources, label: "Sources") do |r|
               r.get "/softwares/:softwareId/source", summary: "The source repository of a software (404 when it has none)",
                                                      item: X.software_source do |ctx|
-                source = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).source
+                source = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).source
                 raise Error.not_found if source.nil?
 
                 ctx.ok(WarpEngine::Catalog::SoftwareSourceAdminSerializer.render_as_hash(source))
@@ -246,13 +246,13 @@ module WarpEngine
 
               r.action :put, "/softwares/:softwareId/source", name: :set, summary: "Set the source repository of a software",
                                                               body: X.software_source_body, required: %i[url], item: X.software_source do |ctx|
-                source = WarpEngine::Catalog::SoftwareSource.for(WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]))
+                source = WarpEngine::Catalog::SoftwareSourceRepository.for_software(WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]))
                 source.assign_attributes(ctx.attributes)
                 ctx.ok(WarpEngine::Catalog::SoftwareSourceAdminSerializer.render_as_hash(ctx.save!(source)))
               end
 
               r.delete "/softwares/:softwareId/source", summary: "Delete the source repository of a software (soft)" do |ctx|
-                source = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).source
+                source = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).source
                 raise Error.not_found if source.nil?
 
                 source.soft_delete!
@@ -267,7 +267,7 @@ module WarpEngine
             api.resource(:software_images, label: "Software images") do |r|
               r.action :get, "/softwares/:softwareId/images", name: :list, summary: "The images of a software, in order",
                        item: X.software_image, many: true do |ctx|
-                images = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId]).software_images
+                images = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).software_images
                 ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(images))
               end
 
@@ -291,19 +291,19 @@ module WarpEngine
               end
 
               r.get "/software_images/:id", summary: "One software image", item: X.software_image do |ctx|
-                ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareImage.find(ctx.id)))
+                ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(WarpEngine::Catalog::SoftwareImageRepository.find(ctx.id)))
               end
 
               r.update "/software_images/:id", summary: "Make an image the default, or move it",
                        body: S.object({ isDefault: S.boolean, position: S.integer(minimum: 0) }),
                        item: X.software_image do |ctx|
-                image = WarpEngine::Catalog::SoftwareImage.find(ctx.id)
+                image = WarpEngine::Catalog::SoftwareImageRepository.find(ctx.id)
                 image.assign_attributes(ctx.attributes.merge("origin" => "local"))
                 ctx.ok(WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(ctx.save!(image)))
               end
 
               r.delete "/software_images/:id", summary: "Unlink an image from its software" do |ctx|
-                WarpEngine::Catalog::SoftwareImage.find(ctx.id).destroy!
+                WarpEngine::Catalog::SoftwareImageRepository.find(ctx.id).destroy!
                 ctx.no_content
               end
             end
@@ -319,7 +319,7 @@ module WarpEngine
                                   condition: -> { WarpEngine::Feeds::AdditionalResource.api_for(:software).any? }) do |r|
               r.get "/softwares/:softwareId/extras/:association", summary: "What a host-defined resource holds for a software",
                     item: X.extra, path_params: { association: association } do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 ctx.ok(extra_payload(extra(ctx[:association]), software))
               end
 
@@ -328,7 +328,7 @@ module WarpEngine
                        body: S.object({ value: { description: "An object, or an array of objects when multiple; " \
                                                               "an entry with id and _destroy removes one" } }),
                        required: %i[value], item: X.extra, path_params: { association: association } do |ctx|
-                software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+                software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 extra = extra(ctx[:association])
                 software.assign_attributes(extra.attributes_key => extra.nested_attributes(ctx[:value]))
                 ctx.save!(software)
@@ -383,7 +383,7 @@ module WarpEngine
           # Saves a WarpEngine::Catalog::SoftwareImage with +attributes+ for the software of
           # +ctx+, placed last unless a position is given. Raises a 422 Error when invalid.
           def add_image(ctx, attributes)
-            software = WarpEngine::Catalog::Software.kept.find(ctx[:softwareId])
+            software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
             attributes["position"] ||= software.software_images.maximum(:position).to_i + 1
             ctx.save!(WarpEngine::Catalog::SoftwareImage.new(attributes.merge("software" => software)))
           end
@@ -402,12 +402,12 @@ module WarpEngine
 
           # The kept WarpEngine::Catalog::Release +id+ of a kept software. Raises ActiveRecord::RecordNotFound.
           def release(id)
-            WarpEngine::Catalog::Release.kept.joins(:software).merge(WarpEngine::Catalog::Software.kept).find(id)
+            WarpEngine::Catalog::ReleaseRepository.find_kept_of_kept_software(id)
           end
 
           # The kept WarpEngine::Catalog::ReleaseAsset +id+ whose release is reachable. Raises ActiveRecord::RecordNotFound.
           def asset(id)
-            asset = WarpEngine::Catalog::ReleaseAsset.kept.find(id)
+            asset = WarpEngine::Catalog::ReleaseAssetRepository.find_kept(id)
             release(asset.release_id)
             asset
           end

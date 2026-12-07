@@ -11,7 +11,7 @@ module WarpEngine
       def perform(source_id = nil)
         service = SourceVerifyService.new
         if source_id
-          service.verify(SoftwareSource.kept.find_by(id: source_id))
+          service.verify(SoftwareSourceRepository.find_kept_by_id(source_id))
         else
           count = service.verify_due
           Rails.logger.info("[WarpEngine::Forks] #{count} sources checked") if count.positive?

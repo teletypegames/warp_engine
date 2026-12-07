@@ -8,14 +8,14 @@ module WarpEngine
 
       # Renders +software+ with WarpEngine::Catalog::SoftwareDetailSerializer: its listed
       # +releases+ (every channel but +dev+) newest first, the latest release for
-      # a caller asking for +channel+ (WarpEngine::Catalog::Release.latest: +stable+, or
+      # a caller asking for +channel+ (WarpEngine::Catalog::ReleaseChannel.latest: +stable+, or
       # +beta+ too), the web playable release (the latest, when it plays on the
       # web: ReleaseSerializer.play_url), the download totals from
       # +download_counts+ (release id => count) and the access of +subject+.
       # Returns a Hash.
       def build_response(software, releases, download_counts, subject: nil, channel: ReleaseChannel::STABLE)
         sorted = releases.reject(&:dev?).sort_by { |r| r.created_at || Time.at(0) }.reverse
-        latest = Release.latest(releases, channel: channel)
+        latest = ReleaseChannel.latest(releases, channel: channel)
 
         web_playable = latest if latest && ReleaseSerializer.play_url(latest).present?
         total_downloads = releases.sum { |r| download_counts.fetch(r.id, 0) }
@@ -46,13 +46,13 @@ module WarpEngine
         WarpEngine.access_policy.visible_software_scope(subject: subject)
       rescue StandardError => e
         Rails.logger.error("[WarpEngine::Access::Policy] #{e.class}: #{e.message}")
-        Software.none
+        SoftwareRepository.none
       end
 
       # Returns a Hash of release id => count of kept downloads for +release_ids+.
       def download_counts_for(release_ids)
         return {} if release_ids.empty?
-        Download.kept.where(release_id: release_ids).group(:release_id).count
+        DownloadRepository.kept_counts_by_release(release_ids)
       end
     end
   end

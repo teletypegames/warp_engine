@@ -43,7 +43,7 @@ module WarpEngine
       def dispatch(release, source: :ci)
         return [] unless @config.outbound.enabled? && source.to_s != "sync" && !release.try(:synced?)
 
-        Peer.outbound.to_a.filter_map do |peer|
+        PeerRepository.outbound.to_a.filter_map do |peer|
           reason = @filter.for(peer).reason(release)
           next enqueue(release, peer) if reason.nil?
 
@@ -65,10 +65,10 @@ module WarpEngine
       def dispatch_images(software, origin: "local")
         return [] unless @config.outbound.enabled? && origin.to_s != "sync" && software
 
-        newest = Catalog::Release.latest(software.releases.kept.to_a.reject { |release| release.try(:synced?) })
+        newest = Catalog::ReleaseChannel.latest(software.releases.kept.to_a.reject { |release| release.try(:synced?) })
         return [] if newest.nil?
 
-        Peer.outbound.to_a.select { |peer| images_go?(software, peer, newest) }.map { |peer| enqueue_images(software, peer) }
+        PeerRepository.outbound.to_a.select { |peer| images_go?(software, peer, newest) }.map { |peer| enqueue_images(software, peer) }
       end
 
       # Pushes the release of the outbound sync log line +event+ to its peer
@@ -99,7 +99,7 @@ module WarpEngine
 
         version = record.is_a?(Catalog::Release) ? record.version : nil
         software = record.is_a?(Catalog::Release) ? record.software : record
-        Peer.outbound.to_a.filter_map do |peer|
+        PeerRepository.outbound.to_a.filter_map do |peer|
           filter = @filter.for(peer)
           next unless releases.any? { |release| filter.reason(release).nil? }
 
@@ -118,7 +118,7 @@ module WarpEngine
         filter = criteria.filter(@config.outbound).for(peer)
         releases = []
         skipped = []
-        Catalog::Software.kept.includes(:releases).order(:name).each do |software|
+        Catalog::SoftwareRepository.with_releases.order(:name).each do |software|
           next if criteria.reason(software)
 
           candidates = ordered(software.releases.to_a.reject { |release| release.try(:synced?) })
@@ -139,7 +139,7 @@ module WarpEngine
       # them later.
       #
       # Returns a RunResult. Raises DisabledError while outbound sync is off.
-      def run(criteria, peers: Peer.outbound.to_a)
+      def run(criteria, peers: PeerRepository.outbound.to_a)
         raise DisabledError, "outbound sync is not enabled" unless @config.outbound.enabled?
 
         targets = Array(peers).select { |peer| peer.outbound_enabled && peer.deleted_at.nil? }
@@ -157,7 +157,7 @@ module WarpEngine
       # Returns a RunResult. Raises DisabledError while outbound sync is off and
       # ActiveRecord::RecordNotFound for an unknown +software+.
       def backfill(peer, software: nil, all: false)
-        Catalog::Software.kept.find_by!(name: software) if software.present?
+        Catalog::SoftwareRepository.find_kept_by_name!(software) if software.present?
         run(Criteria.build(mode: all ? "all" : "latest", softwares: software, config: @config.outbound), peers: [ peer ])
       end
 
@@ -172,10 +172,10 @@ module WarpEngine
         when 403, 409 then "skipped"
         else "failed"
         end
-        software_id = release&.software_id || Catalog::Software.kept.where(name: name).pick(:id)
-        Event.log(direction: "inbound", status: status, sync_peer: peer, software_id: software_id, software_name: name,
-                      platform: platform, version: version, release_id: release&.id, step: "publish",
-                      http_status: http_status, message: message, token_prefix: token&.token_prefix)
+        software_id = release&.software_id || Catalog::SoftwareRepository.kept_id_of(name)
+        EventRepository.log(direction: "inbound", status: status, sync_peer: peer, software_id: software_id, software_name: name,
+                            platform: platform, version: version, release_id: release&.id, step: "publish",
+                            http_status: http_status, message: message, token_prefix: token&.token_prefix)
       end
 
       # Asks +peer+'s transport whether the other side answers and takes our
@@ -192,8 +192,8 @@ module WarpEngine
       # outbound pushes (with why the newest release would not go), inbound
       # for one that may push here.
       def status(software)
-        newest = Catalog::Release.latest(software.releases.to_a.reject { |release| release.try(:synced?) })
-        Peer.kept.order(:label).flat_map do |peer|
+        newest = Catalog::ReleaseChannel.latest(software.releases.to_a.reject { |release| release.try(:synced?) })
+        PeerRepository.by_label.flat_map do |peer|
           reason = newest ? @filter.for(peer).reason(newest) : "no release published here"
           reason ||= "outbound sync is off" unless @config.outbound.enabled?
           lines = []
@@ -206,13 +206,13 @@ module WarpEngine
       # Deletes the events older than +days+ days (by default
       # WarpEngine::Sync::Configuration#event_retention_days). Returns how many.
       def prune_events(days: @config.event_retention_days)
-        Event.where(created_at: ...days.to_i.days.ago).delete_all
+        EventRepository.prune_older_than(days.to_i.days.ago)
       end
 
       private
 
       def enqueue(release, peer, criteria: nil)
-        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, **Event.release_attributes(release))
+        event = EventRepository.log_release(release, direction: "outbound", status: "queued", sync_peer: peer)
         PushJob.perform_later(release.id, peer.id, event&.id, criteria&.to_h&.transform_keys(&:to_s))
         event
       end
@@ -220,14 +220,14 @@ module WarpEngine
       def removable_releases(record)
         case record
         when Catalog::Release then record.synced? || record.software.nil? ? [] : [ record ]
-        when Catalog::Software then Catalog::Release.where(software_id: record.id).to_a.reject(&:synced?)
+        when Catalog::Software then Catalog::ReleaseRepository.of_software(record.id).to_a.reject(&:synced?)
         else []
         end
       end
 
       def enqueue_removal(software, version, peer)
-        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
-                              software_id: software.id, software_name: software.name, platform: software.platform, version: version)
+        event = EventRepository.log(direction: "outbound", status: "queued", sync_peer: peer, step: "remove",
+                                    software_id: software.id, software_name: software.name, platform: software.platform, version: version)
         RemovalJob.perform_later(peer.id, software.name, version, event&.id)
         event
       end
@@ -235,23 +235,22 @@ module WarpEngine
       def images_go?(software, peer, newest)
         return false unless peer.transport_class&.images? && @filter.for(peer).reason(newest).nil?
 
-        !Event.where(sync_peer_id: peer.id, software_id: software.id, step: "images", status: "queued").exists?
+        !EventRepository.images_queued?(software, peer)
       end
 
       def enqueue_images(software, peer)
-        event = Event.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
-                              software_id: software.id, software_name: software.name, platform: software.platform)
+        event = EventRepository.log(direction: "outbound", status: "queued", sync_peer: peer, step: "images",
+                                    software_id: software.id, software_name: software.name, platform: software.platform)
         ImagesJob.set(wait: 10.seconds).perform_later(software.id, peer.id, event&.id)
         event
       end
 
       def log_skipped(release, peer, reason)
-        Event.log(direction: "outbound", status: "skipped", sync_peer: peer, message: reason,
-                      **Event.release_attributes(release))
+        EventRepository.log_release(release, direction: "outbound", status: "skipped", sync_peer: peer, message: reason)
       end
 
       def newest_event(software, peer, direction)
-        Event.where(software_id: software.id, sync_peer_id: peer.id, direction: direction).recent.first
+        EventRepository.newest(software, peer, direction)
       end
 
       def ordered(releases)

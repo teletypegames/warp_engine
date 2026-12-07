@@ -97,7 +97,7 @@ module WarpEngine
 
       def follow(activity, sender)
         actor_id = ActivityPub.local_id(ActivityPub.id_of(activity["object"]), :actors)
-        target = actor_id && Actor.kept.find_by(id: actor_id)
+        target = actor_id && ActorRepository.find_kept(actor_id)
         return if target.nil?
 
         unless target.enabled
@@ -109,7 +109,7 @@ module WarpEngine
       end
 
       def record_follower(target, sender)
-        follower = Follower.find_or_initialize_by(ap_actor_id: target.id, actor_uri: sender.uri)
+        follower = FollowerRepository.find_or_initialize(actor_id: target.id, actor_uri: sender.uri)
         follower.update!(inbox: sender.inbox, shared_inbox: sender.shared_inbox, domain: ActivityPub.host_of(sender.uri))
       rescue ActiveRecord::RecordNotUnique
         nil
@@ -121,7 +121,7 @@ module WarpEngine
         case inner_type
         when "Follow"
           actor_id = ActivityPub.local_id(ActivityPub.id_of(inner["object"]), :actors)
-          Follower.where(ap_actor_id: actor_id, actor_uri: sender.uri).delete_all if actor_id
+          FollowerRepository.remove(actor_id: actor_id, actor_uri: sender.uri) if actor_id
         when "Like", "Announce"
           unreact(inner, sender, inner_type.downcase)
         else
@@ -140,7 +140,7 @@ module WarpEngine
         note = local_note(activity["object"])
         return if note.nil?
 
-        Reaction.create!(ap_note: note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
+        ReactionRepository.create!(ap_note: note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
         note.recount!
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
         nil
@@ -157,7 +157,7 @@ module WarpEngine
       def unreact_by_uri(uri, sender)
         return if uri.blank?
 
-        Reaction.where(activity_uri: uri, actor_uri: sender.uri).includes(:ap_note).find_each do |reaction|
+        ReactionRepository.for_activity(uri, actor_uri: sender.uri).find_each do |reaction|
           reaction.delete
           reaction.ap_note.recount!
         end
@@ -171,8 +171,8 @@ module WarpEngine
       end
 
       def purge(actor_uri)
-        Follower.where(actor_uri: actor_uri).delete_all
-        Reaction.where(actor_uri: actor_uri).includes(:ap_note).find_each do |reaction|
+        FollowerRepository.remove_actor(actor_uri)
+        ReactionRepository.by_actor(actor_uri).find_each do |reaction|
           reaction.delete
           reaction.ap_note.recount!
         end
@@ -182,7 +182,7 @@ module WarpEngine
 
       def local_note(reference)
         note_id = ActivityPub.local_id(ActivityPub.id_of(reference), :notes)
-        note_id && Note.kept.find_by(id: note_id)
+        note_id && NoteRepository.find_kept(note_id)
       end
 
       def service = @service ||= CatalogService.new

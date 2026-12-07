@@ -18,9 +18,9 @@ module WarpEngine
       def perform(event, id)
         service = CatalogService.new
         case event
-        when "publish" then (release = Catalog::Release.kept.find_by(id: id)) && service.publish(release)
-        when "remove_release" then (release = Catalog::Release.find_by(id: id)) && service.remove(release)
-        when "remove_software" then (software = Catalog::Software.find_by(id: id)) && service.remove(software)
+        when "publish" then (release = Catalog::ReleaseRepository.find_kept_by_id(id)) && service.publish(release)
+        when "remove_release" then (release = Catalog::ReleaseRepository.find_by(id: id)) && service.remove(release)
+        when "remove_software" then (software = Catalog::SoftwareRepository.find_by(id: id)) && service.remove(software)
         when "images" then service.update_actor(id)
         end
       end

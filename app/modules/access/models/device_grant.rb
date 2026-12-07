@@ -32,13 +32,6 @@ module WarpEngine
       before_validation :generate_codes, on: :create
       before_validation :set_expiry, on: :create
 
-      # Finds the pending (unanswered, unexpired) grant for the user +code+ as a
-      # person typed it; case, spaces and dashes do not matter. Returns the
-      # WarpEngine::Access::DeviceGrant or +nil+.
-      def self.find_pending_by_user_code(code)
-        pending.find_by(user_code: normalize_user_code(code))
-      end
-
       # Returns +code+ upper-cased with everything but letters and digits removed.
       def self.normalize_user_code(code)
         code.to_s.upcase.gsub(/[^A-Z0-9]/, "")
@@ -69,12 +62,6 @@ module WarpEngine
       # <tt>ABCD-EFGH</tt>.
       def formatted_user_code
         user_code.to_s.scan(/.{1,4}/).join("-")
-      end
-
-      # Clears the uncollected plain +issued_token+ of every expired grant.
-      # Returns the number of grants updated.
-      def self.sweep_expired!
-        where(expires_at: ...Time.current).where.not(issued_token: nil).update_all(issued_token: nil)
       end
 
       # Allows no association in Ransack searches.

@@ -10,7 +10,7 @@ module WarpEngine
       # every allowed release when +all+. Does nothing for a peer gone in the
       # meantime or while outbound sync is off; logs the releases it skipped.
       def perform(sync_peer_id, software = nil, all = false)
-        peer = Peer.kept.find_by(id: sync_peer_id)
+        peer = PeerRepository.find_kept_by_id(sync_peer_id)
         return if peer.nil?
 
         result = SyncService.new.backfill(peer, software: software, all: all)
