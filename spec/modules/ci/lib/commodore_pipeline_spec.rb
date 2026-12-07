@@ -166,7 +166,8 @@ RSpec.describe "Commodore pipelines" do
 
     it "runs the host tests and fails when one fails" do
       script = step_script(render({ "test" => "host" }), "check")
-      skip "no cc here" unless system("command -v cc >/dev/null 2>&1")
+      gnu_cc = "printf 'int main(void){return 0;}' | cc -x c -Wl,--gc-sections -o /dev/null - >/dev/null 2>&1"
+      skip "no cc with a GNU linker here (the builder image has one)" unless system(gnu_cc)
 
       Dir.mktmpdir do |dir|
         FileUtils.mkdir_p(%w[src/model src/platform/c64 src/platform/host test].map { |d| File.join(dir, d) })

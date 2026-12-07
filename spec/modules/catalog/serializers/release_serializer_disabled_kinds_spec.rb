@@ -2,6 +2,7 @@ require "rails_helper"
 require_relative "../../../support/runtime_helpers"
 
 RSpec.describe WarpEngine::Catalog::ReleaseSerializer do
+  let(:tmpdir) { Dir.mktmpdir }
   let(:software) { create(:software, name: "gate", platform: "c64") }
   let(:runtime) do
     install_runtime_version(name: "emulatorjs", version: "4.2.3", files: { "loader.js" => "loader" },
@@ -10,10 +11,13 @@ RSpec.describe WarpEngine::Catalog::ReleaseSerializer do
   let(:release) { create(:release, software: software, version: "1.0.0", runtime_version: runtime, web_binding: "emulatorjs") }
 
   before do
+    allow(WarpEngine.config).to receive(:file_container_path).and_return(tmpdir)
     %w[package docs win_x64 linux_x64].each do |kind|
       release.release_assets.create!(kind: kind, path: "/data/gate/1.0.0/#{kind}")
     end
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   def view = described_class.render_as_hash(release.reload)
 
