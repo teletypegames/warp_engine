@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ActivityPub::Content do
+RSpec.describe WarpEngine::Feeds::ActivityPub::Content do
   it "renders a paragraph a line, leaving out the lines whose placeholder is empty" do
     html = described_class.render("%{title} is out.\n%{beta}\nPlay: %{play_url}\n", { title: "Ariadne <3", beta: "", play_url: "https://g.example/play" })
 

@@ -6,7 +6,7 @@ module WarpEngine
     # many kept +downloads+ and +release_assets+ (editable as nested
     # attributes). A release of a download-only platform may not have an +html+
     # asset. Its +origin+ says where it was published from: +ci+ (this engine's
-    # CI, or by hand) or +sync+ (a WarpEngine::Sync::Peer pushed it, +sync_peer+).
+    # CI, or by hand) or +sync+ (a WarpEngine::Feeds::Sync::Peer pushed it, +sync_peer+).
     # Its +notes+ say what changed (the metadata's +notes+, at most NOTES_LENGTH
     # characters).
     # Soft-deletable; saving or deleting one refreshes the feeds (directories) of the
@@ -26,8 +26,8 @@ module WarpEngine
 
       belongs_to :software, class_name: "WarpEngine::Catalog::Software"
       belongs_to :runtime_version, optional: true, class_name: "WarpEngine::Platform::RuntimeVersion"
-      belongs_to :sync_peer, optional: true, inverse_of: :releases, class_name: "WarpEngine::Sync::Peer"
-      has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, inverse_of: :release, class_name: "WarpEngine::Sync::Event"
+      belongs_to :sync_peer, optional: true, inverse_of: :releases, class_name: "WarpEngine::Feeds::Sync::Peer"
+      has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, inverse_of: :release, class_name: "WarpEngine::Feeds::Sync::Event"
       has_many :downloads, -> { kept }, class_name: "WarpEngine::Catalog::Download"
       has_many :release_assets, -> { kept }, class_name: "WarpEngine::Catalog::ReleaseAsset"
 

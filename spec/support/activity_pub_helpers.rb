@@ -5,7 +5,7 @@ module ActivityPubHelpers
   end
 
   def configure_activity_pub(**settings)
-    WarpEngine.config.activity_pub = WarpEngine::ActivityPub::Configuration.new.tap do |config|
+    WarpEngine.config.activity_pub = WarpEngine::Feeds::ActivityPub::Configuration.new.tap do |config|
       config.enabled = true
       config.base_url = "https://games.example"
       config.allow_private_hosts = true
@@ -30,7 +30,7 @@ module ActivityPubHelpers
 
   def signed_inbox_post(path, activity, key_id: "https://social.example/users/alice#main-key", key: remote_key)
     body = activity.to_json
-    headers = WarpEngine::ActivityPub::Signature.sign(method: "POST", url: "http://www.example.com#{path}", body: body,
+    headers = WarpEngine::Feeds::ActivityPub::Signature.sign(method: "POST", url: "http://www.example.com#{path}", body: body,
                                                       key_id: key_id, private_key: key.to_pem)
     post path, params: body, headers: headers.except("Host")
   end

@@ -8,8 +8,8 @@ module WarpEngine
     #
     # +scopes+ says what the token may do: +update+ and +upload+ for the CI's
     # <tt>/build</tt> endpoints, +sync+ for another engine pushing its releases
-    # here (WarpEngine::Sync; upload and publish only, always +unrestricted+,
-    # and owned by the WarpEngine::Sync::Peer it was issued to), +catalog+ for a signed-in client, and the Admin API
+    # here (WarpEngine::Feeds::Sync; upload and publish only, always +unrestricted+,
+    # and owned by the WarpEngine::Feeds::Sync::Peer it was issued to), +catalog+ for a signed-in client, and the Admin API
     # scopes. The polymorphic +owner+ must be of a class the host
     # configured (application token, access token or Admin API owner class), and
     # admin scopes need the Admin API owner class. An +unrestricted+ token is
@@ -29,8 +29,8 @@ module WarpEngine
       # UPLOAD_SCOPE and UPDATE_SCOPE, and marks the publish as coming by sync.
       SYNC_SCOPE = "sync".freeze
 
-      # The owner class of every sync token (see WarpEngine::Sync::Peer#issue_inbound_token!).
-      SYNC_OWNER_TYPE = "WarpEngine::Sync::Peer".freeze
+      # The owner class of every sync token (see WarpEngine::Feeds::Sync::Peer#issue_inbound_token!).
+      SYNC_OWNER_TYPE = "WarpEngine::Feeds::Sync::Peer".freeze
 
       # Scope of a client signed in through the device grant, read by the catalog
       # API.

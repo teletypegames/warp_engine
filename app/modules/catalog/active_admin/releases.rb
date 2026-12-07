@@ -58,7 +58,7 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
       end
     end
 
-    if WarpEngine::Sync.config.events? && resource.sync_events.exists?
+    if WarpEngine::Feeds::Sync.config.events? && resource.sync_events.exists?
       panel "Sync" do
         table_for resource.sync_events.includes(:sync_peer).limit(20) do
           column("When", &:created_at)

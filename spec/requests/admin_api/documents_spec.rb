@@ -74,9 +74,9 @@ RSpec.describe "Admin API OpenAPI document", type: :request do
     allow(WarpEngine).to receive(:ci).and_return(ci)
     allow(WarpEngine.config).to receive(:access_token_owner_class).and_return("TestOwner")
     allow(WarpEngine::Feeds::AdditionalResource).to receive(:api_for).and_return([ double(association: :notes) ])
-    allow(WarpEngine::Sync).to receive(:inbound?).and_return(true)
+    allow(WarpEngine::Feeds::Sync).to receive(:inbound?).and_return(true)
     allow(WarpEngine::Local).to receive(:available?).and_return(true)
-    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:enabled?).and_return(true)
 
     document = openapi_document
     documented = document["paths"].flat_map { |path, verbs| verbs.keys.map { |verb| "#{verb.upcase} #{path}" } }

@@ -39,19 +39,22 @@ module WarpEngine
 
     # Returns each reloadable layer directory of the modules
     # (<tt>app/modules/MODULE/LAYER</tt>, WarpEngine::RELOADABLE_LAYERS) with
-    # the namespace it loads into: the module's (e.g. WarpEngine::Sync), or
-    # WarpEngine itself for +core+.
+    # the namespace it loads into: the module's (e.g. WarpEngine::Feeds::Sync
+    # for <tt>feeds/sync</tt>), WarpEngine::Feeds for <tt>feeds/shared</tt>, or
+    # WarpEngine itself for +core+ (WarpEngine.module_namespace).
     def self.layer_dirs
-      Dir.glob(File.join(MODULES_DIR, "*", "{#{RELOADABLE_LAYERS.join(',')}}")).sort.map do |dir|
-        mod = File.basename(File.dirname(dir))
-        [ dir, mod == "core" ? WarpEngine : WarpEngine.const_get(WarpEngine.loader.inflector.camelize(mod, dir)) ]
+      WarpEngine.module_paths.flat_map do |path|
+        namespace = WarpEngine.module_namespace(path).inject(WarpEngine) { |scope, name| scope.const_get(name, false) }
+        RELOADABLE_LAYERS.map { |layer| File.join(MODULES_DIR, path, layer) }
+                         .select { |dir| File.directory?(dir) }
+                         .map { |dir| [ dir, namespace ] }
       end
     end
 
     # Returns the ActiveAdmin directories of the modules
-    # (<tt>app/modules/MODULE/active_admin</tt>).
+    # (<tt>app/modules/MODULE/active_admin</tt>), for ActiveAdmin's load paths.
     def self.active_admin_dirs
-      Dir.glob(File.join(MODULES_DIR, "*", ACTIVE_ADMIN_LAYER)).sort
+      WarpEngine.module_paths.map { |path| File.join(MODULES_DIR, path, ACTIVE_ADMIN_LAYER) }.select { |dir| File.directory?(dir) }
     end
 
     initializer "warp_engine.portable_migrations" do
@@ -70,9 +73,9 @@ module WarpEngine
     config.after_initialize do
       Admin::Api::Mcp.ensure_available! if WarpEngine.config.admin_api.mcp?
       Feeds.validate!
-      Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
-      Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
-      ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Feeds::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Feeds::Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Feeds::ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       Array(WarpEngine.config.deprecations).each { |warning| Rails.logger.warn("[WarpEngine] DEPRECATION: #{warning}") }
     end
 

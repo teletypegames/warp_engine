@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/activity_pub_helpers"
 
-RSpec.describe WarpEngine::ActivityPub::RemoteService do
+RSpec.describe WarpEngine::Feeds::ActivityPub::RemoteService do
   include ActivityPubHelpers
   include ActiveJob::TestHelper
 
@@ -30,7 +30,7 @@ RSpec.describe WarpEngine::ActivityPub::RemoteService do
     follow = service.follow("catalog@other.example")
 
     expect(follow).to have_attributes(actor_uri: engine_actor, engine_url: "https://other.example", status: "pending")
-    delivery = WarpEngine::ActivityPub::Delivery.last
+    delivery = WarpEngine::Feeds::ActivityPub::Delivery.last
     expect(delivery).to have_attributes(activity_type: "Follow", inbox: "https://other.example/ap/inbox")
     expect(JSON.parse(delivery.payload)["id"]).to eq(follow.follow_uri)
   end
@@ -43,10 +43,10 @@ RSpec.describe WarpEngine::ActivityPub::RemoteService do
 
   it "takes the accept, then the release posts of that engine only" do
     follow = service.follow(engine_actor)
-    sender = WarpEngine::ActivityPub::RemoteActor.find_by!(uri: engine_actor)
+    sender = WarpEngine::Feeds::ActivityPub::RemoteActor.find_by!(uri: engine_actor)
 
     expect { service.answered({ "type" => "Accept", "object" => follow.follow_uri }, sender, accepted: true) }
-      .to have_enqueued_job(WarpEngine::ActivityPub::RemoteBackfillJob)
+      .to have_enqueued_job(WarpEngine::Feeds::ActivityPub::RemoteBackfillJob)
     expect(follow.reload.status).to eq("accepted")
 
     release = service.received(note(5), sender)
@@ -62,14 +62,14 @@ RSpec.describe WarpEngine::ActivityPub::RemoteService do
 
   it "lists nothing from a pending follow and drops the releases on unfollow" do
     follow = service.follow(engine_actor)
-    sender = WarpEngine::ActivityPub::RemoteActor.find_by!(uri: engine_actor)
+    sender = WarpEngine::Feeds::ActivityPub::RemoteActor.find_by!(uri: engine_actor)
     expect(service.received(note(5), sender)).to be_nil
 
     follow.update!(status: "accepted")
     service.received(note(5), sender)
     service.unfollow(follow)
 
-    expect(WarpEngine::ActivityPub::RemoteRelease.kept.count).to eq(0)
-    expect(WarpEngine::ActivityPub::Delivery.last.activity_type).to eq("Undo")
+    expect(WarpEngine::Feeds::ActivityPub::RemoteRelease.kept.count).to eq(0)
+    expect(WarpEngine::Feeds::ActivityPub::Delivery.last.activity_type).to eq("Undo")
   end
 end

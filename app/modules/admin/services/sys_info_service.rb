@@ -433,7 +433,7 @@ module WarpEngine
       end
 
       def sync
-        settings = Sync.config
+        settings = Feeds::Sync.config
         unless settings.outbound.enabled? || settings.inbound.enabled?
           return group("sync", "Sync", icon: :send, intro: "Off in both directions", children: [
             node("sync.off", "Sync", "off", status: "off",
@@ -441,12 +441,12 @@ module WarpEngine
           ])
         end
 
-        peers = Sync::PeerRepository.by_label.to_a
+        peers = Feeds::Sync::PeerRepository.by_label.to_a
         children = [ sync_direction(settings.outbound, peers.select(&:outbound_enabled), "outbound"),
                      sync_direction(settings.inbound, peers.select(&:inbound_enabled), "inbound"),
-                     node("sync.transports", "Transports", "", chips: Sync::Transports.keys,
-                                                               status: Sync::Transports.validate!.any? ? "warn" : "ok",
-                                                               hint: Sync::Transports.validate!.join("; ").presence),
+                     node("sync.transports", "Transports", "", chips: Feeds::Sync::Transports.keys,
+                                                               status: Feeds::Sync::Transports.validate!.any? ? "warn" : "ok",
+                                                               hint: Feeds::Sync::Transports.validate!.join("; ").presence),
                      node("sync.events", "Event log", settings.events? ? "#{settings.verbose_events? ? 'verbose' : 'on'}, kept #{settings.event_retention_days} days" : "off",
                           status: settings.events? ? "ok" : "off") ]
         children << sync_failures if settings.events?
@@ -455,22 +455,22 @@ module WarpEngine
       end
 
       def forks
-        settings = Forks.config
-        own = Forks.engine_url
-        pending = Forks::SoftwareForkRepository.pending_count
+        settings = Feeds::Forks.config
+        own = Feeds::Forks.engine_url
+        pending = Feeds::Forks::SoftwareForkRepository.pending_count
         sources = Catalog::SoftwareSourceRepository.kept
         children = [
           node("forks.engine_url", "Engine URL", own || "none", mono: true, status: own ? "ok" : "warn",
                                                                hint: own ? nil : "Set forks { engine_url ... } (or site_url): forks name this address as their parent."),
-          node("forks.announce", "Announce our forks", Forks.announce? ? "on" : "off",
-               status: Forks.announce? ? "ok" : "off",
-               hint: settings.announce && !Forks.announce? ? "announce is set, but this engine is local or its engine URL is not public" : nil),
-          node("forks.accept", "Accept announcements", Forks.accept_announcements? ? "on, moderation #{settings.moderation}" : "off",
-               status: Forks.accept_announcements? ? "ok" : "off"),
+          node("forks.announce", "Announce our forks", Feeds::Forks.announce? ? "on" : "off",
+               status: Feeds::Forks.announce? ? "ok" : "off",
+               hint: settings.announce && !Feeds::Forks.announce? ? "announce is set, but this engine is local or its engine URL is not public" : nil),
+          node("forks.accept", "Accept announcements", Feeds::Forks.accept_announcements? ? "on, moderation #{settings.moderation}" : "off",
+               status: Feeds::Forks.accept_announcements? ? "ok" : "off"),
           node("forks.pending", "Forks waiting for moderation", pending.to_s, status: pending.positive? ? "warn" : "ok"),
           node("forks.sources", "Source links", "#{sources.count} (#{sources.where(public: true).count} public, #{sources.where(public: nil).count} not checked)")
         ]
-        intro = [ ("announces" if Forks.announce?), ("accepts announcements" if Forks.accept_announcements?) ].compact.join(" and ")
+        intro = [ ("announces" if Feeds::Forks.announce?), ("accepts announcements" if Feeds::Forks.accept_announcements?) ].compact.join(" and ")
         group("forks", "Forks", icon: :branch, intro: intro.present? ? "On: #{intro}" : "Off", children: children)
       end
 
@@ -499,7 +499,7 @@ module WarpEngine
       end
 
       def sync_failures
-        failed = Sync::EventRepository.failed_since(1.day.ago).count
+        failed = Feeds::Sync::EventRepository.failed_since(1.day.ago).count
         node("sync.failures", "Failed pushes, last 24 hours", failed.to_s, status: failed.positive? ? "warn" : "ok")
       end
 

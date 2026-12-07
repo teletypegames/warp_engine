@@ -2,7 +2,7 @@ module WarpEngine
   module Admin
     module Api
       module Definitions
-        # The +sync_peers+ and +sync_events+ resources of WarpEngine::Sync: the
+        # The +sync_peers+ and +sync_events+ resources of WarpEngine::Feeds::Sync: the
         # partners this engine syncs with in either direction, and the log. A
         # peer's secret is write-only; its inbound token is shown once, in the
         # answer that issued it.
@@ -23,14 +23,14 @@ module WarpEngine
 
           # Declares the +sync_pairings+ resource on +api+: self-service pairing
           # for another engine that wants to push here. A caller holding
-          # +sync:pair+ (while WarpEngine::Sync::Inbound#pairing_open?) or
+          # +sync:pair+ (while WarpEngine::Feeds::Sync::Inbound#pairing_open?) or
           # +admin:write+ lists, adds, renames and deletes its own inbound-only
           # peers and issues their tokens; no other peer is in reach, and nothing
           # of the inbound lists changes. Answers 409 while inbound sync is off,
           # 403 for a caller that may not pair.
           def sync_pairings(api)
             api.resource(:sync_pairings, label: "Sync pairing", scope: :any,
-                                         condition: -> { WarpEngine::Sync.inbound? },
+                                         condition: -> { WarpEngine::Feeds::Sync.inbound? },
                                          unavailable: { status: 409, message: "inbound sync is off here" }) do |r|
               r.list "/sync_pairings", summary: "The peers you paired with this engine", item: X.sync_pairing do |ctx|
                 ctx.list(paired(ctx)) { |record| pairing(record) }
@@ -43,7 +43,7 @@ module WarpEngine
               r.create "/sync_pairings", summary: "Pair: add an inbound peer for you and issue its token (shown once)",
                                          body: S.object({ label: S.string("What the other engine is, e.g. \"laptop local\"") }),
                                          required: %i[label], item: X.sync_pairing do |ctx|
-                paired = WarpEngine::Sync::PeerService.new.pair(label: ctx[:label], owner: pairer!(ctx).owner)
+                paired = WarpEngine::Feeds::Sync::PeerService.new.pair(label: ctx[:label], owner: pairer!(ctx).owner)
                 ctx.created(pairing(paired.peer, paired.token))
               end
 
@@ -55,7 +55,7 @@ module WarpEngine
               end
 
               r.delete "/sync_pairings/:id", summary: "Unpair: delete a peer you paired (soft) and revoke its token" do |ctx|
-                WarpEngine::Sync::PeerService.new.remove(paired(ctx).find(ctx.id))
+                WarpEngine::Feeds::Sync::PeerService.new.remove(paired(ctx).find(ctx.id))
                 ctx.no_content
               end
 
@@ -73,7 +73,7 @@ module WarpEngine
           def pairer!(ctx)
             principal = ctx.principal
             return principal if principal.scope?(Scopes::WRITE)
-            return principal if principal.scope?(Scopes::PAIR) && WarpEngine::Sync.config.inbound.pairing_open?
+            return principal if principal.scope?(Scopes::PAIR) && WarpEngine::Feeds::Sync.config.inbound.pairing_open?
 
             raise Error.forbidden("Pairing here needs the #{Scopes::PAIR} scope (inbound pairing :anyone) or #{Scopes::WRITE}")
           end
@@ -84,7 +84,7 @@ module WarpEngine
             owner = pairer!(ctx).owner
             raise Error.forbidden("Pairing needs a token with an owner") if owner.nil?
 
-            WarpEngine::Sync::PeerRepository.paired_inbound(owner)
+            WarpEngine::Feeds::Sync::PeerRepository.paired_inbound(owner)
           end
 
           # The +SyncPairing+ answer of +record+, with the plain +token+ when one was just issued.
@@ -100,44 +100,44 @@ module WarpEngine
           # (does the other side take us), <tt>POST /sync_peers/:id/inbound_token</tt>
           # (issue a new inbound token, shown once), <tt>POST /sync_peers/:id/push</tt>
           # (queue the releases it may be missing) and <tt>POST /sync_peers/run</tt>
-          # (the same for several peers); both pushes take WarpEngine::Sync::Criteria
+          # (the same for several peers); both pushes take WarpEngine::Feeds::Sync::Criteria
           # and +dryRun+, and answer 409 while outbound sync is off.
           def sync_peers(api)
             api.resource(:sync_peers, label: "Sync peers") do |r|
               r.list "/sync_peers", summary: "The engines this one syncs with", item: X.sync_peer,
                      filters: { outboundEnabled: S.boolean, inboundEnabled: S.boolean, transport: S.string },
                      sort: { label: :label, lastSyncedAt: :last_synced_at } do |ctx|
-                scope = WarpEngine::Sync::PeerRepository.kept
+                scope = WarpEngine::Feeds::Sync::PeerRepository.kept
                 scope = scope.where(outbound_enabled: ctx[:outboundEnabled]) if ctx.key?(:outboundEnabled)
                 scope = scope.where(inbound_enabled: ctx[:inboundEnabled]) if ctx.key?(:inboundEnabled)
                 scope = scope.where(transport: ctx[:transport]) if ctx[:transport].present?
-                ctx.list(scope, WarpEngine::Sync::PeerAdminSerializer)
+                ctx.list(scope, WarpEngine::Feeds::Sync::PeerAdminSerializer)
               end
 
               r.get "/sync_peers/:id", summary: "One sync peer", item: X.sync_peer do |ctx|
-                ctx.ok(WarpEngine::Sync::PeerAdminSerializer.render_as_hash(peer(ctx.id)))
+                ctx.ok(WarpEngine::Feeds::Sync::PeerAdminSerializer.render_as_hash(peer(ctx.id)))
               end
 
               r.create "/sync_peers", summary: "Add a sync peer", body: X.sync_peer_body, required: %i[label],
                                       item: X.sync_peer do |ctx|
-                record = WarpEngine::Sync::Peer.new(ctx.attributes)
-                ctx.created(WarpEngine::Sync::PeerAdminSerializer.render_as_hash(ctx.save!(record)))
+                record = WarpEngine::Feeds::Sync::Peer.new(ctx.attributes)
+                ctx.created(WarpEngine::Feeds::Sync::PeerAdminSerializer.render_as_hash(ctx.save!(record)))
               end
 
               r.update "/sync_peers/:id", summary: "Change a sync peer", body: X.sync_peer_body, item: X.sync_peer do |ctx|
                 record = peer(ctx.id)
                 record.assign_attributes(ctx.attributes)
-                ctx.ok(WarpEngine::Sync::PeerAdminSerializer.render_as_hash(ctx.save!(record)))
+                ctx.ok(WarpEngine::Feeds::Sync::PeerAdminSerializer.render_as_hash(ctx.save!(record)))
               end
 
               r.delete "/sync_peers/:id", summary: "Delete a sync peer (soft) and revoke its inbound token" do |ctx|
-                WarpEngine::Sync::PeerService.new.remove(peer(ctx.id))
+                WarpEngine::Feeds::Sync::PeerService.new.remove(peer(ctx.id))
                 ctx.no_content
               end
 
               r.action :post, "/sync_peers/:id/check", name: :check, summary: "Ask the peer's transport whether the other side takes us",
                                                        item: X.sync_check do |ctx|
-                result = WarpEngine::Sync::SyncService.new.check(peer(ctx.id))
+                result = WarpEngine::Feeds::Sync::SyncService.new.check(peer(ctx.id))
                 ctx.ok({ ok: result.ok, status: result.status, version: result.version, message: result.message })
               end
 
@@ -162,7 +162,7 @@ module WarpEngine
                        item: X.sync_push,
                        body: S.object(X.sync_run_body[:properties].merge(peerIds: S.array(S.integer, "Default: every outbound peer"))) do |ctx|
                 ids = Array(ctx[:peerIds]).map(&:to_i)
-                peers = WarpEngine::Sync::PeerRepository.outbound(ids: ids).to_a
+                peers = WarpEngine::Feeds::Sync::PeerRepository.outbound(ids: ids).to_a
                 ctx.ok(run(ctx, peers))
               end
             end
@@ -173,33 +173,33 @@ module WarpEngine
           def sync_events(api)
             api.resource(:sync_events, label: "Sync events") do |r|
               r.list "/sync_events", summary: "The sync log, newest first", item: X.sync_event,
-                     filters: { syncPeerId: S.integer, softwareId: S.integer, direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS),
-                                status: S.enum(WarpEngine::Sync::Event::STATUSES), software: S.string("Software name") },
+                     filters: { syncPeerId: S.integer, softwareId: S.integer, direction: S.enum(WarpEngine::Feeds::Sync::Event::DIRECTIONS),
+                                status: S.enum(WarpEngine::Feeds::Sync::Event::STATUSES), software: S.string("Software name") },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
-                ctx.list(events(ctx, WarpEngine::Sync::EventRepository.all), WarpEngine::Sync::EventAdminSerializer)
+                ctx.list(events(ctx, WarpEngine::Feeds::Sync::EventRepository.all), WarpEngine::Feeds::Sync::EventAdminSerializer)
               end
 
               r.get "/sync_events/:id", summary: "One sync event", item: X.sync_event do |ctx|
-                ctx.ok(WarpEngine::Sync::EventAdminSerializer.render_as_hash(WarpEngine::Sync::EventRepository.find(ctx.id)))
+                ctx.ok(WarpEngine::Feeds::Sync::EventAdminSerializer.render_as_hash(WarpEngine::Feeds::Sync::EventRepository.find(ctx.id)))
               end
 
               r.action :get, "/softwares/:softwareId/sync_events", name: :for_software, many: true,
                        summary: "The newest 100 sync events of one software", item: X.sync_event,
-                       query: { direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS) } do |ctx|
+                       query: { direction: S.enum(WarpEngine::Feeds::Sync::Event::DIRECTIONS) } do |ctx|
                 software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 scope = software.sync_events.limit(100)
                 scope = scope.where(direction: ctx[:direction]) if ctx[:direction].present?
-                ctx.ok(WarpEngine::Sync::EventAdminSerializer.render_as_hash(scope.to_a))
+                ctx.ok(WarpEngine::Feeds::Sync::EventAdminSerializer.render_as_hash(scope.to_a))
               end
 
               r.action :get, "/softwares/:softwareId/sync_status", name: :status, many: true,
                        summary: "The sync state of one software: per peer and direction, the newest event and why it would not go",
                        item: X.sync_status do |ctx|
                 software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
-                lines = WarpEngine::Sync::SyncService.new.status(software)
+                lines = WarpEngine::Feeds::Sync::SyncService.new.status(software)
                 ctx.ok(lines.map do |line|
                   { peerId: line.peer.id, peer: line.peer.label, direction: line.direction, reason: line.reason,
-                    event: line.event && WarpEngine::Sync::EventAdminSerializer.render_as_hash(line.event) }
+                    event: line.event && WarpEngine::Feeds::Sync::EventAdminSerializer.render_as_hash(line.event) }
                 end)
               end
             end
@@ -219,13 +219,13 @@ module WarpEngine
           # +ctx+ and returns the SyncPush answer. Raises a 400 Error for an
           # unknown channel and a 409 Error while outbound sync is off.
           def run(ctx, peers)
-            criteria = WarpEngine::Sync::Criteria.build(
+            criteria = WarpEngine::Feeds::Sync::Criteria.build(
               mode: ctx[:all] == true ? "all" : "latest", filtered: ctx.key?(:filtered) ? ctx[:filtered] : true,
               channels: ctx[:channels], softwares: ctx[:softwares].presence || ctx[:software], platforms: ctx[:platforms],
               categories: ctx[:categories], statuses: ctx[:statuses],
               skip_existing: ctx.key?(:skipExisting) ? ctx[:skipExisting] : true
             )
-            service = WarpEngine::Sync::SyncService.new
+            service = WarpEngine::Feeds::Sync::SyncService.new
             if ctx[:dryRun] == true
               plan = service.plan(criteria, peer: peers.one? ? peers.first : nil)
               return push_answer(plan.releases, peers, plan.skipped, dry_run: true)
@@ -235,7 +235,7 @@ module WarpEngine
             push_answer(result.releases, result.peers, result.skipped, dry_run: false)
           rescue ArgumentError => e
             raise Error.bad_request(e.message)
-          rescue WarpEngine::Sync::SyncService::DisabledError => e
+          rescue WarpEngine::Feeds::Sync::SyncService::DisabledError => e
             raise Error.conflict(e.message)
           end
 
@@ -248,8 +248,8 @@ module WarpEngine
               skipped: skipped }
           end
 
-          # The kept WarpEngine::Sync::Peer +id+. Raises ActiveRecord::RecordNotFound.
-          def peer(id) = WarpEngine::Sync::PeerRepository.find_kept(id)
+          # The kept WarpEngine::Feeds::Sync::Peer +id+. Raises ActiveRecord::RecordNotFound.
+          def peer(id) = WarpEngine::Feeds::Sync::PeerRepository.find_kept(id)
         end
       end
     end

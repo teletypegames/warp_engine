@@ -109,8 +109,8 @@ RSpec.describe WarpEngine::Feeds do
       { key: "wecp", type: "wecp", audience: "public", capabilities: %w[dynamic], version: WarpEngine::API_VERSION,
         platforms: [] },
       { key: "forks", type: "forks", audience: "public", capabilities: %w[dynamic pushing receiving], version: 1,
-        platforms: [], announce: WarpEngine::Forks.announce?, accepts: WarpEngine::Forks.accept_announcements?,
-        engineUrl: WarpEngine::Forks.engine_url },
+        platforms: [], announce: WarpEngine::Feeds::Forks.announce?, accepts: WarpEngine::Feeds::Forks.accept_announcements?,
+        engineUrl: WarpEngine::Feeds::Forks.engine_url },
       { key: "c64", type: "directory", audience: "public", capabilities: %w[static], version: 2, platforms: [ "c64" ],
         kinds: [ "package" ], layout: "flat", index: "INDEX.TXT", urls: [] },
       { key: "assembly64", type: "assembly64", audience: "public", capabilities: %w[dynamic], version: 1,
@@ -120,8 +120,8 @@ RSpec.describe WarpEngine::Feeds do
 
   it "lists ActivityPub while it is on and never the trusted sync feed" do
     configure
-    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
-    allow(WarpEngine::ActivityPub).to receive(:domain).and_return("games.example")
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:enabled?).and_return(true)
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:domain).and_return("games.example")
     allow(WarpEngine.config.sync.outbound).to receive(:enabled?).and_return(true)
 
     descriptors = described_class.descriptors

@@ -90,6 +90,34 @@ module WarpEngine
   # The modules' directory: <tt>app/modules</tt> of the gem.
   MODULES_DIR = File.expand_path("../app/modules", __dir__)
 
+  # The modules made of modules: each folder of <tt>app/modules/feeds</tt> is
+  # a module of its own (+feeds/sync+ is WarpEngine::Feeds::Sync), except its
+  # SHARED_FOLDER.
+  MODULE_GROUPS = %w[feeds].freeze
+
+  # The folder of a module group that holds what its modules share; it is the
+  # group's own namespace (+feeds/shared+ is WarpEngine::Feeds), the way +core+
+  # is WarpEngine itself.
+  SHARED_FOLDER = "shared".freeze
+
+  # Returns the paths of the modules under MODULES_DIR, sorted: +core+,
+  # +catalog+, …, and for a group of MODULE_GROUPS each of its folders
+  # (<tt>feeds/shared</tt>, <tt>feeds/sync</tt>, …).
+  def self.module_paths
+    folders = ->(dir) { Dir.children(dir).select { |entry| File.directory?(File.join(dir, entry)) } }
+    folders.call(MODULES_DIR).flat_map do |mod|
+      MODULE_GROUPS.include?(mod) ? folders.call(File.join(MODULES_DIR, mod)).map { |sub| "#{mod}/#{sub}" } : [ mod ]
+    end.sort
+  end
+
+  # Returns the constant names of the namespace of the module at +path+ (see
+  # #module_paths) below WarpEngine: <tt>[]</tt> for +core+, <tt>["Feeds"]</tt>
+  # for <tt>feeds/shared</tt>, <tt>["Feeds", "Sync"]</tt> for <tt>feeds/sync</tt>.
+  def self.module_namespace(path)
+    path.split("/").reject { |part| [ "core", SHARED_FOLDER ].include?(part) }
+        .map { |part| loader.inflector.camelize(part, MODULES_DIR) }
+  end
+
   # Returns the Zeitwerk loader of the code that is loaded once: the modules'
   # files (<tt>app/modules/MODULE.rb</tt>) and their +lib+ layers, the +core+
   # module's into WarpEngine itself.
@@ -104,7 +132,14 @@ module WarpEngine
       loader.push_dir(MODULES_DIR, namespace: WarpEngine)
       loader.collapse("#{MODULES_DIR}/core")
       loader.collapse("#{MODULES_DIR}/*/lib")
-      (RELOADABLE_LAYERS + [ ACTIVE_ADMIN_LAYER ]).each { |layer| loader.ignore("#{MODULES_DIR}/*/#{layer}") }
+      MODULE_GROUPS.each do |group|
+        loader.collapse("#{MODULES_DIR}/#{group}/#{SHARED_FOLDER}")
+        loader.collapse("#{MODULES_DIR}/#{group}/*/lib")
+      end
+      (RELOADABLE_LAYERS + [ ACTIVE_ADMIN_LAYER ]).each do |layer|
+        loader.ignore("#{MODULES_DIR}/*/#{layer}")
+        MODULE_GROUPS.each { |group| loader.ignore("#{MODULES_DIR}/#{group}/*/#{layer}") }
+      end
       loader.ignore("#{MODULES_DIR}/core/lib/errors.rb")
       loader.ignore("#{MODULES_DIR}/platform/lib/builtin.rb")
       loader.ignore("#{MODULES_DIR}/platform/lib/graphics/*.rb")

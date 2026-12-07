@@ -5,10 +5,10 @@ RSpec.describe "Admin API forks", type: :request do
   include AdminApiHelpers
 
   let(:software) { create(:software, name: "parent") }
-  let!(:link) { WarpEngine::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "far", status: "pending") }
+  let!(:link) { WarpEngine::Feeds::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "far", status: "pending") }
 
   it "lists the announced forks by status" do
-    WarpEngine::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "seen", status: "visible")
+    WarpEngine::Feeds::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "seen", status: "visible")
 
     api_get "/forks", params: { status: "pending" }
 

@@ -19,9 +19,9 @@ module WarpEngine
     class SyncDSL
       # The settings that moved into the direction blocks in 5.0; naming one
       # here raises ArgumentError with where it went.
-      MOVED = (%i[enabled software_switch timeout] + Sync::Outbound.lists).freeze
+      MOVED = (%i[enabled software_switch timeout] + Feeds::Sync::Outbound.lists).freeze
 
-      # Creates a DSL writing into the WarpEngine::Sync::Configuration +settings+.
+      # Creates a DSL writing into the WarpEngine::Feeds::Sync::Configuration +settings+.
       def initialize(settings)
         @settings = settings
       end
@@ -32,10 +32,10 @@ module WarpEngine
       # Sets how many days the events are kept.
       def event_retention_days(value) = @settings.event_retention_days = value.to_i
 
-      # Evaluates +block+ on the WarpEngine::Sync::Outbound settings.
+      # Evaluates +block+ on the WarpEngine::Feeds::Sync::Outbound settings.
       def outbound(&block) = SyncDirectionDSL.new(@settings.outbound).instance_eval(&block)
 
-      # Evaluates +block+ on the WarpEngine::Sync::Inbound settings.
+      # Evaluates +block+ on the WarpEngine::Feeds::Sync::Inbound settings.
       def inbound(&block) = SyncDirectionDSL.new(@settings.inbound).instance_eval(&block)
 
       # Each MOVED name raises ArgumentError pointing at the outbound block.
@@ -46,7 +46,7 @@ module WarpEngine
 
     # The <tt>outbound do ... end</tt> and <tt>inbound do ... end</tt> blocks of
     # WarpEngine::Configuration::SyncDSL; every method writes one setting of the
-    # direction (WarpEngine::Sync::Outbound or WarpEngine::Sync::Inbound), and a
+    # direction (WarpEngine::Feeds::Sync::Outbound or WarpEngine::Feeds::Sync::Inbound), and a
     # setting the direction does not have raises ArgumentError.
     class SyncDirectionDSL
       # Creates a DSL writing into the direction settings +settings+.
@@ -71,7 +71,7 @@ module WarpEngine
 
       # Each list setting of either direction is a method taking the values,
       # as arguments or one Array.
-      Sync::Outbound.lists.each do |list|
+      Feeds::Sync::Outbound.lists.each do |list|
         define_method(list) { |*values| write(list, values.flatten.map(&:to_s).uniq) }
       end
 

@@ -12,8 +12,8 @@ module WarpEngine
     # Has its gallery (+software_images+, +images+), kept +releases+ and their
     # +downloads+, kept +links+ (WarpEngine::Catalog::SoftwareLink), its kept +source+
     # (WarpEngine::Catalog::SoftwareSource), its +ci_repository+, the +forks+ other
-    # engines announced (WarpEngine::Forks::SoftwareFork), its +sync_events+ and its
-    # fediverse actor (+ap_actor+, WarpEngine::ActivityPub::Actor);
+    # engines announced (WarpEngine::Feeds::Forks::SoftwareFork), its +sync_events+ and its
+    # fediverse actor (+ap_actor+, WarpEngine::Feeds::ActivityPub::Actor);
     # images, links, the source and releases are editable as nested attributes. Filter scopes:
     # +with_statuses+, +with_platform+, +with_category+, +with_owner+ (each a
     # no-op for a blank value) and +search+ (title or name contains the text).
@@ -34,9 +34,9 @@ module WarpEngine
       has_many :links, -> { kept }, class_name: "WarpEngine::Catalog::SoftwareLink", foreign_key: :software_id, inverse_of: :software
       has_one :source, -> { kept }, class_name: "WarpEngine::Catalog::SoftwareSource", foreign_key: :software_id, inverse_of: :software
       has_one :ci_repository, -> { kept }, foreign_key: :software_id, class_name: "WarpEngine::Ci::Repository"
-      has_many :forks, -> { kept }, class_name: "WarpEngine::Forks::SoftwareFork", foreign_key: :software_id, inverse_of: :software
-      has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, foreign_key: :software_id, inverse_of: :software, class_name: "WarpEngine::Sync::Event"
-      has_one :ap_actor, -> { kept }, class_name: "WarpEngine::ActivityPub::Actor", foreign_key: :software_id, inverse_of: :software
+      has_many :forks, -> { kept }, class_name: "WarpEngine::Feeds::Forks::SoftwareFork", foreign_key: :software_id, inverse_of: :software
+      has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, foreign_key: :software_id, inverse_of: :software, class_name: "WarpEngine::Feeds::Sync::Event"
+      has_one :ap_actor, -> { kept }, class_name: "WarpEngine::Feeds::ActivityPub::Actor", foreign_key: :software_id, inverse_of: :software
 
       accepts_nested_attributes_for :software_images, allow_destroy: true
       accepts_nested_attributes_for :links, allow_destroy: true
@@ -44,7 +44,7 @@ module WarpEngine
       accepts_nested_attributes_for :releases, allow_destroy: true
 
       normalizes :category, with: ->(value) { value.to_s.strip.presence }
-      normalizes :fork_of_engine, with: ->(value) { Forks.normalize_url(value) }
+      normalizes :fork_of_engine, with: ->(value) { Feeds::Forks.normalize_url(value) }
       normalizes :fork_of_name, :fork_of_version, :fork_of_repo, with: ->(value) { value.to_s.strip.presence }
       normalizes :directory_name, with: ->(value) { value.to_s.strip.upcase.presence }
       normalizes :disabled_kinds, with: ->(value) { Platform.kind_list(value).presence }

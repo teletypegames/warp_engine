@@ -127,12 +127,12 @@ module WarpEngine
           # The +SoftwareFork+ schema: a fork another engine announced.
           def software_fork
             named("SoftwareFork", { id: S.id, softwareId: S.integer, softwareName: text, engineUrl: S.string, name: S.string,
-                                    title: text, status: S.enum(Forks::SoftwareFork::STATUSES), checkedAt: S.nullable(S.datetime),
+                                    title: text, status: S.enum(WarpEngine::Feeds::Forks::SoftwareFork::STATUSES), checkedAt: S.nullable(S.datetime),
                                     lastError: text, **timestamps })
           end
 
           # The body of moderating a fork.
-          def software_fork_body = S.object({ status: S.enum(Forks::SoftwareFork::STATUSES) })
+          def software_fork_body = S.object({ status: S.enum(WarpEngine::Feeds::Forks::SoftwareFork::STATUSES) })
 
           # The +SoftwareImage+ schema.
           def software_image
@@ -308,7 +308,7 @@ module WarpEngine
 
           # The +SyncPeer+ schema, an engine (or place) this one syncs with.
           def sync_peer
-            named("SyncPeer", { id: S.id, label: S.string, transport: S.enum(WarpEngine::Sync::Transports.keys),
+            named("SyncPeer", { id: S.id, label: S.string, transport: S.enum(WarpEngine::Feeds::Sync::Transports.keys),
                                 transportOptions: S.object({}, additional: true, description: "The transport's settings, e.g. host"),
                                 secretPrefix: S.nullable(S.string("The first characters of the secret")),
                                 outboundEnabled: S.boolean, inboundEnabled: S.boolean,
@@ -320,7 +320,7 @@ module WarpEngine
 
           # The body of adding or changing a sync peer.
           def sync_peer_body
-            S.object({ label: S.string, transport: S.enum(WarpEngine::Sync::Transports.keys, "Default: http"),
+            S.object({ label: S.string, transport: S.enum(WarpEngine::Feeds::Sync::Transports.keys, "Default: http"),
                        transportOptions: S.object({}, additional: true, description: "The transport's settings (http: host)"),
                        secret: S.string("The transport's secret (http: the token the other engine issued); write-only, empty keeps the stored one"),
                        outboundEnabled: S.boolean("Push our releases to it"), inboundEnabled: S.boolean("Accept its pushes"),
@@ -363,7 +363,7 @@ module WarpEngine
 
           # The +SyncStatus+ schema: one peer and direction of a software's sync state.
           def sync_status
-            named("SyncStatus", { peerId: S.integer, peer: S.string, direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS),
+            named("SyncStatus", { peerId: S.integer, peer: S.string, direction: S.enum(WarpEngine::Feeds::Sync::Event::DIRECTIONS),
                                   reason: S.nullable(S.string("Why the newest release would not go (outbound)")),
                                   event: { anyOf: [ S.ref("SyncEvent"), { type: "null" } ] } })
           end
@@ -381,7 +381,7 @@ module WarpEngine
                                 skipped: S.array(S.string) })
           end
 
-          # The body of a sync run (WarpEngine::Sync::Criteria).
+          # The body of a sync run (WarpEngine::Feeds::Sync::Criteria).
           def sync_run_body
             list = ->(description) { S.array(S.string, description) }
             S.object({
@@ -398,8 +398,8 @@ module WarpEngine
           # The +SyncEvent+ schema, one line of the sync log.
           def sync_event
             named("SyncEvent", {
-              id: S.id, syncPeerId: S.nullable(S.integer), softwareId: S.nullable(S.integer), direction: S.enum(WarpEngine::Sync::Event::DIRECTIONS),
-              status: S.enum(WarpEngine::Sync::Event::STATUSES), softwareName: text, platform: text, version: text,
+              id: S.id, syncPeerId: S.nullable(S.integer), softwareId: S.nullable(S.integer), direction: S.enum(WarpEngine::Feeds::Sync::Event::DIRECTIONS),
+              status: S.enum(WarpEngine::Feeds::Sync::Event::STATUSES), softwareName: text, platform: text, version: text,
               releaseId: S.nullable(S.integer), step: text, httpStatus: S.nullable(S.integer), message: text,
               filesCount: S.nullable(S.integer), bytes: S.nullable(S.integer), durationMs: S.nullable(S.integer),
               attempt: S.nullable(S.integer), tokenPrefix: text, **timestamps
@@ -472,7 +472,7 @@ module WarpEngine
 
           # The +ApActor+ schema: a fediverse actor of this engine.
           def ap_actor
-            named("ApActor", { id: S.id, kind: S.enum(WarpEngine::ActivityPub::Actor::KINDS), softwareId: S.nullable(S.integer),
+            named("ApActor", { id: S.id, kind: S.enum(WarpEngine::Feeds::ActivityPub::Actor::KINDS), softwareId: S.nullable(S.integer),
                                softwareName: text, handle: S.string("The name of @name@domain"), address: S.string("@name@domain"),
                                url: S.string("The actor's ActivityPub address"), enabled: S.boolean,
                                followersCount: S.integer, notesCount: S.integer, **timestamps })
@@ -499,7 +499,7 @@ module WarpEngine
           # The +ApDelivery+ schema: one activity sent to one inbox.
           def ap_delivery
             named("ApDelivery", { id: S.id, actorId: S.nullable(S.integer), activityType: S.string, activityUri: text,
-                                  inbox: S.string, status: S.enum(WarpEngine::ActivityPub::Delivery::STATUSES), httpStatus: S.nullable(S.integer),
+                                  inbox: S.string, status: S.enum(WarpEngine::Feeds::ActivityPub::Delivery::STATUSES), httpStatus: S.nullable(S.integer),
                                   message: text, attempts: S.integer, deliveredAt: S.nullable(S.datetime), **timestamps })
           end
 
@@ -520,7 +520,7 @@ module WarpEngine
           # The +ApRemoteFollow+ schema: another engine this one follows.
           def ap_remote_follow
             named("ApRemoteFollow", { id: S.id, actorUri: S.string, handle: text, engineUrl: text,
-                                      status: S.enum(WarpEngine::ActivityPub::RemoteFollow::STATUSES), lastError: text,
+                                      status: S.enum(WarpEngine::Feeds::ActivityPub::RemoteFollow::STATUSES), lastError: text,
                                       releasesCount: S.integer, **timestamps })
           end
 

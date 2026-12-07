@@ -2,7 +2,7 @@ module WarpEngine
   class Configuration
     # The <tt>activity_pub do ... end</tt> block of
     # WarpEngine::Configuration::DSL; every method writes one setting of
-    # WarpEngine::ActivityPub::Configuration.
+    # WarpEngine::Feeds::ActivityPub::Configuration.
     #
     #   activity_pub do
     #     enabled true
@@ -12,7 +12,7 @@ module WarpEngine
     #     blocked_domains %w[spam.example]
     #   end
     class ActivityPubDSL
-      # Creates a DSL writing into the WarpEngine::ActivityPub::Configuration +settings+.
+      # Creates a DSL writing into the WarpEngine::Feeds::ActivityPub::Configuration +settings+.
       def initialize(settings)
         @settings = settings
       end
@@ -41,7 +41,7 @@ module WarpEngine
       # Sets the public page of a software, a format string with <tt>%{name}</tt>.
       def software_url(value) = @settings.software_url = value.to_s
 
-      # Sets the text of a post (see WarpEngine::ActivityPub::Content).
+      # Sets the text of a post (see WarpEngine::Feeds::ActivityPub::Content).
       def note_template(value) = @settings.note_template = value.to_s
 
       # Sets the hashtags every post carries, as arguments or one Array.

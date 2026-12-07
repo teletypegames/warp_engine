@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/activity_pub_helpers"
 
-RSpec.describe WarpEngine::ActivityPub::CatalogService do
+RSpec.describe WarpEngine::Feeds::ActivityPub::CatalogService do
   include ActivityPubHelpers
   include ActiveJob::TestHelper
 
@@ -12,7 +12,7 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
   before { configure_activity_pub }
 
   def follow(actor, uri = "https://social.example/users/bob", shared_inbox: "https://social.example/inbox")
-    WarpEngine::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: uri, inbox: "#{uri}/inbox", shared_inbox: shared_inbox, domain: URI.parse(uri).host)
+    WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: uri, inbox: "#{uri}/inbox", shared_inbox: shared_inbox, domain: URI.parse(uri).host)
   end
 
   describe "#publish" do
@@ -25,12 +25,12 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       note = service.publish(release)
 
       expect(note).to have_attributes(ap_actor_id: actor.id, release_id: release.id, delivered: true)
-      deliveries = WarpEngine::ActivityPub::Delivery.order(:id).to_a
+      deliveries = WarpEngine::Feeds::ActivityPub::Delivery.order(:id).to_a
       expect(deliveries.map { |d| [ d.activity_type, d.inbox ] }).to eq([ %w[Create https://social.example/inbox], [ "Announce", "https://other.example/users/carol/inbox" ] ])
       create_payload = JSON.parse(deliveries.first.payload)
       expect(create_payload.dig("object", "content")).to include("Ariadne 1.0.0 is out for", "First maze.")
       expect(create_payload.dig("object", "we:version")).to eq("1.0.0")
-      expect(enqueued_jobs.count { |job| job["job_class"] == "WarpEngine::ActivityPub::DeliveryJob" }).to eq(2)
+      expect(enqueued_jobs.count { |job| job["job_class"] == "WarpEngine::Feeds::ActivityPub::DeliveryJob" }).to eq(2)
     end
 
     it "sends an Update when the same version is published again" do
@@ -38,8 +38,8 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       follow(service.actor_for(software))
       service.publish(release)
 
-      expect { service.publish(release) }.not_to(change { WarpEngine::ActivityPub::Note.count })
-      expect(WarpEngine::ActivityPub::Delivery.order(:id).last.activity_type).to eq("Update")
+      expect { service.publish(release) }.not_to(change { WarpEngine::Feeds::ActivityPub::Note.count })
+      expect(WarpEngine::Feeds::ActivityPub::Delivery.order(:id).last.activity_type).to eq("Update")
     end
 
     it "posts nothing for a dev build, a hidden status or while off" do
@@ -48,13 +48,13 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       expect(service.publish(create(:release, software: hidden, version: "1.0.0"))).to be_nil
       configure_activity_pub(enabled: false)
       expect(service.publish(create(:release, software: software, version: "2.0.0"))).to be_nil
-      expect(WarpEngine::ActivityPub::Note.count).to eq(0)
+      expect(WarpEngine::Feeds::ActivityPub::Note.count).to eq(0)
     end
 
     it "posts a beta with the pre-release line" do
       note = service.publish(create(:release, software: software, version: "2.0.0-beta.1"))
 
-      expect(WarpEngine::ActivityPub::Documents.note(note)[:content]).to include(WarpEngine::ActivityPub::Content::BETA_LINE)
+      expect(WarpEngine::Feeds::ActivityPub::Documents.note(note)[:content]).to include(WarpEngine::Feeds::ActivityPub::Content::BETA_LINE)
     end
 
     it "gives no actor to a name that is not a handle or is reserved" do
@@ -72,7 +72,7 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       service.remove(release)
 
       expect(note.reload.deleted_at).to be_present
-      expect(WarpEngine::ActivityPub::Delivery.order(:id).last.activity_type).to eq("Delete")
+      expect(WarpEngine::Feeds::ActivityPub::Delivery.order(:id).last.activity_type).to eq("Delete")
     end
 
     it "deletes the actor of a removed software" do
@@ -82,7 +82,7 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       service.remove(software)
 
       expect(actor.reload.deleted_at).to be_present
-      expect(JSON.parse(WarpEngine::ActivityPub::Delivery.last.payload)["object"]).to eq(WarpEngine::ActivityPub.actor_url(actor.id))
+      expect(JSON.parse(WarpEngine::Feeds::ActivityPub::Delivery.last.payload)["object"]).to eq(WarpEngine::Feeds::ActivityPub.actor_url(actor.id))
     end
   end
 
@@ -94,11 +94,11 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
       dry = service.backfill(dry_run: true)
       expect(dry.actors).to eq([ "ariadne" ])
       expect(dry.notes).to eq([ "ariadne 1.0.0" ])
-      expect(WarpEngine::ActivityPub::Note.count).to eq(0)
+      expect(WarpEngine::Feeds::ActivityPub::Note.count).to eq(0)
 
       service.backfill
-      expect(WarpEngine::ActivityPub::Note.pluck(:delivered)).to eq([ false ])
-      expect(WarpEngine::ActivityPub::Delivery.count).to eq(0)
+      expect(WarpEngine::Feeds::ActivityPub::Note.pluck(:delivered)).to eq([ false ])
+      expect(WarpEngine::Feeds::ActivityPub::Delivery.count).to eq(0)
       expect(service.backfill.notes).to be_empty
     end
   end
@@ -118,7 +118,7 @@ RSpec.describe WarpEngine::ActivityPub::CatalogService do
     service.block_domain(domain: "Social.Example", reason: "spam")
 
     expect(actor.followers.count).to eq(0)
-    expect(WarpEngine::ActivityPub.blocked?("eu.social.example")).to be(true)
-    expect(service.deliver(actor, { type: "Create", id: "x" }, [ WarpEngine::ActivityPub::RemoteService::Recipient.new("https://social.example/inbox") ])).to eq(0)
+    expect(WarpEngine::Feeds::ActivityPub.blocked?("eu.social.example")).to be(true)
+    expect(service.deliver(actor, { type: "Create", id: "x" }, [ WarpEngine::Feeds::ActivityPub::RemoteService::Recipient.new("https://social.example/inbox") ])).to eq(0)
   end
 end

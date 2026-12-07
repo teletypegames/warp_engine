@@ -13,21 +13,21 @@ module WarpEngine
     attribute :fork_counts
 
     # The enabled fediverse actors of the softwares as a Hash of software id
-    # to WarpEngine::ActivityPub::Actor, or +nil+ until #fediverse_actor first loads them.
+    # to WarpEngine::Feeds::ActivityPub::Actor, or +nil+ until #fediverse_actor first loads them.
     attribute :fediverse_actors
 
-    # Returns the enabled WarpEngine::ActivityPub::Actor of +software+, or +nil+ (always
-    # +nil+ while WarpEngine::ActivityPub is off).
+    # Returns the enabled WarpEngine::Feeds::ActivityPub::Actor of +software+, or +nil+ (always
+    # +nil+ while WarpEngine::Feeds::ActivityPub is off).
     def fediverse_actor(software)
-      return nil unless ActivityPub.enabled?
+      return nil unless Feeds::ActivityPub.enabled?
 
-      self.fediverse_actors ||= ActivityPub::Actor.enabled.for_software.index_by(&:software_id)
+      self.fediverse_actors ||= Feeds::ActivityPub::Actor.enabled.for_software.index_by(&:software_id)
       fediverse_actors[software.id]
     end
 
     # Returns how many forks of +software+ are listed: the kept softwares of
     # this engine that name it as their parent and its visible
-    # WarpEngine::Forks::SoftwareFork records.
+    # WarpEngine::Feeds::Forks::SoftwareFork records.
     def fork_count(software)
       self.fork_counts ||= load_fork_counts
       fork_counts.fetch(software.name, 0)
@@ -54,11 +54,11 @@ module WarpEngine
 
     def load_fork_counts
       counts = Hash.new(0)
-      own = Forks.engine_url
+      own = Feeds::Forks.engine_url
       if own
         Catalog::Software.kept.where(fork_of_engine: own).group(:fork_of_name).count.each { |name, count| counts[name] += count }
       end
-      Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count.each { |name, count| counts[name] += count }
+      Feeds::Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count.each { |name, count| counts[name] += count }
       counts
     end
   end

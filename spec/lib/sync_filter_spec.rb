@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::Sync::Filter do
+RSpec.describe WarpEngine::Feeds::Sync::Filter do
   include SyncHelpers
 
   let(:software) { build(:software, name: "blessingofra", platform: "c64", status: "released", category: "game") }
@@ -74,7 +74,7 @@ RSpec.describe WarpEngine::Sync::Filter do
     expect(kinds - %w[package html]).to be_empty
   end
 
-  describe WarpEngine::Sync::Configuration do
+  describe WarpEngine::Feeds::Sync::Configuration do
     it "is off in both directions with stable only by default" do
       config = described_class.new
 

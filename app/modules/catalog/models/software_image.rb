@@ -8,11 +8,11 @@ module WarpEngine
     # the flag on the software's other images. An image may be given as an
     # upload in #file_upload, which is stored on validation. Its +origin+ says
     # who set it: +local+ (the admin, the Admin API, the CI) or +sync+ (another
-    # engine, WarpEngine::Sync::ImagesService).
+    # engine, WarpEngine::Feeds::Sync::ImagesService).
     #
     # Every change is published as the <tt>warp_engine.software_images</tt>
     # notification (NOTIFICATION) with the +software_id+ and the +origin+, so
-    # outbound sync can send the images on (WarpEngine::Sync::SyncService#dispatch_images).
+    # outbound sync can send the images on (WarpEngine::Feeds::Sync::SyncService#dispatch_images).
     class SoftwareImage < ApplicationRecord
       # The values of +origin+.
       ORIGINS = %w[local sync].freeze

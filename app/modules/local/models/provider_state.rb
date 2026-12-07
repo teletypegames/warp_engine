@@ -4,7 +4,7 @@ module WarpEngine
     # (a WarpEngine::Local::Providers class), its +role+, its +state+ (one of
     # STATES), the +settings+ it stored (URLs, user names) and its +secrets+
     # (tokens, passwords), kept encrypted like a sync peer's secret
-    # (WarpEngine::Sync::SecretBox), and the +last_error+.
+    # (WarpEngine::Feeds::Sync::SecretBox), and the +last_error+.
     class ProviderState < ApplicationRecord
       self.table_name = "local_providers"
 
@@ -25,7 +25,7 @@ module WarpEngine
 
       # Returns the secrets as a Hash (empty when none are stored or they do not decrypt).
       def secrets
-        plain = Sync::SecretBox.decrypt(self[:secrets])
+        plain = Feeds::Sync::SecretBox.decrypt(self[:secrets])
         plain ? JSON.parse(plain) : {}
       rescue JSON::ParserError
         {}
@@ -33,7 +33,7 @@ module WarpEngine
 
       # Stores +value+ (a Hash) encrypted.
       def secrets=(value)
-        self[:secrets] = Sync::SecretBox.encrypt(JSON.generate(value.to_h))
+        self[:secrets] = Feeds::Sync::SecretBox.encrypt(JSON.generate(value.to_h))
       end
 
       # Records the state +state+ and the error +message+ (or none).

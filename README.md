@@ -299,7 +299,7 @@ with the gem. The rest of the engine is not typed: its reference is the RDoc.
 | CI | `WarpEngine::Ci::_Adapter` | `ci` |
 | Scm | `WarpEngine::Ci::Scm::_Adapter` | `scm` |
 | Store registry | `WarpEngine::Clients::StoreRegistry::_Registry` | `store_registry` |
-| Sync transport | subclass of `WarpEngine::Sync::Transport` | `register_sync_transport` |
+| Sync transport | subclass of `WarpEngine::Feeds::Sync::Transport` | `register_sync_transport` |
 | Feed type | subclass of `WarpEngine::Feeds::Base` (`Static`, `Dynamic`) | `register_feed_type` |
 
 The value objects the seams pass around are typed with them (`Storage::Location`,
@@ -1668,13 +1668,14 @@ selection    — (per caller: SoftwareService)  WarpEngine::Catalog::Selection �
 models/seams Software, Release, ReleaseAsset · Storage, AccessPolicy, Images, DownloadService
 ```
 
-Every type has the same shape. `app/modules/feeds/lib/TYPE.rb` holds the feed
+Every type is a module of its own. `app/modules/feeds/TYPE.rb` holds the feed
 class: it reads and checks its options, describes itself for `GET /api/service`, and
-draws its routes (dynamic) or syncs (static). The objects that do the work live in
-the folder beside it and take the feed: `Directory::Builder` (with `Directory::IndexFile`,
-`Directory::Layouts`, `Directory::Preview`) and `Assembly64::Catalog` (with `Assembly64::Query`).
-A dynamic type's controller lives in `app/controllers/warp_engine` — the catalog API's
-under `api/`, the others' under `feeds/`. Names and texts written for small machines
+draws its routes (dynamic) or syncs (static). `app/modules/feeds/TYPE/` holds its layers:
+the objects that do the work in `lib/` and take the feed — `Directory::Builder` (with
+`Directory::IndexFile`, `Directory::Layouts`, `Directory::Preview`), `Assembly64::Catalog`
+(with `Assembly64::Query`) — and its controllers (`Feeds::Assembly64::SearchController`),
+models, services and jobs. The catalog API's controllers stay in the `catalog` module.
+Names and texts written for small machines
 (`WarpEngine::Names`) are shared, so a title reads the same on a directory and on Assembly64.
 
 - **`wecp`**, the WarpEngine Catalog Protocol: the JSON API under `/api` and the files
@@ -2181,7 +2182,7 @@ its own account of who fetched what without reaching into `DownloadService`.
 ## Sync
 
 Engines copy releases to one another (4.5; peers, directions and transports since
-5.0). Each partner is a `WarpEngine::Sync::Peer` (admin: *Sync Peers*; Admin API:
+5.0). Each partner is a `WarpEngine::Feeds::Sync::Peer` (admin: *Sync Peers*; Admin API:
 `sync_peers`), and sync runs in two directions, each switched on and filtered on its
 own in the initializer:
 
@@ -2247,7 +2248,7 @@ Studio's channels*.
 ### Removals
 
 A release soft-deleted here (the admin, the Admin API, the dev-release cleanup) is
-removed on every outbound peer that would have got it: a `WarpEngine::Sync::RemovalJob`
+removed on every outbound peer that would have got it: a `WarpEngine::Feeds::Sync::RemovalJob`
 asks the peer's transport, logged as an outbound `remove` event. A soft-deleted
 software goes the same way, without a version. What came here by sync is not passed
 along. The `http` transport sends `DELETE /build/release?name=&version=` (no
@@ -2287,7 +2288,7 @@ adds the outbound peer on the local side with the token.
 ### Outbound
 
 After every publish of a release this engine made itself, the release goes to every peer
-that takes outbound pushes, through `WarpEngine::Sync::PushJob` on the host's job backend.
+that takes outbound pushes, through `WarpEngine::Feeds::Sync::PushJob` on the host's job backend.
 A release goes when:
 
 1. its channel is in `allowed_channels` (only `stable` by default);
@@ -2301,7 +2302,7 @@ A release goes when:
 
 The kind lists do not hold a release back; they choose its files. A platform's
 required kinds always go. The files are the ones the CI uploaded, still in the release's
-folder, plus `name-version.metadata.json` (`WarpEngine::Sync::Package`); a file missing
+folder, plus `name-version.metadata.json` (`WarpEngine::Feeds::Sync::Package`); a file missing
 under its own name (a software renamed since) comes from the path its release asset
 records, and an unpacked kind whose zip is gone is zipped again. A peer that does not
 answer is tried again, five times in all; a refusal on purpose (403: its inbound settings,
@@ -2310,7 +2311,7 @@ answer is tried again, five times in all; a refusal on purpose (403: its inbound
 The images follow (5.3): once a release went through a transport that carries images
 (`images?`: `http` and `rsync`), the software's gallery goes after it, and after every
 change of a gallery (the `warp_engine.software_images` notification, a few seconds later
-through `WarpEngine::Sync::ImagesJob`) it goes on its own to the peers its newest release
+through `WarpEngine::Feeds::Sync::ImagesJob`) it goes on its own to the peers its newest release
 would go to. Over `http` the gallery is a manifest of SHA-256 digests (`POST /build/images`):
 the other side keeps what it has, names what it lacks, those files follow one by one (`POST
 /build/images/upload`), then the manifest is applied — order, default image, and the images
@@ -2335,13 +2336,13 @@ left alone (409); changing a synced image here makes it `local`.
 
 ### Transports
 
-How a package reaches a peer is its transport, a `WarpEngine::Sync::Transport`. The
+How a package reaches a peer is its transport, a `WarpEngine::Feeds::Sync::Transport`. The
 engine ships two:
 
-- `http` (`WarpEngine::Sync::Transports::Http`): another WarpEngine's `/build`
+- `http` (`WarpEngine::Feeds::Sync::Transports::Http`): another WarpEngine's `/build`
   endpoints; what it has is read from its public `GET /api/softwares/:name/builds`.
   Options: `host`, and the `token` it issued for us as the secret.
-- `rsync` (5.1, `WarpEngine::Sync::Transports::Rsync`): a file mirror over SSH, no
+- `rsync` (5.1, `WarpEngine::Feeds::Sync::Transports::Rsync`): a file mirror over SSH, no
   catalog on the other side. A release lands in `<path>/<name>/<version>/` with the files
   the CI uploaded and `<name>-<version>.metadata.json`; files already there are
   replaced, others left alone; what is there is read with `rsync --list-only`. Options:
@@ -2366,7 +2367,7 @@ is sent by hand, in one of two modes: the newest allowed release of each softwar
 every allowed release, oldest version first (a *full sync*). A run either applies the
 configured outbound filters or leaves them out (then every software goes with every kind
 of file), sends the channels it is given, can be narrowed by software names, platforms,
-categories and statuses (`WarpEngine::Sync::Criteria`), and by default skips what the
+categories and statuses (`WarpEngine::Feeds::Sync::Criteria`), and by default skips what the
 peer already has (the transport's `existing`). Releases that came by sync are never sent.
 
 - **Sync Runner** (admin page): peers, mode, channels, filters on or off, narrowings;
@@ -2392,9 +2393,9 @@ bin/rails "warp_engine:sync:check[other-engine]"               # does the other 
 FILE=/run/secrets/token bin/rails "warp_engine:sync:inbound_token[other-engine]"
 ```
 
-With `events` on, every push and every inbound publish is a `WarpEngine::Sync::Event`, linked
+With `events` on, every push and every inbound publish is a `WarpEngine::Feeds::Sync::Event`, linked
 to its peer, software and release (admin: *Sync Events*; Admin API: `sync_events`);
-`:verbose` logs the releases a filter held back too. `WarpEngine::Sync::EventPruneJob`
+`:verbose` logs the releases a filter held back too. `WarpEngine::Feeds::Sync::EventPruneJob`
 deletes the events older than `event_retention_days`; the engine does not schedule it,
 add it to the host's recurring tasks (or run `rake warp_engine:sync:prune`).
 
@@ -2428,11 +2429,11 @@ forking off.
 engine (`POST <parent>/api/forks` with its own URL and the fork's name) — only
 when it announces, is not a local engine and has a public address. The parent
 reads the fork back through the child's `GET /api/software` and records it as a
-`WarpEngine::Forks::SoftwareFork` only when the fork really names one of its softwares; it
+`WarpEngine::Feeds::Forks::SoftwareFork` only when the fork really names one of its softwares; it
 waits as `pending` for an administrator (*Forks* in the admin, or
 `forks` in the Admin API) unless the moderation is `:auto`, and
 `warp_engine.fork_announced` (with `software_fork` and `software`) is instrumented
-so the host can tell someone. `WarpEngine::Forks::RecheckJob` verifies the links
+so the host can tell someone. `WarpEngine::Feeds::Forks::RecheckJob` verifies the links
 again and marks the vanished ones `gone`.
 
 ```ruby
@@ -2456,7 +2457,7 @@ warp_engine_source_verify:
   class: WarpEngine::Catalog::SourceVerifyJob
   schedule: every day at 4am
 warp_engine_fork_recheck:
-  class: WarpEngine::Forks::RecheckJob
+  class: WarpEngine::Feeds::Forks::RecheckJob
   schedule: every day at 5am
 ```
 
@@ -2824,24 +2825,41 @@ The engine is organised by module first, layer second:
 
 ```
 app/modules/
-  core/            WarpEngine itself: base classes, errors, configuration, storage, the engine
-  catalog/         WarpEngine::Catalog: software, releases, assets, downloads, images, the catalog API
-  platform/        WarpEngine::Platform: platforms, runtimes, /play
-  publish/         WarpEngine::Publish: /build/*, uploads, removals, asset coverage
-  ci/              WarpEngine::Ci: CI repositories, Woodpecker/GitLab, SCM adapters
-  access/          WarpEngine::Access: access policy, application tokens, device sign-in
-  clients/         WarpEngine::Clients: store engines, client configs, the store registry
-  feeds/           WarpEngine::Feeds: directories, WECP, inbound/outbound feeds
-  sync/            WarpEngine::Sync: peers, events, transports
-  forks/           WarpEngine::Forks
-  activity_pub/    WarpEngine::ActivityPub
-  local/           WarpEngine::Local: local providers and tasks
-  admin/           WarpEngine::Admin: the Admin API and the ActiveAdmin pages
-  sync.rb …        the module itself, beside its folder
+  core/              WarpEngine itself: base classes, errors, configuration, storage, the engine
+  catalog/           WarpEngine::Catalog: software, releases, assets, downloads, images
+  platform/          WarpEngine::Platform: platforms, runtimes, /play
+  publish/           WarpEngine::Publish: /build/*, uploads, removals, asset coverage
+  ci/                WarpEngine::Ci: CI repositories, Woodpecker/GitLab, SCM adapters
+  access/            WarpEngine::Access: access policy, application tokens, device sign-in
+  clients/           WarpEngine::Clients: store engines, client configs, the store registry
+  local/             WarpEngine::Local: local providers and tasks
+  admin/             WarpEngine::Admin: the Admin API and the ActiveAdmin pages
+  feeds.rb           WarpEngine::Feeds: the feed types, dispatch, validation
+  feeds/
+    shared/          WarpEngine::Feeds itself: Base, Delivery, DeliveryLog, Inbound, FeedDelivery, RefreshJob
+    wecp.rb          WarpEngine::Feeds::Wecp: the catalog API (WECP)
+    directory.rb     WarpEngine::Feeds::Directory: file folders for the retro machines
+    directory/
+    assembly64.rb    WarpEngine::Feeds::Assembly64: the Assembly64 search API
+    assembly64/
+    sync.rb          WarpEngine::Feeds::Sync: releases copied between engines
+    sync/            its peers, events, transports, jobs and admin
+    forks.rb         WarpEngine::Feeds::Forks
+    forks/
+    activity_pub.rb  WarpEngine::Feeds::ActivityPub
+    activity_pub/
+  catalog.rb …       a module itself, beside its folder
 ```
 
+A feed type is a module of its own under `feeds/`: `feeds/TYPE.rb` is the feed class
+(options, `validate!`, `descriptor`, `draw_routes` or `sync!`, and the type's settings as
+class methods: `Feeds::Sync.outbound?`, `Feeds::ActivityPub.enabled?`), and `feeds/TYPE/`
+holds its layers. `feeds/shared/` is what all feeds share, loaded into `WarpEngine::Feeds`
+the way `core/` is loaded into `WarpEngine`.
+
 Inside a module the folders are its layers, each loaded into the module's namespace
-(`app/modules/sync/services/push_service.rb` is `WarpEngine::Sync::PushService`):
+(`app/modules/catalog/services/download_service.rb` is `WarpEngine::Catalog::DownloadService`,
+`app/modules/feeds/sync/jobs/push_job.rb` is `WarpEngine::Feeds::Sync::PushJob`):
 
 | Layer | Holds | Loaded by |
 |---|---|---|
@@ -2857,8 +2875,39 @@ Only `models` and `repositories` call a model class (`Software.where`, `Peer.cre
 else asks a repository. A repository is an instance over an optional narrower scope
 (`Catalog::ReleaseRepository.new(software.releases)`), and its class answers for a default
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
-is listed in `WarpEngine::LayerCheck::DEPENDENCIES`. `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
+is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 11.0
+
+11.0 puts every feed type under `feeds/` (see *Modules and layers*): the sync, forks and
+ActivityPub modules are now modules of their feed. The URLs, the route helpers, the tables,
+the JSON, the Admin API and the models' param keys are unchanged; Ruby names are not.
+
+1. **Drain the job queue first** (queued jobs carry the old class names), then deploy.
+2. **Run the migrations.** `20261208090001_rename_warp_engine_11_types` rewrites the
+   polymorphic type columns (`application_tokens.owner_type`, `softwares.owner_type`,
+   `device_grants.subject_type`, `sync_peers.created_by_type`).
+3. **Rename the constants:** `WarpEngine::Sync::X` → `WarpEngine::Feeds::Sync::X`,
+   `WarpEngine::Forks::X` → `WarpEngine::Feeds::Forks::X`, `WarpEngine::ActivityPub::X` →
+   `WarpEngine::Feeds::ActivityPub::X` (models, repositories, services, jobs, serializers,
+   controllers, `Configuration`, `Transports` …). In `config/recurring.yml`:
+   `WarpEngine::Sync::EventPruneJob` → `WarpEngine::Feeds::Sync::EventPruneJob`,
+   `WarpEngine::ActivityPub::PruneJob` → `WarpEngine::Feeds::ActivityPub::PruneJob`,
+   `WarpEngine::Forks::RecheckJob` → `WarpEngine::Feeds::Forks::RecheckJob`.
+4. **The module helpers are class methods of the feed class now:** `WarpEngine::Sync.config`,
+   `.outbound?`, `.inbound?` → `WarpEngine::Feeds::Sync.*`; `WarpEngine::Forks.config`,
+   `.engine_url`, `.normalize_url`, `.own?`, `.public_url?`, `.announce?`,
+   `.accept_announcements?`, `.denied?` → `WarpEngine::Feeds::Forks.*`;
+   `WarpEngine::ActivityPub.config`, `.enabled?`, `.base_url`, `.domain`, `.actor_url` … and
+   its constants (`CONTENT_TYPE`, `PUBLIC` …) → `WarpEngine::Feeds::ActivityPub.*`;
+   `WarpEngine::Sync::SOURCES` → `WarpEngine::Feeds::Sync::SOURCES`,
+   `WarpEngine::Forks::PRIVATE_RANGES` → `WarpEngine::Feeds::Forks::PRIVATE_RANGES`.
+5. `WarpEngine::Feeds::Assembly64Controller` → `WarpEngine::Feeds::Assembly64::SearchController`;
+   the shared feed code (`WarpEngine::Feeds::Base`, `Delivery`, `Inbound`, `FeedDelivery` …)
+   keeps its names.
+6. Host routes that point at a moved controller take its new path, e.g.
+   `to: "activity_pub/actors#show"` → `to: "feeds/activity_pub/actors#show"`.
 
 ## Upgrading to 10.0
 

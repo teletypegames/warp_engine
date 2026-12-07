@@ -24,8 +24,8 @@ module WarpEngine
 
       # [runner]  callable taking the command Array and the timeout, returning
       #           <tt>[output, success]</tt> (default: runs git)
-      # [timeout] seconds the check may take (default WarpEngine::Forks::Configuration#timeout)
-      def initialize(runner: nil, timeout: Forks.config.timeout)
+      # [timeout] seconds the check may take (default WarpEngine::Feeds::Forks::Configuration#timeout)
+      def initialize(runner: nil, timeout: Feeds::Forks.config.timeout)
         @runner = runner || method(:run_git)
         @timeout = timeout
       end
@@ -51,7 +51,7 @@ module WarpEngine
 
       # Checks every source that was never checked, and the ones checked longer
       # ago than +older_than+. Returns how many were checked.
-      def verify_due(older_than: Forks.config.recheck_days.days)
+      def verify_due(older_than: Feeds::Forks.config.recheck_days.days)
         sources = SoftwareSourceRepository.due_for_verification(older_than)
         sources.find_each.count { |source| verify(source) }
       end

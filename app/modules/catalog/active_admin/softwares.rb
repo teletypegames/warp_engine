@@ -72,8 +72,8 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     end
   end
 
-  sidebar "Sync", only: :show, if: -> { WarpEngine::Sync::PeerRepository.any_kept? } do
-    lines = WarpEngine::Sync::SyncService.new.status(resource)
+  sidebar "Sync", only: :show, if: -> { WarpEngine::Feeds::Sync::PeerRepository.any_kept? } do
+    lines = WarpEngine::Feeds::Sync::SyncService.new.status(resource)
     if lines.any?
       table_for lines do
         column("Peer") { |line| link_to line.peer.label, admin_sync_peer_path(line.peer) }
@@ -89,20 +89,20 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       end
       held = lines.find { |line| line.direction == "outbound" && line.reason }
       para "Not pushed: #{held.reason}", class: "we-muted" if held
-      if WarpEngine::Sync.outbound? && lines.any? { |line| line.direction == "outbound" }
+      if WarpEngine::Feeds::Sync.outbound? && lines.any? { |line| line.direction == "outbound" }
         para link_to("Push now", admin_sync_runner_path(softwares: resource.name, mode: "latest", filtered: "1", skip_existing: "1",
-                                                        channels: WarpEngine::Sync.config.outbound.allowed_channels,
+                                                        channels: WarpEngine::Feeds::Sync.config.outbound.allowed_channels,
                                                         peer_ids: lines.select { |line| line.direction == "outbound" }.map { |line| line.peer.id }))
       end
     else
       para "No peer takes part in sync", class: "we-muted"
     end
-    para link_to("All sync events of #{resource.name}", admin_sync_events_path(q: { software_id_eq: resource.id })) if WarpEngine::Sync.config.events?
+    para link_to("All sync events of #{resource.name}", admin_sync_events_path(q: { software_id_eq: resource.id })) if WarpEngine::Feeds::Sync.config.events?
   end
 
   sidebar "Forks", only: :show, if: -> { resource.fork? || WarpEngine::Current.fork_count(resource).positive? || resource.forks.exists? } do
     para "Fork of #{resource.fork_of_name} (#{resource.fork_of_engine})" if resource.fork?
-    forks = WarpEngine::Forks::ForkService.new.forks(resource)
+    forks = WarpEngine::Feeds::Forks::ForkService.new.forks(resource)
     para "#{forks.size} listed fork(s)"
     pending = resource.forks.where(status: "pending").count
     para link_to("#{pending} waiting for moderation", admin_software_forks_path(q: { software_id_eq: resource.id, status_eq: "pending" })) if pending.positive?
@@ -157,8 +157,8 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :story, as: :text, input_html: { rows: 8 }
       end
 
-      if WarpEngine::Sync.config.outbound.software_switch?
-        opt_in = WarpEngine::Sync.config.outbound.software_switch == :opt_in
+      if WarpEngine::Feeds::Sync.config.outbound.software_switch?
+        opt_in = WarpEngine::Feeds::Sync.config.outbound.software_switch == :opt_in
         f.inputs "Sync" do
           f.input :sync_enabled, as: :select, label: "Sync to other engines",
                   collection: [ [ "Default (#{opt_in ? 'off' : 'on'})", "" ], [ "On", true ], [ "Off", false ] ],

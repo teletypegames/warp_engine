@@ -47,7 +47,7 @@ module WarpEngine
       # [category]    a category key, or +nil+
       # [description] the repository and catalog description, or +nil+
       # [fork_of]     for a fork, its parent: a Hash with +engine+, +name+ and
-      #               optional +version+ and +repo+ (WarpEngine::Forks), or +nil+
+      #               optional +version+ and +repo+ (WarpEngine::Feeds::Forks), or +nil+
       # [license]     the license, or +nil+
       #
       # The repository becomes the software's WarpEngine::Catalog::SoftwareSource. Returns a Result. Raises Error before anything is created when the name,

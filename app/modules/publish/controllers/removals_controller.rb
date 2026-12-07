@@ -1,7 +1,7 @@
 module WarpEngine
   module Publish
     # Removes here what another engine pushed by sync, when it removed it
-    # there (WarpEngine::Sync::Transports::Http#deliver_removal). Needs a
+    # there (WarpEngine::Feeds::Sync::Transports::Http#deliver_removal). Needs a
     # token with the +sync+ scope in <tt>X-Update-Secret</tt> (see
     # WarpEngine::Access::UpdateAuthentication).
     class RemovalsController < ApiController
@@ -25,9 +25,9 @@ module WarpEngine
       # [name]    the software name
       # [version] the release version, or none for the software
       #
-      # Checks the peer through WarpEngine::Sync::InboundService#refuse_removal,
-      # removes through WarpEngine::Sync::InboundService#remove and logs an
-      # inbound WarpEngine::Sync::Event (step +remove+). Renders
+      # Checks the peer through WarpEngine::Feeds::Sync::InboundService#refuse_removal,
+      # removes through WarpEngine::Feeds::Sync::InboundService#remove and logs an
+      # inbound WarpEngine::Feeds::Sync::Event (step +remove+). Renders
       # <tt>{ "removed": [...], "software": ... }</tt>; 400 without a name,
       # and 401, 403, 404 and 409 as listed.
       def destroy
@@ -38,7 +38,7 @@ module WarpEngine
         name = params[:name].to_s
         return render(json: { error: "name is required" }, status: :bad_request) if name.blank?
 
-        service = Sync::InboundService.new
+        service = Feeds::Sync::InboundService.new
         if (refusal = service.refuse_removal(token: current_application_token))
           log(name, nil, refusal.status, refusal.message)
           return render(json: { error: refusal.message }, status: refusal.status)
@@ -57,7 +57,7 @@ module WarpEngine
       private
 
       def log(name, peer, status, message)
-        Sync::EventRepository.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
+        Feeds::Sync::EventRepository.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
                                   software_id: Catalog::SoftwareRepository.id_of(name), software_name: name,
                                   version: params[:version].presence, step: "remove", http_status: status, message: message,
                                   token_prefix: current_application_token&.token_prefix)

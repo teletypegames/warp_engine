@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ActivityPub::Signature do
+RSpec.describe WarpEngine::Feeds::ActivityPub::Signature do
   let(:key) { OpenSSL::PKey::RSA.generate(2048) }
   let(:body) { '{"type":"Follow"}' }
   let(:url) { "https://games.example/ap/inbox" }

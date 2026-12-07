@@ -73,7 +73,7 @@ module WarpEngine
       # Approves the pending tool grant +user_code+ for the administrator
       # +admin+ (an instance of the Admin API token owner class): the token gets
       # the scopes the grant asked for, and +sync:pair+ while anyone may pair
-      # (WarpEngine::Sync::Inbound#pairing_open?), and is owned by +admin+.
+      # (WarpEngine::Feeds::Sync::Inbound#pairing_open?), and is owned by +admin+.
       # Returns the grant. Raises UnknownCode (also for a catalog client's
       # grant) and NotConfigured.
       def approve_tool(user_code:, admin:)
@@ -81,7 +81,7 @@ module WarpEngine
 
         grant = find_pending_tool(user_code)
         scopes = Array(grant.scopes)
-        scopes |= [ Admin::Api::Scopes::PAIR ] if Sync.config.inbound.pairing_open?
+        scopes |= [ Admin::Api::Scopes::PAIR ] if Feeds::Sync.config.inbound.pairing_open?
         issue(grant, owner_type: WarpEngine.config.admin_api.owner_class_name, subject: admin, scopes: scopes)
       end
 

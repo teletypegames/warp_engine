@@ -5,7 +5,7 @@ module WarpEngine
     class PublishService
       # The ActiveSupport::Notifications event instrumented after every publish,
       # with +platform+, +name+, +version+, +software+, +release+, +source+
-      # (WarpEngine::Sync::SOURCES) and +peer+ (the WarpEngine::Sync::Peer of a
+      # (WarpEngine::Feeds::Sync::SOURCES) and +peer+ (the WarpEngine::Feeds::Sync::Peer of a
       # sync, else +nil+) in the payload.
       NOTIFICATION = "warp_engine.publish".freeze
 
@@ -22,9 +22,9 @@ module WarpEngine
       # those kinds go from its releases (WarpEngine::Catalog::DisabledKindsService).
       #
       # [source] where the upload came from: +:ci+ (default) or +:sync+, another
-      #          engine (WarpEngine::Sync), whose releases are not pushed on;
+      #          engine (WarpEngine::Feeds::Sync), whose releases are not pushed on;
       #          stored as the release's +origin+
-      # [peer]   the WarpEngine::Sync::Peer that pushed it, for +:sync+
+      # [peer]   the WarpEngine::Feeds::Sync::Peer that pushed it, for +:sync+
       #
       # Returns the WarpEngine::Catalog::Release. Raises StaleVersionError when the version
       # is older than the newest one published, ArgumentError for an unknown

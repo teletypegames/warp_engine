@@ -3,7 +3,7 @@ require "webmock/rspec"
 require "tmpdir"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::Sync::Transports::Http do
+RSpec.describe WarpEngine::Feeds::Sync::Transports::Http do
   include SyncHelpers
 
   let(:peer) { sync_peer(host: "https://other.example/warp/", secret: "tok3n") }
@@ -12,12 +12,12 @@ RSpec.describe WarpEngine::Sync::Transports::Http do
   let(:release) { build(:release, software: software, version: "1.0") }
 
   def package(files)
-    WarpEngine::Sync::Package.new(release: release, software: software, platform: WarpEngine::Platform.find!("c64"),
+    WarpEngine::Feeds::Sync::Package.new(release: release, software: software, platform: WarpEngine::Platform.find!("c64"),
                                   files: files, commit: "abcdef0")
   end
 
   it "is the builtin http transport with a host and a secret token" do
-    expect(WarpEngine::Sync::Transports.find("http")).to eq(described_class)
+    expect(WarpEngine::Feeds::Sync::Transports.find("http")).to eq(described_class)
     expect(described_class.options.map(&:name)).to eq(%w[host token])
     expect(described_class.options.find(&:secret).name).to eq("token")
     expect(described_class).to be_publishes
@@ -36,7 +36,7 @@ RSpec.describe WarpEngine::Sync::Transports::Http do
                   .to_return(status: 200, body: "{}")
       steps = []
 
-      delivery = transport.deliver(package([ WarpEngine::Sync::PackageFile.new(path: path, name: "game-1.0.prg", kind: "package") ])) { |step| steps << step }
+      delivery = transport.deliver(package([ WarpEngine::Feeds::Sync::PackageFile.new(path: path, name: "game-1.0.prg", kind: "package") ])) { |step| steps << step }
 
       expect(delivery.status).to eq("succeeded")
       expect(steps).to eq([ "upload:game-1.0.prg", "publish" ])
@@ -79,7 +79,7 @@ RSpec.describe WarpEngine::Sync::Transports::Http do
   it "raises Unreachable when the host does not answer" do
     stub_request(:post, %r{/build/publish}).to_raise(Errno::ECONNREFUSED)
 
-    expect { transport.deliver(package([])) }.to raise_error(WarpEngine::Sync::Transport::Unreachable, /other.example/)
+    expect { transport.deliver(package([])) }.to raise_error(WarpEngine::Feeds::Sync::Transport::Unreachable, /other.example/)
   end
 
   it "reads its body stream in pieces" do
@@ -91,13 +91,13 @@ RSpec.describe WarpEngine::Sync::Transports::Http do
   end
 
   it "wants an https host outside development and test, and a token on an outbound peer" do
-    expect(described_class.errors_for(WarpEngine::Sync::Peer.new(label: "x", outbound_enabled: true, transport_options: { "host" => "nope" })))
+    expect(described_class.errors_for(WarpEngine::Feeds::Sync::Peer.new(label: "x", outbound_enabled: true, transport_options: { "host" => "nope" })))
       .to include("Host must be an http(s) URL", "Token is required")
   end
 
   it "takes plain http outside development and test only to this machine or a private network" do
     allow(Rails.env).to receive(:local?).and_return(false)
-    errors = ->(host) { described_class.errors_for(WarpEngine::Sync::Peer.new(label: "x", outbound_enabled: false, transport_options: { "host" => host })) }
+    errors = ->(host) { described_class.errors_for(WarpEngine::Feeds::Sync::Peer.new(label: "x", outbound_enabled: false, transport_options: { "host" => host })) }
 
     expect(errors.call("http://games.example.org")).to eq([ "Host must use https" ])
     %w[http://localhost:8081 http://host.docker.internal:8081 http://10.0.0.5 http://192.168.1.2 http://[::1]:3000].each do |host|

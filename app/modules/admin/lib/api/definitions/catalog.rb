@@ -166,32 +166,32 @@ module WarpEngine
           end
 
           # Declares the +forks+ resource on +api+: the forks other engines
-          # announced (WarpEngine::Forks::SoftwareFork), list (filtered by status or
+          # announced (WarpEngine::Feeds::Forks::SoftwareFork), list (filtered by status or
           # software), get, and moderate (change the status).
           def forks(api)
             api.resource(:forks, label: "Forks") do |r|
               r.list "/forks", summary: "The forks other engines announced", item: X.software_fork,
-                     filters: { status: S.enum(Forks::SoftwareFork::STATUSES), softwareId: S.integer },
+                     filters: { status: S.enum(WarpEngine::Feeds::Forks::SoftwareFork::STATUSES), softwareId: S.integer },
                      sort: { createdAt: :created_at, checkedAt: :checked_at }, default_sort: "-createdAt" do |ctx|
-                scope = Forks::SoftwareForkRepository.kept.includes(:software)
+                scope = WarpEngine::Feeds::Forks::SoftwareForkRepository.kept.includes(:software)
                 scope = scope.where(status: ctx[:status]) if ctx[:status].present?
                 scope = scope.where(software_id: ctx[:softwareId]) if ctx[:softwareId].present?
-                ctx.list(scope, Forks::SoftwareForkAdminSerializer)
+                ctx.list(scope, WarpEngine::Feeds::Forks::SoftwareForkAdminSerializer)
               end
 
               r.get "/forks/:id", summary: "One announced fork", item: X.software_fork do |ctx|
-                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(Forks::SoftwareForkRepository.find_kept(ctx.id)))
+                ctx.ok(WarpEngine::Feeds::Forks::SoftwareForkAdminSerializer.render_as_hash(WarpEngine::Feeds::Forks::SoftwareForkRepository.find_kept(ctx.id)))
               end
 
               r.update "/forks/:id", summary: "Moderate an announced fork: visible lists it, hidden keeps it out",
                        body: X.software_fork_body, required: %i[status], item: X.software_fork do |ctx|
-                fork = Forks::SoftwareForkRepository.find_kept(ctx.id)
+                fork = WarpEngine::Feeds::Forks::SoftwareForkRepository.find_kept(ctx.id)
                 fork.assign_attributes(ctx.attributes)
-                ctx.ok(Forks::SoftwareForkAdminSerializer.render_as_hash(ctx.save!(fork)))
+                ctx.ok(WarpEngine::Feeds::Forks::SoftwareForkAdminSerializer.render_as_hash(ctx.save!(fork)))
               end
 
               r.delete "/forks/:id", summary: "Delete an announced fork (soft); a new announcement brings it back as pending" do |ctx|
-                Forks::SoftwareForkRepository.find_kept(ctx.id).soft_delete!
+                WarpEngine::Feeds::Forks::SoftwareForkRepository.find_kept(ctx.id).soft_delete!
                 ctx.no_content
               end
             end

@@ -5,7 +5,7 @@ RSpec.describe "Admin API blocked domains", type: :request do
   include AdminApiHelpers
 
   it "blocks and unblocks a domain for every public receiving feed, ActivityPub off or on" do
-    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(false)
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:enabled?).and_return(false)
 
     api_post "/blocked_domains", { domain: "spam.example", reason: "spam" }
     expect(response).to have_http_status(:created)

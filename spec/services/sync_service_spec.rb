@@ -3,7 +3,7 @@ require "webmock/rspec"
 require "tmpdir"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::Sync::SyncService do
+RSpec.describe WarpEngine::Feeds::Sync::SyncService do
   include SyncHelpers
   include ActiveJob::TestHelper
 
@@ -24,7 +24,7 @@ RSpec.describe WarpEngine::Sync::SyncService do
     it "queues a push to every outbound peer" do
       sync_peer(label: "Off", host: "https://off.example", secret: "x", outbound_enabled: false)
 
-      expect { described_class.new.dispatch(release) }.to have_enqueued_job(WarpEngine::Sync::PushJob).exactly(:once)
+      expect { described_class.new.dispatch(release) }.to have_enqueued_job(WarpEngine::Feeds::Sync::PushJob).exactly(:once)
     end
 
     it "does not push on what came by sync" do
@@ -39,18 +39,18 @@ RSpec.describe WarpEngine::Sync::SyncService do
 
     it "logs a held back release only when verbose" do
       sync_config(denied_softwares: %w[game])
-      expect { described_class.new.dispatch(release) }.not_to change(WarpEngine::Sync::Event, :count)
+      expect { described_class.new.dispatch(release) }.not_to change(WarpEngine::Feeds::Sync::Event, :count)
 
       sync_config(denied_softwares: %w[game], events: :verbose)
       described_class.new.dispatch(release)
-      expect(WarpEngine::Sync::Event.last).to have_attributes(status: "skipped", message: "game is in denied_softwares")
+      expect(WarpEngine::Feeds::Sync::Event.last).to have_attributes(status: "skipped", message: "game is in denied_softwares")
     end
 
     it "writes no event when the events are off" do
       sync_config(events: false)
 
-      expect { described_class.new.dispatch(release) }.to have_enqueued_job(WarpEngine::Sync::PushJob)
-      expect(WarpEngine::Sync::Event.count).to eq(0)
+      expect { described_class.new.dispatch(release) }.to have_enqueued_job(WarpEngine::Feeds::Sync::PushJob)
+      expect(WarpEngine::Feeds::Sync::Event.count).to eq(0)
     end
   end
 
@@ -94,27 +94,27 @@ RSpec.describe WarpEngine::Sync::SyncService do
   end
 
   it "prunes the old events" do
-    WarpEngine::Sync::Event.create!(direction: "outbound", status: "succeeded", created_at: 100.days.ago)
-    WarpEngine::Sync::Event.create!(direction: "outbound", status: "succeeded")
+    WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "succeeded", created_at: 100.days.ago)
+    WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "succeeded")
 
     expect(described_class.new.prune_events).to eq(1)
   end
 
-  describe WarpEngine::Sync::PushJob, "with criteria" do
+  describe WarpEngine::Feeds::Sync::PushJob, "with criteria" do
     it "hands the filter and skip_existing to the push" do
       release = create(:release, software: software, version: "3.0")
-      service = instance_double(WarpEngine::Sync::PushService, push: nil)
-      allow(WarpEngine::Sync::PushService).to receive(:new).and_return(service)
+      service = instance_double(WarpEngine::Feeds::Sync::PushService, push: nil)
+      allow(WarpEngine::Feeds::Sync::PushService).to receive(:new).and_return(service)
 
-      described_class.perform_now(release.id, server.id, nil, WarpEngine::Sync::Criteria.build(filtered: false).to_h.transform_keys(&:to_s))
+      described_class.perform_now(release.id, server.id, nil, WarpEngine::Feeds::Sync::Criteria.build(filtered: false).to_h.transform_keys(&:to_s))
 
-      expect(service).to have_received(:push).with(release, server, hash_including(skip_existing: true, filter: an_instance_of(WarpEngine::Sync::Filter)))
+      expect(service).to have_received(:push).with(release, server, hash_including(skip_existing: true, filter: an_instance_of(WarpEngine::Feeds::Sync::Filter)))
     end
   end
 
-  describe WarpEngine::Sync::PushJob do
+  describe WarpEngine::Feeds::Sync::PushJob do
     it "marks the event skipped when the release is gone" do
-      event = WarpEngine::Sync::Event.create!(direction: "outbound", status: "queued", sync_peer: server)
+      event = WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "queued", sync_peer: server)
 
       described_class.perform_now(0, server.id, event.id)
 
@@ -123,7 +123,7 @@ RSpec.describe WarpEngine::Sync::SyncService do
   end
 end
 
-RSpec.describe WarpEngine::Sync::SyncService, "runs" do
+RSpec.describe WarpEngine::Feeds::Sync::SyncService, "runs" do
   include SyncHelpers
   include ActiveJob::TestHelper
 
@@ -138,7 +138,7 @@ RSpec.describe WarpEngine::Sync::SyncService, "runs" do
     %w[0.1 0.2].each { |version| create(:release, software: tool, version: version) }
   end
 
-  def criteria(**options) = WarpEngine::Sync::Criteria.build(**options)
+  def criteria(**options) = WarpEngine::Feeds::Sync::Criteria.build(**options)
 
   it "plans the newest release through the configured filters" do
     plan = described_class.new.plan(criteria)
@@ -166,7 +166,7 @@ RSpec.describe WarpEngine::Sync::SyncService, "runs" do
     result = nil
 
     expect { result = described_class.new.run(run_criteria, peers: [ server, second ]) }
-      .to have_enqueued_job(WarpEngine::Sync::PushJob).exactly(8).times
+      .to have_enqueued_job(WarpEngine::Feeds::Sync::PushJob).exactly(8).times
     expect(result.queued).to eq(8)
     job = enqueued_jobs.last
     expect(job["arguments"].last).to include("filtered" => false, "mode" => "all", "skip_existing" => true)
@@ -187,15 +187,15 @@ RSpec.describe WarpEngine::Sync::SyncService, "runs" do
       FileUtils.mkdir_p(File.join(dir, "tool-x", "0.2"))
       File.write(File.join(dir, "tool-x", "0.2", "tool-x-0.2.zip"), "x")
 
-      expect(WarpEngine::Sync::PushService.new.push(release, server).status).to eq("skipped")
+      expect(WarpEngine::Feeds::Sync::PushService.new.push(release, server).status).to eq("skipped")
 
       filter = criteria(filtered: false).filter
-      expect(WarpEngine::Sync::PushService.new.push(release, server, filter: filter).status).not_to eq("skipped")
+      expect(WarpEngine::Feeds::Sync::PushService.new.push(release, server, filter: filter).status).not_to eq("skipped")
     end
   end
 end
 
-RSpec.describe WarpEngine::Sync::Criteria do
+RSpec.describe WarpEngine::Feeds::Sync::Criteria do
   include SyncHelpers
 
   before { sync_config(allowed_channels: %w[stable beta]) }
@@ -221,7 +221,7 @@ RSpec.describe WarpEngine::Sync::Criteria do
   end
 end
 
-RSpec.describe WarpEngine::Sync::RunnerForm do
+RSpec.describe WarpEngine::Feeds::Sync::RunnerForm do
   include SyncHelpers
 
   before { sync_config }

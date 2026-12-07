@@ -50,19 +50,19 @@ module WarpEngine
             api.resource(:blocked_domains, label: "Blocked domains") do |r|
               r.list "/blocked_domains", summary: "The domains the public receiving feeds refuse (besides the configured ones)",
                                          item: X.ap_blocked_domain, sort: { domain: :domain, createdAt: :created_at } do |ctx|
-                ctx.list(WarpEngine::ActivityPub::BlockedDomainRepository.listing, WarpEngine::ActivityPub::BlockedDomainAdminSerializer)
+                ctx.list(WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.listing, WarpEngine::Feeds::ActivityPub::BlockedDomainAdminSerializer)
               end
 
               r.create "/blocked_domains", summary: "Block a domain on every public receiving feed: fork announcements and follows from there are refused, its followers dropped",
                                            body: X.ap_blocked_domain_body, required: %i[domain], item: X.ap_blocked_domain do |ctx|
-                record = WarpEngine::ActivityPub::CatalogService.new.block_domain(domain: ctx[:domain], reason: ctx[:reason])
-                ctx.created(WarpEngine::ActivityPub::BlockedDomainAdminSerializer.render_as_hash(record))
+                record = WarpEngine::Feeds::ActivityPub::CatalogService.new.block_domain(domain: ctx[:domain], reason: ctx[:reason])
+                ctx.created(WarpEngine::Feeds::ActivityPub::BlockedDomainAdminSerializer.render_as_hash(record))
               rescue ActiveRecord::RecordInvalid => e
                 raise Error.invalid(e.record)
               end
 
               r.delete "/blocked_domains/:id", summary: "Unblock a domain" do |ctx|
-                WarpEngine::ActivityPub::BlockedDomainRepository.find(ctx.id).destroy!
+                WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.find(ctx.id).destroy!
                 ctx.no_content
               end
             end

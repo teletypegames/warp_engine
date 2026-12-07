@@ -8,7 +8,7 @@ module WarpEngine
   # [layers]   a module holds only the known layer folders
   #            (WarpEngine::RELOADABLE_LAYERS, +lib+, +active_admin+)
   # [queries]  only the +repositories+ and +models+ layers call a model class
-  #            (WarpEngine::Catalog::Software.where, Sync::Peer.find, a scope);
+  #            (WarpEngine::Catalog::Software.where, Feeds::Sync::Peer.find, a scope);
   #            the rest asks a repository. Building a record (+new+) and
   #            reading the model's metadata (QUERY_FREE) are not queries.
   # [modules]  a module refers only to the modules DEPENDENCIES allows it
@@ -30,21 +30,26 @@ module WarpEngine
       base_class polymorphic_name arel_table sanitize_sql_like to_s const_get
     ].to_set.freeze
 
-    # The modules each module may refer to, besides itself and +core+.
+    # The modules each module may refer to, besides itself and +core+. A
+    # module of a group is named by its path (<tt>feeds/sync</tt>), a group's
+    # shared folder by the group's name (+feeds+).
     DEPENDENCIES = {
-      "access" => %w[admin catalog ci sync],
-      "activity_pub" => %w[admin catalog feeds forks platform sync],
-      "admin" => %w[access activity_pub catalog ci clients feeds forks local platform publish sync],
-      "catalog" => %w[access activity_pub admin feeds forks platform publish sync],
+      "access" => %w[admin catalog ci feeds/sync],
+      "admin" => %w[access catalog ci clients feeds feeds/activity_pub feeds/assembly64 feeds/directory feeds/forks feeds/sync feeds/wecp local platform publish],
+      "catalog" => %w[access admin feeds feeds/activity_pub feeds/forks feeds/sync platform publish],
       "ci" => %w[access admin catalog local platform],
       "clients" => %w[admin catalog platform],
-      "core" => %w[access activity_pub admin catalog ci feeds forks local platform sync],
-      "feeds" => %w[access activity_pub admin catalog clients forks platform sync],
-      "forks" => %w[admin catalog feeds],
-      "local" => %w[catalog ci publish sync],
+      "core" => %w[access admin catalog ci feeds feeds/activity_pub feeds/forks feeds/sync local platform],
+      "feeds" => %w[access admin catalog clients feeds/activity_pub feeds/forks feeds/sync feeds/wecp platform],
+      "feeds/activity_pub" => %w[admin catalog feeds feeds/forks feeds/sync platform],
+      "feeds/assembly64" => %w[catalog feeds],
+      "feeds/directory" => %w[catalog feeds platform],
+      "feeds/forks" => %w[admin catalog feeds],
+      "feeds/sync" => %w[access admin catalog feeds platform publish],
+      "feeds/wecp" => %w[clients feeds],
+      "local" => %w[catalog ci feeds/sync publish],
       "platform" => %w[access admin catalog ci clients feeds publish],
-      "publish" => %w[access admin catalog ci platform sync],
-      "sync" => %w[access admin catalog platform publish]
+      "publish" => %w[access admin catalog ci feeds/sync platform]
     }.freeze
 
     # One finding: the +rule+ (+:layers+, +:queries+ or +:modules+), the
@@ -81,7 +86,25 @@ module WarpEngine
 
     private
 
-    def modules = Dir.children(root).select { |entry| File.directory?(File.join(root, entry)) }.sort
+    def folders(dir) = Dir.children(dir).select { |entry| File.directory?(File.join(dir, entry)) }.sort
+
+    def modules
+      @modules ||= folders(root).flat_map do |mod|
+        WarpEngine::MODULE_GROUPS.include?(mod) ? folders(File.join(root, mod)).map { |sub| "#{mod}/#{sub}" } : [ mod ]
+      end
+    end
+
+    def key_of(path) = path.delete_suffix("/#{WarpEngine::SHARED_FOLDER}")
+
+    def namespaces
+      @namespaces ||= begin
+        keys = modules.map { |path| key_of(path) }
+        WarpEngine::MODULE_GROUPS.each do |group|
+          keys += Dir.glob(File.join(root, group, "*.rb")).map { |file| "#{group}/#{File.basename(file, '.rb')}" }
+        end
+        keys.uniq.to_h { |key| [ key, key.split("/").reject { |part| part == "core" }.map { |part| camelize(part) } ] }
+      end
+    end
 
     def files = Dir.glob(File.join(root, "**", "*.rb")).sort
 
@@ -90,7 +113,7 @@ module WarpEngine
     def check_layers
       allowed = WarpEngine::RELOADABLE_LAYERS + OTHER_LAYERS
       modules.each do |mod|
-        Dir.children(File.join(root, mod)).select { |entry| File.directory?(File.join(root, mod, entry)) }.each do |layer|
+        folders(File.join(root, mod)).each do |layer|
           next if allowed.include?(layer)
 
           @problems << Problem.new(rule: :layers, file: relative(File.join(root, mod, layer)), message: "#{layer} is no layer")
@@ -98,10 +121,17 @@ module WarpEngine
       end
     end
 
+    def locate(file)
+      path = file.delete_prefix("#{root}/").delete_suffix(".rb")
+      mod = modules.select { |candidate| path.start_with?("#{candidate}/") }.max_by(&:size)
+      return [ path, "lib", [] ] unless mod
+
+      layer, *rest = path.delete_prefix("#{mod}/").split("/")
+      [ key_of(mod), layer, rest ]
+    end
+
     def check_file(file)
-      parts = file.delete_prefix("#{root}/").split("/")
-      mod = parts.size == 1 ? parts[0].delete_suffix(".rb") : parts[0]
-      layer = parts.size == 1 ? "lib" : parts[1]
+      mod, layer, = locate(file)
       sexp = Ripper.sexp(File.read(file)) or return
       Walker.new(self, mod, layer, relative(file)).walk(sexp, [])
     end
@@ -126,15 +156,13 @@ module WarpEngine
     end
 
     def models
-      @models ||= Dir.glob(File.join(root, "*", "models", "*.rb")).select { |file| File.read(file).include?("< ApplicationRecord") }
+      @models ||= modules.flat_map { |mod| Dir.glob(File.join(root, mod, "models", "*.rb")) }.select { |file| File.read(file).include?("< ApplicationRecord") }
                      .to_set { |file| constant_of(file) }
     end
 
     def constant_of(file)
-      mod, _layer, *rest = file.delete_prefix("#{root}/").delete_suffix(".rb").split("/")
-      segments = rest.map { |segment| camelize(segment) }
-      segments.unshift(camelize(mod)) unless mod == "core"
-      ([ "WarpEngine" ] + segments).join("::")
+      mod, _layer, rest = locate(file)
+      ([ "WarpEngine" ] + namespaces.fetch(mod, []) + rest.map { |segment| camelize(segment) }).join("::")
     end
 
     def camelize(word) = word.split("_").map(&:capitalize).join
@@ -143,7 +171,8 @@ module WarpEngine
       segments = constant.split("::")
       return nil unless segments[0] == "WarpEngine" && segments[1]
 
-      modules.find { |mod| camelize(mod) == segments[1] } || "core"
+      namespaces.select { |_key, names| names.any? && segments[1, names.size] == names }
+                .max_by { |_key, names| names.size }&.first || "core"
     end
 
     def declare(node, nesting, set)

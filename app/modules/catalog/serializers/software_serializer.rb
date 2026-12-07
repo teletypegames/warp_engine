@@ -40,12 +40,12 @@ module WarpEngine
       field(:forksAllowed) { |sw| sw.forkable? }
       field(:forkOf) { |sw|
         sw.fork? ? { engine: sw.fork_of_engine, name: sw.fork_of_name, version: sw.fork_of_version, repo: sw.fork_of_repo,
-                     local: Forks.own?(sw.fork_of_engine) } : nil
+                     local: Feeds::Forks.own?(sw.fork_of_engine) } : nil
       }
       field(:forksCount) { |sw| Current.fork_count(sw) }
       field(:fediverse) { |sw|
         actor = Current.fediverse_actor(sw)
-        actor && { handle: "@#{actor.handle}@#{ActivityPub.domain}", url: ActivityPub.actor_url(actor.id) }
+        actor && { handle: "@#{actor.handle}@#{Feeds::ActivityPub.domain}", url: Feeds::ActivityPub.actor_url(actor.id) }
       }
       field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(PlatformLinkRepository.for_platform(sw.platform)) }
       field(:imageUrl) { |sw|

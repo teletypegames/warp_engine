@@ -10,8 +10,8 @@ target :seams do
         "app/modules/ci.rb",
         "app/modules/ci/lib/scm.rb",
         "app/modules/clients/lib/store_registry.rb",
-        "app/modules/sync/lib/transport.rb",
-        "app/modules/feeds/lib/base.rb"
+        "app/modules/feeds/sync/lib/transport.rb",
+        "app/modules/feeds/shared/lib/base.rb"
 
   library "uri", "pathname"
 

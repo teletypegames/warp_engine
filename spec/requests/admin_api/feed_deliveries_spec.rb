@@ -30,14 +30,14 @@ RSpec.describe "Admin API feed deliveries", type: :request do
 
     api_post "/feeds/forks/deliveries/#{line.id}/retry"
     expect(json["data"]).to include("status" => "queued", "code" => nil)
-    expect(WarpEngine::Forks::AnnounceJob).to have_been_enqueued.with(software.id, line.id)
+    expect(WarpEngine::Feeds::Forks::AnnounceJob).to have_been_enqueued.with(software.id, line.id)
   end
 
   it "reads the sync log and the fediverse deliveries through their own adapters" do
-    peer = WarpEngine::Sync::Peer.create!(label: "Mirror", outbound_enabled: false)
-    WarpEngine::Sync::Event.create!(direction: "outbound", status: "running", sync_peer: peer, software_name: "child",
+    peer = WarpEngine::Feeds::Sync::Peer.create!(label: "Mirror", outbound_enabled: false)
+    WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "running", sync_peer: peer, software_name: "child",
                                   version: "1.0", attempt: 1)
-    WarpEngine::ActivityPub::Delivery.create!(activity_type: "Create", inbox: "https://social.example/inbox", payload: "{}", status: "succeeded",
+    WarpEngine::Feeds::ActivityPub::Delivery.create!(activity_type: "Create", inbox: "https://social.example/inbox", payload: "{}", status: "succeeded",
                                    http_status: 202, attempts: 1)
 
     api_get "/feeds/sync/deliveries"
@@ -66,15 +66,15 @@ RSpec.describe "Admin API feed deliveries", type: :request do
   end
 
   it "writes a queued line when a fork is announced and finishes it in the job" do
-    allow(WarpEngine::Forks).to receive(:announce?).and_return(true)
+    allow(WarpEngine::Feeds::Forks).to receive(:announce?).and_return(true)
     release = create(:release, software: software, version: "1.0")
 
-    expect(WarpEngine::Forks::ForkService.new.announce_later(software, release: release)).to be(true)
+    expect(WarpEngine::Feeds::Forks::ForkService.new.announce_later(software, release: release)).to be(true)
     line = WarpEngine::Feeds::FeedDelivery.last
     expect(line).to have_attributes(feed_key: "forks", status: "queued", recipient: "https://parent.example", subject: "child 1.0")
 
-    allow_any_instance_of(WarpEngine::Forks::ForkService).to receive(:announce).and_return(201) # rubocop:disable RSpec/AnyInstance
-    WarpEngine::Forks::AnnounceJob.perform_now(software.id, line.id)
+    allow_any_instance_of(WarpEngine::Feeds::Forks::ForkService).to receive(:announce).and_return(201) # rubocop:disable RSpec/AnyInstance
+    WarpEngine::Feeds::Forks::AnnounceJob.perform_now(software.id, line.id)
     expect(line.reload).to have_attributes(status: "succeeded", http_status: 201, attempts: 1)
   end
 end

@@ -3,11 +3,11 @@ require "tmpdir"
 require_relative "../support/sync_helpers"
 require "shellwords"
 
-RSpec.describe WarpEngine::Sync::Transports::Rsync do
+RSpec.describe WarpEngine::Feeds::Sync::Transports::Rsync do
   include SyncHelpers
 
   let(:peer) do
-    WarpEngine::Sync::Peer.create!(label: "Mirror", transport: "rsync", outbound_enabled: true, secret: "-----BEGIN KEY-----\nabc\n-----END KEY-----",
+    WarpEngine::Feeds::Sync::Peer.create!(label: "Mirror", transport: "rsync", outbound_enabled: true, secret: "-----BEGIN KEY-----\nabc\n-----END KEY-----",
                                  transport_options: { "host" => "mirror.example", "user" => "warp", "path" => "/srv/mirror/", "port" => "2222" })
   end
   let(:transport) { described_class.new(peer) }
@@ -27,18 +27,18 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
   end
 
   def package(files)
-    WarpEngine::Sync::Package.new(release: release, software: software, platform: WarpEngine::Platform.find!("c64"),
+    WarpEngine::Feeds::Sync::Package.new(release: release, software: software, platform: WarpEngine::Platform.find!("c64"),
                                   files: files, commit: nil)
   end
 
   it "is a builtin file-mirror transport with a private key as its secret" do
-    expect(WarpEngine::Sync::Transports.find("rsync")).to eq(described_class)
+    expect(WarpEngine::Feeds::Sync::Transports.find("rsync")).to eq(described_class)
     expect(described_class).not_to be_publishes
     expect(described_class.options.find(&:secret)).to have_attributes(name: "ssh_key", type: :text)
   end
 
   it "wants host, user, path and key on an outbound peer, and a numeric port" do
-    peer = WarpEngine::Sync::Peer.new(label: "x", transport: "rsync", outbound_enabled: true, transport_options: { "port" => "ssh" })
+    peer = WarpEngine::Feeds::Sync::Peer.new(label: "x", transport: "rsync", outbound_enabled: true, transport_options: { "port" => "ssh" })
 
     expect(peer).not_to be_valid
     expect(peer.errors.full_messages).to include("Host is required", "User is required", "Path is required",
@@ -52,8 +52,8 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
       meta = File.join(dir, "game-1.0.metadata.json").tap { |path| File.write(path, "{}") }
       steps = []
 
-      delivery = transport.deliver(package([ WarpEngine::Sync::PackageFile.new(path: prg, name: "game-1.0.prg", kind: "package"),
-                                             WarpEngine::Sync::PackageFile.new(path: meta, name: "game-1.0.metadata.json", kind: nil) ])) { |step| steps << step }
+      delivery = transport.deliver(package([ WarpEngine::Feeds::Sync::PackageFile.new(path: prg, name: "game-1.0.prg", kind: "package"),
+                                             WarpEngine::Feeds::Sync::PackageFile.new(path: meta, name: "game-1.0.metadata.json", kind: nil) ])) { |step| steps << step }
 
       expect(delivery.status).to eq("succeeded")
       expect(steps).to eq([ "upload:game/1.0" ])
@@ -82,8 +82,8 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
       -rw-r--r--            120 2026/11/18 21:11:00 game-1.0.metadata.json
     OUT
     stub_rsync(out: listing)
-    files = [ WarpEngine::Sync::PackageFile.new(path: "/x", name: "game-1.0.prg", kind: "package"),
-              WarpEngine::Sync::PackageFile.new(path: "/y", name: "game-1.0-win-x64.zip", kind: "win_x64") ]
+    files = [ WarpEngine::Feeds::Sync::PackageFile.new(path: "/x", name: "game-1.0.prg", kind: "package"),
+              WarpEngine::Feeds::Sync::PackageFile.new(path: "/y", name: "game-1.0-win-x64.zip", kind: "win_x64") ]
 
     expect(transport.existing(package(files))).to eq(%w[package])
     expect(calls.last[:command].last).to eq("warp@mirror.example:/srv/mirror/game/1.0/")
@@ -97,7 +97,7 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
 
   it "raises Unreachable when ssh does not get through, and reports other failures" do
     stub_rsync(code: 255, err: "ssh: connect to host mirror.example port 2222: Connection refused")
-    expect { transport.deliver(package([])) }.to raise_error(WarpEngine::Sync::Transport::Unreachable, /Connection refused/)
+    expect { transport.deliver(package([])) }.to raise_error(WarpEngine::Feeds::Sync::Transport::Unreachable, /Connection refused/)
 
     stub_rsync(code: 11, err: "rsync: mkdir failed: Permission denied")
     expect(transport.deliver(package([]))).to have_attributes(status: "failed", code: 11, message: "rsync: mkdir failed: Permission denied")

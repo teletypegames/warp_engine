@@ -28,21 +28,21 @@ module WarpEngine
       # [name]   the software name
       # [images] the gallery in order, each <tt>{ sha256, filename, contentType, default }</tt>
       #
-      # Through WarpEngine::Sync::ImagesService#apply: when every image is here
+      # Through WarpEngine::Feeds::Sync::ImagesService#apply: when every image is here
       # by digest, orders them and unlinks the rest, and renders
       # <tt>{ "applied": true, "missing": [] }</tt>; otherwise renders
       # <tt>{ "applied": false, "missing": [...] }</tt> with the digests to
       # upload first. A sync token's push is checked by
-      # WarpEngine::Sync::InboundService#refuse_images and marks the images
+      # WarpEngine::Feeds::Sync::InboundService#refuse_images and marks the images
       # +sync+. Responds 401, 400, 403 and 409 as listed.
       def create
         software = authorized_software
         return if performed?
 
-        entries = Sync::ImagesService.entries(params.to_unsafe_h["images"])
-        outcome = Sync::ImagesService.new.apply(software, entries, origin: origin)
+        entries = Feeds::Sync::ImagesService.entries(params.to_unsafe_h["images"])
+        outcome = Feeds::Sync::ImagesService.new.apply(software, entries, origin: origin)
         render json: { applied: outcome.applied, missing: outcome.missing }
-      rescue Sync::ImagesService::InvalidManifest => e
+      rescue Feeds::Sync::ImagesService::InvalidManifest => e
         render json: { error: e.message }, status: :bad_request
       end
 
@@ -60,7 +60,7 @@ module WarpEngine
       # [file]   the image
       #
       # Adds the image to the library and the end of the gallery through
-      # WarpEngine::Sync::ImagesService#add (nothing when it is there by digest)
+      # WarpEngine::Feeds::Sync::ImagesService#add (nothing when it is there by digest)
       # and renders <tt>{ "id", "sha256" }</tt>. Responds 400 without a file or
       # with a bad digest, 422 on a mismatch or an invalid image, and 401, 403
       # and 409 like #create.
@@ -70,16 +70,16 @@ module WarpEngine
 
         file = params[:file]
         sha = params[:sha256].to_s.downcase
-        unless file.respond_to?(:tempfile) && sha.match?(Sync::ImagesService::SHA256)
+        unless file.respond_to?(:tempfile) && sha.match?(Feeds::Sync::ImagesService::SHA256)
           return render json: { error: "file and sha256 are required" }, status: :bad_request
         end
         if file.size > WarpEngine.config.max_upload_size
           return render json: { error: "File too large" }, status: :payload_too_large
         end
 
-        link = Sync::ImagesService.new.add(software, file, sha256: sha, origin: origin)
+        link = Feeds::Sync::ImagesService.new.add(software, file, sha256: sha, origin: origin)
         render json: { id: link.id, sha256: sha }
-      rescue Sync::ImagesService::DigestMismatch => e
+      rescue Feeds::Sync::ImagesService::DigestMismatch => e
         render json: { error: e.message }, status: :unprocessable_content
       rescue ActiveRecord::RecordInvalid => e
         render json: { error: e.record.errors.full_messages.join(", ") }, status: :unprocessable_content
@@ -97,7 +97,7 @@ module WarpEngine
         return render(json: { error: "Forbidden" }, status: :forbidden) unless software_ownership_authorized?(name)
 
         software = Catalog::SoftwareRepository.find_kept_by_name(name)
-        if sync_request? && (refusal = Sync::InboundService.new.refuse_images(token: current_application_token, software: software))
+        if sync_request? && (refusal = Feeds::Sync::InboundService.new.refuse_images(token: current_application_token, software: software))
           return render(json: { error: refusal.message }, status: refusal.status)
         end
         return render(json: { error: "no such software here" }, status: :conflict) if software.nil?

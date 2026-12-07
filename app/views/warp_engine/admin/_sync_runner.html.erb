@@ -1,6 +1,6 @@
 <%
   shown = form.shown_criteria
-  enabled = WarpEngine::Sync.outbound?
+  enabled = WarpEngine::Feeds::Sync.outbound?
   filters = form.configured_filters
 %>
 <div class="we-sr">

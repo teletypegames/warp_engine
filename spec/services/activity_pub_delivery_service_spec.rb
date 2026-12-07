@@ -1,19 +1,19 @@
 require "rails_helper"
 require_relative "../support/activity_pub_helpers"
 
-RSpec.describe WarpEngine::ActivityPub::DeliveryService do
+RSpec.describe WarpEngine::Feeds::ActivityPub::DeliveryService do
   include ActivityPubHelpers
 
   subject(:service) { described_class.new }
 
-  let(:actor) { WarpEngine::ActivityPub::CatalogService.new.instance_actor }
-  let(:delivery) { WarpEngine::ActivityPub::Delivery.create!(ap_actor: actor, activity_type: "Create", inbox: "https://social.example/inbox", payload: '{"type":"Create"}') }
+  let(:actor) { WarpEngine::Feeds::ActivityPub::CatalogService.new.instance_actor }
+  let(:delivery) { WarpEngine::Feeds::ActivityPub::Delivery.create!(ap_actor: actor, activity_type: "Create", inbox: "https://social.example/inbox", payload: '{"type":"Create"}') }
 
   before { configure_activity_pub }
 
   it "posts the payload signed and records the answer" do
     stub = stub_request(:post, "https://social.example/inbox")
-           .with { |request| request.headers["Signature"].include?(%(keyId="#{WarpEngine::ActivityPub.actor_url(actor.id)}#main-key")) }
+           .with { |request| request.headers["Signature"].include?(%(keyId="#{WarpEngine::Feeds::ActivityPub.actor_url(actor.id)}#main-key")) }
            .to_return(status: 202)
 
     service.deliver(delivery)

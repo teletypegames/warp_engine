@@ -41,7 +41,7 @@ module WarpEngine
       # through WarpEngine::Admin::FileManagerService and renders
       # <tt>{ "file", "size", "sha256" }</tt>. A token with the +upload+ or the
       # +sync+ scope is accepted, the latter only as far as
-      # WarpEngine::Sync::InboundService takes it (403 otherwise). Responds 401 without a valid credential, 400
+      # WarpEngine::Feeds::Sync::InboundService takes it (403 otherwise). Responds 401 without a valid credential, 400
       # for invalid input (WarpEngine::Publish::UploadInputDto), 403 when the token does
       # not own the software, 413 above +max_upload_size+ and 422 on a digest
       # mismatch.
@@ -58,7 +58,7 @@ module WarpEngine
         )
         return render json: { error: input.error_message }, status: :bad_request unless input.valid?
 
-        if sync_request? && (refusal = Sync::InboundService.new.refuse_upload(token: current_application_token,
+        if sync_request? && (refusal = Feeds::Sync::InboundService.new.refuse_upload(token: current_application_token,
                                                                                          name: input.name, version: input.version,
                                                                                          platform: params[:platform].to_s))
           return render json: { error: refusal.message }, status: refusal.status

@@ -40,12 +40,12 @@ module WarpEngine
       # Validates the input (WarpEngine::Publish::PublishInputDto), publishes through
       # WarpEngine::Publish::PublishService (creating or updating the software, its release
       # and release assets) and gives an unowned software to the token's owner.
-      # A token with the +sync+ scope (a WarpEngine::Sync::Peer) must pass
-      # WarpEngine::Sync::InboundService (403 when inbound sync or the peer is
+      # A token with the +sync+ scope (a WarpEngine::Feeds::Sync::Peer) must pass
+      # WarpEngine::Feeds::Sync::InboundService (403 when inbound sync or the peer is
       # off or the lists refuse, 409 when +protect_local+ keeps a version the
       # CI published here); it publishes with origin +sync+, so the release is
       # not pushed on, and the outcome is logged as an inbound
-      # WarpEngine::Sync::Event.
+      # WarpEngine::Feeds::Sync::Event.
       # Renders <tt>{ "published": true, "name", "platform", "version" }</tt>.
       # Responds 401 without a valid credential, 400 for invalid input, 403 when
       # the token does not own the software, 422 with +missing+ kinds when a
@@ -90,12 +90,12 @@ module WarpEngine
 
       private
 
-      def inbound = @inbound ||= Sync::InboundService.new
+      def inbound = @inbound ||= Feeds::Sync::InboundService.new
 
       def log_inbound(input, status:, release: nil, message: nil)
         return unless sync_request?
 
-        Sync::SyncService.new.record_inbound(name: input.name, platform: input.platform, version: input.version,
+        Feeds::Sync::SyncService.new.record_inbound(name: input.name, platform: input.platform, version: input.version,
                                                    release: release, http_status: status, message: message,
                                                    token: current_application_token,
                                                    peer: inbound.peer_of(current_application_token))

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::Sync::Peer do
+RSpec.describe WarpEngine::Feeds::Sync::Peer do
   include SyncHelpers
 
   it "stores the secret encrypted and keeps its prefix" do
@@ -59,7 +59,7 @@ end
 RSpec.describe WarpEngine::Access::ApplicationToken, "sync scope" do
   before { allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner") }
 
-  let(:peer) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false) }
+  let(:peer) { WarpEngine::Feeds::Sync::Peer.create!(label: "Them", outbound_enabled: false) }
 
   it "belongs only to a sync peer" do
     expect(build(:application_token, scopes: [ "sync" ])).not_to be_valid

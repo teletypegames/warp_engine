@@ -139,7 +139,7 @@ module WarpEngine
       end
 
       # Registers the sync transport +key+ with the class named +class_name+, a
-      # WarpEngine::Sync::Transport subclass (see WarpEngine::Sync::Transports).
+      # WarpEngine::Feeds::Sync::Transport subclass (see WarpEngine::Feeds::Sync::Transports).
       #
       #   register_sync_transport :rsync, "MyStudio::RsyncTransport"
       def register_sync_transport(key, class_name)
@@ -147,7 +147,7 @@ module WarpEngine
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::SyncDSL on the
-      # sync settings (WarpEngine::Sync). Deprecated: use
+      # sync settings (WarpEngine::Feeds::Sync). Deprecated: use
       # <tt>feed :sync, type: :sync do ... end</tt>; removed in 10.0.
       def sync(&block)
         deprecated("sync do ... end", "feed :sync, type: :sync do ... end")
@@ -155,7 +155,7 @@ module WarpEngine
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::ForksDSL on the
-      # fork settings (WarpEngine::Forks). Deprecated: use
+      # fork settings (WarpEngine::Feeds::Forks). Deprecated: use
       # <tt>feed :forks, type: :forks do ... end</tt>; removed in 10.0.
       def forks(&block)
         deprecated("forks do ... end", "feed :forks, type: :forks do ... end")
@@ -163,7 +163,7 @@ module WarpEngine
       end
 
       # Evaluates +block+ with a WarpEngine::Configuration::ActivityPubDSL on
-      # the ActivityPub settings (WarpEngine::ActivityPub). Deprecated: use
+      # the ActivityPub settings (WarpEngine::Feeds::ActivityPub). Deprecated: use
       # <tt>feed :activity_pub, type: :activity_pub do ... end</tt>; removed in 10.0.
       def activity_pub(&block)
         deprecated("activity_pub do ... end", "feed :activity_pub, type: :activity_pub do ... end")

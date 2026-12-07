@@ -4,7 +4,7 @@ module SyncHelpers
   end
 
   def sync_config(events: true, inbound: {}, **outbound)
-    WarpEngine::Sync::Configuration.new.tap do |config|
+    WarpEngine::Feeds::Sync::Configuration.new.tap do |config|
       config.events = events
       config.outbound.enabled = true
       outbound.each { |name, value| config.outbound.public_send(:"#{name}=", value) }
@@ -14,7 +14,7 @@ module SyncHelpers
   end
 
   def sync_peer(label: "Other", host: "https://other.example/warp", secret: "other-token", **attributes)
-    WarpEngine::Sync::Peer.create!(label: label, transport: "http", transport_options: { "host" => host }, secret: secret,
+    WarpEngine::Feeds::Sync::Peer.create!(label: label, transport: "http", transport_options: { "host" => host }, secret: secret,
                                  outbound_enabled: true, **attributes)
   end
 end

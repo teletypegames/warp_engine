@@ -6,21 +6,21 @@ module WarpEngine
     # The names before the modules of the models whose name is not simply
     # their class name without its module: new class name => old name.
     MODEL_NAMES = {
-      "WarpEngine::ActivityPub::Actor" => "ApActor",
-      "WarpEngine::ActivityPub::BlockedDomain" => "ApBlockedDomain",
-      "WarpEngine::ActivityPub::Delivery" => "ApDelivery",
-      "WarpEngine::ActivityPub::Follower" => "ApFollower",
-      "WarpEngine::ActivityPub::Note" => "ApNote",
-      "WarpEngine::ActivityPub::Reaction" => "ApReaction",
-      "WarpEngine::ActivityPub::RemoteActor" => "ApRemoteActor",
-      "WarpEngine::ActivityPub::RemoteFollow" => "ApRemoteFollow",
-      "WarpEngine::ActivityPub::RemoteRelease" => "ApRemoteRelease",
+      "WarpEngine::Feeds::ActivityPub::Actor" => "ApActor",
+      "WarpEngine::Feeds::ActivityPub::BlockedDomain" => "ApBlockedDomain",
+      "WarpEngine::Feeds::ActivityPub::Delivery" => "ApDelivery",
+      "WarpEngine::Feeds::ActivityPub::Follower" => "ApFollower",
+      "WarpEngine::Feeds::ActivityPub::Note" => "ApNote",
+      "WarpEngine::Feeds::ActivityPub::Reaction" => "ApReaction",
+      "WarpEngine::Feeds::ActivityPub::RemoteActor" => "ApRemoteActor",
+      "WarpEngine::Feeds::ActivityPub::RemoteFollow" => "ApRemoteFollow",
+      "WarpEngine::Feeds::ActivityPub::RemoteRelease" => "ApRemoteRelease",
       "WarpEngine::Ci::Repository" => "CiRepository",
       "WarpEngine::Clients::Config" => "ClientConfig",
       "WarpEngine::Local::ProviderState" => "LocalProvider",
       "WarpEngine::Local::Task" => "LocalTask",
-      "WarpEngine::Sync::Event" => "SyncEvent",
-      "WarpEngine::Sync::Peer" => "SyncPeer"
+      "WarpEngine::Feeds::Sync::Event" => "SyncEvent",
+      "WarpEngine::Feeds::Sync::Peer" => "SyncPeer"
     }.freeze
 
     # Returns the model's ActiveModel::Name as it was before the modules

@@ -7,7 +7,7 @@ RSpec.describe "/build/images", type: :request do
   include SyncHelpers
 
   let(:tmpdir) { Dir.mktmpdir }
-  let(:them) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
+  let(:them) { WarpEngine::Feeds::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
   let(:sync_token) { them.issue_inbound_token! }
   let(:software) { create(:software, name: "game", platform: "tic80", status: "released") }
 

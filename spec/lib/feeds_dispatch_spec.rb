@@ -5,16 +5,16 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
 
   let(:software) { create(:software, status: "released") }
   let(:release) { create(:release, software: software, version: "1.2.0") }
-  let(:sync_service) { instance_double(WarpEngine::Sync::SyncService, dispatch: [], dispatch_images: [], dispatch_removal: []) }
-  let(:fork_service) { instance_double(WarpEngine::Forks::ForkService, announce_later: false) }
+  let(:sync_service) { instance_double(WarpEngine::Feeds::Sync::SyncService, dispatch: [], dispatch_images: [], dispatch_removal: []) }
+  let(:fork_service) { instance_double(WarpEngine::Feeds::Forks::ForkService, announce_later: false) }
 
   before do
     allow(WarpEngine.config).to receive_messages(feeds: [], feed_types: {}, singleton_feeds: {})
-    allow(WarpEngine::Sync::SyncService).to receive(:new).and_return(sync_service)
-    allow(WarpEngine::Forks::ForkService).to receive(:new).and_return(fork_service)
+    allow(WarpEngine::Feeds::Sync::SyncService).to receive(:new).and_return(sync_service)
+    allow(WarpEngine::Feeds::Forks::ForkService).to receive(:new).and_return(fork_service)
     allow(WarpEngine.config.sync.outbound).to receive(:enabled?).and_return(true)
-    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
-    allow(WarpEngine::ActivityPub.config).to receive(:channels).and_return(%w[stable beta])
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:enabled?).and_return(true)
+    allow(WarpEngine::Feeds::ActivityPub.config).to receive(:channels).and_return(%w[stable beta])
   end
 
   def publish(source: :ci, target: release)
@@ -38,7 +38,7 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
     expect(keys).to eq(%w[sync forks activity_pub])
     expect(sync_service).to have_received(:dispatch).with(release, source: :ci)
     expect(fork_service).to have_received(:announce_later).with(software, release: release, feed_key: "forks")
-    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("publish", release.id)
+    expect(WarpEngine::Feeds::ActivityPub::DispatchJob).to have_been_enqueued.with("publish", release.id)
   end
 
   it "keeps a release that came by sync from sync, but posts and announces it" do
@@ -56,16 +56,16 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
 
   it "decides in the request: a channel ActivityPub leaves out queues nothing" do
     dev = create(:release, software: software, version: "1.3.0-dev.4")
-    allow(WarpEngine::ActivityPub.config).to receive(:channels).and_return(%w[stable])
+    allow(WarpEngine::Feeds::ActivityPub.config).to receive(:channels).and_return(%w[stable])
 
     expect(WarpEngine::Feeds.dispatch(publish(target: dev))).to eq(%w[sync forks])
-    expect(WarpEngine::ActivityPub::DispatchJob).not_to have_been_enqueued
+    expect(WarpEngine::Feeds::ActivityPub::DispatchJob).not_to have_been_enqueued
   end
 
   it "skips a feed that is off" do
     allow(WarpEngine.config.sync.outbound).to receive(:enabled?).and_return(false)
     allow(WarpEngine.config.sync.inbound).to receive(:enabled?).and_return(false)
-    allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(false)
+    allow(WarpEngine::Feeds::ActivityPub).to receive(:enabled?).and_return(false)
 
     expect(WarpEngine::Feeds.dispatch(publish)).to eq(%w[forks])
   end
@@ -84,8 +84,8 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
 
     expect(sync_service).to have_received(:dispatch_removal).with(release)
     expect(sync_service).to have_received(:dispatch_images).with(software, origin: "local")
-    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("remove_release", release.id)
-    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("images", software.id)
+    expect(WarpEngine::Feeds::ActivityPub::DispatchJob).to have_been_enqueued.with("remove_release", release.id)
+    expect(WarpEngine::Feeds::ActivityPub::DispatchJob).to have_been_enqueued.with("images", software.id)
     expect(fork_service).not_to have_received(:announce_later)
   end
 

@@ -1,7 +1,7 @@
 module WarpEngine
   class Configuration
     # The <tt>forks do ... end</tt> block of WarpEngine::Configuration::DSL;
-    # every method writes one setting of WarpEngine::Forks::Configuration.
+    # every method writes one setting of WarpEngine::Feeds::Forks::Configuration.
     #
     #   forks do
     #     engine_url "https://games.example"
@@ -11,7 +11,7 @@ module WarpEngine
     #     denied_engines %w[spam.example]
     #   end
     class ForksDSL
-      # Creates a DSL writing into the WarpEngine::Forks::Configuration +settings+.
+      # Creates a DSL writing into the WarpEngine::Feeds::Forks::Configuration +settings+.
       def initialize(settings)
         @settings = settings
       end

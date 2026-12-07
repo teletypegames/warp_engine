@@ -18,7 +18,7 @@ RSpec.describe "Sync: a peer's own channels and the images" do
       wide = sync_peer(label: "Wide", host: "https://wide.example")
       beta = create(:release, software: software, version: "1.0.0-beta.1")
 
-      events = WarpEngine::Sync::SyncService.new.dispatch(beta)
+      events = WarpEngine::Feeds::Sync::SyncService.new.dispatch(beta)
 
       expect(events.map(&:sync_peer)).to eq([ wide ])
     end
@@ -27,7 +27,7 @@ RSpec.describe "Sync: a peer's own channels and the images" do
       server.update!(allowed_channels: "stable")
       beta = create(:release, software: software, version: "1.0.0-beta.1")
 
-      expect(WarpEngine::Sync::Filter.new(WarpEngine::Sync.config.outbound).for(server).reason(beta))
+      expect(WarpEngine::Feeds::Sync::Filter.new(WarpEngine::Feeds::Sync.config.outbound).for(server).reason(beta))
         .to eq("the beta channel is not in Other's channels")
     end
 
@@ -36,7 +36,7 @@ RSpec.describe "Sync: a peer's own channels and the images" do
       server.update!(allowed_channels: %w[stable beta])
       beta = create(:release, software: software, version: "1.0.0-beta.1")
 
-      expect(WarpEngine::Sync::SyncService.new.dispatch(beta)).to be_empty
+      expect(WarpEngine::Feeds::Sync::SyncService.new.dispatch(beta)).to be_empty
     end
   end
 
@@ -59,9 +59,9 @@ RSpec.describe "Sync: a peer's own channels and the images" do
     before { create(:release, software: software, version: "1.0") }
 
     it "queues one gallery push per peer after a change, and none for images that came by sync" do
-      expect { WarpEngine::Sync::SyncService.new.dispatch_images(software) }.to have_enqueued_job(WarpEngine::Sync::ImagesJob).exactly(:once)
-      expect { WarpEngine::Sync::SyncService.new.dispatch_images(software) }.not_to have_enqueued_job
-      expect { WarpEngine::Sync::SyncService.new.dispatch_images(software, origin: "sync") }.not_to have_enqueued_job
+      expect { WarpEngine::Feeds::Sync::SyncService.new.dispatch_images(software) }.to have_enqueued_job(WarpEngine::Feeds::Sync::ImagesJob).exactly(:once)
+      expect { WarpEngine::Feeds::Sync::SyncService.new.dispatch_images(software) }.not_to have_enqueued_job
+      expect { WarpEngine::Feeds::Sync::SyncService.new.dispatch_images(software, origin: "sync") }.not_to have_enqueued_job
     end
 
     it "publishes every change of a gallery" do
@@ -87,13 +87,13 @@ RSpec.describe "Sync: a peer's own channels and the images" do
                .with(query: hash_including("name" => "game", "sha256" => second.sha256))
                .to_return(status: 200, body: "{}")
 
-      result = WarpEngine::Sync::PushService.new.push_images(software, server)
+      result = WarpEngine::Feeds::Sync::PushService.new.push_images(software, server)
 
       expect(result.status).to eq("succeeded")
       expect(upload).to have_been_requested.once
       expect(manifests.last["images"].pluck("sha256")).to eq([ first.sha256, second.sha256 ])
       expect(manifests.last["images"].first["default"]).to be(true)
-      expect(WarpEngine::Sync::Event.last).to have_attributes(step: "images", status: "succeeded", files_count: 2)
+      expect(WarpEngine::Feeds::Sync::Event.last).to have_attributes(step: "images", status: "succeeded", files_count: 2)
     end
 
     it "takes a 409 as skipped" do
@@ -101,7 +101,7 @@ RSpec.describe "Sync: a peer's own channels and the images" do
       stub_request(:post, "https://other.example/warp/build/images")
         .to_return(status: 409, body: { error: "the images of game were set here" }.to_json)
 
-      expect(WarpEngine::Sync::PushService.new.push_images(software, server).status).to eq("skipped")
+      expect(WarpEngine::Feeds::Sync::PushService.new.push_images(software, server).status).to eq("skipped")
     end
   end
 end

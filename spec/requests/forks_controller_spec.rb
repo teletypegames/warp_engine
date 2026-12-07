@@ -12,7 +12,7 @@ RSpec.describe "Forks in the catalog API", type: :request do
   describe "GET /api/softwares/:name/forks" do
     it "lists the forks" do
       create(:software, name: "child", title: "Child", fork_of_engine: "https://games.example", fork_of_name: "parent")
-      WarpEngine::Forks::SoftwareFork.create!(software: parent, engine_url: "https://other.example", name: "far", title: "Far", status: "visible")
+      WarpEngine::Feeds::Forks::SoftwareFork.create!(software: parent, engine_url: "https://other.example", name: "far", title: "Far", status: "visible")
 
       get "/api/softwares/parent/forks"
 
@@ -32,7 +32,7 @@ RSpec.describe "Forks in the catalog API", type: :request do
   describe "POST /api/forks" do
     it "accepts an announcement and queues the check" do
       expect { post "/api/forks", params: { engine: "https://other.example", name: "far" }, as: :json }
-        .to have_enqueued_job(WarpEngine::Forks::VerifyJob)
+        .to have_enqueued_job(WarpEngine::Feeds::Forks::VerifyJob)
 
       expect(response).to have_http_status(:accepted)
       expect(JSON.parse(response.body)).to eq("status" => "accepted")

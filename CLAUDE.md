@@ -61,8 +61,10 @@ and the value objects they pass. Do not type the rest of the engine.
 
 The code is organised by module, then layer: `app/modules/<module>/<layer>/`,
 `<module>.rb` beside its folder, every layer folder loaded into the module's
-namespace (`app/modules/sync/services/push_service.rb` is
-`WarpEngine::Sync::PushService`; `core` is `WarpEngine` itself). Layers:
+namespace (`app/modules/catalog/services/download_service.rb` is
+`WarpEngine::Catalog::DownloadService`; `core` is `WarpEngine` itself). Feed
+types are modules of `feeds`: `app/modules/feeds/sync/jobs/push_job.rb` is
+`WarpEngine::Feeds::Sync::PushJob`, and `feeds/shared` is `WarpEngine::Feeds`. Layers:
 `controllers models repositories services serializers dtos forms jobs concerns`
 (Rails, reloadable), `lib` (the gem's own Zeitwerk loader, not reloaded) and
 `active_admin`. There is no presenter layer and no folder repeats the
@@ -75,8 +77,9 @@ in a host) checks it, and `spec/lib/layer_check_spec.rb` runs it:
 - **queries**: only `models` and `repositories` call a model class
   (`Software.where`, `Peer.create!`); everything else asks a repository.
 - **modules**: a module refers only to the modules
-  `WarpEngine::LayerCheck::DEPENDENCIES` allows. A new edge is a deliberate
-  change of that map.
+  `WarpEngine::LayerCheck::DEPENDENCIES` allows (a feed type is
+  `feeds/TYPE`, the shared part `feeds`). A new edge is a deliberate change
+  of that map.
 
 Per layer:
 
@@ -107,11 +110,13 @@ Per layer:
   (`app/assets/*/warp_engine/admin.*`), use no emoji (`WarpEngine::Admin::Icons`
   instead), no hardcoded colors (the host's `--c-*` tokens via `var(--we-*)`),
   and no host paths.
-- **Feeds**: one shape for every type — `app/modules/feeds/lib/TYPE.rb`
-  (options, `validate!`, `descriptor`, `draw_routes` or `sync!`) plus the
-  objects that do the work in `app/modules/feeds/lib/TYPE/`, taking the
-  feed. The catalog API (`Wecp`) draws its own routes too; only the build
-  and CI endpoints stay in `config/routes.rb`.
+- **Feeds**: every type is a module of `feeds` with one shape —
+  `app/modules/feeds/TYPE.rb` (options, `validate!`, `descriptor`,
+  `draw_routes` or `sync!`, and the type's settings as class methods) plus
+  its layers in `app/modules/feeds/TYPE/` (the objects that do the work in
+  `lib`, taking the feed). What all feeds share is `app/modules/feeds/shared`.
+  The catalog API (`Wecp`) draws its own routes too; only the build and CI
+  endpoints stay in `config/routes.rb`.
 - No compatibility aliases for renamed constants: rename, note it under
   *Upgrading* in the README, and bump the major version.
 

@@ -27,11 +27,12 @@ module WarpEngine
   # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
   #                C64 Ultimate browses (dynamic)
   #
-  # Every type has the same shape: app/modules/feeds/lib/TYPE.rb holds the
-  # feed class (options, checks, descriptor, routes or sync), the folder
-  # beside it the objects that do the work, and a dynamic type's controller
-  # lives in app/controllers/warp_engine (the catalog API's under +api+, the
-  # others' under +feeds+).
+  # Every type is a module of its own: app/modules/feeds/TYPE.rb holds the
+  # feed class (options, checks, descriptor, routes or sync, and the type's
+  # settings as class methods), app/modules/feeds/TYPE/ its layers (the
+  # objects that do the work in +lib+, its models, services, jobs and
+  # controllers). What every feed shares is in app/modules/feeds/shared/,
+  # loaded into WarpEngine::Feeds itself.
   #
   # A host configures feeds in WarpEngine.configure (a directory is a feed of
   # the type +directory+, +directory+ the short form) and may register types of its own:

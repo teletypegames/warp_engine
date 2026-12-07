@@ -17,7 +17,7 @@ RSpec.describe "Admin API sync", type: :request do
     expect(json["data"]).to include("label" => "Other", "secretPrefix" => "abcdefgh", "transport" => "http",
                                     "transportOptions" => { "host" => "https://other.example/warp" }, "outboundEnabled" => true)
     expect(response.body).not_to include("abcdefgh-secret")
-    expect(WarpEngine::Sync::Peer.last.secret).to eq("abcdefgh-secret")
+    expect(WarpEngine::Feeds::Sync::Peer.last.secret).to eq("abcdefgh-secret")
   end
 
   it "keeps the token when an update leaves it out, and deletes softly" do
@@ -39,7 +39,7 @@ RSpec.describe "Admin API sync", type: :request do
     api_post "/sync_peers/#{server.id}/push", {}
 
     expect(json["data"]).to include("queued" => 1)
-    expect(enqueued_jobs.map { |job| job["job_class"] }).to include("WarpEngine::Sync::PushJob")
+    expect(enqueued_jobs.map { |job| job["job_class"] }).to include("WarpEngine::Feeds::Sync::PushJob")
   end
 
   it "previews and runs a full sync without the configured filters to every active server" do
@@ -81,7 +81,7 @@ RSpec.describe "Admin API sync", type: :request do
   end
 
   it "issues an inbound token once and revokes the one before" do
-    peer = WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true)
+    peer = WarpEngine::Feeds::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true)
 
     api_post "/sync_peers/#{peer.id}/inbound_token", {}
     first = json["data"]["plainToken"]
@@ -99,7 +99,7 @@ RSpec.describe "Admin API sync", type: :request do
     peer = sync_peer(label: "Other")
     software = create(:software, name: "game", platform: "c64")
     create(:release, software: software, version: "1.0")
-    WarpEngine::Sync::Event.create!(direction: "outbound", status: "succeeded", sync_peer: peer, software: software,
+    WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "succeeded", sync_peer: peer, software: software,
                                   software_name: "game", version: "1.0")
 
     api_get "/softwares/#{software.id}/sync_status"
@@ -114,7 +114,7 @@ RSpec.describe "Admin API sync", type: :request do
   end
 
   it "lists the events" do
-    WarpEngine::Sync::Event.create!(direction: "inbound", status: "succeeded", software_name: "game", version: "1.0")
+    WarpEngine::Feeds::Sync::Event.create!(direction: "inbound", status: "succeeded", software_name: "game", version: "1.0")
 
     api_get "/sync_events", params: { direction: "inbound" }
 
@@ -122,7 +122,7 @@ RSpec.describe "Admin API sync", type: :request do
   end
 
   it "issues a sync token through the token API only to a peer, and only for an unrestricted caller" do
-    peer = WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false)
+    peer = WarpEngine::Feeds::Sync::Peer.create!(label: "Them", outbound_enabled: false)
     keeper = admin_token_with(%w[admin:read admin:write admin:tokens])
     api_post "/application_tokens", { name: "Other engine", scopes: %w[sync], ownerId: peer.id }, token: keeper
     expect(response).to have_http_status(:forbidden)
@@ -130,6 +130,6 @@ RSpec.describe "Admin API sync", type: :request do
     boss = admin_token_with(%w[admin:read admin:write admin:tokens], unrestricted: true)
     api_post "/application_tokens", { name: "Other engine", scopes: %w[sync], ownerId: peer.id }, token: boss
     expect(response).to have_http_status(:created)
-    expect(json["data"]).to include("unrestricted" => true, "ownerType" => "WarpEngine::Sync::Peer", "ownerId" => peer.id)
+    expect(json["data"]).to include("unrestricted" => true, "ownerType" => "WarpEngine::Feeds::Sync::Peer", "ownerId" => peer.id)
   end
 end

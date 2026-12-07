@@ -6,22 +6,22 @@ RSpec.describe WarpEngine::Feeds::Inbound do
   it "joins the host's list, the ActivityPub list and the blocked records, subdomains included" do
     allow(WarpEngine.config).to receive(:blocked_domains).and_return(%w[Spam.Example])
     allow(WarpEngine.config.activity_pub).to receive(:blocked_domains).and_return(%w[bad.example])
-    WarpEngine::ActivityPub::BlockedDomain.create!(domain: "worse.example")
+    WarpEngine::Feeds::ActivityPub::BlockedDomain.create!(domain: "worse.example")
 
     expect(described_class.blocked_domains).to contain_exactly("spam.example", "bad.example", "worse.example")
     expect(described_class.blocked?("games.spam.example")).to be(true)
     expect(described_class.blocked?("worse.example")).to be(true)
     expect(described_class.blocked?("notspam.example")).to be(false)
     expect(described_class.blocked?(nil)).to be(false)
-    expect(WarpEngine::ActivityPub.blocked?("bad.example")).to be(true)
+    expect(WarpEngine::Feeds::ActivityPub.blocked?("bad.example")).to be(true)
   end
 
   it "drops a fork announcement from a blocked domain like a denied engine" do
     allow(WarpEngine.config).to receive(:blocked_domains).and_return(%w[spam.example])
 
-    expect(WarpEngine::Forks::ForkService.new.receive(engine: "https://games.spam.example", name: "child")).to be(false)
-    expect(WarpEngine::Forks::VerifyJob).not_to have_been_enqueued
-    expect(WarpEngine::Forks::ForkService.new.receive(engine: "https://games.example", name: "child")).to be(true)
+    expect(WarpEngine::Feeds::Forks::ForkService.new.receive(engine: "https://games.spam.example", name: "child")).to be(false)
+    expect(WarpEngine::Feeds::Forks::VerifyJob).not_to have_been_enqueued
+    expect(WarpEngine::Feeds::Forks::ForkService.new.receive(engine: "https://games.example", name: "child")).to be(true)
   end
 
   it "counts requests per sender in a window and stops past the limit" do

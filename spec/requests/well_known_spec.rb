@@ -33,10 +33,10 @@ RSpec.describe "GET /.well-known/warp-engine", type: :request do
   end
 
   it "tells whether the engine takes syncs and who may pair" do
-    allow(WarpEngine::Sync.config.inbound).to receive(:enabled?).and_return(true)
+    allow(WarpEngine::Feeds::Sync.config.inbound).to receive(:enabled?).and_return(true)
     expect(well_known["sync"]).to include("inbound" => true, "pairing" => "admin")
 
-    allow(WarpEngine::Sync.config.inbound).to receive(:pairing).and_return(:anyone)
+    allow(WarpEngine::Feeds::Sync.config.inbound).to receive(:pairing).and_return(:anyone)
     expect(well_known["sync"]["pairing"]).to eq("anyone")
   end
 end

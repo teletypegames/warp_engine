@@ -54,7 +54,7 @@ module WarpEngine
     # [store_name]                    the display name of this catalog in the store registry (default +nil+:
     #                                 the host name of its address)
     # [sync_transports]               the sync transports the host registered: a Hash of key to class name
-    #                                 (see WarpEngine::Sync::Transports; default empty)
+    #                                 (see WarpEngine::Feeds::Sync::Transports; default empty)
     # [store_registry]                what <tt>GET /api/stores</tt> lists: +:own+ (default, this catalog alone), an
     #                                 Array of +name+/+catalog_url+ Hashes and +:own+, +:none+, or an adapter
     #                                 object (see WarpEngine::Clients::StoreRegistry)
@@ -107,16 +107,16 @@ module WarpEngine
     # Replaces the WarpEngine::Admin::Api::Configuration returned by #admin_api.
     attr_writer :admin_api
 
-    # Replaces the WarpEngine::Sync::Configuration returned by #sync.
+    # Replaces the WarpEngine::Feeds::Sync::Configuration returned by #sync.
     attr_writer :sync
 
     # Replaces the WarpEngine::Local::Configuration returned by #local.
     attr_writer :local
 
-    # Replaces the WarpEngine::Forks::Configuration returned by #forks.
+    # Replaces the WarpEngine::Feeds::Forks::Configuration returned by #forks.
     attr_writer :forks
 
-    # Replaces the WarpEngine::ActivityPub::Configuration returned by #activity_pub.
+    # Replaces the WarpEngine::Feeds::ActivityPub::Configuration returned by #activity_pub.
     attr_writer :activity_pub
 
     # The registered non-builtin platforms: a Hash of name to
@@ -308,10 +308,10 @@ module WarpEngine
       @admin_api ||= Admin::Api::Configuration.new
     end
 
-    # Returns the WarpEngine::Sync::Configuration, creating it with its
+    # Returns the WarpEngine::Feeds::Sync::Configuration, creating it with its
     # defaults on first use.
     def sync
-      @sync ||= Sync::Configuration.new
+      @sync ||= Feeds::Sync::Configuration.new
     end
 
     # Returns the WarpEngine::Local::Configuration, creating it with its
@@ -320,16 +320,16 @@ module WarpEngine
       @local ||= Local::Configuration.new
     end
 
-    # Returns the WarpEngine::Forks::Configuration, creating it with its
+    # Returns the WarpEngine::Feeds::Forks::Configuration, creating it with its
     # defaults on first use.
     def forks
-      @forks ||= Forks::Configuration.new
+      @forks ||= Feeds::Forks::Configuration.new
     end
 
-    # Returns the WarpEngine::ActivityPub::Configuration, creating it with its
+    # Returns the WarpEngine::Feeds::ActivityPub::Configuration, creating it with its
     # defaults on first use.
     def activity_pub
-      @activity_pub ||= ActivityPub::Configuration.new
+      @activity_pub ||= Feeds::ActivityPub::Configuration.new
     end
 
     # Returns +true+ when the user agent string +ua+ matches one of
