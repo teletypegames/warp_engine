@@ -11,7 +11,14 @@ target :seams do
         "app/modules/ci/lib/scm.rb",
         "app/modules/clients/lib/store_registry.rb",
         "app/modules/feeds/sync/lib/transport.rb",
-        "app/modules/feeds/shared/lib/base.rb"
+        "app/modules/catalog/lib/event.rb",
+        "app/modules/feeds/shared/lib/base.rb",
+        "app/modules/feeds/shared/lib/delivery.rb",
+        "app/modules/feeds/shared/lib/delivery_log.rb",
+        "app/modules/admin/lib/api/principal.rb",
+        "app/modules/admin/lib/api/authenticator.rb",
+        "app/modules/local/lib/provider.rb",
+        "app/modules/local/lib/providers.rb"
 
   library "uri", "pathname"
 

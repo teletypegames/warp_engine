@@ -16,7 +16,11 @@ FactoryBot.reload
 
 RSpec.configure do |config|
   config.use_transactional_fixtures = true
-  config.infer_spec_type_from_file_location!
+  { models: :model, requests: :request, jobs: :job, controllers: :controller }.each do |layer, type|
+    config.define_derived_metadata(file_path: %r{/spec/modules/.+/#{layer}/}) do |metadata|
+      metadata[:type] ||= type
+    end
+  end
   config.filter_rails_from_backtrace!
 
   config.include FactoryBot::Syntax::Methods

@@ -7,6 +7,12 @@ module WarpEngine
   class ConfigurationError < Error
   end
 
+  # The host's +subject_resolver+: takes the request and returns the session
+  # subject (the host's user), or +nil+.
+  interface _SubjectResolver
+    def call: (untyped request) -> untyped
+  end
+
   def self.storage: () -> (Object & Storage::_Adapter)
   def self.images: () -> (Object & Catalog::Images::_Adapter)
   def self.ci: () -> (Object & Ci::_Adapter)

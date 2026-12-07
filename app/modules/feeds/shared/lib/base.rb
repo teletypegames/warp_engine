@@ -213,7 +213,7 @@ module WarpEngine
 
       # Returns the feed's delivery log (WarpEngine::Feeds::DeliveryLog): by
       # default the general log, WarpEngine::Feeds::FeedDelivery, under the key.
-      def delivery_log = DeliveryLog.new(self) # steep:ignore
+      def delivery_log = DeliveryLog.new(self)
 
       # Sends the line +record+ of the general delivery log again. Raises
       # WarpEngine::ConfigurationError unless the type can; a type that

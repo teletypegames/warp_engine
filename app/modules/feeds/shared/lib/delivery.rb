@@ -1,5 +1,7 @@
 module WarpEngine
   module Feeds
+    # steep:ignore:start
+
     # One line of a feed's delivery log, whatever table it lives in
     # (DeliveryLog): its +id+ in that table, the +feed+ key, the +direction+
     # (+outbound+, +inbound+), the +recipient+ (a peer, an inbox, an engine
@@ -16,5 +18,6 @@ module WarpEngine
           code: code, message: message, attempts: attempts, createdAt: created_at&.iso8601(3) }
       end
     end
+    # steep:ignore:end
   end
 end

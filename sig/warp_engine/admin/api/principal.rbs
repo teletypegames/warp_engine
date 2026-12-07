@@ -1,0 +1,38 @@
+module WarpEngine
+  module Admin
+    module Api
+      # What a host's authenticator returns for an authenticated request.
+      interface _Authenticator
+        def call: (untyped request) -> Principal?
+      end
+
+      # Who calls the Admin API, with the scopes they hold.
+      class Principal
+        # The owner record (the host's admin user), or +nil+.
+        attr_reader owner: untyped
+        attr_reader scopes: Array[String]
+        attr_reader label: String?
+        # The WarpEngine::Access::ApplicationToken behind it, or +nil+.
+        attr_reader token: untyped
+
+        def self.from_token: (untyped token) -> Principal
+        def initialize: (owner: untyped, scopes: Array[String | Symbol] | String | Symbol, ?unrestricted: boolish,
+                         ?label: String?, ?token: untyped) -> void
+        def unrestricted?: () -> bool
+        def scope?: (String | Symbol scope) -> bool
+        def expires_at: () -> untyped
+        def rate_limit_key: () -> String
+        def as_json: (*untyped) -> Hash[Symbol, untyped]
+
+        @unrestricted: bool
+      end
+
+      # Authenticates a request with the configured authenticator.
+      module Authenticator
+        def self?.call: (untyped request) -> Principal?
+        def self?.from_application_token: (untyped request) -> Principal?
+        def self?.bearer_token: (untyped request) -> String?
+      end
+    end
+  end
+end

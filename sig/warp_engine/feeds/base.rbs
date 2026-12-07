@@ -62,17 +62,18 @@ module WarpEngine
     module Pushing : Base
       def self.included: (Class base) -> void
       def origins: () -> Array[String]
-      def reacts_to?: (untyped event) -> bool
-      def refusal: (untyped event) -> String?
-      def rejection: (untyped event) -> String?
-      def admits?: (untyped event) -> bool
-      def dispatch: (untyped event) -> untyped
-      def delivery_log: () -> untyped
+      def reacts_to?: (Catalog::Event event) -> bool
+      def refusal: (Catalog::Event event) -> String?
+      def rejection: (Catalog::Event event) -> String?
+      def admits?: (Catalog::Event event) -> bool
+      def dispatch: (Catalog::Event event) -> untyped
+      def delivery_log: () -> DeliveryLog
+      # +record+ is a line of the general log, a WarpEngine::Feeds::FeedDelivery.
       def redeliver: (untyped record) -> untyped
 
       private
 
-      def public_rejection: (untyped event) -> String?
+      def public_rejection: (Catalog::Event event) -> String?
       def check_origins!: (?Array[String] allowed) -> void
     end
 

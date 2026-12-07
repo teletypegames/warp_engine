@@ -1,0 +1,28 @@
+module WarpEngine
+  module Catalog
+    # A catalog change a pushing feed delivers (WarpEngine::Feeds::Pushing).
+    class Event < Data
+      NOTIFICATIONS: Array[String]
+      ORIGINS: Array[String]
+
+      # +:publish+, +:remove_release+, +:remove_software+ or +:images+.
+      attr_reader kind: Symbol
+      # The WarpEngine::Catalog::Software the event is about.
+      attr_reader software: untyped
+      # The WarpEngine::Catalog::Release, or +nil+ for a software-wide event.
+      attr_reader release: untyped
+      # The record that changed: the release or the software.
+      attr_reader record: untyped
+      attr_reader platform: String?
+      # +:ci+, +:sync+ or +:remote+.
+      attr_reader origin: Symbol
+
+      def self.new: (kind: Symbol, software: untyped, release: untyped, record: untyped,
+                     platform: String?, origin: Symbol) -> instance
+      def self.from_notification: (String name, Hash[Symbol, untyped] payload) -> Event?
+      def self.publish: (Hash[Symbol, untyped] payload) -> Event?
+      def self.removal: (untyped record) -> Event?
+      def self.images: (Hash[Symbol, untyped] payload) -> Event?
+    end
+  end
+end

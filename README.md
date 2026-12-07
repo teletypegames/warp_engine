@@ -300,11 +300,17 @@ with the gem. The rest of the engine is not typed: its reference is the RDoc.
 | Scm | `WarpEngine::Ci::Scm::_Adapter` | `scm` |
 | Store registry | `WarpEngine::Clients::StoreRegistry::_Registry` | `store_registry` |
 | Sync transport | subclass of `WarpEngine::Feeds::Sync::Transport` | `register_sync_transport` |
-| Feed type | subclass of `WarpEngine::Feeds::Base` (`Static`, `Dynamic`) | `register_feed_type` |
+| Feed type | subclass of `WarpEngine::Feeds::Base` (`Static`, `Dynamic`, `Pushing`, `Receiving`) | `register_feed_type` |
+| Delivery log | subclass of `WarpEngine::Feeds::DeliveryLog` | a pushing type's `delivery_log` |
+| Session subject | `WarpEngine::_SubjectResolver` | `subject_resolver` |
+| Admin API authentication | `WarpEngine::Admin::Api::_Authenticator` | `admin_api { authenticator … }` |
+| Local component | subclass of `WarpEngine::Local::Provider` | `WarpEngine::Local::Providers.register` |
 
 The value objects the seams pass around are typed with them (`Storage::Location`,
 `Access`, `Access::Grant`, `Ci::Repo`, `Ci::Run`, `Ci::Ping`, `Scm::Repo`,
-`StoreRegistry::Entry`, the transport's `Option`, `CheckResult` and `Delivery`).
+`StoreRegistry::Entry`, the transport's `Option`, `CheckResult` and `Delivery`, the
+`Catalog::Event` a pushing feed gets, the `Feeds::Delivery` lines of its log and the
+`Admin::Api::Principal` an authenticator returns).
 
 A host that type-checks its own adapter declares it against the interface and lets
 Steep compare the two; [`rbs collection`](https://github.com/ruby/rbs/blob/master/docs/collection.md)
@@ -2877,6 +2883,13 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 11.1
+
+Nothing to change. More seams are typed in `sig/`: the catalog event and the delivery
+log of a pushing feed, the Admin API authenticator and its `Principal`, the
+`subject_resolver` and `WarpEngine::Local::Provider` (see *Typed adapter contracts*).
+A host that type-checks its own adapters can declare them against these.
 
 ## Upgrading to 11.0
 

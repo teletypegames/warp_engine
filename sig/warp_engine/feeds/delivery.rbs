@@ -1,0 +1,40 @@
+module WarpEngine
+  module Feeds
+    # One line of a feed's delivery log, as the Admin API shows it.
+    class Delivery < Data
+      STATUSES: Array[String]
+
+      attr_reader id: Integer | String
+      attr_reader feed: String
+      attr_reader direction: String?
+      attr_reader recipient: String?
+      attr_reader subject: String?
+      attr_reader status: String
+      attr_reader code: Integer?
+      attr_reader message: String?
+      attr_reader attempts: Integer
+      # An ActiveSupport::TimeWithZone.
+      attr_reader created_at: untyped
+
+      def self.new: (id: Integer | String, feed: String, direction: String?, recipient: String?, subject: String?,
+                     status: String, code: Integer?, message: String?, attempts: Integer, created_at: untyped) -> instance
+      def to_payload: () -> Hash[Symbol, untyped]
+    end
+
+    # The delivery log of one pushing feed; a type with its own log subclasses it.
+    class DeliveryLog
+      attr_reader feed: Base & Pushing
+
+      def initialize: (Base & Pushing feed) -> void
+      def recent: (?limit: Integer) -> Array[Delivery]
+      def find: (Integer | String id) -> Delivery
+      def retry: (Integer | String id) -> Delivery
+      def prune: (?Integer days) -> Integer
+
+      private
+
+      def scope: () -> untyped
+      def delivery: (untyped record) -> Delivery
+    end
+  end
+end

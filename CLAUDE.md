@@ -71,7 +71,7 @@ types are modules of `feeds`: `app/modules/feeds/sync/jobs/push_job.rb` is
 namespace. README *Modules and layers* is the map.
 
 `rake app:warp_engine:layers:check` (in the gem; `warp_engine:layers:check`
-in a host) checks it, and `spec/lib/layer_check_spec.rb` runs it:
+in a host) checks it, and `spec/modules/core/lib/layer_check_spec.rb` runs it:
 
 - **layers**: a module folder holds only the layers above.
 - **queries**: only `models` and `repositories` call a model class

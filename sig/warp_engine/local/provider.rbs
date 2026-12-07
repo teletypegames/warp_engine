@@ -1,0 +1,51 @@
+module WarpEngine
+  module Local
+    # A service WarpEngine Local runs for the host; a host subclasses it and
+    # registers the class with Providers.register.
+    class Provider
+      def self.key: () -> (String | Symbol)
+      def self.label: () -> String
+      # +:ci+ or +:scm+.
+      def self.role: () -> (String | Symbol)
+      # The keys of the providers this one needs.
+      def self.requires: () -> Array[String | Symbol]
+      def self.description: () -> String
+
+      # The WarpEngine::Local::ProviderRecord it runs from.
+      attr_reader record: untyped
+
+      def initialize: (untyped record) -> void
+      def config: () -> untyped
+      def runtime: () -> untyped
+      def http: () -> untyped
+      def rewrites: () -> Hash[String, String]
+      def prepare: (untyped operation) -> void
+      # The container specs (WarpEngine::Local::Runtime::ContainerSpec) it runs.
+      def containers: () -> Array[untyped]
+      def healthy?: () -> bool
+      def bootstrap: (untyped operation) -> void
+      # A CI or SCM adapter (Ci::_Adapter, Ci::Scm::_Adapter) wrapping +base+, or +nil+.
+      def adapter: (?untyped base) -> untyped
+      def connect: (untyped software, untyped operation, untyped result) -> void
+      def credentials: () -> Hash[Symbol | String, untyped]
+      def volumes: () -> Array[String]
+      def setting: (String | Symbol name) -> untyped
+      def secret: (String | Symbol name) -> String?
+      def store!: (?settings: Hash[untyped, untyped], ?secrets: Hash[untyped, untyped]) -> untyped
+
+      @http: untyped
+    end
+
+    # The registry of Provider classes.
+    module Providers
+      def self?.register: (singleton(Provider) klass) -> singleton(Provider)
+      def self?.classes: () -> Array[singleton(Provider)]
+      def self?.find: (String | Symbol key) -> singleton(Provider)?
+      def self?.for_role: (String | Symbol role) -> Array[singleton(Provider)]
+      def self?.registry: () -> Hash[String, singleton(Provider)]
+
+      self.@registry: Hash[String, singleton(Provider)]?
+      @registry: Hash[String, singleton(Provider)]?
+    end
+  end
+end

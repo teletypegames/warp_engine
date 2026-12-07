@@ -26,7 +26,7 @@ module WarpEngine
         # token's last used time and returns its Principal, or +nil+.
         def from_application_token(request)
           token = bearer_token(request)
-          return nil if token.blank?
+          return nil if token.nil?
 
           record = Access::ApplicationTokenRepository.authenticate(token)
           return nil if record.nil? || !record.admin?

@@ -14,6 +14,15 @@ end
 
 class Hash[unchecked out K, unchecked out V]
   def symbolize_keys: () -> Hash[Symbol, V]
+  def stringify_keys: () -> Hash[String, V]
+end
+
+class Integer
+  def days: () -> untyped
+end
+
+module Rails
+  def self.logger: () -> untyped
 end
 
 module Mime
@@ -28,6 +37,11 @@ module WarpEngine
   module Catalog
     class SoftwareRepository
       def self.kept: () -> untyped
+      def self.find_kept_by_id: (untyped id) -> untyped
+    end
+
+    class Release
+      def software: () -> untyped
     end
 
     class Software
@@ -37,17 +51,42 @@ module WarpEngine
     class ReleaseAsset
       KINDS: Array[String]
     end
-
-    class Event
-      ORIGINS: Array[String]
-    end
   end
 
   class Platform
     def self.exists?: (String name) -> bool
   end
 
+  module Feeds
+    class FeedDelivery
+      RETENTION_DAYS: Integer
+    end
+
+    class FeedDeliveryRepository
+      def self.for_feed: (String key) -> untyped
+    end
+  end
+
+  class Access
+    class ApplicationTokenRepository
+      def self.authenticate: (String token) -> untyped
+    end
+  end
+
+  module Admin
+    module Api
+      def self.config: () -> untyped
+    end
+  end
+
   module Local
+    def self.config: () -> untyped
+    def self.runtime: () -> untyped
+
+    class Http
+      def initialize: (rewrites: Hash[String, String]) -> void
+    end
+
     def self.ci_adapter: (Object & Ci::_Adapter base) -> (Object & Ci::_Adapter)?
     def self.scm_adapter: () -> (Object & Ci::Scm::_Adapter)?
   end
