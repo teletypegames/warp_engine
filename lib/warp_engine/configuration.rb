@@ -49,6 +49,8 @@ module WarpEngine
     #                                 a Hash of type name to <tt>{ key:, options: }</tt> (default empty)
     # [deprecations]                  the deprecation warnings the configuration gave, logged after boot
     #                                 (default empty)
+    # [blocked_domains]               domains the public receiving feeds refuse, their subdomains too
+    #                                 (WarpEngine::Feeds::Inbound; default empty)
     # [store_name]                    the display name of this catalog in the store registry (default +nil+:
     #                                 the host name of its address)
     # [sync_transports]               the sync transports the host registered: a Hash of key to class name
@@ -90,6 +92,7 @@ module WarpEngine
                   :feed_types,
                   :singleton_feeds,
                   :deprecations,
+                  :blocked_domains,
                   :store_name,
                   :store_registry,
                   :sync_transports,
@@ -171,6 +174,7 @@ module WarpEngine
       @feed_types                  = {}
       @singleton_feeds               = {}
       @deprecations                  = []
+      @blocked_domains               = []
       @store_name                    = nil
       @store_registry                = :own
       @sync_transports               = {}

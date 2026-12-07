@@ -3,9 +3,14 @@ require "warp_engine/names"
 require "warp_engine/feeds/wecp"
 require "warp_engine/feeds/directory"
 require "warp_engine/feeds/assembly64"
+require "warp_engine/feeds/delivery"
+require "warp_engine/feeds/delivery_log"
+require "warp_engine/feeds/inbound"
 require "warp_engine/feeds/sync"
+require "warp_engine/feeds/sync/delivery_log"
 require "warp_engine/feeds/forks"
 require "warp_engine/feeds/activity_pub"
+require "warp_engine/feeds/activity_pub/delivery_log"
 
 module WarpEngine
   # Feeds: the ways the catalog leaves the engine or comes into it. What a
@@ -107,6 +112,13 @@ module WarpEngine
 
           class_name.constantize.new(key, definition[:options] || {})
         end
+      end
+
+      # Removes the lines older than each log's retention from the delivery
+      # log of every pushing feed (Pushing#delivery_log, DeliveryLog#prune).
+      # Returns a Hash of feed key to how many lines it removed.
+      def prune_deliveries
+        all.select { |feed| feed.class.pushing? }.to_h { |feed| [ feed.key, feed.delivery_log.prune ] }
       end
 
       # Returns the enabled feeds that deliver catalog events (Pushing).

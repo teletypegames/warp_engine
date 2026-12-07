@@ -2818,6 +2818,18 @@ The migrations are written for MySQL. On SQLite (and PostgreSQL) the MySQL-only 
 the same migrations run there; the `charset`/`collation` table options are ignored by those
 adapters anyway.
 
+## Upgrading to 9.14
+
+Run the migrations: `warp_engine_feed_deliveries` is new. Every pushing feed now has a delivery log the
+Admin API reads and retries the same way, whatever table holds it: `GET /feeds/:key/deliveries` and
+`POST /feeds/:key/deliveries/:id/retry`. Sync keeps `warp_engine_sync_events`, ActivityPub keeps
+`warp_engine_ap_deliveries`; fork announcements and new feeds write `warp_engine_feed_deliveries`. Rows
+older than 30 days go with `WarpEngine::FeedDeliveryPruneJob` (schedule it daily on the host).
+
+Every receiving feed shares one blocked list and one rate limit (`WarpEngine::Feeds::Inbound`): the
+host's `blocked_domains "spam.example"` line, the ActivityPub block list and the `/blocked_domains`
+records of the Admin API. A blocked domain's fork announcements are dropped like a denied engine's.
+
 ## Upgrading to 9.13
 
 Nothing to migrate. Every public feed holds one rule now, `WarpEngine::Catalog::PublicRule`: a

@@ -70,6 +70,16 @@ module WarpEngine
       SyncPeer.outbound.to_a.select { |peer| images_go?(software, peer, newest) }.map { |peer| enqueue_images(software, peer) }
     end
 
+    # Pushes the release of the outbound sync log line +event+ to its peer
+    # again: a new +queued+ line and a WarpEngine::SyncPushJob. Returns the new
+    # WarpEngine::SyncEvent, or +nil+ when +event+ cannot be pushed again (an
+    # inbound line, or its release or peer is gone).
+    def retry(event)
+      return nil unless event.direction == "outbound" && event.release && event.sync_peer
+
+      enqueue(event.release, event.sync_peer)
+    end
+
     # Queues the removal of +record+ (a soft-deleted WarpEngine::Release, or a
     # WarpEngine::Software for the whole title) on every peer that takes
     # outbound pushes and would have got it (WarpEngine::SyncRemovalJob):

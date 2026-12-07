@@ -45,11 +45,16 @@ module WarpEngine
 
     # Queues WarpEngine::ForkAnnounceJob for +software+ when it is a fork of a
     # software on another engine and this engine announces
-    # (WarpEngine::Forks.announce?). Returns whether a job was queued.
-    def announce_later(software)
+    # (WarpEngine::Forks.announce?), and writes a +queued+ line of the
+    # delivery log (WarpEngine::FeedDelivery under +feed_key+) for the job to
+    # finish; +release+ is the published release it follows, if any.
+    # Returns whether a job was queued.
+    def announce_later(software, release: nil, feed_key: "forks")
       return false unless announceable?(software)
 
-      WarpEngine::ForkAnnounceJob.perform_later(software.id)
+      delivery = WarpEngine::FeedDelivery.create!(feed_key: feed_key, recipient: software.fork_of_engine, software: software,
+                                                  release: release, subject: [ software.name, release&.version ].compact.join(" "))
+      WarpEngine::ForkAnnounceJob.perform_later(software.id, delivery.id)
       true
     end
 
@@ -75,6 +80,7 @@ module WarpEngine
       raise InvalidAnnouncement, "name is not a software name" unless name.to_s.match?(NAME_FORMAT)
       raise RateLimited, "too many announcements, try again later" if rate_limited?(remote_ip)
       return false if WarpEngine::Forks.denied?(url) || WarpEngine::Forks.own?(url)
+      return false if WarpEngine::Feeds::Inbound.blocked?(WarpEngine::Feeds::Inbound.host_of(url))
 
       WarpEngine::ForkVerifyJob.perform_later(url, name.to_s)
       true
@@ -172,11 +178,9 @@ module WarpEngine
     end
 
     def rate_limited?(remote_ip)
-      return false if remote_ip.blank?
-
-      key = "warp_engine/fork_announcements/#{remote_ip}/#{Time.current.strftime('%Y%m%d%H')}"
-      count = @cache.increment(key, 1, expires_in: 1.hour) || (@cache.write(key, 1, expires_in: 1.hour) && 1)
-      count.to_i > WarpEngine::Forks.config.announcements_per_hour.to_i
+      WarpEngine::Feeds::Inbound::Guard.new(cache: @cache)
+                                       .over_limit?("fork_announcements", remote_ip, limit: WarpEngine::Forks.config.announcements_per_hour,
+                                                                                     period: 1.hour)
     end
 
     def http_get(url)

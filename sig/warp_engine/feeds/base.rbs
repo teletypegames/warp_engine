@@ -67,6 +67,8 @@ module WarpEngine
       def rejection: (untyped event) -> String?
       def admits?: (untyped event) -> bool
       def dispatch: (untyped event) -> untyped
+      def delivery_log: () -> untyped
+      def redeliver: (untyped record) -> untyped
 
       private
 

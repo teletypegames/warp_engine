@@ -63,6 +63,10 @@ module WarpEngine
         end
       end
 
+      # Returns the fediverse deliveries as the feed's delivery log
+      # (WarpEngine::Feeds::ActivityPub::DeliveryLog).
+      def delivery_log = DeliveryLog.new(self)
+
       # Returns the Base#descriptor with the handle +domain+ and the
       # +instance+ actor's handle (<tt>@catalog@example.org</tt>).
       def descriptor

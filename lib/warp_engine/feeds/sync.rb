@@ -72,6 +72,10 @@ module WarpEngine
         end
       end
 
+      # Returns the sync log as the feed's delivery log
+      # (WarpEngine::Feeds::Sync::DeliveryLog).
+      def delivery_log = DeliveryLog.new(self)
+
       # Returns the Base#descriptor with whether the +outbound+ and the
       # +inbound+ direction are on.
       def descriptor = super.merge(outbound: settings.outbound.enabled?, inbound: settings.inbound.enabled?)

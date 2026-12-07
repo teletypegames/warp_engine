@@ -52,11 +52,8 @@ module WarpEngine
     end
 
     def over_limit?(domain)
-      limit = WarpEngine::ActivityPub.config.inbox_requests_per_minute.to_i
-      return false unless limit.positive?
-
-      count = Rails.cache.increment("warp_engine/ap_inbox/#{domain}/#{Time.current.to_i / 60}", 1, expires_in: 2.minutes)
-      count.to_i > limit
+      WarpEngine::Feeds::Inbound::Guard.new.over_limit?("ap_inbox", domain, limit: WarpEngine::ActivityPub.config.inbox_requests_per_minute,
+                                                                         period: 60)
     end
 
     def authenticate(activity, actor_uri, body:, headers:, method:, path:)

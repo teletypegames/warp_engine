@@ -127,7 +127,9 @@ RSpec.describe WarpEngine::ForkService do
     let(:fork) { create(:software, name: "mine", fork_of_engine: "https://parent.example", fork_of_name: "parent") }
 
     it "queues an announcement for a fork of a software on another engine" do
-      expect { service.announce_later(fork) }.to have_enqueued_job(WarpEngine::ForkAnnounceJob).with(fork.id)
+      expect { service.announce_later(fork) }.to have_enqueued_job(WarpEngine::ForkAnnounceJob)
+        .with(fork.id, kind_of(Integer))
+      expect(WarpEngine::FeedDelivery.last).to have_attributes(feed_key: "forks", status: "queued", recipient: "https://parent.example")
     end
 
     it "posts this engine's URL and the fork's name to the parent" do

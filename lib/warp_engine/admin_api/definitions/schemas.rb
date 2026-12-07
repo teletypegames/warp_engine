@@ -443,9 +443,19 @@ module WarpEngine
         # The +Feed+ schema: one configured feed.
         def feed
           named("Feed", { key: S.string, type: S.string, platforms: S.array(S.string, "Empty for every platform"),
-                            description: S.string, static: S.boolean("It writes files"),
+                            description: S.string, audience: S.enum(%w[public trusted]),
+                            capabilities: S.array(S.enum(WarpEngine::Feeds::CAPABILITIES), "In this order"),
+                            enabled: S.boolean("Whether it is on"), static: S.boolean("It writes files"),
                             dynamic: S.boolean("It answers requests"),
                             details: { type: "object", description: "The rest of the descriptor GET /api/service lists" } })
+        end
+
+        # The +FeedDelivery+ schema: one line of a pushing feed's delivery log (WarpEngine::Feeds::Delivery).
+        def feed_delivery
+          named("FeedDelivery", { id: S.id, feed: S.string, direction: S.enum(%w[outbound inbound]),
+                                  recipient: S.nullable(S.string), subject: S.nullable(S.string),
+                                  status: S.enum(WarpEngine::Feeds::Delivery::STATUSES), code: S.nullable(S.integer),
+                                  message: S.nullable(S.string), attempts: S.integer, createdAt: S.nullable(S.datetime) })
         end
 
         # The +FeedCheck+ schema: what one feed offers and leaves out.
@@ -533,7 +543,7 @@ module WarpEngine
         def all
           [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, software_status,
             software_category, download, download_summary, file_downloads, software_downloads,
-            software_download_stats, feed, feed_check, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
+            software_download_stats, feed, feed_check, feed_delivery, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
             runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,
             local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event,
             ap_actor, ap_follower, ap_note, ap_delivery, ap_blocked_domain, ap_backfill, ap_remote_follow, ap_remote_release ]

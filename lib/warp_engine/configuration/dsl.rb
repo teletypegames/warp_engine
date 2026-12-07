@@ -100,6 +100,13 @@ module WarpEngine
         @config.feeds = Array(@config.feeds).reject { |other| other.to_h.symbolize_keys[:key].to_s == key.to_s } + [ definition ]
       end
 
+      # Sets the domains every public receiving feed refuses (forks,
+      # ActivityPub; their subdomains too), besides the ones blocked in the
+      # admin (WarpEngine::Feeds::Inbound).
+      #
+      #   blocked_domains "spam.example", "bad.example"
+      def blocked_domains(*names) = @config.blocked_domains = names.flatten.map { |name| name.to_s.downcase }.uniq
+
       # Registers the feed type +name+ with the class named +class_name+, a
       # WarpEngine::Feeds::Base subclass.
       def register_feed_type(name, class_name)

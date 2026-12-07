@@ -65,7 +65,16 @@ module WarpEngine
 
       # Queues the announcement of the published software
       # (WarpEngine::ForkService#announce_later). Returns whether a job was queued.
-      def dispatch(event) = WarpEngine::ForkService.new.announce_later(event.software)
+      def dispatch(event) = WarpEngine::ForkService.new.announce_later(event.software, release: event.release, feed_key: key)
+
+      # Announces the software of the delivery-log line +record+ again: the
+      # line goes back to +queued+ and WarpEngine::ForkAnnounceJob runs for it.
+      # Returns the line.
+      def redeliver(record)
+        record.update!(status: "queued", http_status: nil, message: nil)
+        WarpEngine::ForkAnnounceJob.perform_later(record.software_id, record.id)
+        record
+      end
 
       # Returns the Base#descriptor with +announce+ (this engine announces
       # its forks), +accepts+ (#accepting?) and +engineUrl+.

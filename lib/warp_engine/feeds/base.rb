@@ -211,6 +211,17 @@ module WarpEngine
         raise NotImplementedError, "#{self.class.name} must define dispatch"
       end
 
+      # Returns the feed's delivery log (WarpEngine::Feeds::DeliveryLog): by
+      # default the general log, WarpEngine::FeedDelivery, under the key.
+      def delivery_log = WarpEngine::Feeds::DeliveryLog.new(self) # steep:ignore
+
+      # Sends the line +record+ of the general delivery log again. Raises
+      # WarpEngine::ConfigurationError unless the type can; a type that
+      # writes the general log defines it.
+      def redeliver(_record)
+        raise ConfigurationError, "#{key}: its deliveries cannot be sent again"
+      end
+
       private
 
       def public_rejection(event)

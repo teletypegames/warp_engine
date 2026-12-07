@@ -119,14 +119,11 @@ module WarpEngine
       nil
     end
 
-    # Whether the domain +domain+ (or a parent domain of it) is blocked: in
-    # Configuration#blocked_domains or a WarpEngine::ApBlockedDomain.
-    def blocked?(domain)
-      return false if domain.blank?
-
-      names = Array(config.blocked_domains) + WarpEngine::ApBlockedDomain.pluck(:domain)
-      names.any? { |name| domain == name || domain.end_with?(".#{name}") }
-    end
+    # Whether the domain +domain+ (or a parent domain of it) is blocked: on
+    # the shared list of the public receiving feeds
+    # (WarpEngine::Feeds::Inbound.blocked?: the host's +blocked_domains+,
+    # Configuration#blocked_domains and the WarpEngine::ApBlockedDomain records).
+    def blocked?(domain) = WarpEngine::Feeds::Inbound.blocked?(domain)
 
     # Draws the ActivityPub routes into the engine's routes (+mapper+). They
     # are always drawn; the controllers answer 404 while ActivityPub is off.

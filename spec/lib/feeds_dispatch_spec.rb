@@ -37,7 +37,7 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
 
     expect(keys).to eq(%w[sync forks activity_pub])
     expect(sync_service).to have_received(:dispatch).with(release, source: :ci)
-    expect(fork_service).to have_received(:announce_later).with(software)
+    expect(fork_service).to have_received(:announce_later).with(software, release: release, feed_key: "forks")
     expect(WarpEngine::ActivityPubDispatchJob).to have_been_enqueued.with("publish", release.id)
   end
 

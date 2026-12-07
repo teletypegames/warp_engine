@@ -1,4 +1,4 @@
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_200102) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100001) do
   create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -211,6 +211,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_200102) do
     t.index ["feed"], name: "index_downloads_on_feed"
     t.index ["file_path"], name: "index_downloads_on_file_path"
     t.index ["release_id"], name: "index_downloads_on_release_id"
+  end
+
+  create_table "feed_deliveries", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.integer "attempts", default: 0, null: false
+    t.datetime "created_at", precision: 3
+    t.string "direction", limit: 16, default: "outbound", null: false
+    t.string "feed_key", limit: 32, null: false
+    t.integer "http_status"
+    t.string "message", limit: 512
+    t.string "recipient", limit: 512
+    t.bigint "release_id", unsigned: true
+    t.bigint "software_id", unsigned: true
+    t.string "status", limit: 16, default: "queued", null: false
+    t.string "subject"
+    t.datetime "updated_at", precision: 3
+    t.index ["created_at"], name: "idx_feed_deliveries_created"
+    t.index ["feed_key", "created_at"], name: "idx_feed_deliveries_feed_created"
   end
 
   create_table "images", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
