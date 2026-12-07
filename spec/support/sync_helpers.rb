@@ -14,7 +14,7 @@ module SyncHelpers
   end
 
   def sync_peer(label: "Other", host: "https://other.example/warp", secret: "other-token", **attributes)
-    WarpEngine::SyncPeer.create!(label: label, transport: "http", transport_options: { "host" => host }, secret: secret,
+    WarpEngine::Sync::Peer.create!(label: label, transport: "http", transport_options: { "host" => host }, secret: secret,
                                  outbound_enabled: true, **attributes)
   end
 end

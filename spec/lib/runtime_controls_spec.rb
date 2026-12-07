@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Runtime::Controls do
+RSpec.describe WarpEngine::Platform::Runtime::Controls do
   def platform(name) = WarpEngine::Platform.find!(name)
 
   def controls(name, release_params = nil)
@@ -56,7 +56,7 @@ RSpec.describe WarpEngine::Runtime::Controls do
   end
 
   it "shows a binding's own rows in the platform description" do
-    web = WarpEngine::PlatformDescriptionService.new.describe(platform("tic80"))["web"]
+    web = WarpEngine::Platform::DescriptionService.new.describe(platform("tic80"))["web"]
     expect(web.first["controls"]).to include({ "keys" => %w[KeyZ], "action" => "A" })
   end
 end

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::SyncPeer do
+RSpec.describe WarpEngine::Sync::Peer do
   include SyncHelpers
 
   it "stores the secret encrypted and keeps its prefix" do
@@ -56,10 +56,10 @@ RSpec.describe WarpEngine::SyncPeer do
   end
 end
 
-RSpec.describe WarpEngine::ApplicationToken, "sync scope" do
+RSpec.describe WarpEngine::Access::ApplicationToken, "sync scope" do
   before { allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner") }
 
-  let(:peer) { WarpEngine::SyncPeer.create!(label: "Them", outbound_enabled: false) }
+  let(:peer) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false) }
 
   it "belongs only to a sync peer" do
     expect(build(:application_token, scopes: [ "sync" ])).not_to be_valid
@@ -84,6 +84,6 @@ RSpec.describe WarpEngine::ApplicationToken, "sync scope" do
     create(:ci_repository)
     token = create(:application_token, scopes: [ "sync" ], owner: peer)
 
-    expect(WarpEngine::SecretSyncService.new(ci: WarpEngine.ci).repositories_for_token(token)).to be_empty
+    expect(WarpEngine::Ci::SecretSyncService.new(ci: WarpEngine.ci).repositories_for_token(token)).to be_empty
   end
 end

@@ -4,7 +4,7 @@ require_relative "../support/pipeline_helpers"
 RSpec.describe "The Paint check of a pipeline" do
   include PipelineHelpers
 
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].each do |config_class|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].each do |config_class|
     describe config_class.name do
       define_method(:render) do |platform, spec|
         config_class.new(platforms: { platform => { builder: "registry.example/builder:1" }.merge(spec) })
@@ -16,7 +16,7 @@ RSpec.describe "The Paint check of a pipeline" do
         script = step_script(yaml, "paint")
 
         expect(script).to include("PAINT_CLI='https://forge.example/warpengine-paint.cjs'", "warpengine-paint.cjs check --host \"$UPDATE_SERVER\"", "warpengine-paint.cjs validate --host \"$UPDATE_SERVER\"")
-        expect(yaml).to include(WarpEngine::CI::PipelineConfig::PAINT_IMAGE)
+        expect(yaml).to include(WarpEngine::Ci::PipelineConfig::PAINT_IMAGE)
         expect { YAML.safe_load(yaml) }.not_to raise_error
       end
 

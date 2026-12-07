@@ -23,7 +23,7 @@ RSpec.describe "Serving through the storage adapter" do
 
   after { FileUtils.rm_rf(tmpdir) }
 
-  describe WarpEngine::FileService do
+  describe WarpEngine::Catalog::FileService do
     it "serves a local file (default adapter)" do
       allow(WarpEngine.config).to receive(:storage_adapter).and_return(:local)
 
@@ -62,7 +62,7 @@ RSpec.describe "Serving through the storage adapter" do
     end
   end
 
-  describe WarpEngine::DownloadService do
+  describe WarpEngine::Catalog::DownloadService do
     let(:args) { { ip: "127.0.0.1", user_agent: "rspec", referer: nil } }
 
     it "keeps returning an absolute path from #create (backward compatible)" do
@@ -71,14 +71,14 @@ RSpec.describe "Serving through the storage adapter" do
       path = described_class.new.create(path: "game-1.0.zip", **args)
 
       expect(path).to eq(File.join(tmpdir, "game-1.0.zip"))
-      expect(WarpEngine::Download.count).to eq(1)
+      expect(WarpEngine::Catalog::Download.count).to eq(1)
     end
 
     it "returns nil from #create for a missing file" do
       allow(WarpEngine.config).to receive(:storage_adapter).and_return(:local)
 
       expect(described_class.new.create(path: "nope.zip", **args)).to be_nil
-      expect(WarpEngine::Download.count).to eq(0)
+      expect(WarpEngine::Catalog::Download.count).to eq(0)
     end
 
     it "returns a location from #locate and logs the download" do
@@ -88,7 +88,7 @@ RSpec.describe "Serving through the storage adapter" do
 
       expect(location).to be_redirect
       expect(location.url).to include("signed=1")
-      expect(WarpEngine::Download.count).to eq(1)
+      expect(WarpEngine::Catalog::Download.count).to eq(1)
     end
   end
 end

@@ -3,15 +3,15 @@ D = Steep::Diagnostic
 target :seams do
   signature "sig", "steep/stubs"
 
-  check "lib/warp_engine/access.rb",
-        "lib/warp_engine/storage.rb",
-        "lib/warp_engine/access_policy.rb",
-        "lib/warp_engine/images.rb",
-        "lib/warp_engine/ci.rb",
-        "lib/warp_engine/scm.rb",
-        "lib/warp_engine/store_registry.rb",
-        "lib/warp_engine/sync/transport.rb",
-        "lib/warp_engine/feeds/base.rb"
+  check "app/modules/access.rb",
+        "app/modules/core/lib/storage.rb",
+        "app/modules/access/lib/policy.rb",
+        "app/modules/catalog/lib/images.rb",
+        "app/modules/ci.rb",
+        "app/modules/ci/lib/scm.rb",
+        "app/modules/clients/lib/store_registry.rb",
+        "app/modules/sync/lib/transport.rb",
+        "app/modules/feeds/lib/base.rb"
 
   library "uri", "pathname"
 

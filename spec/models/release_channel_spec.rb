@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Release, "channels" do
+RSpec.describe WarpEngine::Catalog::Release, "channels" do
   let(:software) { create(:software, name: "rabbit", platform: "c64") }
 
   def release(version, at)

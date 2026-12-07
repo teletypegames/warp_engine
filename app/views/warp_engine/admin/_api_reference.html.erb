@@ -2,7 +2,7 @@
   type_cell = lambda do |field|
     label = ERB::Util.h(field.type)
     if field.ref
-      anchor = WarpEngine::ApiReference.schema_anchor(field.ref)
+      anchor = WarpEngine::Admin::ApiReference.schema_anchor(field.ref)
       label = label.sub(ERB::Util.h(field.ref), %(<a href="##{anchor}" data-ar-schema="#{anchor}">#{ERB::Util.h(field.ref)}</a>))
     end
     label += %( <span class="we-ar-null">| null</span>) if field.nullable
@@ -70,16 +70,16 @@
     @media (max-width:760px){.we-ar-op>summary{grid-template-columns:60px minmax(0,1fr)}.we-ar-sum,.we-ar-scope{display:none}}
   </style>
   <summary>
-    <%= WarpEngine::AdminIcons.svg(:chevron, size: 18, css_class: "we-si-chev", stroke: 2.2) %>
-    <span class="we-si-gicon"><%= WarpEngine::AdminIcons.svg(:terminal, size: 18) %></span>
+    <%= WarpEngine::Admin::Icons.svg(:chevron, size: 18, css_class: "we-si-chev", stroke: 2.2) %>
+    <span class="we-si-gicon"><%= WarpEngine::Admin::Icons.svg(:terminal, size: 18) %></span>
     <span class="we-si-gtext"><span class="we-si-gtitle">Admin API reference</span><span class="we-si-gintro"><%= reference.operation_count %> operations in <%= reference.groups.size %> groups, read from the OpenAPI document</span></span>
   </summary>
   <div class="we-si-body">
     <div class="we-si-ref-tools">
-      <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_path %>" target="_blank" rel="noopener"><%= WarpEngine::AdminIcons.svg(:external, size: 13) %>openapi.json</a>
-      <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_yaml_path %>" target="_blank" rel="noopener"><%= WarpEngine::AdminIcons.svg(:external, size: 13) %>openapi.yaml</a>
-      <% if admin_api.docs_ui? %><a class="we-si-link" href="<%= warp_engine.api_admin_docs_path %>" target="_blank" rel="noopener"><%= WarpEngine::AdminIcons.svg(:external, size: 13) %>Docs page</a><% end %>
-      <% if !admin_api.openapi_requires_auth? && admin_api.public_docs_url.present? %><a class="we-si-link" href="<%= admin_api.public_docs_url %>" target="_blank" rel="noopener"><%= WarpEngine::AdminIcons.svg(:external, size: 13) %>Public reference</a><% end %>
+      <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>openapi.json</a>
+      <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_yaml_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>openapi.yaml</a>
+      <% if admin_api.docs_ui? %><a class="we-si-link" href="<%= warp_engine.api_admin_docs_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>Docs page</a><% end %>
+      <% if !admin_api.openapi_requires_auth? && admin_api.public_docs_url.present? %><a class="we-si-link" href="<%= admin_api.public_docs_url %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>Public reference</a><% end %>
       <% if admin_api.mcp? %><span>MCP: <code><%= warp_engine.api_admin_mcp_path %></code></span><% end %>
     </div>
     <div class="we-ar-wrap">
@@ -95,7 +95,7 @@
       </div>
       <% if reference.auth.present? %><p class="we-ar-desc"><%= reference.auth %></p><% end %>
       <div class="we-ar-tools">
-        <label class="we-ar-filter"><%= WarpEngine::AdminIcons.svg(:search, size: 15) %><input type="search" placeholder="Filter operations: path, summary, scope…" data-ar-filter aria-label="Filter operations"></label>
+        <label class="we-ar-filter"><%= WarpEngine::Admin::Icons.svg(:search, size: 15) %><input type="search" placeholder="Filter operations: path, summary, scope…" data-ar-filter aria-label="Filter operations"></label>
         <span class="we-ar-count" data-ar-count><%= reference.operation_count %> operations</span>
       </div>
 
@@ -169,7 +169,7 @@
                 <% end %>
                 <% if errors.any? %>
                   <div>
-                    <p class="we-ar-h">Errors <% if errors.first.ref %><span class="we-ar-type">body <a href="#<%= WarpEngine::ApiReference.schema_anchor(errors.first.ref) %>" data-ar-schema="<%= WarpEngine::ApiReference.schema_anchor(errors.first.ref) %>"><%= errors.first.ref %></a></span><% end %></p>
+                    <p class="we-ar-h">Errors <% if errors.first.ref %><span class="we-ar-type">body <a href="#<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>" data-ar-schema="<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>"><%= errors.first.ref %></a></span><% end %></p>
                     <div class="we-ar-codes"><% errors.each do |response| %><span class="we-ar-code" title="<%= response.description %>"><b><%= response.status %></b> <%= response.description %></span><% end %></div>
                   </div>
                 <% end %>
@@ -182,7 +182,7 @@
       <div class="we-si-empty" data-ar-empty hidden>No operation matches.</div>
 
       <details class="we-ar-schemas">
-        <summary><%= WarpEngine::AdminIcons.svg(:chevron, size: 14, css_class: "we-si-chev", stroke: 2.4) %> Schemas <span class="we-ar-count"><%= reference.schemas.size %></span></summary>
+        <summary><%= WarpEngine::Admin::Icons.svg(:chevron, size: 14, css_class: "we-si-chev", stroke: 2.4) %> Schemas <span class="we-ar-count"><%= reference.schemas.size %></span></summary>
         <% reference.schemas.each do |schema| %>
           <details class="we-ar-schema" id="<%= schema.anchor %>">
             <summary><%= schema.name %></summary>

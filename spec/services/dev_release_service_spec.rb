@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::DevReleaseService do
+RSpec.describe WarpEngine::Publish::DevReleaseService do
   let(:tmpdir) { Dir.mktmpdir }
   let(:software) { create(:software, name: "rabbit", platform: "c64") }
 
@@ -25,7 +25,7 @@ RSpec.describe WarpEngine::DevReleaseService do
     expect(report.count).to eq(2)
     expect(report.lines).to contain_exactly("rabbit dev-1.2.0-feature: superseded by dev-1.3.0-feature",
                                             a_string_starting_with("rabbit dev-1.0.0-spike: not updated since"))
-    expect(WarpEngine::Release.kept).to contain_exactly(stable, feature)
+    expect(WarpEngine::Catalog::Release.kept).to contain_exactly(stable, feature)
     expect(old_feature.reload.deleted_at).to be_present
     expect(Dir.exist?(File.join(tmpdir, "rabbit", "dev-1.2.0-feature"))).to be(false)
     expect(Dir.exist?(File.join(tmpdir, "rabbit", "dev-1.0.0-spike"))).to be(false)
@@ -43,7 +43,7 @@ RSpec.describe WarpEngine::DevReleaseService do
 
     expect(report.lines).to contain_exactly("rabbit dev-0.1.0-develop: superseded by dev-0.1.1-develop",
                                             a_string_starting_with("rabbit dev-0.1-develop-old: not updated since"))
-    expect(WarpEngine::Release.kept).to contain_exactly(newest, nested)
+    expect(WarpEngine::Catalog::Release.kept).to contain_exactly(newest, nested)
     expect(old.reload.deleted_at).to be_present
   end
 
@@ -60,7 +60,7 @@ RSpec.describe WarpEngine::DevReleaseService do
     report = described_class.new.prune(ttl_days: 30)
 
     expect(report.count).to eq(1)
-    expect(WarpEngine::Release.kept.count).to eq(1)
+    expect(WarpEngine::Catalog::Release.kept.count).to eq(1)
     expect(Dir.exist?(File.join(tmpdir, "rabbit", "dev-1.0.0-spike"))).to be(true)
   end
 end

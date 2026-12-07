@@ -6,7 +6,7 @@ module RuntimeHelpers
     dir = Dir.mktmpdir
     checksums = File.join(dir, "#{name}-#{version}.sha256")
     File.write(checksums, files.map { |file, body| "#{Digest::SHA256.hexdigest(body)}  #{file}\n" }.join)
-    builder = WarpEngine::Runtime::Builder.new(name)
+    builder = WarpEngine::Platform::Runtime::Builder.new(name)
     builder.label(name.to_s.titleize)
     builder.version(version, source: "https://cdn.example/#{name}/#{version}/", checksums: checksums)
     components.each { |kind, patterns| builder.component(kind, *patterns) }
@@ -30,13 +30,13 @@ module RuntimeHelpers
   end
 
   def install_runtime_version(name:, version:, files:, components: {}, source: "download")
-    directory = WarpEngine::Runtime.directory(name, version)
+    directory = WarpEngine::Platform::Runtime.directory(name, version)
     root = File.join(WarpEngine.config.file_container_path, directory)
     files.each do |file, body|
       FileUtils.mkdir_p(File.dirname(File.join(root, file)))
       File.binwrite(File.join(root, file), body)
     end
-    record = WarpEngine::RuntimeVersion.create!(name: name, version: version, source: source, path: directory,
+    record = WarpEngine::Platform::RuntimeVersion.create!(name: name, version: version, source: source, path: directory,
                                                 files: files.transform_values { |body| Digest::SHA256.hexdigest(body) },
                                                 size_bytes: files.values.sum(&:bytesize))
     components.each { |kind, keys| Array(keys).each { |key| record.runtime_components.create!(kind: kind, key: key) } }

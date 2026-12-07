@@ -11,18 +11,18 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }
 
   def publish(name, version, content: "#{name}-#{version}", platform: "c64", status: "released", kind: "package", ext: ".prg", **attributes)
-    software = WarpEngine::Software.find_by(name: name) ||
+    software = WarpEngine::Catalog::Software.find_by(name: name) ||
                create(:software, name: name, title: name.titleize, platform: platform, status: status, **attributes)
     path = File.join(container, "#{name}-#{version}#{ext}")
     File.binwrite(path, content)
     release = create(:release, software: software, version: version)
-    WarpEngine::ReleaseAsset.create!(release: release, kind: kind, path: path)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: kind, path: path)
     software
   end
 
@@ -61,7 +61,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       image.save(path)
       record = Image.create!(filename: File.basename(path), original_filename: "shot.png")
       allow_any_instance_of(Image).to receive(:file_path) { |img| File.join(container, img.filename) }
-      WarpEngine::SoftwareImage.create!(software: software, image_id: record.id, is_default: true)
+      WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: record.id, is_default: true)
     end
 
     it "writes the preview of a title with an image beside it and names it in the line" do
@@ -85,7 +85,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       expect(Dir.children(directory_path)).to include("ARIADNE.PVW")
 
       software.update!(status: "archived")
-      WarpEngine::SoftwareStatus.find_by!(key: "archived").update!(default_visible: false)
+      WarpEngine::Catalog::SoftwareStatus.find_by!(key: "archived").update!(default_visible: false)
       sync
 
       expect(Dir.children(directory_path)).to contain_exactly("INDEX.TXT")
@@ -108,7 +108,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
     publish("plusfour", "1.0.0", platform: "plus4")
     publish("hidden", "1.0.0", status: "demo")
     publish("nocart", "1.0.0", kind: "html")
-    WarpEngine::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
+    WarpEngine::Catalog::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
 
     entries, skipped = described_class.new(directory).plan
 
@@ -160,7 +160,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
 
   it "skips a gated title" do
     publish("ariadne", "1.0.0")
-    policy = WarpEngine::AccessPolicy::Open.new
+    policy = WarpEngine::Access::Policy::Open.new
     allow(policy).to receive(:access_for).and_return(WarpEngine::Access.new(gated: true))
     allow(WarpEngine).to receive(:access_policy).and_return(policy)
 
@@ -284,8 +284,8 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       File.write(File.join(folder, "ariadne-1.0.0.metadata.json"),
                  { name: "ariadne", title: "Ariadne", directory_name: "ARIADNE" }.to_json)
 
-      WarpEngine::PublishService.new.publish(
-        WarpEngine::PublishInputDto.new(platform: "c64", name: "ariadne", version: "1.0.0")
+      WarpEngine::Publish::PublishService.new.publish(
+        WarpEngine::Publish::PublishInputDto.new(platform: "c64", name: "ariadne", version: "1.0.0")
       )
 
       expect(software.reload.directory_name).to eq("ARIADNE")
@@ -297,7 +297,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       expect(index_lines.size).to eq(2)
 
       software.update!(status: "demo")
-      WarpEngine::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
+      WarpEngine::Catalog::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
       expect(index_lines.size).to eq(1)
 
       software.update!(status: "released")
@@ -337,7 +337,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder, "on a folders directory" d
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }
@@ -349,17 +349,17 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder, "on a folders directory" d
   end
 
   def publish(version, dos: dos_block, exe: "MZ#{version}", win32: true, name: "we-dos")
-    software = WarpEngine::Software.find_by(name: name) ||
+    software = WarpEngine::Catalog::Software.find_by(name: name) ||
                create(:software, name: name, title: name.upcase, platform: "dos", status: "released")
     release = create(:release, software: software, version: version)
     package = File.join(container, "#{name}-#{version}.zip")
     zip(package, "WEDOS", "WEDOS.EXE" => exe, "WEDOS.CFG" => "PATH=/APPS\r\n", "README.md" => "readme",
                               "DATA/LEVEL1.DAT" => "level")
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "package", path: package)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "package", path: package)
     if win32
       windows = File.join(container, "#{name}-#{version}-win-x86.zip")
       zip(windows, "WEDOSW", "WEDOSW.EXE" => "PE#{version}", "WEDOS.CFG" => "PATH=/APPS\r\n")
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "win_x86", path: windows)
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "win_x86", path: windows)
     end
     metadata = { name: name, title: name.upcase, version: version }
     metadata[:dos] = dos if dos
@@ -389,9 +389,9 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder, "on a folders directory" d
   end
 
   it "gives INFO.INI the label of the category as the genre and the year of the release" do
-    WarpEngine::SoftwareCategory.create!(key: "tool", label: "Tool")
+    WarpEngine::Catalog::SoftwareCategory.create!(key: "tool", label: "Tool")
     publish("0.6.1").update!(category: "tool")
-    WarpEngine::Release.find_by(version: "0.6.1").update!(created_at: Time.zone.local(2025, 10, 25))
+    WarpEngine::Catalog::Release.find_by(version: "0.6.1").update!(created_at: Time.zone.local(2025, 10, 25))
 
     sync
 

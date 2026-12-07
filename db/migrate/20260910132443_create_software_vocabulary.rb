@@ -22,7 +22,7 @@ class CreateSoftwareVocabulary < ActiveRecord::Migration[8.1]
     end
 
     statuses = Class.new(ActiveRecord::Base) { self.table_name = "software_statuses" }
-    WarpEngine::SoftwareStatus::DEFAULTS.each { |attributes| statuses.create!(attributes) }
+    WarpEngine::Catalog::SoftwareStatus::DEFAULTS.each { |attributes| statuses.create!(attributes) }
 
     categories = Class.new(ActiveRecord::Base) { self.table_name = "software_categories" }
     keys = select_values("SELECT DISTINCT category FROM softwares WHERE category IS NOT NULL AND category <> ''")

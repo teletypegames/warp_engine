@@ -18,7 +18,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
                      skip: "No Python modules under dist/: no docs" }
   }
 
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].product(cases.keys).each do |config_class, platform|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].product(cases.keys).each do |config_class, platform|
     expected = cases.fetch(platform)
 
     describe "#{config_class} #{platform}" do
@@ -36,7 +36,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
         expect(yaml).to include(expected[:image])
       end
 
-      if config_class == WarpEngine::CI::Woodpecker::PipelineConfig
+      if config_class == WarpEngine::Ci::Woodpecker::PipelineConfig
         it "writes every command as a block, which Woodpecker's YAML parser reads like Ruby's" do
           expect(render).not_to match(/^\s*- "/)
         end
@@ -60,7 +60,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
   end
 
   it "uploads the electron docs when the build made them" do
-    yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "electron" => { builder: "b" } })
+    yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "electron" => { builder: "b" } })
                                                      .render(platform: "electron", name: "game", update_server: "https://games.example")
     files = { "game-1.0-linux-x64.zip" => "z", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files)
@@ -71,7 +71,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
 
   %w[love phaser godot].each do |platform|
     it "uploads the #{platform} docs when the build made them" do
-      yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: "b" } })
+      yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: "b" } })
                                                        .render(platform: platform, name: "game", update_server: "https://games.example")
       files = { "game-1.0.html.zip" => "z", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
       calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files)
@@ -82,7 +82,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
   end
 
   it "uploads the store engine docs beside the archive" do
-    yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "batocera" => { builder: "b" } })
+    yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "batocera" => { builder: "b" } })
                                                      .render(platform: "batocera", name: "game", update_server: "https://games.example")
     files = { "dist/release.tar.gz" => "t", "game-1.0-docs.zip" => "z", "we.metadata.json" => "{}" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "1.0", env: { "CI_COMMIT_TAG" => "v1.0" })
@@ -92,7 +92,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
   end
 
   it "installs LDoc for the love docs where there is no tools image" do
-    yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "love" => { builder: "b" } })
+    yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "love" => { builder: "b" } })
                                                      .render(platform: "love", name: "game", update_server: "https://games.example")
 
     expect(step_script(yaml, "docs")).to include("W_SETUP='apk add", "luarocks install ldoc")
@@ -100,7 +100,7 @@ RSpec.describe "Source docs of every platform that builds them from its sources"
 
   it "uploads the dos docs beside the program folder" do
     skip "the upload's prepare lines need jq" unless system("command -v jq >/dev/null 2>&1")
-    yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: "b" } })
+    yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: "b" } })
                                                      .render(platform: "dos", name: "game", update_server: "https://games.example")
     files = { "we.metadata.json" => %({"name": "game", "dos": {"folder": "GAME"}}), "dist/GAME-v1.0.zip" => "dos", "game-1.0-docs.zip" => "z" }
     calls, status = run_with_fake_curl(step_script(yaml, "upload"), files: files, version: "1.0", env: { "CI_COMMIT_TAG" => "v1.0" })

@@ -31,7 +31,7 @@ RSpec.describe "POST /build/publish", type: :request do
 
   it "answers 422 with the missing kinds when the platform's required build was not uploaded" do
     updater = stub_updater
-    allow(updater).to receive(:publish).and_raise(WarpEngine::Platforms::MissingAssetsError.new("game-1.0", [ "package" ]))
+    allow(updater).to receive(:publish).and_raise(WarpEngine::Publish::MissingAssetsError.new("game-1.0", [ "package" ]))
 
     publish
 
@@ -92,7 +92,7 @@ RSpec.describe "POST /build/publish", type: :request do
   end
 
   it "stores the kinds the marker disables on the software, those the platform lets it turn off" do
-    allow(WarpEngine::DisabledKindsService).to receive(:new).and_call_original
+    allow(WarpEngine::Catalog::DisabledKindsService).to receive(:new).and_call_original
     software = create(:software, name: "game", platform: "tic80")
     allow(stub_updater).to receive(:publish).and_return(create(:release, software: software, version: "1.0"))
 
@@ -100,7 +100,7 @@ RSpec.describe "POST /build/publish", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(software.reload.disabled_kinds).to eq(%w[web win_x64])
-    expect(WarpEngine::DisabledKindsService).to have_received(:new)
+    expect(WarpEngine::Catalog::DisabledKindsService).to have_received(:new)
   end
 
   it "leaves the disabled kinds alone without a disable parameter" do

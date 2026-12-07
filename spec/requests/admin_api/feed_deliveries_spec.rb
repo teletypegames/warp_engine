@@ -19,7 +19,7 @@ RSpec.describe "Admin API feed deliveries", type: :request do
   end
 
   it "reads the general log of the forks feed and sends a line again" do
-    line = WarpEngine::FeedDelivery.create!(feed_key: "forks", recipient: "https://parent.example", software: software,
+    line = WarpEngine::Feeds::FeedDelivery.create!(feed_key: "forks", recipient: "https://parent.example", software: software,
                                             subject: "child 1.0", status: "failed", http_status: 502, attempts: 3)
 
     api_get "/feeds/forks/deliveries"
@@ -30,14 +30,14 @@ RSpec.describe "Admin API feed deliveries", type: :request do
 
     api_post "/feeds/forks/deliveries/#{line.id}/retry"
     expect(json["data"]).to include("status" => "queued", "code" => nil)
-    expect(WarpEngine::ForkAnnounceJob).to have_been_enqueued.with(software.id, line.id)
+    expect(WarpEngine::Forks::AnnounceJob).to have_been_enqueued.with(software.id, line.id)
   end
 
   it "reads the sync log and the fediverse deliveries through their own adapters" do
-    peer = WarpEngine::SyncPeer.create!(label: "Mirror", outbound_enabled: false)
-    WarpEngine::SyncEvent.create!(direction: "outbound", status: "running", sync_peer: peer, software_name: "child",
+    peer = WarpEngine::Sync::Peer.create!(label: "Mirror", outbound_enabled: false)
+    WarpEngine::Sync::Event.create!(direction: "outbound", status: "running", sync_peer: peer, software_name: "child",
                                   version: "1.0", attempt: 1)
-    WarpEngine::ApDelivery.create!(activity_type: "Create", inbox: "https://social.example/inbox", payload: "{}", status: "succeeded",
+    WarpEngine::ActivityPub::Delivery.create!(activity_type: "Create", inbox: "https://social.example/inbox", payload: "{}", status: "succeeded",
                                    http_status: 202, attempts: 1)
 
     api_get "/feeds/sync/deliveries"
@@ -56,25 +56,25 @@ RSpec.describe "Admin API feed deliveries", type: :request do
   end
 
   it "prunes every pushing feed's log by its retention" do
-    old = WarpEngine::FeedDelivery.create!(feed_key: "forks", status: "succeeded", created_at: 40.days.ago)
-    fresh = WarpEngine::FeedDelivery.create!(feed_key: "forks", status: "succeeded")
+    old = WarpEngine::Feeds::FeedDelivery.create!(feed_key: "forks", status: "succeeded", created_at: 40.days.ago)
+    fresh = WarpEngine::Feeds::FeedDelivery.create!(feed_key: "forks", status: "succeeded")
 
-    counts = WarpEngine::FeedDeliveryPruneJob.perform_now
+    counts = WarpEngine::Feeds::DeliveryPruneJob.perform_now
 
     expect(counts).to include("forks" => 1, "sync" => 0, "activity_pub" => 0)
-    expect(WarpEngine::FeedDelivery.where(id: [ old.id, fresh.id ]).pluck(:id)).to eq([ fresh.id ])
+    expect(WarpEngine::Feeds::FeedDelivery.where(id: [ old.id, fresh.id ]).pluck(:id)).to eq([ fresh.id ])
   end
 
   it "writes a queued line when a fork is announced and finishes it in the job" do
     allow(WarpEngine::Forks).to receive(:announce?).and_return(true)
     release = create(:release, software: software, version: "1.0")
 
-    expect(WarpEngine::ForkService.new.announce_later(software, release: release)).to be(true)
-    line = WarpEngine::FeedDelivery.last
+    expect(WarpEngine::Forks::ForkService.new.announce_later(software, release: release)).to be(true)
+    line = WarpEngine::Feeds::FeedDelivery.last
     expect(line).to have_attributes(feed_key: "forks", status: "queued", recipient: "https://parent.example", subject: "child 1.0")
 
-    allow_any_instance_of(WarpEngine::ForkService).to receive(:announce).and_return(201) # rubocop:disable RSpec/AnyInstance
-    WarpEngine::ForkAnnounceJob.perform_now(software.id, line.id)
+    allow_any_instance_of(WarpEngine::Forks::ForkService).to receive(:announce).and_return(201) # rubocop:disable RSpec/AnyInstance
+    WarpEngine::Forks::AnnounceJob.perform_now(software.id, line.id)
     expect(line.reload).to have_attributes(status: "succeeded", http_status: 201, attempts: 1)
   end
 end

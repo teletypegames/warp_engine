@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/runtime_helpers"
 
-RSpec.describe WarpEngine::RuntimeInstallService do
+RSpec.describe WarpEngine::Platform::RuntimeInstallService do
   let(:tmpdir) { Dir.mktmpdir }
   let(:files) do
     { "loader.js" => "loader", "cores/vice-wasm.data" => "vice", "cores/reports/vice.json" => "{}",
@@ -54,7 +54,7 @@ RSpec.describe WarpEngine::RuntimeInstallService do
     expect(result).to have_attributes(dry_run: true, runtime_version: nil)
     expect(result.fetched.size).to eq(3)
     expect(fetched).to be_empty
-    expect(WarpEngine::RuntimeVersion.count).to eq(0)
+    expect(WarpEngine::Platform::RuntimeVersion.count).to eq(0)
   end
 
   it "refuses a download whose digest differs, an unknown component and an uploaded runtime" do
@@ -78,9 +78,9 @@ RSpec.describe WarpEngine::RuntimeInstallService do
 
     described_class.new.notice!(version)
 
-    notice = File.join(tmpdir, "_runtimes/tic80-1.1", WarpEngine::Runtime::NOTICE)
+    notice = File.join(tmpdir, "_runtimes/tic80-1.1", WarpEngine::Platform::Runtime::NOTICE)
     expect(File.read(notice)).to include("TIC-80", "MIT License")
-    expect(version.reload.file_digests.keys).to contain_exactly("tic80.js", WarpEngine::Runtime::NOTICE)
+    expect(version.reload.file_digests.keys).to contain_exactly("tic80.js", WarpEngine::Platform::Runtime::NOTICE)
     expect(version.size_bytes).to eq(2 + File.size(notice))
     expect(service.verify(version)).to be_empty
   end

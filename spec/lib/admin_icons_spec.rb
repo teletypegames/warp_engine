@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::AdminIcons do
+RSpec.describe WarpEngine::Admin::Icons do
   it "draws an icon as inline SVG in the current color, hidden when decorative" do
     svg = described_class.svg(:trash)
 
@@ -18,11 +18,11 @@ RSpec.describe WarpEngine::AdminIcons do
   end
 
   it "has an icon for every file kind and every SysInfo status and group" do
-    names = WarpEngine::FileIcon::BY_EXTENSION.values + [ WarpEngine::FileIcon::DEFAULT, WarpEngine::FileIcon::DIRECTORY ] +
-            WarpEngine::SysInfo::STATUSES.map(&:to_sym) + WarpEngine::SysInfo.new(live: false).tree.map(&:icon)
+    names = described_class::FILE_ICONS.values + [ described_class::FILE_DEFAULT, described_class::FOLDER ] +
+            WarpEngine::Admin::SysInfoService::STATUSES.map(&:to_sym) + WarpEngine::Admin::SysInfoService.new(live: false).tree.map(&:icon)
 
     expect(names - described_class::PATHS.keys).to eq([])
-    expect(WarpEngine::FileIcon.for("ARIADNE.PRG")).to eq(:gamepad)
-    expect(WarpEngine::FileIcon.svg("x", directory: true)).to include("fm-file-icon")
+    expect(described_class.for_file("ARIADNE.PRG")).to eq(:gamepad)
+    expect(described_class.file_svg("x", directory: true)).to include("fm-file-icon")
   end
 end

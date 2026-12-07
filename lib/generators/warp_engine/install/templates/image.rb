@@ -3,7 +3,7 @@ class Image < ApplicationRecord
     ENV.fetch("IMAGE_CONTAINER_PATH", "/images")
   end
 
-  has_many :software_images, class_name: "WarpEngine::SoftwareImage", dependent: :restrict_with_error
+  has_many :software_images, class_name: "WarpEngine::Catalog::SoftwareImage", dependent: :restrict_with_error
 
   default_scope { where(deleted_at: nil) }
 

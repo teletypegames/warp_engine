@@ -84,7 +84,7 @@ RSpec.describe "GET /play/:name/:version", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.headers["Cache-Control"].split(", ")).to contain_exactly("public", "max-age=#{1.year.to_i}", "immutable")
 
-    json = WarpEngine::ReleaseSerializer.render_as_hash(release.reload)
+    json = WarpEngine::Catalog::ReleaseSerializer.render_as_hash(release.reload)
     expect(json[:playUrl]).to eq("/play/rabbit/1.0.0")
     expect(json[:players].map { |player| player.except(:controls) })
       .to eq([ { binding: "emulatorjs", runtime: "emulatorjs", label: "EmulatorJS 4.2.3", url: "/play/rabbit/1.0.0", default: true } ])
@@ -95,7 +95,7 @@ RSpec.describe "GET /play/:name/:version", type: :request do
     other = create(:release, software: software, version: "0.9")
     other.release_assets.create!(kind: "html", path: File.join(tmpdir, "rabbit-0.9"))
 
-    json = WarpEngine::ReleaseSerializer.render_as_hash(other)
+    json = WarpEngine::Catalog::ReleaseSerializer.render_as_hash(other)
     expect(json[:playUrl]).to eq("/file/rabbit-0.9")
     expect(json[:players]).to eq([])
   end
@@ -104,7 +104,7 @@ RSpec.describe "GET /play/:name/:version", type: :request do
     other = create(:release, software: software, version: "0.8", web_options: { "enabled" => false })
     other.release_assets.create!(kind: "html", path: File.join(tmpdir, "rabbit-0.8"))
 
-    expect(WarpEngine::ReleaseSerializer.render_as_hash(other)[:playUrl]).to eq("")
+    expect(WarpEngine::Catalog::ReleaseSerializer.render_as_hash(other)[:playUrl]).to eq("")
   end
 end
 

@@ -2,11 +2,11 @@ require "rails_helper"
 require "webmock/rspec"
 require_relative "../support/local_helpers"
 
-RSpec.describe WarpEngine::LocalProviderService do
+RSpec.describe WarpEngine::Local::ProviderService do
   include LocalHelpers
   include ActiveJob::TestHelper
 
-  let(:task) { WarpEngine::LocalTask.create!(kind: "enable", target: "gitea") }
+  let(:task) { WarpEngine::Local::Task.create!(kind: "enable", target: "gitea") }
 
   it "lists the registered providers, unavailable with the reason when there is no runtime" do
     expect(described_class.new.list.map { |line| [ line.key, line.role, line.state ] }).to eq([ %w[gitea scm off], %w[woodpecker ci off] ])
@@ -30,7 +30,7 @@ RSpec.describe WarpEngine::LocalProviderService do
   it "issues a new push token when the git server no longer takes the stored one" do
     stub_gitea_bootstrap
     stub_request(:get, "#{LocalHelpers::GITEA}/repos/search?limit=1").to_return(status: 401, body: "{}")
-    record = WarpEngine::LocalProvider.for("gitea")
+    record = WarpEngine::Local::ProviderState.for("gitea")
     record.secrets = { "pusher_password" => "pw", "pusher_token" => "stale" }
     record.save!
 
@@ -42,19 +42,19 @@ RSpec.describe WarpEngine::LocalProviderService do
   it "names the containers and volumes with the configured prefix" do
     WarpEngine.config.local.name_prefix = "warp-example"
     stub_request(:get, "http://warp-example-gitea:3000/api/healthz").to_return(status: 200)
-    gitea = WarpEngine::LocalProvider.for("gitea").provider
+    gitea = WarpEngine::Local::ProviderState.for("gitea").provider
 
     expect(gitea.containers.map(&:name)).to eq([ "warp-example-gitea" ])
     expect(gitea.volumes).to eq([ "warp-example-gitea-data" ])
     expect(gitea.internal_url).to eq("http://warp-example-gitea:3000")
-    expect(WarpEngine::LocalProvider.for("woodpecker").provider.containers.map(&:name))
+    expect(WarpEngine::Local::ProviderState.for("woodpecker").provider.containers.map(&:name))
       .to eq(%w[warp-example-woodpecker warp-example-woodpecker-agent])
   end
 
   it "publishes the CI's web UI on a CI port and signs in through the public addresses" do
     WarpEngine.config.local.ci_port = 8000
     ready_provider("gitea")
-    woodpecker = WarpEngine::LocalProvider.for("woodpecker").provider
+    woodpecker = WarpEngine::Local::ProviderState.for("woodpecker").provider
     server = woodpecker.containers.first
 
     expect(server.ports).to eq(8000 => 8000)
@@ -68,16 +68,16 @@ RSpec.describe WarpEngine::LocalProviderService do
   it "answers the scm seam with the ready git server" do
     ready_provider("gitea", secrets: { "token" => "t" })
 
-    expect(WarpEngine.scm).to be_a(WarpEngine::Scm::Gitea)
+    expect(WarpEngine.scm).to be_a(WarpEngine::Ci::Scm::Gitea)
     expect(WarpEngine.scm.instance_variable_get(:@base_url)).to eq("http://warp-local-gitea:3000")
 
     WarpEngine.config.local.enabled = false
-    expect(WarpEngine.scm).not_to be_a(WarpEngine::Scm::Gitea)
+    expect(WarpEngine.scm).not_to be_a(WarpEngine::Ci::Scm::Gitea)
   end
 
   it "answers the CI seam with the configured Woodpecker adapter pointed at the local server" do
     ready_provider("woodpecker", secrets: { "token" => "wp" })
-    base = WarpEngine::CI::Woodpecker::Adapter.new(url: nil, api_token: nil, update_server: "http://localhost:7470")
+    base = WarpEngine::Ci::Woodpecker::Adapter.new(url: nil, api_token: nil, update_server: "http://localhost:7470")
     allow(WarpEngine.config).to receive(:ci_adapter).and_return(base)
 
     adapter = WarpEngine.ci
@@ -97,8 +97,8 @@ RSpec.describe WarpEngine::LocalProviderService do
     stub_request(:patch, "#{LocalHelpers::WOODPECKER}/api/secrets/gitea_token").to_return(status: 500)
 
     expect { described_class.new.enable("woodpecker", task) }.to raise_error(WarpEngine::Local::Error, /gitea_token/)
-    expect(WarpEngine::LocalProvider.find_by(key: "gitea")).to be_ready
-    expect(WarpEngine::LocalProvider.find_by(key: "woodpecker")).to have_attributes(state: "failed", last_error: a_string_including("gitea_token"))
+    expect(WarpEngine::Local::ProviderState.find_by(key: "gitea")).to be_ready
+    expect(WarpEngine::Local::ProviderState.find_by(key: "woodpecker")).to have_attributes(state: "failed", last_error: a_string_including("gitea_token"))
     expect(runtime.calls).to include([ :run, "warp-local-woodpecker", "warp-local" ], [ :run, "warp-local-woodpecker-agent", "warp-local" ])
   end
 
@@ -109,17 +109,17 @@ RSpec.describe WarpEngine::LocalProviderService do
     described_class.new.disable("gitea", task)
     expect(runtime.calls.select { |call| call.first == :stop }.map(&:last))
       .to eq(%w[warp-local-woodpecker-agent warp-local-woodpecker warp-local-gitea])
-    expect(WarpEngine::LocalProvider.pluck(:state).uniq).to eq([ "stopped" ])
+    expect(WarpEngine::Local::ProviderState.pluck(:state).uniq).to eq([ "stopped" ])
 
     described_class.new.remove("gitea", task, purge: true)
     expect(runtime.calls).to include([ :remove_volume, "warp-local-gitea-data" ], [ :remove_volume, "warp-local-woodpecker-data" ])
-    expect(WarpEngine::LocalProvider.count).to eq(0)
+    expect(WarpEngine::Local::ProviderState.count).to eq(0)
   end
 
   it "queues a task and runs it to its end" do
     stub_gitea_bootstrap
     queued = described_class.new.queue("enable", "gitea")
-    expect(WarpEngine::LocalTaskJob).to have_been_enqueued.with(queued.id)
+    expect(WarpEngine::Local::TaskJob).to have_been_enqueued.with(queued.id)
 
     perform_enqueued_jobs
     expect(queued.reload).to have_attributes(state: "succeeded")

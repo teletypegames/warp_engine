@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/runtime_helpers"
 
-RSpec.describe WarpEngine::ReleaseSerializer do
+RSpec.describe WarpEngine::Catalog::ReleaseSerializer do
   let(:software) { create(:software, name: "gate", platform: "c64") }
   let(:runtime) do
     install_runtime_version(name: "emulatorjs", version: "4.2.3", files: { "loader.js" => "loader" },
@@ -32,7 +32,7 @@ RSpec.describe WarpEngine::ReleaseSerializer do
   it "tells the disabled kinds on the software, for the store engines" do
     software.update!(disabled_kinds: %w[web stores])
 
-    expect(WarpEngine::SoftwareSerializer.render_as_hash(software.reload)[:disabledKinds]).to eq(%w[web stores])
+    expect(WarpEngine::Catalog::SoftwareSerializer.render_as_hash(software.reload)[:disabledKinds]).to eq(%w[web stores])
   end
 
   it "plays nowhere on the web when the software disables web" do

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::BuildsService do
+RSpec.describe WarpEngine::Publish::BuildsService do
   describe "#index" do
     subject(:result) { described_class.new.index }
 
@@ -24,12 +24,12 @@ RSpec.describe WarpEngine::BuildsService do
       expect(result[:platforms]["c16"][:kinds]).to eq(result[:platforms]["plus4"][:kinds])
     end
 
-    it "returns allKinds matching WarpEngine::ReleaseAsset::KINDS" do
-      expect(result[:allKinds]).to eq(WarpEngine::ReleaseAsset::KINDS)
+    it "returns allKinds matching WarpEngine::Catalog::ReleaseAsset::KINDS" do
+      expect(result[:allKinds]).to eq(WarpEngine::Catalog::ReleaseAsset::KINDS)
     end
 
     it "includes all supported platforms" do
-      WarpEngine::PlatformLink::SUPPORTED_PLATFORMS.each do |platform|
+      WarpEngine::Catalog::PlatformLink::SUPPORTED_PLATFORMS.each do |platform|
         expect(result[:platforms]).to have_key(platform)
       end
     end
@@ -40,8 +40,8 @@ RSpec.describe WarpEngine::BuildsService do
     let!(:release) { create(:release, software: software, version: "1.0.0") }
 
     before do
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "html", path: "/test/html")
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "win_x64", path: "/test/win")
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: "/test/html")
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "win_x64", path: "/test/win")
     end
 
     it "returns expected and actual kinds per release" do

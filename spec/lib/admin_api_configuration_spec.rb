@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::AdminApi::Configuration do
+RSpec.describe WarpEngine::Admin::Api::Configuration do
   subject(:config) { described_class.new }
 
   it "is off, bearer-token based and complete by default" do

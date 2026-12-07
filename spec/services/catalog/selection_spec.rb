@@ -8,21 +8,21 @@ RSpec.describe WarpEngine::Catalog::Selection do
   before do
     allow(WarpEngine.config).to receive(:file_container_path).and_return(container)
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
   end
 
   after do
     FileUtils.rm_rf(container)
-    WarpEngine::AccessPolicy.reset!
+    WarpEngine::Access::Policy.reset!
   end
 
   def publish(name, version, platform: "c64", status: "released", kind: "package", write: true)
-    software = WarpEngine::Software.find_by(name: name) ||
+    software = WarpEngine::Catalog::Software.find_by(name: name) ||
                create(:software, name: name, title: name.titleize, platform: platform, status: status)
     path = File.join(container, "#{name}-#{version}.prg")
     File.binwrite(path, "#{name}-#{version}") if write
     release = create(:release, software: software, version: version)
-    WarpEngine::ReleaseAsset.create!(release: release, kind: kind, path: path)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: kind, path: path)
     software
   end
 
@@ -43,7 +43,7 @@ RSpec.describe WarpEngine::Catalog::Selection do
   it "skips a title whose files are missing, and leaves out unlisted statuses" do
     publish("ghost", "1.0.0", write: false)
     publish("wip", "1.0.0", status: "development")
-    WarpEngine::SoftwareStatus.find_by!(key: "development").update!(default_visible: false)
+    WarpEngine::Catalog::SoftwareStatus.find_by!(key: "development").update!(default_visible: false)
 
     items, skips = selection.plan
 

@@ -14,21 +14,21 @@ RSpec.describe "Assembly64 feed", type: :request do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
   end
 
   after do
     FileUtils.rm_rf(container)
-    WarpEngine::AccessPolicy.reset!
+    WarpEngine::Access::Policy.reset!
   end
 
   def publish(name, version, title: name.titleize, platform: "c64", content: "#{name}-#{version}", at: Time.utc(2026, 11, 1), **attributes)
-    software = WarpEngine::Software.find_by(name: name) ||
+    software = WarpEngine::Catalog::Software.find_by(name: name) ||
                create(:software, name: name, title: title, platform: platform, status: "released", **attributes)
     path = File.join(container, "#{name}-#{version}.prg")
     File.binwrite(path, content)
     release = create(:release, software: software, version: version, created_at: at)
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "package", path: path)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "package", path: path)
     software
   end
 
@@ -68,8 +68,8 @@ RSpec.describe "Assembly64 feed", type: :request do
                           "isContentByItself" => false)
 
     expect { get "/leet/search/bin/#{ariadne.id}/0/ARIADNE.PRG", headers: firmware_headers }
-      .to change(WarpEngine::Download, :count).by(1)
-    expect(WarpEngine::Download.last).to have_attributes(feed: "assembly64", client_id: "Ultimate")
+      .to change(WarpEngine::Catalog::Download, :count).by(1)
+    expect(WarpEngine::Catalog::Download.last).to have_attributes(feed: "assembly64", client_id: "Ultimate")
     expect(response).to have_http_status(:ok)
     expect(response.body).to eq("PRGDATA")
     expect(response.headers["Content-Type"]).to eq("application/octet-stream")
@@ -117,8 +117,8 @@ RSpec.describe "Assembly64 feed", type: :request do
     cover = create(:image, filename: "cover-#{SecureRandom.hex(4)}.PNG")
     File.binwrite(first.file_path, "FIRST")
     File.binwrite(cover.file_path, "COVER")
-    WarpEngine::SoftwareImage.create!(software: software, image_id: first.id, position: 0)
-    WarpEngine::SoftwareImage.create!(software: software, image_id: cover.id, position: 1, is_default: true)
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: first.id, position: 0)
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: cover.id, position: 1, is_default: true)
 
     get "/leet/search/screenshot/#{software.id}/0", headers: firmware_headers
     expect(response).to have_http_status(:ok)
@@ -136,9 +136,9 @@ RSpec.describe "Assembly64 feed", type: :request do
   it "redirects to the screenshot when the image adapter only gives an absolute URL" do
     software = publish("alpha", "1.0.0")
     image = create(:image)
-    WarpEngine::SoftwareImage.create!(software: software, image_id: image.id, is_default: true)
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: image.id, is_default: true)
     adapter = Class.new { def url_for(id) = "https://cdn.example.org/#{id}.png" }.new
-    allow(WarpEngine::Images).to receive(:adapter).and_return(adapter)
+    allow(WarpEngine::Catalog::Images).to receive(:adapter).and_return(adapter)
 
     get "/leet/search/screenshot/#{software.id}/0", headers: firmware_headers
 

@@ -1,0 +1,23 @@
+module WarpEngine
+  module Ci
+    module Gitlab
+      # The GitLab pipeline of a platform: Ci::PipelineConfig rendered by
+      # Gitlab::Renderer, with the GitLab SCM scripts (<tt>gitlab/scripts/</tt>:
+      # tags with the +TAG_TOKEN+ project variable, releases with the job token).
+      class PipelineConfig < WarpEngine::Ci::PipelineConfig
+        # Returns +:gitlab+.
+        def self.adapter = :gitlab
+
+        private
+
+        def renderer = Renderer.new
+
+        def scripts_dir = Pathname.new(__dir__).join("scripts")
+
+        def branch_expression = "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-${CI_COMMIT_BRANCH:-}}"
+
+        def default_branch_expression = "${CI_DEFAULT_BRANCH:-}"
+      end
+    end
+  end
+end

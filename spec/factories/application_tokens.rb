@@ -3,7 +3,7 @@ FactoryBot.define do
     name { "test owner" }
   end
 
-  factory :application_token, class: "WarpEngine::ApplicationToken" do
+  factory :application_token, class: "WarpEngine::Access::ApplicationToken" do
     name { "CI token" }
     scopes { [ "update" ] }
     association :owner, factory: :test_owner

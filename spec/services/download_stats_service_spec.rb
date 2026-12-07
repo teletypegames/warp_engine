@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::DownloadStatsService do
+RSpec.describe WarpEngine::Catalog::DownloadStatsService do
   subject(:service) { described_class.new }
 
   let(:software) { create(:software, name: "ra", title: "Ra") }

@@ -9,7 +9,7 @@ RSpec.describe "The access policy" do
       def initialize(open_name) = @open_name = open_name
 
       def visible_software_scope(subject: nil)
-        WarpEngine::Software.where.not(status: "development")
+        WarpEngine::Catalog::Software.where.not(status: "development")
       end
 
       def access_for(software:, subject: nil)
@@ -33,12 +33,12 @@ RSpec.describe "The access policy" do
   before do
     allow(WarpEngine.config).to receive(:file_container_path).and_return(tmpdir)
     WarpEngine::Storage.reset!
-    WarpEngine::AccessPolicy.reset!
+    WarpEngine::Access::Policy.reset!
   end
 
   after do
     FileUtils.rm_rf(tmpdir)
-    WarpEngine::AccessPolicy.reset!
+    WarpEngine::Access::Policy.reset!
   end
 
   describe "the default (:open) policy" do
@@ -46,7 +46,7 @@ RSpec.describe "The access policy" do
       create(:software, status: "development")
       create(:software, status: "released")
 
-      result = WarpEngine::SoftwareService.new.index
+      result = WarpEngine::Catalog::SoftwareService.new.index
 
       expect(result[:softwares].size).to eq(2)
     end
@@ -54,7 +54,7 @@ RSpec.describe "The access policy" do
     it "reports every title as open, so a client never has to guess" do
       create(:software)
 
-      entry = WarpEngine::SoftwareService.new.index[:softwares].first
+      entry = WarpEngine::Catalog::SoftwareService.new.index[:softwares].first
 
       expect(entry[:access]).to eq(
         gated: false, entitled: true, price: nil, purchaseUrl: nil, webUrl: nil
@@ -64,7 +64,7 @@ RSpec.describe "The access policy" do
     it "hands over an artifact with no subject at all" do
       File.write(File.join(tmpdir, "game-1.0.zip"), "zip")
 
-      path = WarpEngine::DownloadService.new.create(
+      path = WarpEngine::Catalog::DownloadService.new.create(
         path: "game-1.0.zip", ip: "127.0.0.1", user_agent: "rspec", referer: nil
       )
 
@@ -85,13 +85,13 @@ RSpec.describe "The access policy" do
     end
 
     it "narrows the catalog to what the policy scope allows" do
-      names = WarpEngine::SoftwareService.new.index[:softwares].map { |e| e[:software][:name] }
+      names = WarpEngine::Catalog::SoftwareService.new.index[:softwares].map { |e| e[:software][:name] }
 
       expect(names).to contain_exactly("free-game", "paid-game")
     end
 
     it "describes a gated title with its price and where to buy it" do
-      entry = WarpEngine::SoftwareService.new.index[:softwares]
+      entry = WarpEngine::Catalog::SoftwareService.new.index[:softwares]
                                          .find { |e| e[:software][:name] == "paid-game" }
 
       expect(entry[:access]).to eq(
@@ -103,7 +103,7 @@ RSpec.describe "The access policy" do
     end
 
     it "reports entitlement against the authenticated subject" do
-      entry = WarpEngine::SoftwareService.new.index(subject: subject_record)[:softwares]
+      entry = WarpEngine::Catalog::SoftwareService.new.index(subject: subject_record)[:softwares]
                                          .find { |e| e[:software][:name] == "paid-game" }
 
       expect(entry[:access][:entitled]).to be(true)
@@ -112,11 +112,11 @@ RSpec.describe "The access policy" do
     it "refuses an artifact the policy will not authorise" do
       File.write(File.join(tmpdir, "paid-game-1.0.zip"), "zip")
       release = create(:release, software: gated_software)
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "win_x64",
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "win_x64",
                                        path: File.join(tmpdir, "paid-game-1.0.zip"))
 
       expect {
-        WarpEngine::DownloadService.new.create(
+        WarpEngine::Catalog::DownloadService.new.create(
           path: "paid-game-1.0.zip", ip: "127.0.0.1", user_agent: "rspec", referer: nil
         )
       }.to raise_error(WarpEngine::AccessDenied)
@@ -125,10 +125,10 @@ RSpec.describe "The access policy" do
     it "hands the same artifact over to a subject the policy accepts" do
       File.write(File.join(tmpdir, "paid-game-1.0.zip"), "zip")
       release = create(:release, software: gated_software)
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "win_x64",
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "win_x64",
                                        path: File.join(tmpdir, "paid-game-1.0.zip"))
 
-      path = WarpEngine::DownloadService.new.create(
+      path = WarpEngine::Catalog::DownloadService.new.create(
         path: "paid-game-1.0.zip", ip: "127.0.0.1", user_agent: "rspec", referer: nil,
         subject: subject_record
       )
@@ -151,14 +151,14 @@ RSpec.describe "The access policy" do
     it "empties the catalog rather than leaking it" do
       create(:software, status: "released")
 
-      expect(WarpEngine::SoftwareService.new.index[:softwares]).to be_empty
+      expect(WarpEngine::Catalog::SoftwareService.new.index[:softwares]).to be_empty
     end
 
     it "refuses the download rather than serving it" do
       File.write(File.join(tmpdir, "game-1.0.zip"), "zip")
 
       expect {
-        WarpEngine::DownloadService.new.create(
+        WarpEngine::Catalog::DownloadService.new.create(
           path: "game-1.0.zip", ip: "127.0.0.1", user_agent: "rspec", referer: nil
         )
       }.to raise_error(WarpEngine::AccessDenied)

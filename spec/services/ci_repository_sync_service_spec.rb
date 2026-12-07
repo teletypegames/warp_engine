@@ -1,11 +1,11 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::CiRepositorySyncService do
-  let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter) }
+RSpec.describe WarpEngine::Ci::RepositorySyncService do
+  let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter) }
   let(:service) { described_class.new(ci: ci) }
 
   def ci_repo(id:, name: "mygame", owner: "org", active: true)
-    WarpEngine::CI::Repo.new(id: id, name: name, owner: owner, active: active)
+    WarpEngine::Ci::Repo.new(id: id, name: name, owner: owner, active: active)
   end
 
   describe "#sync_all" do

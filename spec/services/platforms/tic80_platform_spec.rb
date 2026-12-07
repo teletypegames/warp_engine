@@ -27,13 +27,13 @@ RSpec.describe "the tic80 platform" do
 
   after do
     FileUtils.remove_entry(tmpdir)
-    WarpEngine::Software.unscoped.where(name: name).each do |sw|
-      WarpEngine::Release.unscoped.where(software_id: sw.id).each do |r|
-        WarpEngine::ReleaseAsset.unscoped.where(release_id: r.id).delete_all
+    WarpEngine::Catalog::Software.unscoped.where(name: name).each do |sw|
+      WarpEngine::Catalog::Release.unscoped.where(software_id: sw.id).each do |r|
+        WarpEngine::Catalog::ReleaseAsset.unscoped.where(release_id: r.id).delete_all
         r.delete
       end
-      WarpEngine::SoftwareLink.unscoped.where(software_id: sw.id).delete_all
-      WarpEngine::SoftwareSource.unscoped.where(software_id: sw.id).delete_all
+      WarpEngine::Catalog::SoftwareLink.unscoped.where(software_id: sw.id).delete_all
+      WarpEngine::Catalog::SoftwareSource.unscoped.where(software_id: sw.id).delete_all
       sw.delete
     end
   end
@@ -47,7 +47,7 @@ RSpec.describe "the tic80 platform" do
   end
 
   def asset_kinds(release)
-    WarpEngine::ReleaseAsset.unscoped.where(release_id: release.id).pluck(:kind)
+    WarpEngine::Catalog::ReleaseAsset.unscoped.where(release_id: release.id).pluck(:kind)
   end
 
   it "registers the release without a docs zip" do
@@ -58,7 +58,7 @@ RSpec.describe "the tic80 platform" do
 
   it "reads the category from the cartridge header, and leaves it empty when there is none" do
     release = platform.publish(name, version)
-    expect(WarpEngine::Software.find(release.software_id).category).to be_nil
+    expect(WarpEngine::Catalog::Software.find(release.software_id).category).to be_nil
 
     File.write(File.join(dir, "#{versioned}.lua"), <<~LUA)
       -- title: Spec TIC
@@ -68,7 +68,7 @@ RSpec.describe "the tic80 platform" do
     LUA
 
     release = platform.publish(name, version)
-    expect(WarpEngine::Software.find(release.software_id).category).to eq("puzzle")
+    expect(WarpEngine::Catalog::Software.find(release.software_id).category).to eq("puzzle")
   end
 
   it "registers docs when the docs zip is present" do
@@ -90,16 +90,16 @@ RSpec.describe "the tic80 platform" do
   end
 
   it "discards assets of kinds the platform no longer expects and keeps the expected ones" do
-    software = WarpEngine::Software.create!(name: name, platform: "tic80", title: "Spec TIC")
-    release = WarpEngine::Release.create!(software_id: software.id, version: version)
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "mac_universal", path: "/s/#{versioned}-mac-universal.zip")
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "mac_x64", path: "/s/#{versioned}-mac-x64.zip")
+    software = WarpEngine::Catalog::Software.create!(name: name, platform: "tic80", title: "Spec TIC")
+    release = WarpEngine::Catalog::Release.create!(software_id: software.id, version: version)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "mac_universal", path: "/s/#{versioned}-mac-universal.zip")
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "mac_x64", path: "/s/#{versioned}-mac-x64.zip")
 
     platform.publish(name, version)
 
-    kept = WarpEngine::ReleaseAsset.kept.where(release_id: release.id).pluck(:kind)
+    kept = WarpEngine::Catalog::ReleaseAsset.kept.where(release_id: release.id).pluck(:kind)
     expect(kept).to match_array(%w[package source html mac_x64])
-    expect(WarpEngine::ReleaseAsset.discarded.where(release_id: release.id).pluck(:kind)).to eq(%w[mac_universal])
+    expect(WarpEngine::Catalog::ReleaseAsset.discarded.where(release_id: release.id).pluck(:kind)).to eq(%w[mac_universal])
   end
 
   it "exposes expected_kinds from included Build concerns" do

@@ -15,7 +15,7 @@ RSpec.describe "Admin API access", type: :request do
     end
 
     it "is off by default" do
-      expect(WarpEngine::AdminApi::Configuration.new.enabled?).to be(false)
+      expect(WarpEngine::Admin::Api::Configuration.new.enabled?).to be(false)
     end
   end
 
@@ -134,7 +134,7 @@ RSpec.describe "Admin API access", type: :request do
       admin_config.authenticator = lambda do |request|
         next nil unless request.headers["X-Api-Key"] == "k3y"
 
-        WarpEngine::AdminApi::Principal.new(owner: admin_owner, scopes: %w[admin:read], label: "key")
+        WarpEngine::Admin::Api::Principal.new(owner: admin_owner, scopes: %w[admin:read], label: "key")
       end
 
       get "/api/admin/v2/softwares", headers: { "X-Api-Key" => "k3y" }

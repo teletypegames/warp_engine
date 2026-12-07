@@ -4,7 +4,7 @@ namespace :warp_engine do
          "and the catalog (PLATFORMS=c64,tic80 limits it; DATA=0 leaves the database alone; FORMAT=json; exits 1 on an error)"
     task check: :environment do
       names = ENV["PLATFORMS"].presence&.split(/[\s,]+/)
-      report = WarpEngine::PlatformIntegrityService.new.check(names: names, data: ENV["DATA"] != "0")
+      report = WarpEngine::Platform::IntegrityService.new.check(names: names, data: ENV["DATA"] != "0")
 
       if ENV["FORMAT"] == "json"
         puts JSON.pretty_generate("ok" => report.ok?, "platforms" => report.platforms, "findings" => report.findings.map(&:to_h))

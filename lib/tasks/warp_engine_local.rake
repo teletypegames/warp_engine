@@ -7,8 +7,8 @@ namespace :warp_engine do
       abort WarpEngine::Local.unavailable_reason unless WarpEngine::Local.available?
       abort "No local provider #{target.inspect} (#{WarpEngine::Local::Providers.classes.map(&:key).join(', ')})" if WarpEngine::Local::Providers.find(target).nil?
 
-      local_task = WarpEngine::LocalTask.create!(kind: kind, target: target)
-      worker = Thread.new { WarpEngine::LocalProviderService.new.run(local_task) }
+      local_task = WarpEngine::Local::Task.create!(kind: kind, target: target)
+      worker = Thread.new { WarpEngine::Local::ProviderService.new.run(local_task) }
       shown = 0
       loop do
         finished = !worker.alive?
@@ -26,7 +26,7 @@ namespace :warp_engine do
     desc "List the local providers (git server, CI) and their state"
     task status: :environment do
       quiet.call
-      WarpEngine::LocalProviderService.new.list.each do |line|
+      WarpEngine::Local::ProviderService.new.list.each do |line|
         puts format("%-12s %-8s %-12s %s", line.key, line.role, line.state, line.message)
       end
     end
@@ -49,7 +49,7 @@ namespace :warp_engine do
     desc "Print a local provider's generated sign-in as KEY=value lines (URL, USER, PASSWORD)"
     task :credentials, %i[key] => :environment do |_task, args|
       quiet.call
-      record = WarpEngine::LocalProvider.find_by(key: args[:key].to_s)
+      record = WarpEngine::Local::ProviderState.find_by(key: args[:key].to_s)
       abort "#{args[:key]} was never started" if record.nil?
 
       record.provider.credentials.each { |key, value| puts "#{key.to_s.upcase}=#{value}" }

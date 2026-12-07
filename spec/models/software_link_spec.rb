@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SoftwareLink do
+RSpec.describe WarpEngine::Catalog::SoftwareLink do
   let(:software) { create(:software) }
 
   it "is a labelled page of a software" do

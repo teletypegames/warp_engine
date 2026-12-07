@@ -1,5 +1,5 @@
 FactoryBot.define do
-  factory :software, class: "WarpEngine::Software" do
+  factory :software, class: "WarpEngine::Catalog::Software" do
     sequence(:name) { |n| "game-#{n}" }
     title { "Test Game" }
     author { "dev" }

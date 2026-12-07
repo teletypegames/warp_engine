@@ -1,7 +1,7 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SecretSyncService do
-  let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter) }
+RSpec.describe WarpEngine::Ci::SecretSyncService do
+  let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter) }
   let(:service) { described_class.new(ci: ci) }
 
   before do
@@ -25,7 +25,7 @@ RSpec.describe WarpEngine::SecretSyncService do
     it "records failed repos without raising" do
       repo = create(:ci_repository)
       allow(ci).to receive(:secret_set).and_raise(
-        WarpEngine::CI::ConnectionError, "unreachable"
+        WarpEngine::Ci::ConnectionError, "unreachable"
       )
 
       result = service.provision("tok", repositories: [ repo ])
@@ -60,7 +60,7 @@ RSpec.describe WarpEngine::SecretSyncService do
       result = service.rotate(token)
 
       expect(result[:rotated]).to be true
-      expect(result[:new_token]).to be_a(WarpEngine::ApplicationToken)
+      expect(result[:new_token]).to be_a(WarpEngine::Access::ApplicationToken)
       expect(token.reload.deleted_at).to be_present
     end
 
@@ -70,7 +70,7 @@ RSpec.describe WarpEngine::SecretSyncService do
       create(:ci_repository, :with_software, software: sw)
 
       allow(ci).to receive(:secret_set).and_raise(
-        WarpEngine::CI::ConnectionError, "down"
+        WarpEngine::Ci::ConnectionError, "down"
       )
 
       result = service.rotate(token)

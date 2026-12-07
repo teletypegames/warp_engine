@@ -1,11 +1,11 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ApiReference do
-  let(:reference) { described_class.new(WarpEngine::AdminApi::OpenApi.document(server_url: "https://games.example/api/admin/v2")) }
+RSpec.describe WarpEngine::Admin::ApiReference do
+  let(:reference) { described_class.new(WarpEngine::Admin::Api::OpenApi.document(server_url: "https://games.example/api/admin/v2")) }
 
   before do
     allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner")
-    WarpEngine.config.admin_api = WarpEngine::AdminApi::Configuration.new.tap { |c| c.enabled = true }
+    WarpEngine.config.admin_api = WarpEngine::Admin::Api::Configuration.new.tap { |c| c.enabled = true }
   end
 
   after { WarpEngine.config.admin_api = nil }
@@ -18,7 +18,7 @@ RSpec.describe WarpEngine::ApiReference do
     expect(reference.title).to eq("WarpEngine Admin API")
     expect(reference.server_url).to eq("https://games.example/api/admin/v2")
     expect(reference.groups.map(&:name)).to include("Softwares", "Sync peers")
-    expect(reference.operation_count).to eq(WarpEngine::AdminApi::OpenApi.document(server_url: "x")[:paths].values.sum(&:size))
+    expect(reference.operation_count).to eq(WarpEngine::Admin::Api::OpenApi.document(server_url: "x")[:paths].values.sum(&:size))
   end
 
   it "lists the parameters with their place, type and notes" do

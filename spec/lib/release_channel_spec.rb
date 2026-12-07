@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ReleaseChannel do
+RSpec.describe WarpEngine::Catalog::ReleaseChannel do
   it "reads the channel from the version" do
     expect(%w[1.2.0 v1.2.0 1.0 2.2.0].map { |v| described_class.of(v) }).to all(eq("stable"))
     expect(%w[1.0-alpha 1.0-beta1 2.0.0-rc.2 v1.3.0-beta.1].map { |v| described_class.of(v) }).to all(eq("beta"))

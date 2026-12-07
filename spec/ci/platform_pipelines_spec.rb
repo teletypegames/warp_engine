@@ -9,7 +9,7 @@ RSpec.describe "Every platform's pipeline" do
   builder = "registry.example/builder:latest"
   exporter = "registry.example/exporter:latest"
 
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].each do |config_class|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].each do |config_class|
     WarpEngine::Platform::NAMES.each do |name|
       platform = WarpEngine::Platform.find(name)
       (platform.apps.presence || [ nil ]).each do |app|
@@ -33,7 +33,7 @@ RSpec.describe "Every platform's pipeline" do
           end
 
           it "packs every native kind it builds with warp_target, in the mode of its kind spec" do
-            variant.kind_specs.select { |spec| spec.built && spec.name.match?(WarpEngine::CI::PipelineConfig::NATIVE_KIND) }.each do |spec|
+            variant.kind_specs.select { |spec| spec.built && spec.name.match?(WarpEngine::Ci::PipelineConfig::NATIVE_KIND) }.each do |spec|
               mode = if spec.required then "required" elsif spec.optional then "optional" else "expected" end
               next if %w[c64 plus4 c16 dos].include?(name)
 
@@ -52,7 +52,7 @@ RSpec.describe "Every platform's pipeline" do
   describe "the Woodpecker steps" do
     WarpEngine::Platform::NAMES.each do |name|
       it "pulls the builder and exporter images on every #{name} run" do
-        yaml = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { name => { builder: builder, exporter: exporter } })
+        yaml = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { name => { builder: builder, exporter: exporter } })
                                                        .render(platform: name, name: "game", update_server: "u")
         YAML.safe_load(yaml)["steps"].select { |step| [ builder, exporter ].include?(step["image"]) }.each do |step|
           expect(step["pull"]).to be(true), "#{name}/#{step['name']}: not pulled"
@@ -65,7 +65,7 @@ RSpec.describe "Every platform's pipeline" do
     define_method(:builder) { builder }
 
     def render(platform, options = {})
-      WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: builder } })
+      WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { platform => { builder: builder } })
                                               .render(platform: platform, name: "game", update_server: "u", options: options)
     end
 
@@ -91,7 +91,7 @@ RSpec.describe "Every platform's pipeline" do
   end
 
   describe "warp_target" do
-    let(:pack) { WarpEngine::CI::Scripts.assign(NAME: "game") + WarpEngine::CI::Scripts.read("pack") }
+    let(:pack) { WarpEngine::Ci::Scripts.assign(NAME: "game") + WarpEngine::Ci::Scripts.read("pack") }
 
     def run(body, files = {})
       Dir.mktmpdir do |dir|
@@ -134,26 +134,26 @@ RSpec.describe "Every platform's pipeline" do
   end
 
   describe "marker options" do
-    let(:config) { WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: builder, exporter: exporter } }) }
+    let(:config) { WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: builder, exporter: exporter } }) }
 
     it "keeps a declared option's allowed value and refuses any other value or key" do
       expect(config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "d64" })).to include("cc1541 -q -n 'game' -i 00 -f 'game' -w game.prg game.d64")
       expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "media" => "tap" }) }
-        .to raise_error(WarpEngine::CI::InvalidMarker) { |error| expect(error.problems).to eq([ "media: \"tap\" is not a value it takes" ]) }
+        .to raise_error(WarpEngine::Ci::InvalidMarker) { |error| expect(error.problems).to eq([ "media: \"tap\" is not a value it takes" ]) }
       expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "build" => "make", "script" => "x" }) }
-        .to raise_error(WarpEngine::CI::InvalidMarker) { |error| expect(error.problems).to eq([ "build: \"make\" is not a value it takes", "script: c64 has no such option" ]) }
+        .to raise_error(WarpEngine::Ci::InvalidMarker) { |error| expect(error.problems).to eq([ "build: \"make\" is not a value it takes", "script: c64 has no such option" ]) }
       expect { config.render(platform: "c64", name: "game", update_server: "u", options: { "disable" => "web html" }) }
-        .to raise_error(WarpEngine::CI::InvalidMarker, /cannot turn off html/)
+        .to raise_error(WarpEngine::Ci::InvalidMarker, /cannot turn off html/)
     end
 
     it "takes names for an option with a pattern, as a string or a YAML list" do
-      dos = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: builder } })
+      dos = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: builder } })
 
       expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => %w[GAME GAMEW] }) }.not_to raise_error
       expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => "GAME; rm -rf" }) }
-        .to raise_error(WarpEngine::CI::InvalidMarker)
+        .to raise_error(WarpEngine::Ci::InvalidMarker)
       expect { dos.render(platform: "dos", name: "game", update_server: "u", options: { "programs" => "A B C D E" }) }
-        .to raise_error(WarpEngine::CI::InvalidMarker)
+        .to raise_error(WarpEngine::Ci::InvalidMarker)
     end
   end
 end

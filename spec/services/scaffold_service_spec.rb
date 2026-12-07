@@ -1,16 +1,16 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ScaffoldService do
+RSpec.describe WarpEngine::Publish::ScaffoldService do
   let(:owner) { create(:test_owner) }
   let(:repo) do
-    WarpEngine::Scm::Repo.new(id: 77, owner: "games", name: "rabbit", html_url: "https://git.example/games/rabbit",
+    WarpEngine::Ci::Scm::Repo.new(id: 77, owner: "games", name: "rabbit", html_url: "https://git.example/games/rabbit",
                                 clone_url: "https://git.example/games/rabbit.git", ssh_url: "ssh://git@git.example/games/rabbit.git")
   end
-  let(:scm) { instance_double(WarpEngine::Scm::Gitea, configured?: true, create_repo: repo) }
+  let(:scm) { instance_double(WarpEngine::Ci::Scm::Gitea, configured?: true, create_repo: repo) }
   let(:ci) do
-    instance_double(WarpEngine::CI::Woodpecker::Adapter, configured?: true, secret_names: [], secret_set: nil,
-                                                         activate_scm_repo: WarpEngine::CI::Repo.new(id: 501, name: "rabbit", owner: "games", active: true),
-                                                         repo: WarpEngine::CI::Repo.new(id: 501, name: "rabbit", owner: "games", active: true))
+    instance_double(WarpEngine::Ci::Woodpecker::Adapter, configured?: true, secret_names: [], secret_set: nil,
+                                                         activate_scm_repo: WarpEngine::Ci::Repo.new(id: 501, name: "rabbit", owner: "games", active: true),
+                                                         repo: WarpEngine::Ci::Repo.new(id: 501, name: "rabbit", owner: "games", active: true))
   end
 
   before { allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner") }
@@ -40,7 +40,7 @@ RSpec.describe WarpEngine::ScaffoldService do
     expect(result.software.links).to be_empty
     expect(result.ci_repository).to have_attributes(woodpecker_repo_id: 501, software_id: result.software.id, platform: "c64")
     expect(ci).to have_received(:secret_set).with(501, name: "application_token", value: a_string_matching(/\A\h{48}\z/))
-    token = WarpEngine::ApplicationToken.last
+    token = WarpEngine::Access::ApplicationToken.last
     expect(token).to have_attributes(name: "rabbit CI", owner: owner, scopes: %w[update upload])
     expect(result.warnings).to eq([])
     expect(events.first).to include(software: result.software, repo: repo)
@@ -56,7 +56,7 @@ RSpec.describe WarpEngine::ScaffoldService do
   end
 
   it "keeps the software when CI cannot be enabled, and says so" do
-    allow(ci).to receive(:activate_scm_repo).and_raise(WarpEngine::CI::ApiError.new("forbidden"))
+    allow(ci).to receive(:activate_scm_repo).and_raise(WarpEngine::Ci::ApiError.new("forbidden"))
 
     result = scaffold
 
@@ -72,7 +72,7 @@ RSpec.describe WarpEngine::ScaffoldService do
     expect { described_class.new(scm: scm, ci: ci).scaffold(name: "taken", title: "T", platform: "c64", owner: owner) }
       .to raise_error(described_class::Error, "taken is taken in the catalog")
     expect { scaffold(platform: "amiga") }.to raise_error(described_class::Error, "amiga is not a platform")
-    expect { described_class.new(scm: WarpEngine::Scm::Null.new, ci: ci).scaffold(name: "x", title: "X", platform: "c64", owner: owner) }
+    expect { described_class.new(scm: WarpEngine::Ci::Scm::Null.new, ci: ci).scaffold(name: "x", title: "X", platform: "c64", owner: owner) }
       .to raise_error(described_class::Error, "no SCM is configured")
     expect(scm).not_to have_received(:create_repo)
   end

@@ -4,7 +4,7 @@ require "tmpdir"
 require "zip"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::SyncPushService do
+RSpec.describe WarpEngine::Sync::PushService do
   include SyncHelpers
 
   let(:tmpdir) { Dir.mktmpdir }
@@ -42,7 +42,7 @@ RSpec.describe WarpEngine::SyncPushService do
     expect(uploads).to contain_exactly("game-1.0.prg", "game-1.0-win-x64.zip", "game-1.0.metadata.json")
     expect(publish).to have_been_requested
     expect(server.reload.last_synced_at).to be_present
-    expect(WarpEngine::SyncEvent.last).to have_attributes(status: "succeeded", files_count: 3, step: "publish")
+    expect(WarpEngine::Sync::Event.last).to have_attributes(status: "succeeded", files_count: 3, step: "publish")
   end
 
   it "leaves out the kinds the lists deny, but never a required one" do
@@ -69,7 +69,7 @@ RSpec.describe WarpEngine::SyncPushService do
     FileUtils.rm_f(Dir.glob(File.join(folder, "*")))
     File.write(File.join(folder, "old-1.0.prg"), "prg")
     File.write(File.join(folder, "old-1.0.metadata.json"), "{}")
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "package", path: File.join(folder, "old-1.0.prg"))
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "package", path: File.join(folder, "old-1.0.prg"))
     stub_publish
 
     expect(described_class.new.push(release, server).status).to eq("succeeded")
@@ -92,7 +92,7 @@ RSpec.describe WarpEngine::SyncPushService do
     result = described_class.new.push(release, server)
 
     expect(result.status).to eq("failed")
-    expect(WarpEngine::SyncEvent.last).to have_attributes(status: "failed", http_status: 401, message: "Unauthorized")
+    expect(WarpEngine::Sync::Event.last).to have_attributes(status: "failed", http_status: 401, message: "Unauthorized")
     expect(server.reload.last_error).to include("upload:")
   end
 
@@ -156,6 +156,6 @@ RSpec.describe WarpEngine::SyncPushService do
     stub_request(:post, %r{/build/upload}).to_raise(Errno::ECONNREFUSED)
 
     expect { described_class.new.push(release, server) }.to raise_error(WarpEngine::Sync::Transport::Unreachable)
-    expect(WarpEngine::SyncEvent.last).to have_attributes(status: "failed")
+    expect(WarpEngine::Sync::Event.last).to have_attributes(status: "failed")
   end
 end

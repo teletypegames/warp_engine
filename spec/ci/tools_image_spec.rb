@@ -32,11 +32,11 @@ shared_examples "pipeline config tools image" do |config_class, steps_of|
   end
 end
 
-RSpec.describe WarpEngine::CI::Woodpecker::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Woodpecker::PipelineConfig do
   include_examples "pipeline config tools image", described_class, ->(pipeline) { pipeline["steps"] }
 end
 
-RSpec.describe WarpEngine::CI::Gitlab::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Gitlab::PipelineConfig do
   include_examples "pipeline config tools image", described_class,
                    ->(pipeline) { pipeline.values.select { |job| job.is_a?(Hash) && job["image"] } }
 end

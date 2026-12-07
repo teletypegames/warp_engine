@@ -14,7 +14,7 @@ RSpec.describe "Admin API local providers", type: :request do
     api_post "/local_providers/woodpecker/enable"
     expect(response).to have_http_status(:accepted)
     expect(json["data"]).to include("kind" => "enable", "target" => "woodpecker", "state" => "queued")
-    expect(WarpEngine::LocalTaskJob).to have_been_enqueued
+    expect(WarpEngine::Local::TaskJob).to have_been_enqueued
 
     api_get "/local_tasks/#{json['data']['id']}"
     expect(json["data"]["state"]).to eq("queued")

@@ -2,8 +2,8 @@ require "rails_helper"
 
 module RegistrySpec
   class AmigaService
-    include WarpEngine::Platforms::Updatable
-    include WarpEngine::Platforms::Builds::BuildPackage
+    include WarpEngine::Publish::Updatable
+    include WarpEngine::Publish::PlatformBuilds::BuildPackage
 
     platform "amiga"
     label "Amiga"
@@ -41,11 +41,11 @@ RSpec.describe "Platforms a host registers" do
   end
 
   it "brings its own pipeline template and built kinds" do
-    ci = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "amiga" => { builder: "registry.example/vbcc:1" } })
+    ci = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "amiga" => { builder: "registry.example/vbcc:1" } })
 
     expect(ci.render(platform: "amiga", name: "lemmings", update_server: "u")).to include("registry.example/vbcc:1", "echo lemmings")
     expect(ci.built_kinds("amiga")).to eq([ "package" ])
-    expect(WarpEngine::CI::Gitlab::PipelineConfig.new(platforms: { "amiga" => { builder: "b" } })
+    expect(WarpEngine::Ci::Gitlab::PipelineConfig.new(platforms: { "amiga" => { builder: "b" } })
              .render(platform: "amiga", name: "lemmings", update_server: "u")).to be_nil
   end
 

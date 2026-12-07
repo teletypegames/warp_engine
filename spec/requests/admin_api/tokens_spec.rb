@@ -35,7 +35,7 @@ RSpec.describe "Admin API tokens", type: :request do
     expect(response).to have_http_status(:created)
     plain = json["data"]["plainToken"]
     expect(plain).to be_present
-    token = WarpEngine::ApplicationToken.authenticate(plain, required_scope: "update")
+    token = WarpEngine::Access::ApplicationToken.authenticate(plain, required_scope: "update")
     expect(token.owner).to eq(admin_owner)
     expect(json["data"]["sync"]).to be_nil
 
@@ -110,9 +110,9 @@ RSpec.describe "Admin API tokens", type: :request do
     admin_config.token_owner_class = "Image"
     image = create(:image)
 
-    expect(WarpEngine::ApplicationToken.new(name: "x", owner: image, scopes: %w[admin:read])).to be_valid
+    expect(WarpEngine::Access::ApplicationToken.new(name: "x", owner: image, scopes: %w[admin:read])).to be_valid
 
-    token = WarpEngine::ApplicationToken.new(name: "x", owner: admin_owner, scopes: %w[admin:read])
+    token = WarpEngine::Access::ApplicationToken.new(name: "x", owner: admin_owner, scopes: %w[admin:read])
     expect(token).to be_invalid
     expect(token.errors[:scopes].join).to include("Image")
   end
@@ -126,8 +126,8 @@ RSpec.describe "Admin API tokens", type: :request do
 
     it "are listed by state where the host signs clients in" do
       allow(WarpEngine.config).to receive(:access_token_owner_class).and_return("TestOwner")
-      WarpEngine::DeviceGrant.create!(client_name: "laptop")
-      WarpEngine::DeviceGrant.create!(client_name: "tv", denied_at: Time.current)
+      WarpEngine::Access::DeviceGrant.create!(client_name: "laptop")
+      WarpEngine::Access::DeviceGrant.create!(client_name: "tv", denied_at: Time.current)
 
       api_get "/device_grants", token: keeper, params: { state: "pending" }
 

@@ -14,19 +14,19 @@ RSpec.describe "Admin API sync pairing", type: :request do
     api_post "/sync_pairings", { label: "laptop local" }, token: pair_token
 
     expect(response).to have_http_status(:created)
-    peer = WarpEngine::SyncPeer.last
+    peer = WarpEngine::Sync::Peer.last
     expect(json["data"]).to include("id" => peer.id, "label" => "laptop local", "plainToken" => be_present)
     expect(peer).to have_attributes(inbound_enabled: true, outbound_enabled: false, created_by: admin_owner)
-    expect(WarpEngine::ApplicationToken.authenticate(json["data"]["plainToken"], required_scope: "sync")).to eq(peer.inbound_token)
+    expect(WarpEngine::Access::ApplicationToken.authenticate(json["data"]["plainToken"], required_scope: "sync")).to eq(peer.inbound_token)
 
     api_get "/sync_pairings/#{peer.id}", token: pair_token
     expect(json["data"]["plainToken"]).to be_nil
   end
 
   it "shows, renames, re-issues and deletes only the caller's own peers" do
-    mine = WarpEngine::SyncPeer.create!(label: "Mine", inbound_enabled: true, outbound_enabled: false, created_by: admin_owner)
-    theirs = WarpEngine::SyncPeer.create!(label: "Theirs", inbound_enabled: true, outbound_enabled: false, created_by: create(:test_owner, name: "other"))
-    WarpEngine::SyncPeer.create!(label: "Admin made", inbound_enabled: true, outbound_enabled: false)
+    mine = WarpEngine::Sync::Peer.create!(label: "Mine", inbound_enabled: true, outbound_enabled: false, created_by: admin_owner)
+    theirs = WarpEngine::Sync::Peer.create!(label: "Theirs", inbound_enabled: true, outbound_enabled: false, created_by: create(:test_owner, name: "other"))
+    WarpEngine::Sync::Peer.create!(label: "Admin made", inbound_enabled: true, outbound_enabled: false)
 
     api_get "/sync_pairings", token: pair_token
     expect(json["data"].pluck("label")).to eq([ "Mine" ])

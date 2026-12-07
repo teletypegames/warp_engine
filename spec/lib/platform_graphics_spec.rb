@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe WarpEngine::Platform::Graphics do
-  def describe_platform(name) = WarpEngine::PlatformDescriptionService.new.find(name)
+  def describe_platform(name) = WarpEngine::Platform::DescriptionService.new.find(name)
 
   it "turns WarpEngine Paint on for TIC-80, the C64, the Plus/4, DOS and the modern engines" do
     on = WarpEngine::Platform::BUILTIN.select { |name| WarpEngine::Platform.find!(name).graphics_profile }
@@ -56,7 +56,7 @@ RSpec.describe WarpEngine::Platform::Graphics do
   end
 
   it "finds nothing wrong with the builtin profiles" do
-    findings = WarpEngine::PlatformIntegrityService.new.check(names: %w[tic80 c64 plus4 c16 dos], data: false).findings
+    findings = WarpEngine::Platform::IntegrityService.new.check(names: %w[tic80 c64 plus4 c16 dos], data: false).findings
 
     expect(findings.select { |finding| finding.code.start_with?("graphics") }).to be_empty
   end
@@ -79,7 +79,7 @@ RSpec.describe WarpEngine::Platform::Graphics do
     after { WarpEngine::Platform.graphics_profiles.delete("broken_spec") }
 
     it "reports the bad color, the missing export, too many colors, the slots and the meta" do
-      codes = WarpEngine::PlatformIntegrityService.new.check(names: %w[graphicsspec], data: false).findings.map(&:code)
+      codes = WarpEngine::Platform::IntegrityService.new.check(names: %w[graphicsspec], data: false).findings.map(&:code)
 
       expect(codes).to include("graphics_color", "graphics_export", "graphics_colors", "graphics_slots", "graphics_meta")
     end

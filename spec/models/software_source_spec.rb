@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SoftwareSource do
+RSpec.describe WarpEngine::Catalog::SoftwareSource do
   let(:software) { create(:software) }
 
   it "is the software's source" do

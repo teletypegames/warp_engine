@@ -12,7 +12,7 @@ RSpec.describe "GET /api/software/vocabulary", type: :request do
   end
 
   it "lists the categories with how many visible softwares carry each" do
-    WarpEngine::SoftwareCategory.create!(key: "puzzle", label: "Puzzle", position: 1)
+    WarpEngine::Catalog::SoftwareCategory.create!(key: "puzzle", label: "Puzzle", position: 1)
     create(:software, category: "puzzle")
     create(:software, category: "puzzle")
     create(:software, category: "arcade")

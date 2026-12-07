@@ -11,7 +11,7 @@ RSpec.describe "Build configs endpoint", type: :request do
   end
 
   def woodpecker(platforms: nil, public_key: :default)
-    WarpEngine::CI::Woodpecker::Adapter.new(
+    WarpEngine::Ci::Woodpecker::Adapter.new(
       url:        "https://ci.example.test",
       api_token:  "wp-token",
       platforms:  platforms.nil? ? ci_platforms : platforms,
@@ -227,7 +227,7 @@ RSpec.describe "Build configs endpoint", type: :request do
   describe "shipped templates" do
     it "renders every platform to valid YAML with non-empty steps" do
       WarpEngine::Platform::NAMES.each do |platform|
-        config = WarpEngine::CI::Woodpecker::PipelineConfig.new(
+        config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(
           platforms: { platform => { builder: "registry.example/builder:1",
                                      exporter: "registry.example/exporter:1" } }
         )
@@ -248,7 +248,7 @@ RSpec.describe "Build configs endpoint", type: :request do
 
     it "pulls the :latest builder and player images on every c64, plus4 and c16 run" do
       %w[c64 plus4 c16].each do |platform|
-        config = WarpEngine::CI::Woodpecker::PipelineConfig.new(
+        config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(
           platforms: { platform => { builder: "registry.example/builder:latest",
                                      exporter: "registry.example/player:latest" } }
         )

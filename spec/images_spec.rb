@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Images do
+RSpec.describe WarpEngine::Catalog::Images do
   after { WarpEngine.config.image_adapter = nil }
 
   describe "the default adapter" do
@@ -50,15 +50,15 @@ RSpec.describe WarpEngine::Images do
   end
 
   it "links the catalog to the host's image model" do
-    expect(WarpEngine::SoftwareImage.reflect_on_association(:image).klass).to eq(Image)
+    expect(WarpEngine::Catalog::SoftwareImage.reflect_on_association(:image).klass).to eq(Image)
   end
 
   it "puts the adapter URL in the catalog payload" do
     software = create(:software)
     image    = create(:image)
-    WarpEngine::SoftwareImage.create!(software: software, image_id: image.id, is_default: true)
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: image.id, is_default: true)
 
-    payload = WarpEngine::SoftwareSerializer.render_as_hash(software.reload)
+    payload = WarpEngine::Catalog::SoftwareSerializer.render_as_hash(software.reload)
 
     expect(payload[:imageUrl]).to eq("/api/image/#{image.id}")
   end

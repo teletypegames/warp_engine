@@ -53,7 +53,7 @@ shared_examples "dos pipeline" do |config_class, jobs_of|
   end
 end
 
-RSpec.describe WarpEngine::CI::Woodpecker::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Woodpecker::PipelineConfig do
   include_examples "dos pipeline", described_class,
                    ->(pipeline) { pipeline["steps"].to_h { |step| [ step["name"], step ] } }
 
@@ -68,7 +68,7 @@ RSpec.describe WarpEngine::CI::Woodpecker::PipelineConfig do
   end
 end
 
-RSpec.describe WarpEngine::CI::Gitlab::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Gitlab::PipelineConfig do
   include_examples "dos pipeline", described_class,
                    ->(pipeline) { pipeline.select { |_, job| job.is_a?(Hash) && job["image"] } }
 

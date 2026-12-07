@@ -58,7 +58,7 @@ module WarpEngine
       def serves?: (untyped request) -> bool
     end
 
-    # A feed that delivers catalog events (a WarpEngine::CatalogEvent) to recipients.
+    # A feed that delivers catalog events (a WarpEngine::Catalog::Event) to recipients.
     module Pushing : Base
       def self.included: (Class base) -> void
       def origins: () -> Array[String]

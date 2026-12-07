@@ -2,7 +2,7 @@ module WarpEngine
   module Sync
     # How a sync package gets to a peer: the base a host's transport
     # (registered with +register_sync_transport+) subclasses. +peer+ is a
-    # WarpEngine::SyncPeer, +package+ a WarpEngine::Sync::Package.
+    # WarpEngine::Sync::Peer, +package+ a WarpEngine::Sync::Package.
     class Transport
       class Unreachable < WarpEngine::Error
       end

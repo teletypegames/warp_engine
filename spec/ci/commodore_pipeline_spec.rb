@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/pipeline_helpers"
 
 RSpec.describe "Commodore pipelines" do
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].product(%w[c64 plus4 c16]).each do |config_class, platform|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].product(%w[c64 plus4 c16]).each do |config_class, platform|
     describe "#{config_class} #{platform}" do
       define_method(:render) do |config_class, options = {}|
         config_class.new(platforms: { platform => { builder: "registry.example/builder:1", exporter: "registry.example/commodore-player:1" } })
@@ -18,7 +18,7 @@ RSpec.describe "Commodore pipelines" do
       end
 
       it "refuses a marker that asks for the repository's Makefile" do
-        expect { render(config_class, { "build" => "make" }) }.to raise_error(WarpEngine::CI::InvalidMarker)
+        expect { render(config_class, { "build" => "make" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
       end
 
       it "writes the disk image with cc1541 around the program when the marker says media: d64" do
@@ -131,7 +131,7 @@ RSpec.describe "Commodore pipelines" do
 
   describe "the C toolchains on the C64" do
     def render(options)
-      WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: "b:1" } })
+      WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: "b:1" } })
                                                 .render(platform: "c64", name: "ucmd", update_server: "https://g.example", options: options)
     end
 
@@ -151,7 +151,7 @@ RSpec.describe "Commodore pipelines" do
     end
 
     it "refuses an optimisation value it does not know" do
-      expect { render({ "build" => "oscar64", "optimize" => "9" }) }.to raise_error(WarpEngine::CI::InvalidMarker)
+      expect { render({ "build" => "oscar64", "optimize" => "9" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
     end
 
     it "checks the format and runs the tests by the layout convention when the marker asks" do

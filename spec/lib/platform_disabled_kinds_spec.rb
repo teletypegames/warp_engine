@@ -47,7 +47,7 @@ RSpec.describe "disabled kinds" do
     end
   end
 
-  describe WarpEngine::DisabledKindsService do
+  describe WarpEngine::Catalog::DisabledKindsService do
     let(:tmpdir) { Dir.mktmpdir }
     let(:software) { create(:software, name: "gate", platform: "c64") }
     let(:release) { create(:release, software: software, version: "1.0.0") }
@@ -85,7 +85,7 @@ RSpec.describe "disabled kinds" do
     end
   end
 
-  describe WarpEngine::Software do
+  describe WarpEngine::Catalog::Software do
     it "keeps the disabled kinds as a list, empty by default" do
       software = create(:software, platform: "c64", disabled_kinds: "web, win_x64")
 

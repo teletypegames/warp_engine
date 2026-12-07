@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SoftwareHighlightedService do
+RSpec.describe WarpEngine::Catalog::SoftwareHighlightedService do
   describe "#show" do
     it "returns nil when no highlighted software" do
       create(:software, highlighted: false)

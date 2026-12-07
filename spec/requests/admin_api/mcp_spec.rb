@@ -104,7 +104,7 @@ RSpec.describe "Admin API MCP server", type: :request do
 
     ActiveSupport::Notifications.unsubscribe(subscriber)
     expect(json.dig("result", "isError")).to be(false)
-    expect(WarpEngine::PlatformLink.last.name).to eq("TIC-80")
+    expect(WarpEngine::Catalog::PlatformLink.last.name).to eq("TIC-80")
     expect(events.first).to include(operation: "platform_links.create", via: :mcp)
   end
 
@@ -122,7 +122,7 @@ RSpec.describe "Admin API MCP server", type: :request do
 
     expect(json["error"]["code"]).to eq(-32_602)
     expect(json["error"].to_json).to include("Tool not found")
-    expect(WarpEngine::Software.count).to eq(0)
+    expect(WarpEngine::Catalog::Software.count).to eq(0)
   end
 
   it "answers a body that is not JSON with a parse error" do
@@ -140,9 +140,9 @@ RSpec.describe "Admin API MCP server", type: :request do
   end
 
   it "stops the host at boot when the mcp gem is missing" do
-    allow(WarpEngine::AdminApi::Mcp).to receive(:available?).and_return(false)
+    allow(WarpEngine::Admin::Api::Mcp).to receive(:available?).and_return(false)
 
-    expect { WarpEngine::AdminApi::Mcp.ensure_available! }
-      .to raise_error(WarpEngine::AdminApi::ConfigurationError, /gem "mcp"/)
+    expect { WarpEngine::Admin::Api::Mcp.ensure_available! }
+      .to raise_error(WarpEngine::Admin::Api::ConfigurationError, /gem "mcp"/)
   end
 end

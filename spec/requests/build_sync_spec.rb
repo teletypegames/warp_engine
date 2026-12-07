@@ -7,7 +7,7 @@ RSpec.describe "/build endpoints with a sync token", type: :request do
   include ActiveJob::TestHelper
 
   let(:tmpdir) { Dir.mktmpdir }
-  let(:them) { WarpEngine::SyncPeer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
+  let(:them) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
   let(:sync_token) { them.issue_inbound_token! }
   let(:ci_token) { create(:application_token, scopes: %w[update upload]) }
   let(:software) { create(:software, name: "game", platform: "tic80", status: "released") }
@@ -88,18 +88,18 @@ RSpec.describe "/build endpoints with a sync token", type: :request do
     publish(token)
     expect(response).to have_http_status(:forbidden)
     expect(JSON.parse(response.body)["error"]).to include("tic80 is not in allowed_platforms")
-    expect(WarpEngine::SyncEvent.last).to have_attributes(direction: "inbound", status: "skipped", http_status: 403, sync_peer_id: them.id)
+    expect(WarpEngine::Sync::Event.last).to have_attributes(direction: "inbound", status: "skipped", http_status: 403, sync_peer_id: them.id)
   end
 
   it "publishes by sync with its origin, without pushing it on, and logs it as inbound" do
     stub_publish
     token = sync_token
 
-    expect { publish(token) }.not_to have_enqueued_job(WarpEngine::SyncPushJob)
+    expect { publish(token) }.not_to have_enqueued_job(WarpEngine::Sync::PushJob)
     expect(response).to have_http_status(:ok)
     expect(release.reload).to have_attributes(origin: "sync", sync_peer_id: them.id)
 
-    event = WarpEngine::SyncEvent.last
+    event = WarpEngine::Sync::Event.last
     expect(event).to have_attributes(direction: "inbound", status: "succeeded", software_name: "game", software_id: software.id,
                                      version: "1.0", http_status: 200, token_prefix: token.token_prefix, sync_peer_id: them.id)
   end
@@ -125,8 +125,8 @@ RSpec.describe "/build endpoints with a sync token", type: :request do
   it "pushes a release the CI published to every outbound peer" do
     stub_publish
 
-    expect { publish(ci_token) }.to have_enqueued_job(WarpEngine::SyncPushJob)
-    expect(WarpEngine::SyncEvent.last).to have_attributes(direction: "outbound", status: "queued", software_name: "game")
+    expect { publish(ci_token) }.to have_enqueued_job(WarpEngine::Sync::PushJob)
+    expect(WarpEngine::Sync::Event.last).to have_attributes(direction: "outbound", status: "queued", software_name: "game")
     expect(release.reload.origin).to eq("ci")
   end
 
@@ -137,6 +137,6 @@ RSpec.describe "/build endpoints with a sync token", type: :request do
     publish(token)
 
     expect(response).to have_http_status(:conflict)
-    expect(WarpEngine::SyncEvent.last).to have_attributes(direction: "inbound", status: "skipped", http_status: 409)
+    expect(WarpEngine::Sync::Event.last).to have_attributes(direction: "inbound", status: "skipped", http_status: 409)
   end
 end

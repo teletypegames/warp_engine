@@ -12,7 +12,7 @@ RSpec.describe "Forks in the catalog API", type: :request do
   describe "GET /api/softwares/:name/forks" do
     it "lists the forks" do
       create(:software, name: "child", title: "Child", fork_of_engine: "https://games.example", fork_of_name: "parent")
-      WarpEngine::SoftwareFork.create!(software: parent, engine_url: "https://other.example", name: "far", title: "Far", status: "visible")
+      WarpEngine::Forks::SoftwareFork.create!(software: parent, engine_url: "https://other.example", name: "far", title: "Far", status: "visible")
 
       get "/api/softwares/parent/forks"
 
@@ -32,7 +32,7 @@ RSpec.describe "Forks in the catalog API", type: :request do
   describe "POST /api/forks" do
     it "accepts an announcement and queues the check" do
       expect { post "/api/forks", params: { engine: "https://other.example", name: "far" }, as: :json }
-        .to have_enqueued_job(WarpEngine::ForkVerifyJob)
+        .to have_enqueued_job(WarpEngine::Forks::VerifyJob)
 
       expect(response).to have_http_status(:accepted)
       expect(JSON.parse(response.body)).to eq("status" => "accepted")
@@ -55,7 +55,7 @@ RSpec.describe "Forks in the catalog API", type: :request do
 
   describe "the software record" do
     it "carries the source, the fork switch, the parent and the fork count" do
-      link = WarpEngine::SoftwareSource.create!(software: parent, url: "https://git.example/parent.git")
+      link = WarpEngine::Catalog::SoftwareSource.create!(software: parent, url: "https://git.example/parent.git")
       link.update_columns(public: true, verified_at: Time.current)
       create(:software, name: "child", fork_of_engine: "https://games.example", fork_of_name: "parent")
 

@@ -41,7 +41,7 @@ RSpec.describe WarpEngine::Platform do
       expect([ docs.upload_name("g-1.0"), docs.asset_name("g-1.0") ]).to eq(%w[g-1.0-docs.zip docs])
       expect(package.upload_name("g-1.0", ext: ".prg")).to eq("g-1.0.prg")
       expect { package.upload_name("g-1.0") }.to raise_error(ArgumentError)
-      expect(WarpEngine::ReleaseAsset::KINDS).to eq(WarpEngine::AssetKinds.names)
+      expect(WarpEngine::Catalog::ReleaseAsset::KINDS).to eq(WarpEngine::AssetKinds.names)
     end
 
     it "names every alternative of a kind with several extensions, the preferred first" do
@@ -97,7 +97,7 @@ RSpec.describe WarpEngine::Platform do
     end
 
     it "builds from its CI-neutral template, with the upload generated from its kinds" do
-      yaml = WarpEngine::CI::Gitlab::PipelineConfig.new(platforms: { "amiga" => { builder: "registry.example/vbcc:1" } })
+      yaml = WarpEngine::Ci::Gitlab::PipelineConfig.new(platforms: { "amiga" => { builder: "registry.example/vbcc:1" } })
                                                    .render(platform: "amiga", name: "lemmings", update_server: "u")
 
       expect(YAML.safe_load(yaml)["stages"]).to eq(%w[version build upload publish tag])

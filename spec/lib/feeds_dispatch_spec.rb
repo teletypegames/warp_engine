@@ -5,31 +5,31 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
 
   let(:software) { create(:software, status: "released") }
   let(:release) { create(:release, software: software, version: "1.2.0") }
-  let(:sync_service) { instance_double(WarpEngine::SyncService, dispatch: [], dispatch_images: [], dispatch_removal: []) }
-  let(:fork_service) { instance_double(WarpEngine::ForkService, announce_later: false) }
+  let(:sync_service) { instance_double(WarpEngine::Sync::SyncService, dispatch: [], dispatch_images: [], dispatch_removal: []) }
+  let(:fork_service) { instance_double(WarpEngine::Forks::ForkService, announce_later: false) }
 
   before do
     allow(WarpEngine.config).to receive_messages(feeds: [], feed_types: {}, singleton_feeds: {})
-    allow(WarpEngine::SyncService).to receive(:new).and_return(sync_service)
-    allow(WarpEngine::ForkService).to receive(:new).and_return(fork_service)
+    allow(WarpEngine::Sync::SyncService).to receive(:new).and_return(sync_service)
+    allow(WarpEngine::Forks::ForkService).to receive(:new).and_return(fork_service)
     allow(WarpEngine.config.sync.outbound).to receive(:enabled?).and_return(true)
     allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
     allow(WarpEngine::ActivityPub.config).to receive(:channels).and_return(%w[stable beta])
   end
 
   def publish(source: :ci, target: release)
-    WarpEngine::CatalogEvent.from_notification("warp_engine.publish", { release: target, software: target.software,
+    WarpEngine::Catalog::Event.from_notification("warp_engine.publish", { release: target, software: target.software,
                                                                         platform: target.software.platform, source: source })
   end
 
   it "builds an event from each notification and nothing from an unrelated record" do
     expect(publish).to have_attributes(kind: :publish, release: release, software: software, origin: :ci)
     expect(publish(source: :sync).origin).to eq(:sync)
-    expect(WarpEngine::CatalogEvent.from_notification("warp_engine.remove", { record: release }).kind).to eq(:remove_release)
-    expect(WarpEngine::CatalogEvent.from_notification("warp_engine.remove", { record: software }).kind).to eq(:remove_software)
-    expect(WarpEngine::CatalogEvent.from_notification("warp_engine.software_images", { software_id: software.id, origin: "sync" }))
+    expect(WarpEngine::Catalog::Event.from_notification("warp_engine.remove", { record: release }).kind).to eq(:remove_release)
+    expect(WarpEngine::Catalog::Event.from_notification("warp_engine.remove", { record: software }).kind).to eq(:remove_software)
+    expect(WarpEngine::Catalog::Event.from_notification("warp_engine.software_images", { software_id: software.id, origin: "sync" }))
       .to have_attributes(kind: :images, origin: :sync)
-    expect(WarpEngine::CatalogEvent.from_notification("warp_engine.remove", { record: Object.new })).to be_nil
+    expect(WarpEngine::Catalog::Event.from_notification("warp_engine.remove", { record: Object.new })).to be_nil
   end
 
   it "hands a release published here to sync, forks and ActivityPub" do
@@ -38,7 +38,7 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
     expect(keys).to eq(%w[sync forks activity_pub])
     expect(sync_service).to have_received(:dispatch).with(release, source: :ci)
     expect(fork_service).to have_received(:announce_later).with(software, release: release, feed_key: "forks")
-    expect(WarpEngine::ActivityPubDispatchJob).to have_been_enqueued.with("publish", release.id)
+    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("publish", release.id)
   end
 
   it "keeps a release that came by sync from sync, but posts and announces it" do
@@ -59,7 +59,7 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
     allow(WarpEngine::ActivityPub.config).to receive(:channels).and_return(%w[stable])
 
     expect(WarpEngine::Feeds.dispatch(publish(target: dev))).to eq(%w[sync forks])
-    expect(WarpEngine::ActivityPubDispatchJob).not_to have_been_enqueued
+    expect(WarpEngine::ActivityPub::DispatchJob).not_to have_been_enqueued
   end
 
   it "skips a feed that is off" do
@@ -79,13 +79,13 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
   end
 
   it "hands removals and image changes to sync and ActivityPub, not to forks" do
-    WarpEngine::Feeds.dispatch(WarpEngine::CatalogEvent.removal(release))
-    WarpEngine::Feeds.dispatch(WarpEngine::CatalogEvent.images({ software_id: software.id, origin: "local" }))
+    WarpEngine::Feeds.dispatch(WarpEngine::Catalog::Event.removal(release))
+    WarpEngine::Feeds.dispatch(WarpEngine::Catalog::Event.images({ software_id: software.id, origin: "local" }))
 
     expect(sync_service).to have_received(:dispatch_removal).with(release)
     expect(sync_service).to have_received(:dispatch_images).with(software, origin: "local")
-    expect(WarpEngine::ActivityPubDispatchJob).to have_been_enqueued.with("remove_release", release.id)
-    expect(WarpEngine::ActivityPubDispatchJob).to have_been_enqueued.with("images", software.id)
+    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("remove_release", release.id)
+    expect(WarpEngine::ActivityPub::DispatchJob).to have_been_enqueued.with("images", software.id)
     expect(fork_service).not_to have_received(:announce_later)
   end
 

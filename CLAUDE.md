@@ -21,14 +21,14 @@ coverage. Every change keeps the engine fully documented:
   Not its history: the why of a change goes in the commit.
 - Use RDoc markup, not Markdown or YARD tags: `+code+` for a single word,
   `<tt>code with spaces</tt>`, `*bold*`, `_emphasis_`, cross-references by
-  name (`WarpEngine::Software`, `#call`), labelled lists for options:
+  name (`WarpEngine::Catalog::Software`, `#call`), labelled lists for options:
 
     # Upserts the release of +software+ from the CI upload.
     #
-    # [software] the WarpEngine::Software being released
+    # [software] the WarpEngine::Catalog::Software being released
     # [version]  the version string from metadata.json
     #
-    # Returns the saved WarpEngine::Release. Raises
+    # Returns the saved WarpEngine::Catalog::Release. Raises
     # WarpEngine::UpdaterError when the upload has no metadata.
 
 - Examples go in an indented block (two extra spaces after the `#`).
@@ -76,11 +76,11 @@ Keep new code in the layer its neighbours are in; 2.0 made them agree.
 - **Admin layers** (ActiveAdmin and the Admin API) are CRUD over the models;
   anything more than a save goes through a service. The admin pages bring
   their own styles and scripts (`app/assets/*/warp_engine/admin.*`), use no
-  emoji (`WarpEngine::AdminIcons` instead), no hardcoded colors (the host's
+  emoji (`WarpEngine::Admin::Icons` instead), no hardcoded colors (the host's
   `--c-*` tokens via `var(--we-*)`), and no host paths.
-- **Feeds**: one shape for every type — `lib/warp_engine/feeds/TYPE.rb`
+- **Feeds**: one shape for every type — `app/modules/feeds/lib/TYPE.rb`
   (options, `validate!`, `descriptor`, `draw_routes` or `sync!`) plus the
-  objects that do the work in `lib/warp_engine/feeds/TYPE/`, taking the
+  objects that do the work in `app/modules/feeds/lib/TYPE/`, taking the
   feed. The catalog API (`Wecp`) draws its own routes too; only the build
   and CI endpoints stay in `config/routes.rb`.
 - No compatibility aliases for renamed constants: rename, note it under

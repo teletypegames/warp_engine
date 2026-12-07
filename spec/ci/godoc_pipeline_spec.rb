@@ -4,7 +4,7 @@ require_relative "../support/pipeline_helpers"
 RSpec.describe "Go docs in the pipelines" do
   required = { "ebitengine" => "game-1.0.html.zip", "golang:cli" => "game-1.0-linux-x64-cli.zip", "golang:gui" => "game-1.0-linux-x64.zip" }
 
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].product(required.keys).each do |config_class, key|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].product(required.keys).each do |config_class, key|
     platform, app = key.split(":")
 
     describe "#{config_class} #{key}" do

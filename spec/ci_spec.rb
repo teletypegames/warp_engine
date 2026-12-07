@@ -1,28 +1,28 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::CI do
+RSpec.describe WarpEngine::Ci do
   after do
     WarpEngine.config.ci_adapter = :woodpecker
-    WarpEngine::CI.reset!
+    WarpEngine::Ci.reset!
   end
 
   describe ".adapter" do
     it "drives Woodpecker unless the host says otherwise" do
-      expect(WarpEngine.ci).to be_a(WarpEngine::CI::Woodpecker::Adapter)
+      expect(WarpEngine.ci).to be_a(WarpEngine::Ci::Woodpecker::Adapter)
       expect(WarpEngine.ci.name).to eq("Woodpecker")
     end
 
     it "answers with the null adapter for a host that runs no CI" do
       WarpEngine.config.ci_adapter = :none
 
-      expect(WarpEngine.ci).to be_a(WarpEngine::CI::Null)
+      expect(WarpEngine.ci).to be_a(WarpEngine::Ci::Null)
       expect(WarpEngine.ci).not_to be_configured
     end
 
     it "drives GitLab when configured" do
       WarpEngine.config.ci_adapter = :gitlab
 
-      expect(WarpEngine.ci).to be_a(WarpEngine::CI::Gitlab::Adapter)
+      expect(WarpEngine.ci).to be_a(WarpEngine::Ci::Gitlab::Adapter)
       expect(WarpEngine.ci.name).to eq("GitLab")
     end
 
@@ -34,7 +34,7 @@ RSpec.describe WarpEngine::CI do
     end
   end
 
-  describe WarpEngine::CI::Null do
+  describe WarpEngine::Ci::Null do
     let(:adapter) { described_class.new }
 
     it "serves no platform and verifies no request" do
@@ -45,13 +45,13 @@ RSpec.describe WarpEngine::CI do
     end
 
     it "raises rather than pretending to manage repositories" do
-      expect { adapter.repos }.to raise_error(WarpEngine::CI::NotConfigured)
-      expect { adapter.trigger(1) }.to raise_error(WarpEngine::CI::NotConfigured)
+      expect { adapter.repos }.to raise_error(WarpEngine::Ci::NotConfigured)
+      expect { adapter.trigger(1) }.to raise_error(WarpEngine::Ci::NotConfigured)
     end
   end
 
-  describe WarpEngine::CI::Woodpecker::Adapter do
-    let(:client) { instance_double(WarpEngine::CI::Woodpecker::Client) }
+  describe WarpEngine::Ci::Woodpecker::Adapter do
+    let(:client) { instance_double(WarpEngine::Ci::Woodpecker::Client) }
     let(:adapter) do
       described_class.new(url: "https://ci.test", api_token: "tok",
                           platforms: { "godot" => { builder: "registry.test/godot:1" } },
@@ -141,8 +141,8 @@ RSpec.describe WarpEngine::CI do
     end
   end
 
-  describe WarpEngine::CI::Gitlab::Adapter do
-    let(:client) { instance_double(WarpEngine::CI::Gitlab::Client) }
+  describe WarpEngine::Ci::Gitlab::Adapter do
+    let(:client) { instance_double(WarpEngine::Ci::Gitlab::Client) }
     let(:adapter) do
       described_class.new(url: "https://gitlab.test", api_token: "tok",
                           webhook_secret: "gl-secret",

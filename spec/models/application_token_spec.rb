@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ApplicationToken, type: :model do
+RSpec.describe WarpEngine::Access::ApplicationToken, type: :model do
   before do
     allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner")
   end
@@ -44,7 +44,7 @@ RSpec.describe WarpEngine::ApplicationToken, type: :model do
     end
 
     it "rejects an owner_type differing from the configuration" do
-      token = build(:application_token, owner_type: "WarpEngine::Software")
+      token = build(:application_token, owner_type: "WarpEngine::Catalog::Software")
 
       expect(token).not_to be_valid
       expect(token.errors[:owner_type]).to be_present

@@ -36,7 +36,7 @@ RSpec.describe WarpEngine::Publish::WebBinder do
     emulatorjs(%w[vice_xplus4])
     expect(described_class.new(c64).bind(release, nil)).to be_nil
 
-    WarpEngine::RuntimeVersion.last.runtime_components.create!(kind: "core", key: "vice_x64sc")
+    WarpEngine::Platform::RuntimeVersion.last.runtime_components.create!(kind: "core", key: "vice_x64sc")
     expect(described_class.new(c64).bind(release, { "enabled" => false })).to be_nil
     expect(release.reload).to have_attributes(web_binding: nil, web_options: { "enabled" => false })
     expect(described_class.new(c64).bind(release, { "runtime" => "nope" })).to be_nil

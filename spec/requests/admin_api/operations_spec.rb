@@ -21,7 +21,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
       expect(json["data"].map { |s| s["key"] }).to contain_exactly("development", "beta")
 
       api_delete "/software_statuses/#{id}"
-      expect(WarpEngine::SoftwareStatus.exists?(id)).to be(false)
+      expect(WarpEngine::Catalog::SoftwareStatus.exists?(id)).to be(false)
     end
 
     it "refuses a key the vocabulary cannot hold" do
@@ -34,7 +34,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
 
   describe "software categories" do
     it "lists the ones waiting for review and clears the flag" do
-      WarpEngine::SoftwareCategory.register("shooter")
+      WarpEngine::Catalog::SoftwareCategory.register("shooter")
       create(:software, category: "shooter")
 
       api_get "/software_categories", params: { needsReview: "true" }
@@ -48,8 +48,8 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
 
   describe "platform links" do
     it "filters by platform" do
-      WarpEngine::PlatformLink.create!(platform: "tic80", name: "TIC-80", url: "https://tic80.com")
-      WarpEngine::PlatformLink.create!(platform: "love", name: "LÖVE", url: "https://love2d.org")
+      WarpEngine::Catalog::PlatformLink.create!(platform: "tic80", name: "TIC-80", url: "https://tic80.com")
+      WarpEngine::Catalog::PlatformLink.create!(platform: "love", name: "LÖVE", url: "https://love2d.org")
 
       api_get "/platform_links", params: { platform: "love" }
 
@@ -115,7 +115,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
     end
 
     it "shows one download" do
-      download = WarpEngine::Download.last
+      download = WarpEngine::Catalog::Download.last
 
       api_get "/downloads/#{download.id}"
 
@@ -124,7 +124,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
   end
 
   describe "CI repositories" do
-    let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
+    let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
 
     before { allow(WarpEngine).to receive(:ci).and_return(ci) }
 
@@ -140,7 +140,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
     it "lists, links a software, reads runs and triggers" do
       repository = create(:ci_repository, repo_name: "ra", platform: "tic80")
       software = create(:software)
-      run = WarpEngine::CI::Run.new(number: 7, status: "success", branch: "main", created_at: Time.utc(2026, 9, 1))
+      run = WarpEngine::Ci::Run.new(number: 7, status: "success", branch: "main", created_at: Time.utc(2026, 9, 1))
       allow(ci).to receive(:runs).with(repository.remote_repo_id, page: 1).and_return([ run ])
       allow(ci).to receive(:trigger).with(repository.remote_repo_id, branch: "dev").and_return(run)
 
@@ -168,7 +168,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
 
     it "answers 502 when the CI server fails" do
       repository = create(:ci_repository)
-      allow(ci).to receive(:runs).and_raise(WarpEngine::CI::ConnectionError, "down")
+      allow(ci).to receive(:runs).and_raise(WarpEngine::Ci::ConnectionError, "down")
 
       api_get "/ci_repositories/#{repository.id}/runs"
 
@@ -176,7 +176,7 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
     end
 
     it "syncs the repositories" do
-      allow(ci).to receive(:repos).and_return([ WarpEngine::CI::Repo.new(id: 4242, name: "fresh", owner: "org", active: true) ])
+      allow(ci).to receive(:repos).and_return([ WarpEngine::Ci::Repo.new(id: 4242, name: "fresh", owner: "org", active: true) ])
 
       api_post "/ci_repositories/sync"
 

@@ -1,9 +1,9 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::AssetCoverageService do
+RSpec.describe WarpEngine::Publish::AssetCoverageService do
   def release_with(software:, version:, kinds:, created_at: Time.current)
     release = create(:release, software: software, version: version, created_at: created_at)
-    kinds.each { |kind| WarpEngine::ReleaseAsset.create!(release: release, kind: kind, path: "/s/#{version}-#{kind}") }
+    kinds.each { |kind| WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: kind, path: "/s/#{version}-#{kind}") }
     release
   end
 
@@ -104,7 +104,7 @@ RSpec.describe WarpEngine::AssetCoverageService do
     before { release_with(software: software, version: "1.1.1", kinds: %w[html]) }
 
     it "separates the kinds the pipeline builds from the ones it cannot" do
-      ci = instance_double(WarpEngine::CI::Woodpecker::Adapter)
+      ci = instance_double(WarpEngine::Ci::Woodpecker::Adapter)
       allow(ci).to receive(:built_kinds).with("ebitengine")
         .and_return(%w[html win_x86 win_x64 linux_x64 linux_arm64])
       allow(WarpEngine).to receive(:ci).and_return(ci)
@@ -119,7 +119,7 @@ RSpec.describe WarpEngine::AssetCoverageService do
     end
 
     it "treats every missing kind as buildable when the CI cannot say" do
-      ci = instance_double(WarpEngine::CI::Woodpecker::Adapter)
+      ci = instance_double(WarpEngine::Ci::Woodpecker::Adapter)
       allow(ci).to receive(:built_kinds).and_return(nil)
       allow(WarpEngine).to receive(:ci).and_return(ci)
 

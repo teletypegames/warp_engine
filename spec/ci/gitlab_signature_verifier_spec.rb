@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::CI::Gitlab::SignatureVerifier do
+RSpec.describe WarpEngine::Ci::Gitlab::SignatureVerifier do
   let(:webhook_secret) { "gl-webhook-secret-token" }
 
   def mock_request(token:)

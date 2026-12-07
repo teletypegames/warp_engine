@@ -102,14 +102,14 @@
         <div class="we-si-card">
       <% end %>
         <span class="we-si-card-k"><%= label %></span>
-        <span class="we-si-card-v we-si-<%= status %>"><%= WarpEngine::AdminIcons.svg(status, size: 20, stroke: 2.4) %><%= count %></span>
+        <span class="we-si-card-v we-si-<%= status %>"><%= WarpEngine::Admin::Icons.svg(status, size: 20, stroke: 2.4) %><%= count %></span>
         <span class="we-si-card-s"><%= detail %></span>
       <%= filters ? raw("</button>") : raw("</div>") %>
     <% end %>
   </section>
 
   <section class="we-si-grid" aria-label="Catalog">
-    <div class="we-si-card"><span class="we-si-card-k">Engine</span><span class="we-si-card-v"><%= WarpEngine::VERSION %></span><span class="we-si-card-s">catalog API v<%= WarpEngine::API_VERSION %><%= " · Admin API v#{WarpEngine::AdminApi::VERSION}" if WarpEngine.config.admin_api.enabled? %></span></div>
+    <div class="we-si-card"><span class="we-si-card-k">Engine</span><span class="we-si-card-v"><%= WarpEngine::VERSION %></span><span class="we-si-card-s">catalog API v<%= WarpEngine::API_VERSION %><%= " · Admin API v#{WarpEngine::Admin::Api::VERSION}" if WarpEngine.config.admin_api.enabled? %></span></div>
     <% sys_info.stats.each do |stat| %>
       <div class="we-si-card"><span class="we-si-card-k"><%= stat.label %></span><span class="we-si-card-v"><%= stat.value %></span><span class="we-si-card-s"><%= stat.detail %></span></div>
     <% end %>
@@ -117,7 +117,7 @@
 
   <section class="we-si-tools" aria-label="Tools">
     <div class="we-si-search">
-      <%= WarpEngine::AdminIcons.svg(:search) %>
+      <%= WarpEngine::Admin::Icons.svg(:search) %>
       <label for="we-si-search" class="we-si-sr">Search settings</label>
       <input id="we-si-search" type="search" placeholder="Search settings, values, keys…" autocomplete="off">
     </div>
@@ -125,13 +125,13 @@
       <button type="button" data-show="all" aria-pressed="true">All</button>
       <button type="button" data-show="problems" aria-pressed="false">Problems only</button>
     </div>
-    <button type="button" class="we-si-btn" data-expand="true"><%= WarpEngine::AdminIcons.svg(:expand, size: 15) %>Expand all</button>
-    <button type="button" class="we-si-btn" data-expand="false"><%= WarpEngine::AdminIcons.svg(:collapse, size: 15) %>Collapse all</button>
+    <button type="button" class="we-si-btn" data-expand="true"><%= WarpEngine::Admin::Icons.svg(:expand, size: 15) %>Expand all</button>
+    <button type="button" class="we-si-btn" data-expand="false"><%= WarpEngine::Admin::Icons.svg(:collapse, size: 15) %>Collapse all</button>
     <span class="we-si-spacer"></span>
     <a class="we-si-switch" href="<%= request.path %>?live=<%= sys_info.live? ? 0 : 1 %>" role="switch" aria-checked="<%= sys_info.live? %>"<%= ' aria-disabled="true" title="Turned off with sys_info_live_checks false, or no CI server to ask"'.html_safe unless sys_info.live_available? %>>
       <span class="we-si-track<%= ' on' if sys_info.live? %>"><span class="we-si-knob"></span></span>Live checks
     </a>
-    <a class="we-si-btn" href="<%= request.path %>?live=1"><%= WarpEngine::AdminIcons.svg(:refresh, size: 15) %>Run checks</a>
+    <a class="we-si-btn" href="<%= request.path %>?live=1"><%= WarpEngine::Admin::Icons.svg(:refresh, size: 15) %>Run checks</a>
     <span class="we-si-mono we-si-time"><%= sys_info.live? ? "checked #{sys_info.checked_at.strftime('%H:%M:%S')}" : "live checks off" %></span>
   </section>
 
@@ -140,11 +140,11 @@
       <% status = group.rolled_status %>
       <details class="we-si-group we-si-row" data-key="<%= group.key %>" data-status="<%= status %>" data-search="<%= [ group.label, group.intro ].join(' ').downcase %>"<%= " open" if group.problem? %>>
         <summary>
-          <%= WarpEngine::AdminIcons.svg(:chevron, size: 18, css_class: "we-si-chev", stroke: 2.2) %>
-          <span class="we-si-gicon"><%= WarpEngine::AdminIcons.svg(group.icon, size: 18) %></span>
+          <%= WarpEngine::Admin::Icons.svg(:chevron, size: 18, css_class: "we-si-chev", stroke: 2.2) %>
+          <span class="we-si-gicon"><%= WarpEngine::Admin::Icons.svg(group.icon, size: 18) %></span>
           <span class="we-si-gtext"><span class="we-si-gtitle"><%= group.label %></span><span class="we-si-gintro"><%= group.intro %></span></span>
           <span class="we-si-tally"><%= group.tally %></span>
-          <span class="we-si-pill we-si-<%= status %>"><%= WarpEngine::AdminIcons.svg(status, size: 13, stroke: 2.6) %><%= words.fetch(status) %></span>
+          <span class="we-si-pill we-si-<%= status %>"><%= WarpEngine::Admin::Icons.svg(status, size: 13, stroke: 2.6) %><%= words.fetch(status) %></span>
         </summary>
         <div class="we-si-body">
           <% group.children.each do |child| %>
@@ -159,7 +159,7 @@
   <% admin_api = WarpEngine.config.admin_api %>
   <% if admin_api.enabled? && respond_to?(:warp_engine) %>
     <%= render "warp_engine/admin/api_reference", admin_api: admin_api,
-               reference: WarpEngine::ApiReference.new(WarpEngine::AdminApi::OpenApi.document(server_url: request.base_url + warp_engine.api_admin_openapi_path.delete_suffix("/openapi.json"))) %>
+               reference: WarpEngine::Admin::ApiReference.new(WarpEngine::Admin::Api::OpenApi.document(server_url: request.base_url + warp_engine.api_admin_openapi_path.delete_suffix("/openapi.json"))) %>
   <% end %>
 
   <footer class="we-si-foot">

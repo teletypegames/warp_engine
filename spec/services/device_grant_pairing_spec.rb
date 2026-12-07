@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/admin_api_helpers"
 require_relative "../support/sync_helpers"
 
-RSpec.describe WarpEngine::DeviceGrantService, "pairing" do
+RSpec.describe WarpEngine::Access::DeviceGrantService, "pairing" do
   include AdminApiHelpers
   include SyncHelpers
 

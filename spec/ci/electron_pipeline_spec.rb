@@ -3,7 +3,7 @@ require_relative "../support/pipeline_helpers"
 
 RSpec.describe "The electron pipeline" do
   def render(options: {})
-    WarpEngine::CI::Woodpecker::PipelineConfig
+    WarpEngine::Ci::Woodpecker::PipelineConfig
       .new(platforms: { "electron" => { builder: "registry.example/electron-builder:1", tools: "registry.example/ci-tools:1" } })
       .render(platform: "electron", name: "mystore", update_server: "https://games.example", options: options)
   end
@@ -74,7 +74,7 @@ RSpec.describe "The electron pipeline" do
   end
 
   it "tells the tools that the version lives in package.json" do
-    description = WarpEngine::PlatformDescriptionService.new.describe(WarpEngine::Platform.find("electron"))
+    description = WarpEngine::Platform::DescriptionService.new.describe(WarpEngine::Platform.find("electron"))
 
     expect(description["version"]).to include("source" => "command", "file" => "package.json")
   end

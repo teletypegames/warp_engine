@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Software, type: :model do
+RSpec.describe WarpEngine::Catalog::Software, type: :model do
   subject { build(:software) }
 
   it { should validate_presence_of(:name) }
@@ -31,14 +31,14 @@ RSpec.describe WarpEngine::Software, type: :model do
       active = create(:software)
       create(:software, deleted_at: Time.current)
 
-      expect(WarpEngine::Software.kept).to eq([ active ])
+      expect(WarpEngine::Catalog::Software.kept).to eq([ active ])
     end
 
     it "includes soft-deleted records without scope" do
       active = create(:software)
       deleted = create(:software, deleted_at: Time.current)
 
-      expect(WarpEngine::Software.all).to contain_exactly(active, deleted)
+      expect(WarpEngine::Catalog::Software.all).to contain_exactly(active, deleted)
     end
   end
 

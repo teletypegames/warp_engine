@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SyncPeerService do
+RSpec.describe WarpEngine::Sync::PeerService do
   include ActiveJob::TestHelper
 
   let(:owner) { create(:test_owner, name: "pairer") }
@@ -17,8 +17,8 @@ RSpec.describe WarpEngine::SyncPeerService do
 
   it "leaves nothing behind when the peer does not validate" do
     expect { service.pair(label: "", owner: owner) }.to raise_error(ActiveRecord::RecordInvalid)
-    expect(WarpEngine::SyncPeer.count).to eq(0)
-    expect(WarpEngine::ApplicationToken.count).to eq(0)
+    expect(WarpEngine::Sync::Peer.count).to eq(0)
+    expect(WarpEngine::Access::ApplicationToken.count).to eq(0)
   end
 
   it "removes a peer with its inbound token" do
@@ -31,9 +31,9 @@ RSpec.describe WarpEngine::SyncPeerService do
   end
 
   it "queues the pushes to a peer" do
-    peer = WarpEngine::SyncPeer.create!(label: "Other", transport: "http", outbound_enabled: true,
+    peer = WarpEngine::Sync::Peer.create!(label: "Other", transport: "http", outbound_enabled: true,
                                         transport_options: { "host" => "https://other.example" }, secret: "x")
 
-    expect { service.queue_push(peer, all: true) }.to have_enqueued_job(WarpEngine::SyncBackfillJob).with(peer.id, nil, true)
+    expect { service.queue_push(peer, all: true) }.to have_enqueued_job(WarpEngine::Sync::BackfillJob).with(peer.id, nil, true)
   end
 end

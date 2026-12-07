@@ -25,10 +25,10 @@ RSpec.describe "GET /.well-known/warp-engine", type: :request do
   end
 
   it "names the Admin API only when it is on" do
-    allow(WarpEngine::AdminApi.config).to receive(:enabled?).and_return(true)
-    expect(well_known["adminApi"]).to eq(WarpEngine::AdminApi.url_path)
+    allow(WarpEngine::Admin::Api.config).to receive(:enabled?).and_return(true)
+    expect(well_known["adminApi"]).to eq(WarpEngine::Admin::Api.url_path)
 
-    allow(WarpEngine::AdminApi.config).to receive(:enabled?).and_return(false)
+    allow(WarpEngine::Admin::Api.config).to receive(:enabled?).and_return(false)
     expect(well_known["adminApi"]).to be_nil
   end
 

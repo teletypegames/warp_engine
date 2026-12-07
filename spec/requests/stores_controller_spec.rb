@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "GET /api/stores", type: :request do
-  after { WarpEngine::StoreRegistry.reset! }
+  after { WarpEngine::Clients::StoreRegistry.reset! }
 
   def stores
     get "/api/stores"
@@ -33,7 +33,7 @@ RSpec.describe "GET /api/stores", type: :request do
     adapter = Class.new do
       def stores(catalog_url:)
         [ { "name" => "Apex", "catalogUrl" => "https://apex.example" },
-          WarpEngine::StoreRegistry::Entry.new(name: "Zed", catalog_url: "https://zed.example"),
+          WarpEngine::Clients::StoreRegistry::Entry.new(name: "Zed", catalog_url: "https://zed.example"),
           { name: "", catalog_url: "https://nameless.example" },
           { name: "Broken", catalog_url: "ftp://broken.example" } ]
       end

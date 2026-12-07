@@ -1,7 +1,7 @@
 require "rails_helper"
 require "tmpdir"
 
-RSpec.describe WarpEngine::SysInfo do
+RSpec.describe WarpEngine::Admin::SysInfoService do
   let(:info) { described_class.new(live: false) }
 
   def group(key, from: info) = from.tree.find { |candidate| candidate.key == key }
@@ -17,12 +17,12 @@ RSpec.describe WarpEngine::SysInfo do
   end
 
   def woodpecker
-    WarpEngine::CI::Woodpecker::Adapter.new(url: "https://ci.example", api_token: "tok-123", repo_owner: "games",
+    WarpEngine::Ci::Woodpecker::Adapter.new(url: "https://ci.example", api_token: "tok-123", repo_owner: "games",
                                             platforms: { "godot" => { builder: "registry.example/godot:4" } })
   end
 
   describe "the Admin API reference links" do
-    before { WarpEngine.config.admin_api = WarpEngine::AdminApi::Configuration.new.tap { |c| c.enabled = true } }
+    before { WarpEngine.config.admin_api = WarpEngine::Admin::Api::Configuration.new.tap { |c| c.enabled = true } }
     after { WarpEngine.config.admin_api = nil }
 
     it "links the docs page and the public reference while the document is public" do
@@ -55,10 +55,10 @@ RSpec.describe WarpEngine::SysInfo do
   end
 
   it "gives a branch the worst status below it and counts the leaves" do
-    node = described_class::Node.new(key: "x", label: "x", children: [
-      described_class::Node.new(key: "a", label: "a", status: "ok"),
-      described_class::Node.new(key: "b", label: "b", status: "warn", children: [
-        described_class::Node.new(key: "c", label: "c", status: "error")
+    node = WarpEngine::Admin::SysInfoNode.new(key: "x", label: "x", children: [
+      WarpEngine::Admin::SysInfoNode.new(key: "a", label: "a", status: "ok"),
+      WarpEngine::Admin::SysInfoNode.new(key: "b", label: "b", status: "warn", children: [
+        WarpEngine::Admin::SysInfoNode.new(key: "c", label: "c", status: "error")
       ])
     ])
 
@@ -107,7 +107,7 @@ RSpec.describe WarpEngine::SysInfo do
   it "runs the live check and reports a refused token as an error" do
     adapter = woodpecker
     allow(WarpEngine).to receive(:ci).and_return(adapter)
-    allow(adapter).to receive(:ping).and_return(WarpEngine::CI::Ping.new(ok: false, detail: "Woodpecker API error 401", ms: 84))
+    allow(adapter).to receive(:ping).and_return(WarpEngine::Ci::Ping.new(ok: false, detail: "Woodpecker API error 401", ms: 84))
 
     live = described_class.new(live: true)
 
@@ -130,7 +130,7 @@ RSpec.describe WarpEngine::SysInfo do
   end
 
   it "says when the CI is off and sign-in is not configured" do
-    allow(WarpEngine).to receive(:ci).and_return(WarpEngine::CI::Null.new)
+    allow(WarpEngine).to receive(:ci).and_return(WarpEngine::Ci::Null.new)
     allow(WarpEngine.config).to receive(:access_token_owner_class).and_return(nil)
 
     expect(group("ci").rolled_status).to eq("off")
@@ -166,11 +166,11 @@ RSpec.describe WarpEngine::SysInfo do
       feeds: [ { key: "c64", type: "directory", platform: "c64", kind: "package", path: "directories/C64", extension: ".PRG" },
                  { key: "c64_disks", type: "directory", platform: "c64", kind: "package", path: "directories/C64DISK", extension: ".D64" } ]
     )
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
     software = create(:software, name: "prypjat", platform: "c64", status: "released")
     path = File.join(container, "prypjat-1.0.0.d64")
     File.binwrite(path, "disk")
-    WarpEngine::ReleaseAsset.create!(release: create(:release, software: software, version: "1.0.0"), kind: "package", path: path)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: create(:release, software: software, version: "1.0.0"), kind: "package", path: path)
 
     expect(find("feeds.c64.elsewhere")).to have_attributes(status: "info", chips: [ "prypjat → c64_disks" ])
     expect(find("feeds.c64.skipped")).to be_nil
@@ -201,7 +201,7 @@ RSpec.describe WarpEngine::SysInfo do
     end
 
     it "lists the components the bindings need and flags a missing one" do
-      version = WarpEngine::RuntimeVersion.create!(name: "emulatorjs", version: "4.2.3", source: "download",
+      version = WarpEngine::Platform::RuntimeVersion.create!(name: "emulatorjs", version: "4.2.3", source: "download",
                                                    path: "_runtimes/emulatorjs-4.2.3", files: {}, size_bytes: 1024)
       version.runtime_components.create!(kind: "core", key: "vice_x64sc")
 

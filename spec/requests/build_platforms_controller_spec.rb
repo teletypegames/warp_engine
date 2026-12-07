@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Build platforms endpoint", type: :request do
   let(:adapter) do
-    WarpEngine::CI::Woodpecker::Adapter.new(url: "https://ci.example.test", api_token: "wp-token",
+    WarpEngine::Ci::Woodpecker::Adapter.new(url: "https://ci.example.test", api_token: "wp-token",
                                             platforms: { "c64" => { builder: "registry.example/c64-builder:1" } })
   end
 
@@ -82,7 +82,7 @@ RSpec.describe "Build platforms endpoint", type: :request do
 
   describe "metadata schema" do
     it "serves the JSON Schema with the publish keys, the version and the web section" do
-      WarpEngine::SoftwareCategory.create!(key: "puzzle", label: "Puzzle", position: 1)
+      WarpEngine::Catalog::SoftwareCategory.create!(key: "puzzle", label: "Puzzle", position: 1)
 
       get "/build/platforms/c64/metadata-schema"
 

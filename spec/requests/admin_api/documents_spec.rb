@@ -70,27 +70,27 @@ RSpec.describe "Admin API OpenAPI document", type: :request do
   end
 
   it "has an operation for every route and a route for every operation" do
-    ci = instance_double(WarpEngine::CI::Woodpecker::Adapter, configured?: true, name: "Woodpecker")
+    ci = instance_double(WarpEngine::Ci::Woodpecker::Adapter, configured?: true, name: "Woodpecker")
     allow(WarpEngine).to receive(:ci).and_return(ci)
     allow(WarpEngine.config).to receive(:access_token_owner_class).and_return("TestOwner")
-    allow(WarpEngine::AdditionalResource).to receive(:api_for).and_return([ double(association: :notes) ])
+    allow(WarpEngine::Feeds::AdditionalResource).to receive(:api_for).and_return([ double(association: :notes) ])
     allow(WarpEngine::Sync).to receive(:inbound?).and_return(true)
     allow(WarpEngine::Local).to receive(:available?).and_return(true)
     allow(WarpEngine::ActivityPub).to receive(:enabled?).and_return(true)
 
     document = openapi_document
     documented = document["paths"].flat_map { |path, verbs| verbs.keys.map { |verb| "#{verb.upcase} #{path}" } }
-    routed = WarpEngine::Engine.routes.routes.select { |route| route.defaults[:controller] == "warp_engine/api/admin/operations" }
+    routed = WarpEngine::Engine.routes.routes.select { |route| route.defaults[:controller] == "warp_engine/admin/operations" }
                                     .map do |route|
       "#{route.verb} #{route.path.spec.to_s.delete_prefix('/api/admin/v2').gsub(/:(\w+)/, '{\1}')}"
     end
 
     expect(documented).to match_array(routed)
-    expect(documented.size).to eq(WarpEngine::AdminApi::Registry.operations.size)
+    expect(documented.size).to eq(WarpEngine::Admin::Api::Registry.operations.size)
   end
 
   it "gives every operation a unique id, which is also its MCP tool name" do
-    names = WarpEngine::AdminApi::Registry.operations.map(&:tool_name)
+    names = WarpEngine::Admin::Api::Registry.operations.map(&:tool_name)
 
     expect(names).to eq(names.uniq)
     expect(names).to all(match(/\A[a-z_]{1,64}\z/))

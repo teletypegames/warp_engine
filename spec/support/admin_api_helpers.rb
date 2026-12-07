@@ -9,7 +9,7 @@ module AdminApiHelpers
 
     base.before do
       allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner")
-      WarpEngine.config.admin_api = WarpEngine::AdminApi::Configuration.new.tap { |c| c.enabled = true }
+      WarpEngine.config.admin_api = WarpEngine::Admin::Api::Configuration.new.tap { |c| c.enabled = true }
     end
 
     base.after do
@@ -55,11 +55,11 @@ module AdminApiHelpers
   end
 
   def openapi_document
-    JSON.parse(WarpEngine::AdminApi::OpenApi.document(server_url: "http://www.example.com/api/admin/v2").to_json)
+    JSON.parse(WarpEngine::Admin::Api::OpenApi.document(server_url: "http://www.example.com/api/admin/v2").to_json)
   end
 
   def conform!
-    operation = WarpEngine::AdminApi::Registry.find(request.params["operation"])
+    operation = WarpEngine::Admin::Api::Registry.find(request.params["operation"])
     return if operation.nil? || response.status == 204 || !response.media_type.to_s.include?("json")
 
     document = openapi_document

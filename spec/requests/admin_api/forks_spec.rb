@@ -5,10 +5,10 @@ RSpec.describe "Admin API forks", type: :request do
   include AdminApiHelpers
 
   let(:software) { create(:software, name: "parent") }
-  let!(:link) { WarpEngine::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "far", status: "pending") }
+  let!(:link) { WarpEngine::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "far", status: "pending") }
 
   it "lists the announced forks by status" do
-    WarpEngine::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "seen", status: "visible")
+    WarpEngine::Forks::SoftwareFork.create!(software: software, engine_url: "https://other.example", name: "seen", status: "visible")
 
     api_get "/forks", params: { status: "pending" }
 
@@ -48,7 +48,7 @@ RSpec.describe "Admin API forks", type: :request do
     expect(software.reload.source).to be_nil
 
     api_put "/softwares/#{software.id}/source", { url: "https://git.example/again.git" }
-    expect(WarpEngine::SoftwareSource.where(software_id: software.id).count).to eq(1)
+    expect(WarpEngine::Catalog::SoftwareSource.where(software_id: software.id).count).to eq(1)
   end
 
   it "refuses a source that is no git address" do

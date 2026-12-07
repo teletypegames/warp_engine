@@ -3,8 +3,8 @@ require "open3"
 
 # A platform service in the pre-1.12 form, for the legacy template path.
 class LegacyAmigaService
-  include WarpEngine::Platforms::Updatable
-  include WarpEngine::Platforms::Builds::BuildWeb
+  include WarpEngine::Publish::Updatable
+  include WarpEngine::Publish::PlatformBuilds::BuildWeb
 
   platform "amiga"
   required_kinds "html"
@@ -12,8 +12,8 @@ end
 
 RSpec.describe "Steps every generated pipeline shares" do
   adapters = {
-    WarpEngine::CI::Woodpecker::PipelineConfig => ->(document) { document["steps"].map { |step| step["name"] } },
-    WarpEngine::CI::Gitlab::PipelineConfig     => ->(document) { document["stages"] }
+    WarpEngine::Ci::Woodpecker::PipelineConfig => ->(document) { document["steps"].map { |step| step["name"] } },
+    WarpEngine::Ci::Gitlab::PipelineConfig     => ->(document) { document["stages"] }
   }
 
   def render(config_class, platform, spec: {}, options: {})
@@ -143,7 +143,7 @@ RSpec.describe "Steps every generated pipeline shares" do
   end
 
   it "leaves the CI's own variables the only ${...} in the shared steps, which Woodpecker substitutes before the shell runs" do
-    config = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "godot" => { builder: "b", scm_release: true } })
+    config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "godot" => { builder: "b", scm_release: true } })
     document = YAML.safe_load(config.render(platform: "godot", name: "game", update_server: "u"))
     shared = document["steps"].select { |step| %w[version tag release].include?(step["name"]) }.flat_map { |step| step["commands"] }.join("\n")
 
@@ -153,12 +153,12 @@ RSpec.describe "Steps every generated pipeline shares" do
 
   describe "the tag step" do
     scms = {
-      WarpEngine::CI::Woodpecker::PipelineConfig => {
+      WarpEngine::Ci::Woodpecker::PipelineConfig => {
         env:    { "CI_FORGE_URL" => "https://scm.example/", "CI_REPO" => "games/game", "GITEA_TOKEN" => "t" },
         script: ->(document) { document["steps"].find { |step| step["name"] == "tag" }["commands"].join("\n") },
         found:  ->(sha) { %({"name":"x","id":"1111","commit":{"url":"https://scm.example/c","sha":"#{sha}","created":"x"}}) }
       },
-      WarpEngine::CI::Gitlab::PipelineConfig => {
+      WarpEngine::Ci::Gitlab::PipelineConfig => {
         env:    { "CI_API_V4_URL" => "https://gitlab.example/api/v4", "CI_PROJECT_ID" => "7", "TAG_TOKEN" => "t" },
         script: ->(document) { document["tag"]["script"].join("\n") },
         found:  ->(sha) { %({"name":"x","commit":{"id":"#{sha}","short_id":"abc","title":"x"},"release":null}) }
@@ -221,13 +221,13 @@ RSpec.describe "Steps every generated pipeline shares" do
   end
 
   it "starts a Woodpecker pipeline on every event but release, and leaves a template's own filter alone" do
-    document = YAML.safe_load(render(WarpEngine::CI::Woodpecker::PipelineConfig, "godot"))
+    document = YAML.safe_load(render(WarpEngine::Ci::Woodpecker::PipelineConfig, "godot"))
 
     expect(document["when"]).to eq([ { "event" => %w[push pull_request pull_request_closed pull_request_metadata tag deployment
                                                      cron manual] } ])
-    expect(YAML.safe_load(render(WarpEngine::CI::Gitlab::PipelineConfig, "godot"))).not_to have_key("when")
+    expect(YAML.safe_load(render(WarpEngine::Ci::Gitlab::PipelineConfig, "godot"))).not_to have_key("when")
 
-    config = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "amiga" => { builder: "b" } })
+    config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "amiga" => { builder: "b" } })
     Dir.mktmpdir do |dir|
       template = File.join(dir, "amiga.yaml.erb")
       File.write(template, "when:\n  - event: tag\nsteps:\n  - name: build\n    image: b\n    commands: [ make ]\n")
@@ -240,19 +240,19 @@ RSpec.describe "Steps every generated pipeline shares" do
   end
 
   it "makes no scm release of a dev tag" do
-    [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].each do |config_class|
+    [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].each do |config_class|
       expect(render(config_class, "godot", spec: { scm_release: true })).to include('case "$CI_COMMIT_TAG" in dev-*)')
     end
   end
 
   it "attaches a build's own list when it writes .release-assets, and the uploaded files otherwise" do
-    yaml = render(WarpEngine::CI::Woodpecker::PipelineConfig, "godot", spec: { scm_release: true })
+    yaml = render(WarpEngine::Ci::Woodpecker::PipelineConfig, "godot", spec: { scm_release: true })
 
     expect(yaml).to include(".release-assets", "NAME='game'", '"$NAME-$VERSION.*"', "RELEASE_NOTES.md", "gitea_token", "CI_FORGE_URL")
   end
 
   it "makes a GitLab release with the job token" do
-    yaml = render(WarpEngine::CI::Gitlab::PipelineConfig, "godot", spec: { scm_release: true })
+    yaml = render(WarpEngine::Ci::Gitlab::PipelineConfig, "godot", spec: { scm_release: true })
 
     expect(yaml).to include("JOB-TOKEN", "packages/generic", "/releases")
     expect(yaml).not_to include("gitea_token")

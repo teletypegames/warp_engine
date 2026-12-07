@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/forks_helpers"
 
-RSpec.describe WarpEngine::ForkService do
+RSpec.describe WarpEngine::Forks::ForkService do
   include ForksHelpers
   include ActiveJob::TestHelper
 
@@ -21,7 +21,7 @@ RSpec.describe WarpEngine::ForkService do
   describe "#receive" do
     it "queues a verification of a well-formed announcement" do
       expect { service.receive(engine: "#{engine_url}/", name: "mine", remote_ip: "1.2.3.4") }
-        .to have_enqueued_job(WarpEngine::ForkVerifyJob).with(engine_url, "mine")
+        .to have_enqueued_job(WarpEngine::Forks::VerifyJob).with(engine_url, "mine")
     end
 
     it "refuses a malformed engine or name" do
@@ -77,7 +77,7 @@ RSpec.describe WarpEngine::ForkService do
       catalog["softwares"][0]["software"]["forkOf"]["engine"] = "https://elsewhere.example"
 
       expect(service.verify(engine: engine_url, name: "mine")).to be_nil
-      expect(WarpEngine::SoftwareFork.count).to eq(0)
+      expect(WarpEngine::Forks::SoftwareFork.count).to eq(0)
     end
 
     it "does not record a fork the child engine does not list" do
@@ -113,8 +113,8 @@ RSpec.describe WarpEngine::ForkService do
   describe "#forks" do
     it "lists the local children and the visible announced forks" do
       create(:software, name: "local-child", title: "Local Child", fork_of_engine: "https://games.example", fork_of_name: "parent")
-      WarpEngine::SoftwareFork.create!(software: parent, engine_url: engine_url, name: "mine", title: "Mine", status: "visible")
-      WarpEngine::SoftwareFork.create!(software: parent, engine_url: engine_url, name: "waiting", status: "pending")
+      WarpEngine::Forks::SoftwareFork.create!(software: parent, engine_url: engine_url, name: "mine", title: "Mine", status: "visible")
+      WarpEngine::Forks::SoftwareFork.create!(software: parent, engine_url: engine_url, name: "waiting", status: "pending")
 
       expect(service.forks(parent)).to eq([
         { engine: "https://games.example", name: "local-child", title: "Local Child", local: true },
@@ -127,9 +127,9 @@ RSpec.describe WarpEngine::ForkService do
     let(:fork) { create(:software, name: "mine", fork_of_engine: "https://parent.example", fork_of_name: "parent") }
 
     it "queues an announcement for a fork of a software on another engine" do
-      expect { service.announce_later(fork) }.to have_enqueued_job(WarpEngine::ForkAnnounceJob)
+      expect { service.announce_later(fork) }.to have_enqueued_job(WarpEngine::Forks::AnnounceJob)
         .with(fork.id, kind_of(Integer))
-      expect(WarpEngine::FeedDelivery.last).to have_attributes(feed_key: "forks", status: "queued", recipient: "https://parent.example")
+      expect(WarpEngine::Feeds::FeedDelivery.last).to have_attributes(feed_key: "forks", status: "queued", recipient: "https://parent.example")
     end
 
     it "posts this engine's URL and the fork's name to the parent" do

@@ -3,13 +3,13 @@ namespace :warp_engine do
     desc "Checklist of which release assets exist and which the platform expects " \
          "(NAME=slug PLATFORM=godot RELEASES=all ONLY=missing STRICT=1)"
     task check: :environment do
-      coverage = WarpEngine::AssetCoverageService.new(
+      coverage = WarpEngine::Publish::AssetCoverageService.new(
         name:     ENV["NAME"],
         platform: ENV["PLATFORM"],
         releases: ENV["RELEASES"] == "all" ? :all : :latest
       )
 
-      checklist = WarpEngine::AssetCoverageChecklist.new(
+      checklist = WarpEngine::Publish::AssetCoverageReport.new(
         coverage, only_missing: ENV["ONLY"] == "missing"
       )
       puts checklist

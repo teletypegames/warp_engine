@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ClientConfig do
+RSpec.describe WarpEngine::Clients::Config do
   it "takes one record per store engine" do
     described_class.create!(client: "batocera")
 

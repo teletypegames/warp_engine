@@ -1,4 +1,4 @@
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_150001) do
   create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3

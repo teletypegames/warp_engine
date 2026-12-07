@@ -25,37 +25,39 @@ end
 module WarpEngine
   def self.config: () -> untyped
 
-  class Software
-    def self.kept: () -> untyped
+  module Catalog
+    class Software
+      def self.kept: () -> untyped
+    end
+
+    class ReleaseAsset
+      KINDS: Array[String]
+    end
+
+    class Event
+      ORIGINS: Array[String]
+    end
   end
 
-  class ReleaseAsset
-    KINDS: Array[String]
-  end
-
-  class CatalogEvent
-    ORIGINS: Array[String]
-  end
-
-  module Platform
+  class Platform
     def self.exists?: (String name) -> bool
   end
 
   module Local
-    def self.ci_adapter: (Object & CI::_Adapter base) -> (Object & CI::_Adapter)?
-    def self.scm_adapter: () -> (Object & Scm::_Adapter)?
+    def self.ci_adapter: (Object & Ci::_Adapter base) -> (Object & Ci::_Adapter)?
+    def self.scm_adapter: () -> (Object & Ci::Scm::_Adapter)?
   end
 
-  module CI
+  module Ci
     module Woodpecker
       class Adapter
-        include CI::_Adapter
+        include Ci::_Adapter
       end
     end
 
     module Gitlab
       class Adapter
-        include CI::_Adapter
+        include Ci::_Adapter
       end
     end
 
@@ -66,9 +68,11 @@ module WarpEngine
     self.@gitlab_adapter: Gitlab::Adapter?
   end
 
-  module Scm
-    class Gitea
-      include Scm::_Adapter
+  module Ci
+    module Scm
+      class Gitea
+        include Scm::_Adapter
+      end
     end
   end
 end

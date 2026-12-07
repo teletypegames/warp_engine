@@ -1,7 +1,7 @@
 require "rails_helper"
 require "tmpdir"
 
-RSpec.describe WarpEngine::ReleaseLayoutService do
+RSpec.describe WarpEngine::Catalog::ReleaseLayoutService do
   let(:container) { Dir.mktmpdir }
   let(:service) { described_class.new }
 
@@ -24,11 +24,11 @@ RSpec.describe WarpEngine::ReleaseLayoutService do
   end
 
   def release(name, version, platform: "c64")
-    software = WarpEngine::Software.find_by(name: name) || create(:software, name: name, platform: platform)
+    software = WarpEngine::Catalog::Software.find_by(name: name) || create(:software, name: name, platform: platform)
     create(:release, software: software, version: version)
   end
 
-  describe WarpEngine::ReleaseLayout do
+  describe WarpEngine::Catalog::ReleaseLayout do
     let(:releases) { described_class.owners([ %w[game 1], %w[game 1.0], %w[game-plus4 1.0] ]) }
 
     it "gives an entry to the longest name-version it starts with" do
@@ -67,10 +67,10 @@ RSpec.describe WarpEngine::ReleaseLayoutService do
       write("game-1.0.metadata.json")
       write("game-1.0/index.html", "<h1>hi</h1>")
       write("game-1.0.html.zip")
-      WarpEngine::ReleaseAsset.create!(release: game, kind: "package", path: prg)
-      WarpEngine::ReleaseAsset.create!(release: game, kind: "html", path: File.join(container, "game-1.0"))
-      WarpEngine::Download.create!(file_path: "game-1.0.prg", release: game, ip_address: "127.0.0.1")
-      WarpEngine::Download.create!(file_path: "game-1.0/index.html", release: game, ip_address: "127.0.0.1")
+      WarpEngine::Catalog::ReleaseAsset.create!(release: game, kind: "package", path: prg)
+      WarpEngine::Catalog::ReleaseAsset.create!(release: game, kind: "html", path: File.join(container, "game-1.0"))
+      WarpEngine::Catalog::Download.create!(file_path: "game-1.0.prg", release: game, ip_address: "127.0.0.1")
+      WarpEngine::Catalog::Download.create!(file_path: "game-1.0/index.html", release: game, ip_address: "127.0.0.1")
       write("_runtimes/emulatorjs-4.2.3/loader.js")
       write("stray-0.1.prg")
 
@@ -84,7 +84,7 @@ RSpec.describe WarpEngine::ReleaseLayoutService do
       expect(game.release_assets.reload.pluck(:kind, :path)).to contain_exactly(
         [ "package", File.join(container, "game/1.0/game-1.0.prg") ], [ "html", File.join(container, "game/1.0/html") ]
       )
-      expect(WarpEngine::Download.where(release: game).pluck(:file_path))
+      expect(WarpEngine::Catalog::Download.where(release: game).pluck(:file_path))
         .to contain_exactly("game/1.0/game-1.0.prg", "game/1.0/html/index.html")
       expect(WarpEngine::Feeds).to have_received(:refresh)
     end
@@ -93,7 +93,7 @@ RSpec.describe WarpEngine::ReleaseLayoutService do
       rabbit = release("rabbitc64", "1.0.0")
       prg = write("rabbit-1.0.0.prg")
       write("rabbit-1.0.0.metadata.json")
-      WarpEngine::ReleaseAsset.create!(release: rabbit, kind: "package", path: prg)
+      WarpEngine::Catalog::ReleaseAsset.create!(release: rabbit, kind: "package", path: prg)
 
       service.restructure(dry_run: false)
 
@@ -159,10 +159,10 @@ RSpec.describe WarpEngine::ReleaseLayoutService do
     end
 
     it "serves a download of a flat path from its new place and logs that" do
-      location = WarpEngine::DownloadService.new.locate(path: "game-1.0.prg", ip: "127.0.0.1", user_agent: "spec", referer: nil)
+      location = WarpEngine::Catalog::DownloadService.new.locate(path: "game-1.0.prg", ip: "127.0.0.1", user_agent: "spec", referer: nil)
 
       expect(location.path).to eq(File.join(container, "game/1.0/game-1.0.prg"))
-      expect(WarpEngine::Download.last.file_path).to eq("game/1.0/game-1.0.prg")
+      expect(WarpEngine::Catalog::Download.last.file_path).to eq("game/1.0/game-1.0.prg")
     end
   end
 end

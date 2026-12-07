@@ -18,7 +18,7 @@ RSpec.describe "Admin API store engines", type: :request do
     expect(json["data"].map { |record| record["client"] }).to eq(%w[batocera])
 
     api_delete "/client_configs/#{id}"
-    expect(WarpEngine::ClientConfig.count).to eq(0)
+    expect(WarpEngine::Clients::Config.count).to eq(0)
   end
 
   it "refuses an unknown store engine" do

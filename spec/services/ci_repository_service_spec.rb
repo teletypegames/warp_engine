@@ -1,11 +1,11 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::CiRepositoryService do
-  let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter) }
+RSpec.describe WarpEngine::Ci::RepositoryService do
+  let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter) }
   let(:service) { described_class.new(ci: ci) }
 
   def ci_run(number:, status: "success", created_at: nil)
-    WarpEngine::CI::Run.new(number: number, status: status, created_at: created_at)
+    WarpEngine::Ci::Run.new(number: number, status: status, created_at: created_at)
   end
 
   describe "#trigger" do

@@ -7,7 +7,7 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
   include SyncHelpers
 
   let(:peer) do
-    WarpEngine::SyncPeer.create!(label: "Mirror", transport: "rsync", outbound_enabled: true, secret: "-----BEGIN KEY-----\nabc\n-----END KEY-----",
+    WarpEngine::Sync::Peer.create!(label: "Mirror", transport: "rsync", outbound_enabled: true, secret: "-----BEGIN KEY-----\nabc\n-----END KEY-----",
                                  transport_options: { "host" => "mirror.example", "user" => "warp", "path" => "/srv/mirror/", "port" => "2222" })
   end
   let(:transport) { described_class.new(peer) }
@@ -38,7 +38,7 @@ RSpec.describe WarpEngine::Sync::Transports::Rsync do
   end
 
   it "wants host, user, path and key on an outbound peer, and a numeric port" do
-    peer = WarpEngine::SyncPeer.new(label: "x", transport: "rsync", outbound_enabled: true, transport_options: { "port" => "ssh" })
+    peer = WarpEngine::Sync::Peer.new(label: "x", transport: "rsync", outbound_enabled: true, transport_options: { "port" => "ssh" })
 
     expect(peer).not_to be_valid
     expect(peer.errors.full_messages).to include("Host is required", "User is required", "Path is required",

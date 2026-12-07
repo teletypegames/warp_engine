@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "CI API", type: :request do
-  let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
+  let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
 
   before do
     allow(WarpEngine).to receive(:ci).and_return(ci)
@@ -35,7 +35,7 @@ RSpec.describe "CI API", type: :request do
     it "returns the repo with its latest run" do
       repo = create(:ci_repository, repo_owner: "org", repo_name: "game")
       allow(ci).to receive(:run).with(repo.remote_repo_id, "latest")
-        .and_return(WarpEngine::CI::Run.new(number: 1, status: "success"))
+        .and_return(WarpEngine::Ci::Run.new(number: 1, status: "success"))
 
       get "/api/ci/repositories/#{repo.id}/status"
 
@@ -47,7 +47,7 @@ RSpec.describe "CI API", type: :request do
 
     it "answers without a run when the provider is unreachable" do
       repo = create(:ci_repository)
-      allow(ci).to receive(:run).and_raise(WarpEngine::CI::ConnectionError, "down")
+      allow(ci).to receive(:run).and_raise(WarpEngine::Ci::ConnectionError, "down")
 
       get "/api/ci/repositories/#{repo.id}/status"
 
@@ -68,7 +68,7 @@ RSpec.describe "CI API", type: :request do
     it "triggers a pipeline with a valid secret" do
       repo = create(:ci_repository, repo_owner: "org", repo_name: "game")
       allow(ci).to receive(:trigger).with(repo.remote_repo_id, branch: "main")
-        .and_return(WarpEngine::CI::Run.new(number: 7, status: "pending"))
+        .and_return(WarpEngine::Ci::Run.new(number: 7, status: "pending"))
 
       post "/api/ci/repositories/#{repo.id}/trigger",
            headers: { "X-Update-Secret" => "s3cret" }

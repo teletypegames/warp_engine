@@ -6,7 +6,7 @@ RSpec.describe "GET /api/softwares/:name/builds", type: :request do
     let!(:release) { create(:release, software: software, version: "2.0.0") }
 
     before do
-      WarpEngine::ReleaseAsset.create!(release: release, kind: "html", path: "/test/html")
+      WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: "/test/html")
     end
 
     it "returns per-software build info" do

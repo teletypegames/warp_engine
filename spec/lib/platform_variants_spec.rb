@@ -28,7 +28,7 @@ RSpec.describe "platform variants" do
     end
 
     it "finds the platform of a software by its app" do
-      software = WarpEngine::Software.new(platform: "golang", app: "gui")
+      software = WarpEngine::Catalog::Software.new(platform: "golang", app: "gui")
 
       expect(WarpEngine::Platform.for(software).app).to eq("gui")
     end
@@ -72,7 +72,7 @@ RSpec.describe "platform variants" do
     end
   end
 
-  describe "WarpEngine::Software" do
+  describe "WarpEngine::Catalog::Software" do
     it "takes an app only from the variants of its platform" do
       expect(build(:software, platform: "golang", app: "gui")).to be_valid
       expect(build(:software, platform: "golang", app: "tui").tap(&:validate).errors[:app]).to include(/must be one of cli, gui/)
@@ -81,11 +81,11 @@ RSpec.describe "platform variants" do
     end
   end
 
-  describe "WarpEngine::PublishInputDto" do
+  describe "WarpEngine::Publish::PublishInputDto" do
     it "accepts an app of the platform only" do
-      expect(WarpEngine::PublishInputDto.new(platform: "golang", name: "x", version: "1", app: "gui")).to be_valid
-      expect(WarpEngine::PublishInputDto.new(platform: "golang", name: "x", version: "1", app: "tui")).not_to be_valid
-      expect(WarpEngine::PublishInputDto.new(platform: "tic80", name: "x", version: "1", app: "cli")).not_to be_valid
+      expect(WarpEngine::Publish::PublishInputDto.new(platform: "golang", name: "x", version: "1", app: "gui")).to be_valid
+      expect(WarpEngine::Publish::PublishInputDto.new(platform: "golang", name: "x", version: "1", app: "tui")).not_to be_valid
+      expect(WarpEngine::Publish::PublishInputDto.new(platform: "tic80", name: "x", version: "1", app: "cli")).not_to be_valid
     end
   end
 
@@ -107,7 +107,7 @@ RSpec.describe "platform variants" do
       upload("c64tui", "1.0.0", %w[c64tui-1.0.0-linux-x64-cli.zip c64tui-1.0.0-mac-arm64-cli.zip])
 
       release = WarpEngine::Platform.find!("golang").publish("c64tui", "1.0.0")
-      assets = WarpEngine::ReleaseSerializer.render_as_hash(release.reload)[:assets]
+      assets = WarpEngine::Catalog::ReleaseSerializer.render_as_hash(release.reload)[:assets]
 
       expect(release.software).to have_attributes(platform: "golang", app: "cli")
       expect(assets.map { |asset| [ asset[:kind], asset[:launch] ] })
@@ -118,14 +118,14 @@ RSpec.describe "platform variants" do
       upload("c64tui", "1.0.0", %w[c64tui-1.0.0-mac-arm64-cli.zip])
 
       expect { WarpEngine::Platform.find!("golang").publish("c64tui", "1.0.0") }
-        .to raise_error(WarpEngine::Platforms::MissingAssetsError, /cli_linux_x64/)
+        .to raise_error(WarpEngine::Publish::MissingAssetsError, /cli_linux_x64/)
     end
 
     it "publishes the gui variant with launchable assets" do
       upload("giodemo", "1.0.0", %w[giodemo-1.0.0-linux-x64.zip giodemo-1.0.0-win-x64.zip])
 
       release = WarpEngine::Platform.find!("golang", app: "gui").publish("giodemo", "1.0.0")
-      assets = WarpEngine::ReleaseSerializer.render_as_hash(release.reload)[:assets]
+      assets = WarpEngine::Catalog::ReleaseSerializer.render_as_hash(release.reload)[:assets]
 
       expect(release.software.app).to eq("gui")
       expect(assets.pluck(:kind)).to contain_exactly("linux_x64", "win_x64")
@@ -134,7 +134,7 @@ RSpec.describe "platform variants" do
   end
 
   describe "the golang pipeline" do
-    let(:config) { WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "golang" => { builder: "golang-builder:1" } }) }
+    let(:config) { WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "golang" => { builder: "golang-builder:1" } }) }
 
     def render(options = {})
       config.render(platform: "golang", name: "c64tui", update_server: "https://example.test", options: options)
@@ -174,7 +174,7 @@ RSpec.describe "platform variants" do
 
   describe "the platform description" do
     it "lists the variants with their marker and kinds" do
-      apps = WarpEngine::PlatformDescriptionService.new.find("golang")["apps"]
+      apps = WarpEngine::Platform::DescriptionService.new.find("golang")["apps"]
 
       expect(apps.map { |app| [ app["name"], app["default"], app["marker"] ] })
         .to eq([ [ "cli", true, "app: cli" ], [ "gui", false, "app: gui" ] ])

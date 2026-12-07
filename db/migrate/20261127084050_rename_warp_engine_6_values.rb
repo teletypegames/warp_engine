@@ -24,8 +24,8 @@ class RenameWarpEngine6Values < ActiveRecord::Migration[8.1]
       execute "UPDATE local_providers SET role = #{quote(new)} WHERE role = #{quote(old)}"
     end
 
-    Software.reset_column_information
-    Software.where.not(disabled_kinds: nil).find_each do |software|
+    WarpEngine::Catalog::Software.reset_column_information
+    WarpEngine::Catalog::Software.where.not(disabled_kinds: nil).find_each do |software|
       list = Array(software.disabled_kinds)
       renamed = list.map { |kind| kinds.fetch(kind.to_s, kind) }.uniq
       software.update_columns(disabled_kinds: renamed) unless renamed == list

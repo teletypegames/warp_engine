@@ -7,7 +7,7 @@ RSpec.describe "/build/images", type: :request do
   include SyncHelpers
 
   let(:tmpdir) { Dir.mktmpdir }
-  let(:them) { WarpEngine::SyncPeer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
+  let(:them) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
   let(:sync_token) { them.issue_inbound_token! }
   let(:software) { create(:software, name: "game", platform: "tic80", status: "released") }
 
@@ -81,7 +81,7 @@ RSpec.describe "/build/images", type: :request do
   end
 
   it "keeps images set here by hand under protect_local" do
-    WarpEngine::SoftwareImage.create!(software: software, image: create(:image), origin: "local")
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image: create(:image), origin: "local")
 
     manifest
 

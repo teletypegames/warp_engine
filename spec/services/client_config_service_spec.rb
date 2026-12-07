@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ClientConfigService do
+RSpec.describe WarpEngine::Clients::ConfigService do
   subject(:service) { described_class.new }
 
   let(:tmpdir) { Dir.mktmpdir }
@@ -36,7 +36,7 @@ RSpec.describe WarpEngine::ClientConfigService do
     it "runs the pinned version instead" do
       release("4.3.0", created_at: 2.days.ago)
       release("4.4.0", created_at: 1.day.ago)
-      WarpEngine::ClientConfig.create!(client: "batocera", pinned_version: "4.3.0")
+      WarpEngine::Clients::Config.create!(client: "batocera", pinned_version: "4.3.0")
 
       expect(service.release(client: "batocera").version).to eq("4.3.0")
     end
@@ -44,7 +44,7 @@ RSpec.describe WarpEngine::ClientConfigService do
     it "reads the software the host names" do
       other = create(:software, name: "my-batocera", platform: "batocera")
       create(:release, software: other, version: "1.0.0").release_assets.create!(kind: "package", path: "/x/a.tar.gz")
-      WarpEngine::ClientConfig.create!(client: "batocera", software_name: "my-batocera")
+      WarpEngine::Clients::Config.create!(client: "batocera", software_name: "my-batocera")
 
       expect(service.release(client: "batocera")).to have_attributes(software: "my-batocera", version: "1.0.0", size: nil)
     end
@@ -65,13 +65,13 @@ RSpec.describe WarpEngine::ClientConfigService do
       expect(config.dig("store", "api", "release")).to eq("/api/stores/batocera/release")
       expect(config.dig("paths", "subfolder")).to eq("games")
       expect(config.dig("emulationstation", "folder_name")).to eq("www.games.example")
-      expect(config.dig("catalog", "statuses")).to eq(WarpEngine::SoftwareStatus.default_visible_keys)
+      expect(config.dig("catalog", "statuses")).to eq(WarpEngine::Catalog::SoftwareStatus.default_visible_keys)
       expect(config.dig("emulationstation", "menu", "logo")).to be_nil
       expect(config["platforms"].keys).to all(satisfy { |name| WarpEngine::Platform.exists?(name) })
     end
 
     it "takes what the host set" do
-      WarpEngine::ClientConfig.create!(client: "retroarch", name: "Teletype Games", store_key: "ttg", subfolder: "teletypegames",
+      WarpEngine::Clients::Config.create!(client: "retroarch", name: "Teletype Games", store_key: "ttg", subfolder: "teletypegames",
                                       statuses: %w[released], logo_urls: %w[https://x.example/l.svg https://x.example/l.png])
 
       config = service.config(client: "retroarch", base_url: "https://teletypegames.org", release_path: "/r")

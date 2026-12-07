@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::SoftwareCategory, type: :model do
+RSpec.describe WarpEngine::Catalog::SoftwareCategory, type: :model do
   it "registers a word it has not seen, flagged for review and placed last" do
     described_class.create!(key: "puzzle", label: "Puzzle", position: 7)
 

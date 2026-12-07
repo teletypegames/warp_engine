@@ -5,7 +5,7 @@ RSpec.describe "Tool sign-in", type: :request do
 
   def enable_admin_api!
     allow(WarpEngine.config).to receive(:application_token_owner_class).and_return("TestOwner")
-    WarpEngine.config.admin_api = WarpEngine::AdminApi::Configuration.new.tap { |c| c.enabled = true }
+    WarpEngine.config.admin_api = WarpEngine::Admin::Api::Configuration.new.tap { |c| c.enabled = true }
   end
 
   after { WarpEngine.config.admin_api = nil }
@@ -42,12 +42,12 @@ RSpec.describe "Tool sign-in", type: :request do
       post "/api/auth/device/token", params: { device_code: started["deviceCode"] }
       expect(JSON.parse(response.body)).to eq("state" => "pending")
 
-      WarpEngine::DeviceGrantService.new.approve_tool(user_code: started["userCode"], admin: admin)
+      WarpEngine::Access::DeviceGrantService.new.approve_tool(user_code: started["userCode"], admin: admin)
 
       post "/api/auth/device/token", params: { device_code: started["deviceCode"] }
       body = JSON.parse(response.body)
       expect(body["state"]).to eq("approved")
-      token = WarpEngine::ApplicationToken.authenticate(body["token"])
+      token = WarpEngine::Access::ApplicationToken.authenticate(body["token"])
       expect(token).to have_attributes(owner: admin, scopes: %w[admin:read], name: "WarpEngine Toolbox")
 
       get "/api/admin/v2/me", headers: { "Authorization" => "Bearer #{body['token']}" }
@@ -55,11 +55,11 @@ RSpec.describe "Tool sign-in", type: :request do
     end
 
     it "keeps tool and catalog approvals apart" do
-      grant = WarpEngine::DeviceGrantService.new.request(client_name: "editor", scopes: %w[admin:read])
+      grant = WarpEngine::Access::DeviceGrantService.new.request(client_name: "editor", scopes: %w[admin:read])
 
-      expect { WarpEngine::DeviceGrantService.new.deny(user_code: grant.user_code) }
-        .to raise_error(WarpEngine::DeviceGrantService::NotConfigured)
-      WarpEngine::DeviceGrantService.new.deny_tool(user_code: grant.user_code)
+      expect { WarpEngine::Access::DeviceGrantService.new.deny(user_code: grant.user_code) }
+        .to raise_error(WarpEngine::Access::DeviceGrantService::NotConfigured)
+      WarpEngine::Access::DeviceGrantService.new.deny_tool(user_code: grant.user_code)
       expect(grant.reload.state).to eq(:denied)
     end
   end

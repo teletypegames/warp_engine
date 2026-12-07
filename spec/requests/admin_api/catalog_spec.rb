@@ -62,7 +62,7 @@ RSpec.describe "Admin API catalog", type: :request do
       expect(response).to have_http_status(:created)
       id = json["data"]["id"]
       expect(json["data"]).to include("name" => "newgame", "status" => "demo", "category" => "puzzle")
-      expect(WarpEngine::SoftwareCategory.find_by(key: "puzzle")&.needs_review).to be(true)
+      expect(WarpEngine::Catalog::SoftwareCategory.find_by(key: "puzzle")&.needs_review).to be(true)
 
       api_patch "/softwares/#{id}", { title: "Renamed", highlighted: true }
       expect(json["data"]).to include("title" => "Renamed", "highlighted" => true, "name" => "newgame")
@@ -72,7 +72,7 @@ RSpec.describe "Admin API catalog", type: :request do
 
       api_delete "/softwares/#{id}"
       expect(response).to have_http_status(:no_content)
-      expect(WarpEngine::Software.find(id)).to be_discarded
+      expect(WarpEngine::Catalog::Software.find(id)).to be_discarded
 
       api_get "/softwares/#{id}"
       expect(response).to have_http_status(:not_found)
@@ -80,7 +80,7 @@ RSpec.describe "Admin API catalog", type: :request do
       api_post "/softwares", { name: "newgame", title: "Back", platform: "tic80" }
       expect(response).to have_http_status(:created)
       expect(json["data"]).to include("id" => id, "title" => "Back")
-      expect(WarpEngine::Software.find(id)).not_to be_discarded
+      expect(WarpEngine::Catalog::Software.find(id)).not_to be_discarded
     end
 
     it "reads and sets the platform variant of a software" do
@@ -108,7 +108,7 @@ RSpec.describe "Admin API catalog", type: :request do
     it "ignores fields the API does not take" do
       api_post "/softwares", { name: "sly", title: "Sly", platform: "tic80", ownerId: 99, deletedAt: Time.current }
 
-      software = WarpEngine::Software.find(json["data"]["id"])
+      software = WarpEngine::Catalog::Software.find(json["data"]["id"])
       expect(software.owner_id).to be_nil
       expect(software.deleted_at).to be_nil
     end
@@ -163,10 +163,10 @@ RSpec.describe "Admin API catalog", type: :request do
 
       api_delete "/assets/#{asset_id}"
       expect(response).to have_http_status(:no_content)
-      expect(WarpEngine::ReleaseAsset.find(asset_id)).to be_discarded
+      expect(WarpEngine::Catalog::ReleaseAsset.find(asset_id)).to be_discarded
 
       api_delete "/releases/#{release_id}"
-      expect(WarpEngine::Release.find(release_id)).to be_discarded
+      expect(WarpEngine::Catalog::Release.find(release_id)).to be_discarded
       api_get "/releases/#{release_id}"
       expect(response).to have_http_status(:not_found)
 
@@ -209,7 +209,7 @@ RSpec.describe "Admin API catalog", type: :request do
       expect(json["data"].size).to eq(1)
 
       api_delete "/links/#{id}"
-      expect(WarpEngine::SoftwareLink.find(id)).to be_discarded
+      expect(WarpEngine::Catalog::SoftwareLink.find(id)).to be_discarded
     end
   end
 
@@ -233,7 +233,7 @@ RSpec.describe "Admin API catalog", type: :request do
       expect(json["data"].map { |i| [ i["id"], i["isDefault"] ] }).to eq([ [ first_id, false ], [ second_id, true ] ])
 
       api_delete "/software_images/#{first_id}"
-      expect(WarpEngine::SoftwareImage.exists?(first_id)).to be(false)
+      expect(WarpEngine::Catalog::SoftwareImage.exists?(first_id)).to be(false)
     end
 
     it "uploads a new image into the library" do
@@ -259,7 +259,7 @@ RSpec.describe "Admin API catalog", type: :request do
   describe "additional resources" do
     let(:software) { create(:software) }
     let(:extra) do
-      WarpEngine::AdditionalResource.new(
+      WarpEngine::Feeds::AdditionalResource.new(
         subject: :software, association: :links, label: "Links", permitted: %i[id label url _destroy],
         fields: ->(form) { form },
         api_schema: { type: "object", properties: { id: { type: "integer" }, label: { type: "string" },

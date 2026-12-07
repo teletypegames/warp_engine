@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::PlatformIntegrityService do
+RSpec.describe WarpEngine::Platform::IntegrityService do
   def codes(report, platform = nil)
     (platform ? report.for(platform) : report.findings).map(&:code)
   end
@@ -67,9 +67,9 @@ RSpec.describe WarpEngine::PlatformIntegrityService do
   describe "the catalog's records" do
     it "reports a software on an unknown platform and the assets of kinds its platform does not publish" do
       software = create(:software, platform: "c64")
-      WarpEngine::Software.where(id: create(:software).id).update_all(platform: "amiga")
+      WarpEngine::Catalog::Software.where(id: create(:software).id).update_all(platform: "amiga")
       release = create(:release, software: software)
-      WarpEngine::ReleaseAsset.insert_all!([ { release_id: release.id, kind: "html", path: "/data/x" } ])
+      WarpEngine::Catalog::ReleaseAsset.insert_all!([ { release_id: release.id, kind: "html", path: "/data/x" } ])
 
       report = described_class.new.check(names: %w[c64])
 
@@ -79,7 +79,7 @@ RSpec.describe WarpEngine::PlatformIntegrityService do
 
     it "reports disabled kinds the platform no longer lets the software turn off" do
       software = create(:software, platform: "c64")
-      WarpEngine::Software.where(id: software.id).update_all(disabled_kinds: %w[html])
+      WarpEngine::Catalog::Software.where(id: software.id).update_all(disabled_kinds: %w[html])
 
       expect(codes(described_class.new.check(names: %w[c64]), "c64")).to include("software_invalid")
     end

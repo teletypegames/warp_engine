@@ -8,7 +8,7 @@ RSpec.describe "Generated pipeline options" do
 
   describe "release: tag" do
     it "runs the Woodpecker release steps on tags only and leaves the build to every event" do
-      steps = YAML.safe_load(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag", "format" => "clang-format" }))["steps"]
+      steps = YAML.safe_load(render(WarpEngine::Ci::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag", "format" => "clang-format" }))["steps"]
       by_name = steps.to_h { |step| [ step["name"], step ] }
 
       expect(by_name.values_at("upload", "publish").map { |step| step["when"] }).to all(eq([ { "event" => "tag" } ]))
@@ -16,36 +16,36 @@ RSpec.describe "Generated pipeline options" do
     end
 
     it "puts the GitLab release jobs behind a tag rule" do
-      document = YAML.safe_load(render(WarpEngine::CI::Gitlab::PipelineConfig, "godot", options: { "release" => "tag" }))
+      document = YAML.safe_load(render(WarpEngine::Ci::Gitlab::PipelineConfig, "godot", options: { "release" => "tag" }))
 
       expect(document.values_at("upload", "publish").map { |job| job["rules"] }).to all(eq([ { "if" => "$CI_COMMIT_TAG" } ]))
       expect(document["build"]["rules"]).to be_nil
     end
 
     it "publishes from tags by default, and ignores a rule it does not know" do
-      config = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: "b" } })
+      config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "c64" => { builder: "b" } })
 
       expect(config.release_rule("c64", {})).to eq("tag")
       expect(config.release_rule("c64", { "release" => "nightly" })).to eq("tag")
-      expect(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag" }))
-        .to eq(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64"))
+      expect(render(WarpEngine::Ci::Woodpecker::PipelineConfig, "c64", options: { "release" => "tag" }))
+        .to eq(render(WarpEngine::Ci::Woodpecker::PipelineConfig, "c64"))
     end
 
     it "publishes on every push and tags nothing with release: push" do
-      steps = YAML.safe_load(render(WarpEngine::CI::Woodpecker::PipelineConfig, "c64", options: { "release" => "push" }))["steps"]
+      steps = YAML.safe_load(render(WarpEngine::Ci::Woodpecker::PipelineConfig, "c64", options: { "release" => "push" }))["steps"]
 
       expect(steps.map { |step| step["name"] }).not_to include("tag")
       expect(steps.map { |step| step["when"] }).to all(be_nil)
     end
 
     it "keeps DOS on tags whatever the marker says" do
-      config = WarpEngine::CI::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: "b" } })
+      config = WarpEngine::Ci::Woodpecker::PipelineConfig.new(platforms: { "dos" => { builder: "b" } })
 
       expect(config.release_rule("dos", { "release" => "push" })).to eq("tag")
     end
   end
 
-  [ WarpEngine::CI::Woodpecker::PipelineConfig, WarpEngine::CI::Gitlab::PipelineConfig ].each do |config_class|
+  [ WarpEngine::Ci::Woodpecker::PipelineConfig, WarpEngine::Ci::Gitlab::PipelineConfig ].each do |config_class|
     describe "#{config_class} host values" do
       %w[ebitengine phaser].each do |platform|
         it "takes the #{platform} web shell from the host, or the repo's web/index.html" do

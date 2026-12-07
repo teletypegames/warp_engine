@@ -43,8 +43,8 @@ RSpec.describe "the c64 platform" do
     File.delete(File.join(dir, "we-c64-0.1.1.prg"))
 
     expect { platform.publish("we-c64", "0.1.1") }
-      .to raise_error(WarpEngine::Platforms::MissingAssetsError, /package/)
-    expect(WarpEngine::Software.find_by(name: "we-c64")).to be_nil
+      .to raise_error(WarpEngine::Publish::MissingAssetsError, /package/)
+    expect(WarpEngine::Catalog::Software.find_by(name: "we-c64")).to be_nil
   end
 
   it "leaves a browser player upload alone: the release plays in the EmulatorJS runtime" do

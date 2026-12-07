@@ -13,7 +13,7 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
   `SoftwareSource`, `SoftwareFork`, `PlatformLink`, `SoftwareImage`, `Download` models with soft-delete
   semantics and download statistics.
 - **Platform registry**: `WarpEngine::Platform` is the one place a platform is
-  named, and each platform is declared once (`lib/warp_engine/platform/builtin.rb`):
+  named, and each platform is declared once (`app/modules/platform/lib/builtin.rb`):
   the asset kinds it accepts and requires, which of them its pipeline builds, where
   its metadata comes from and its CI template. `Platform.names` lists them,
   `Platform.find!("godot")` answers with a value object that knows its `label`,
@@ -77,7 +77,7 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
   document and served to LLM agents as an MCP server. Off unless configured.
 - **Pluggable CI**: pipeline configs, repo sync, build triggers and secret
   provisioning all go through one adapter. Woodpecker ships with the engine
-  (`WarpEngine::CI::Woodpecker`) and is the default; `:none` turns CI off, and
+  (`WarpEngine::Ci::Woodpecker`) and is the default; `:none` turns CI off, and
   another server is a host-supplied object.
 
 ## Requirements
@@ -217,7 +217,7 @@ Rails.application.config.to_prepare do
 
     # Authentication source for /build/* — an exclusive choice:
     #   :env      — the shared secret above is accepted (default)
-    #   :database — only WarpEngine::ApplicationToken records with the
+    #   :database — only WarpEngine::Access::ApplicationToken records with the
     #               "update" scope are accepted; the shared secret stops
     #               working the moment you switch.
     # :database mode also requires the owner class every token belongs to:
@@ -294,16 +294,16 @@ with the gem. The rest of the engine is not typed: its reference is the RDoc.
 | Seam | Interface | Set with |
 |---|---|---|
 | Storage | `WarpEngine::Storage::_Adapter` | `storage` |
-| Access policy | `WarpEngine::AccessPolicy::_Policy` | `access_policy` |
-| Images | `WarpEngine::Images::_Adapter` (+ the optional `_FilePaths`) | `image_adapter` |
-| CI | `WarpEngine::CI::_Adapter` | `ci` |
-| Scm | `WarpEngine::Scm::_Adapter` | `scm` |
-| Store registry | `WarpEngine::StoreRegistry::_Registry` | `store_registry` |
+| Access policy | `WarpEngine::Access::Policy::_Policy` | `access_policy` |
+| Images | `WarpEngine::Catalog::Images::_Adapter` (+ the optional `_FilePaths`) | `image_adapter` |
+| CI | `WarpEngine::Ci::_Adapter` | `ci` |
+| Scm | `WarpEngine::Ci::Scm::_Adapter` | `scm` |
+| Store registry | `WarpEngine::Clients::StoreRegistry::_Registry` | `store_registry` |
 | Sync transport | subclass of `WarpEngine::Sync::Transport` | `register_sync_transport` |
 | Feed type | subclass of `WarpEngine::Feeds::Base` (`Static`, `Dynamic`) | `register_feed_type` |
 
 The value objects the seams pass around are typed with them (`Storage::Location`,
-`Access`, `Access::Grant`, `CI::Repo`, `CI::Run`, `CI::Ping`, `Scm::Repo`,
+`Access`, `Access::Grant`, `Ci::Repo`, `Ci::Run`, `Ci::Ping`, `Scm::Repo`,
 `StoreRegistry::Entry`, the transport's `Option`, `CheckResult` and `Delivery`).
 
 A host that type-checks its own adapter declares it against the interface and lets
@@ -374,7 +374,7 @@ into the property as it is (`format: "date-time"`). A ready OpenAPI Schema Objec
 works too: `api_schema({ type: "object", ... })`. Without an `api_serializer`
 (a block that gets the record) the permitted attributes are written in camelCase.
 
-`config.additional_resources` holds the `WarpEngine::AdditionalResource`s these
+`config.additional_resources` holds the `WarpEngine::Feeds::AdditionalResource`s these
 lines build; the class takes the same settings as keywords (`subject:`,
 `association:`, `label:`, `multiple:`, `permitted:`, `fields:`, `api_schema:`,
 `api_serializer:`).
@@ -415,8 +415,8 @@ title's file on a directory (see *Directories*); a publish without it keeps the 
 on the release, not the software, are its `notes` in the catalog, and go into the release's ActivityPub post.
 
 **Statuses and categories are a vocabulary in the database**, not a list in the code:
-`WarpEngine::SoftwareStatus` (key, label, position, `default_visible`, `badge`) and
-`WarpEngine::SoftwareCategory` (key, label, position, `needs_review`), both editable in
+`WarpEngine::Catalog::SoftwareStatus` (key, label, position, `default_visible`, `badge`) and
+`WarpEngine::Catalog::SoftwareCategory` (key, label, position, `needs_review`), both editable in
 the admin and published by `GET /api/software/vocabulary`. A software's `status` must be
 a known key — the migration seeds `released`, `demo`, `development` and `archived`. A
 category a publish brings that nobody has named yet is **not an error**: it is added to
@@ -450,7 +450,7 @@ The `X-Update-Secret` header carries one of two credentials, selected by
 accepts both:
 
 - **`:env`** (default): the single shared secret from `update_secret`.
-- **`:database`**: `WarpEngine::ApplicationToken` records. Each token
+- **`:database`**: `WarpEngine::Access::ApplicationToken` records. Each token
   belongs to an owner (the class named by `application_token_owner_class`,
   e.g. `AdminUser`), carries a free-form scope list — publishing requires
   the `"update"` scope, `/build/upload` the `"upload"` scope — and an
@@ -522,9 +522,9 @@ Options are environment variables, so the task composes in a shell:
 The newest release is the newest non-`dev-` version, the same rule the catalog
 API uses when it names a title's latest release.
 
-The same numbers are available as objects: `WarpEngine::AssetCoverageService.new(...)`
+The same numbers are available as objects: `WarpEngine::Publish::AssetCoverageService.new(...)`
 answers `#rows`, `#missing_rows` and `#totals`, and
-`WarpEngine::AssetCoverageChecklist` is what renders them.
+`WarpEngine::Publish::AssetCoverageReport` is what renders them.
 
 ## Platform integrity (rake)
 
@@ -552,7 +552,7 @@ and per variant:
 | Host settings | the CI settings, `platform_tooling` or `platform_web` naming an unknown platform, a CI entry without a builder, a template that needs an `exporter` the settings do not give | a platform the CI does not build here |
 | Catalog (with the database) | softwares on an unknown platform, an `app` or `disabled_kinds` the platform no longer takes | release assets of kinds the platform does not publish |
 
-`WarpEngine::PlatformIntegrityService#check` returns the same report to code; the
+`WarpEngine::Platform::IntegrityService#check` returns the same report to code; the
 engine's own spec runs it on the builtin platforms, so a platform that breaks one of
 these does not get released.
 
@@ -560,7 +560,7 @@ these does not get released.
 
 Every CI feature — serving pipeline configs, syncing repositories, triggering
 builds, provisioning secrets — goes through **one adapter**. Woodpecker ships
-with the engine as `WarpEngine::CI::Woodpecker`, and it is the default:
+with the engine as `WarpEngine::Ci::Woodpecker`, and it is the default:
 
 ```ruby
 # nothing set: Woodpecker, configured from ENV, exactly as before
@@ -595,7 +595,7 @@ A `platform` needs a `builder` and may name an `exporter`, `tools`, `web_shell`,
 `node:22-alpine`) turns on the Paint check of every platform with a graphics profile: the URL of the WarpEngine
 Toolbox's `warpengine-paint.cjs`, pinned to a release. Any object with the adapter's methods
 works as well: `ci MyCI::Adapter.new`. The block builds
-`WarpEngine::CI::Woodpecker::Adapter.new(url:, ..., platforms: { "godot" => { builder: ... } })`
+`WarpEngine::Ci::Woodpecker::Adapter.new(url:, ..., platforms: { "godot" => { builder: ... } })`
 into `config.ci_adapter`.
 
 `GET /api/ci/repositories` and `GET /api/ci/repositories/:id/status` answer in camelCase
@@ -604,8 +604,8 @@ like every other endpoint (`repoOwner`, `repoName`, `repoId`, `lastPipelineStatu
 one name only.
 
 The engine's own code never names a provider: `WarpEngine.ci` is the adapter,
-`WarpEngine::CI::Repo` and `WarpEngine::CI::Run` are what it hands back, and
-`WarpEngine::CI::ConnectionError` / `ApiError` / `NotConfigured` are what it
+`WarpEngine::Ci::Repo` and `WarpEngine::Ci::Run` are what it hands back, and
+`WarpEngine::Ci::ConnectionError` / `ApiError` / `NotConfigured` are what it
 raises. A host with a different CI server implements this contract instead:
 
 | Method | Purpose |
@@ -614,10 +614,10 @@ raises. A host with a different CI server implements this contract instead:
 | `configured?` | false keeps every CI feature inactive |
 | `platforms` | which platforms `/build/config` can serve |
 | `update_server` | server URL written into the generated pipeline; nil = the request's base_url |
-| `repos`, `repo(id)` | `CI::Repo` values for the repo sync |
+| `repos`, `repo(id)` | `Ci::Repo` values for the repo sync |
 | `activate_repo(id)`, `deactivate_repo(id)` | enable/disable a repository |
-| `runs(repo_id, page:)`, `run(repo_id, number)` | `CI::Run` values (`number` may be `"latest"`) |
-| `trigger(repo_id, branch:)` | start a build, returns a `CI::Run` |
+| `runs(repo_id, page:)`, `run(repo_id, number)` | `Ci::Run` values (`number` may be `"latest"`) |
+| `trigger(repo_id, branch:)` | start a build, returns a `Ci::Run` |
 | `secret_names(repo_id)`, `secret_set(repo_id, name:, value:)`, `secret_delete(repo_id, name)` | token provisioning |
 | `verify_config_request(request)` | is this really the CI server calling |
 | `config_marker(params)` | `{ platform:, name: }` from the request, or nil for "not ours" |
@@ -662,9 +662,9 @@ Lua 5.4 as `lua`. Set the Woodpecker side with
 per-repo in Settings → Extensions).
 
 Since 1.12 a platform has **one template for every CI**, in
-`lib/warp_engine/ci/platforms/<template>.yaml.erb` (`commodore` serves `c64`, `plus4` and
+`app/modules/ci/lib/platforms/<template>.yaml.erb` (`commodore` serves `c64`, `plus4` and
 `c16`). It holds only the platform's own steps, in a CI-neutral form, and the
-adapter's renderer (`CI::Woodpecker::Renderer`, `CI::Gitlab::Renderer`) writes them —
+adapter's renderer (`Ci::Woodpecker::Renderer`, `Ci::Gitlab::Renderer`) writes them —
 and the shared steps around them — in its YAML dialect:
 
 ```yaml
@@ -691,7 +691,7 @@ upload:                              # optional
 ```
 
 **Native targets** go through one shell function every template shares,
-`warp_target` (`lib/warp_engine/ci/scripts/pack.sh`, prepended to a step that calls
+`warp_target` (`app/modules/ci/lib/scripts/pack.sh`, prepended to a step that calls
 it). The template gets `targets`, a Hash of every native kind the pipeline builds
 (`kind` with `built`, a `win_`, `linux_` or `mac_` kind, `cli_` ones too) to its
 arguments, so the list of targets lives only in the platform's kinds:
@@ -727,7 +727,7 @@ section); the platform description lists them with the values, so a developer to
 (the Toolbox's CI settings form) builds its form from the description alone. A key the
 platform does not take, or a value it does not allow, is
 refused: `POST /build/config` and `GET /build/config` answer `422` with the list of
-`problems` (`CI::InvalidMarker`), and the pipeline does not start. The platform
+`problems` (`Ci::InvalidMarker`), and the pipeline does not start. The platform
 description lists the options for the developer tools.
 
 | Platform | Option | Values | What the pipeline does |
@@ -751,7 +751,7 @@ electron-builder runs from a copy of the app's `build` config without its hooks
 #### Steps every pipeline shares
 
 The engine adds these steps to every template it renders, so no template carries them.
-Their shell scripts are plain `sh` files, linted by shellcheck: `lib/warp_engine/ci/scripts/`
+Their shell scripts are plain `sh` files, linted by shellcheck: `app/modules/ci/lib/scripts/`
 (`version`, `upload`, `publish`, `tag`, `release_files`) and each adapter's `scripts/`
 (`scm.sh` — the SCM's tag API — and `release.sh`).
 
@@ -1105,7 +1105,7 @@ From code, the admin (the *Disabled kinds* boxes of a software) or the Admin API
 (`disabledKinds` of `PATCH /api/admin/v2/softwares/:id`):
 
 ```ruby
-WarpEngine::Software.find_by!(name: "ttg-gate-64").update!(disabled_kinds: %w[web win_x64 linux_x64 mac_arm64])
+WarpEngine::Catalog::Software.find_by!(name: "ttg-gate-64").update!(disabled_kinds: %w[web win_x64 linux_x64 mac_arm64])
 WarpEngine::Platform.for(software)          # the platform without them
 WarpEngine::Platform.find!("c64").without("web win_x64").expected_kinds # => ["package", "docs", "linux_x64", "mac_arm64"]
 ```
@@ -1182,7 +1182,7 @@ also register a built-in name to replace that platform.
 
 The pre-1.12 form — `register_platform "amiga", service: "AmigaPlatform",
 built_kinds: [...], templates: { woodpecker: ... }` with a service class including
-`WarpEngine::Platforms::Updatable` and the `Builds::Build*` modules — still works and
+`WarpEngine::Publish::Updatable` and the `Builds::Build*` modules — still works and
 is deprecated: the service's declarations become a definition, its `update` publishes
 through `WarpEngine::Publish`, and its adapter-specific template is still rendered
 with the shared steps around it.
@@ -1230,7 +1230,7 @@ WarpEngine Paint, the sprite editor of the WarpEngine Toolbox, knows nothing of 
 graphics itself: the engine describes them. A profile is declared once with a small DSL —
 the palettes, the canvases a new sprite starts from (size, pixel ratio, color limits, per-cell
 rules), the free size besides them, and the parameters of the encoders that export a sprite
-for the platform. The builtin profiles are one file each in `lib/warp_engine/platform/graphics/`:
+for the platform. The builtin profiles are one file each in `app/modules/platform/lib/graphics/`:
 
 ```ruby
 WarpEngine::Platform.graphics :c64 do
@@ -1328,7 +1328,7 @@ A public page could not fetch the build from the developer's machine (browsers b
 
 ### Release channels
 
-A release is on a channel its version names (`WarpEngine::ReleaseChannel`), never set by hand:
+A release is on a channel its version names (`WarpEngine::Catalog::ReleaseChannel`), never set by hand:
 
 | Channel | Version | Who gets it |
 |---|---|---|
@@ -1339,7 +1339,7 @@ A release is on a channel its version names (`WarpEngine::ReleaseChannel`), neve
 Every release in the catalog API and the Admin API carries its `channel`. A pre-release goes out the
 usual way: put the version (`1.3.0-beta.1`) in the source and push, or tag `v1.3.0-beta.1`.
 
-**Development builds** pile up, one per branch and version. `WarpEngine::DevReleasePruneJob`
+**Development builds** pile up, one per branch and version. `WarpEngine::Publish::DevReleasePruneJob`
 removes the ones superseded on their branch and the ones not updated for `dev_release_ttl_days`
 (default 30), assets and release folder included. The newest build of a branch in
 `dev_release_keep_branches` stays whatever its age — a long-lived working branch such as
@@ -1358,7 +1358,7 @@ task in `config/recurring.yml`:
 ```yaml
 production:
   prune_dev_releases:
-    class: WarpEngine::DevReleasePruneJob
+    class: WarpEngine::Publish::DevReleasePruneJob
     schedule: every day at 4am
 ```
 
@@ -1419,7 +1419,7 @@ The uploads keep their names, so a download is still called
 `mygame-1.2.0-win-x64.zip`; a kind the engine unpacks becomes a folder named after
 the kind. `POST /build/upload` writes into the folder and refuses a software name
 that is one of the root folders the engine keeps for itself (`_runtimes` and the
-first folder of every feed path, `WarpEngine::ReleaseLayout.reserved`).
+first folder of every feed path, `WarpEngine::Catalog::ReleaseLayout.reserved`).
 
 Before 3.4 the container was flat (`mygame-1.2.0.prg`, `mygame-1.2.0/` for the
 html build, `mygame-1.2.0-docs/`). `bin/rails warp_engine:files:restructure`
@@ -1459,7 +1459,7 @@ storage MyObjectStore.new
 
 `GET /api/download` and `GET /file/*` both go through the adapter, so a
 signing adapter turns them into redirects without any further change.
-`WarpEngine::DownloadService#create` still returns an absolute path (and
+`WarpEngine::Catalog::DownloadService#create` still returns an absolute path (and
 `nil` when there is none), so existing callers keep working;
 `#locate` is the new entry point that can also hand back a redirect.
 
@@ -1484,7 +1484,7 @@ more than one runtime, one of them the default.
 
 | Builtin runtime | Files come from | Bound by |
 |---|---|---|
-| `emulatorjs` | downloaded from `cdn.emulatorjs.org`, SHA-256 checked per file (`lib/warp_engine/runtime/checksums/`), cores as components | `c64` (`vice_x64sc`), `plus4` (`vice_xplus4`), `dos` (`dosbox_pure`, isolated) |
+| `emulatorjs` | downloaded from `cdn.emulatorjs.org`, SHA-256 checked per file (`app/modules/platform/lib/runtime/checksums/`), cores as components | `c64` (`vice_x64sc`), `plus4` (`vice_xplus4`), `dos` (`dosbox_pure`, isolated) |
 | `tic80` | uploaded by a build (`POST /build/runtime`): the player of a TIC-80 Pro build | `tic80` |
 
 ### Installing
@@ -1650,7 +1650,7 @@ from its capabilities, and one type may have several:
   (`Feeds::Pushing`: `#reacts_to?`, `#refusal`, `#dispatch`); *receiving* takes requests from
   outside (`Feeds::Receiving`).
 - Every `warp_engine.publish`, `warp_engine.remove` and `warp_engine.software_images`
-  notification becomes a `WarpEngine::CatalogEvent` and goes to `WarpEngine::Feeds.dispatch`:
+  notification becomes a `WarpEngine::Catalog::Event` and goes to `WarpEngine::Feeds.dispatch`:
   the static feeds of the platform are refreshed, and each enabled pushing feed whose
   `origins` take the event decides in the request whether it goes out (`#refusal`) and queues
   the delivery in a job. A failing feed is logged; the others and the publish go on.
@@ -1668,7 +1668,7 @@ selection    — (per caller: SoftwareService)  WarpEngine::Catalog::Selection �
 models/seams Software, Release, ReleaseAsset · Storage, AccessPolicy, Images, DownloadService
 ```
 
-Every type has the same shape. `lib/warp_engine/feeds/TYPE.rb` holds the feed
+Every type has the same shape. `app/modules/feeds/lib/TYPE.rb` holds the feed
 class: it reads and checks its options, describes itself for `GET /api/service`, and
 draws its routes (dynamic) or syncs (static). The objects that do the work live in
 the folder beside it and take the feed: `Directory::Builder` (with `Directory::IndexFile`,
@@ -1725,7 +1725,7 @@ feed :acme_tic80, type: :acme, platforms: %w[tic80]
 
 A static feed is synced after every change that can alter its selection (publish,
 software, release, asset or status saved or soft-deleted), for the feeds carrying the
-platform, by a `WarpEngine::FeedRefreshJob` in the host's ActiveJob queue; one that
+platform, by a `WarpEngine::Feeds::RefreshJob` in the host's ActiveJob queue; one that
 fails is logged and does not fail the save.
 
 ## Assembly64
@@ -1997,7 +1997,7 @@ the new engine and core over the installed ones and carries on in the new
 engine. The release is the newest stable one with its archive, unless the host
 pins a version — a rollback for every machine at once.
 
-What the host sets per store engine is a `WarpEngine::ClientConfig` (the *Store
+What the host sets per store engine is a `WarpEngine::Clients::Config` (the *Store
 Engines* admin page, or the Admin API's `client_configs`, which the MCP server
 offers too): the catalog software it is released as (default
 `we-batocera` / `we-retroarch`), the store's name (default `store_name`, else the
@@ -2028,7 +2028,7 @@ store_name "My Studio"
 store_registry [ :own, { name: "Friends' Games", catalog_url: "https://friends.example" } ]
 
 # the host's own records: an object answering stores(catalog_url:) with
-# WarpEngine::StoreRegistry::Entry objects or name/catalog_url Hashes
+# WarpEngine::Clients::StoreRegistry::Entry objects or name/catalog_url Hashes
 store_registry StoreDirectory.new
 
 # no registry: GET /api/stores answers 404, /api/service reports stores: null
@@ -2113,7 +2113,7 @@ The flow:
 
 1. the client `POST`s `/api/auth/device` and shows the `userCode` it gets back;
 2. the person opens `verificationUrl` in a browser and types that code;
-3. **your page** calls `WarpEngine::DeviceGrantService#approve(user_code:, subject:)`
+3. **your page** calls `WarpEngine::Access::DeviceGrantService#approve(user_code:, subject:)`
    with the signed-in user — approving needs a session and HTML, neither of
    which is the engine's business;
 4. the client's next `POST /api/auth/device/token` carries the token away. It is
@@ -2151,7 +2151,7 @@ Without one, a request with no bearer token is anonymous, which is what the
 read-only API always did. A resolver that raises is logged and treated as
 anonymous rather than taking the request down with it.
 
-The token is a `WarpEngine::ApplicationToken` with the `catalog` scope, sent as
+The token is a `WarpEngine::Access::ApplicationToken` with the `catalog` scope, sent as
 `Authorization: Bearer …`. `DELETE /api/auth/token` revokes it (signing out),
 and the admin lists both kinds of token and the sign-ins behind them.
 
@@ -2162,8 +2162,8 @@ can react to a new build without hanging a callback on the models:
 
 ```ruby
 ActiveSupport::Notifications.subscribe("warp_engine.publish") do |*, payload|
-  payload[:software]  # WarpEngine::Software
-  payload[:release]   # WarpEngine::Release
+  payload[:software]  # WarpEngine::Catalog::Software
+  payload[:release]   # WarpEngine::Catalog::Release
   payload[:platform]  # "godot"
   payload[:name]      # "mygame"
   payload[:version]   # "1.2.0"
@@ -2181,7 +2181,7 @@ its own account of who fetched what without reaching into `DownloadService`.
 ## Sync
 
 Engines copy releases to one another (4.5; peers, directions and transports since
-5.0). Each partner is a `WarpEngine::SyncPeer` (admin: *Sync Peers*; Admin API:
+5.0). Each partner is a `WarpEngine::Sync::Peer` (admin: *Sync Peers*; Admin API:
 `sync_peers`), and sync runs in two directions, each switched on and filtered on its
 own in the initializer:
 
@@ -2247,7 +2247,7 @@ Studio's channels*.
 ### Removals
 
 A release soft-deleted here (the admin, the Admin API, the dev-release cleanup) is
-removed on every outbound peer that would have got it: a `WarpEngine::SyncRemovalJob`
+removed on every outbound peer that would have got it: a `WarpEngine::Sync::RemovalJob`
 asks the peer's transport, logged as an outbound `remove` event. A soft-deleted
 software goes the same way, without a version. What came here by sync is not passed
 along. The `http` transport sends `DELETE /build/release?name=&version=` (no
@@ -2287,7 +2287,7 @@ adds the outbound peer on the local side with the token.
 ### Outbound
 
 After every publish of a release this engine made itself, the release goes to every peer
-that takes outbound pushes, through `WarpEngine::SyncPushJob` on the host's job backend.
+that takes outbound pushes, through `WarpEngine::Sync::PushJob` on the host's job backend.
 A release goes when:
 
 1. its channel is in `allowed_channels` (only `stable` by default);
@@ -2310,7 +2310,7 @@ answer is tried again, five times in all; a refusal on purpose (403: its inbound
 The images follow (5.3): once a release went through a transport that carries images
 (`images?`: `http` and `rsync`), the software's gallery goes after it, and after every
 change of a gallery (the `warp_engine.software_images` notification, a few seconds later
-through `WarpEngine::SyncImagesJob`) it goes on its own to the peers its newest release
+through `WarpEngine::Sync::ImagesJob`) it goes on its own to the peers its newest release
 would go to. Over `http` the gallery is a manifest of SHA-256 digests (`POST /build/images`):
 the other side keeps what it has, names what it lacks, those files follow one by one (`POST
 /build/images/upload`), then the manifest is applied — order, default image, and the images
@@ -2392,9 +2392,9 @@ bin/rails "warp_engine:sync:check[other-engine]"               # does the other 
 FILE=/run/secrets/token bin/rails "warp_engine:sync:inbound_token[other-engine]"
 ```
 
-With `events` on, every push and every inbound publish is a `WarpEngine::SyncEvent`, linked
+With `events` on, every push and every inbound publish is a `WarpEngine::Sync::Event`, linked
 to its peer, software and release (admin: *Sync Events*; Admin API: `sync_events`);
-`:verbose` logs the releases a filter held back too. `WarpEngine::SyncEventPruneJob`
+`:verbose` logs the releases a filter held back too. `WarpEngine::Sync::EventPruneJob`
 deletes the events older than `event_retention_days`; the engine does not schedule it,
 add it to the host's recurring tasks (or run `rake warp_engine:sync:prune`).
 
@@ -2411,7 +2411,7 @@ its parent.
 **The source.** A software has plain links (`SoftwareLink`) and at most one
 source (`SoftwareSource`): the git repository, with an optional `ref`. The
 metadata's `repo` becomes the source, and so does the repository a scaffold
-creates. `WarpEngine::SourceVerifyJob` runs `git ls-remote` with every
+creates. `WarpEngine::Catalog::SourceVerifyJob` runs `git ls-remote` with every
 credential turned off and stores whether the source is `public`; the engine
 needs `git` for it. A software is offered for forking (`forksAllowed` in the
 catalog) when its `forks_allowed` switch is on (the default) and its source is
@@ -2428,11 +2428,11 @@ forking off.
 engine (`POST <parent>/api/forks` with its own URL and the fork's name) — only
 when it announces, is not a local engine and has a public address. The parent
 reads the fork back through the child's `GET /api/software` and records it as a
-`WarpEngine::SoftwareFork` only when the fork really names one of its softwares; it
+`WarpEngine::Forks::SoftwareFork` only when the fork really names one of its softwares; it
 waits as `pending` for an administrator (*Forks* in the admin, or
 `forks` in the Admin API) unless the moderation is `:auto`, and
 `warp_engine.fork_announced` (with `software_fork` and `software`) is instrumented
-so the host can tell someone. `WarpEngine::ForkRecheckJob` verifies the links
+so the host can tell someone. `WarpEngine::Forks::RecheckJob` verifies the links
 again and marks the vanished ones `gone`.
 
 ```ruby
@@ -2453,10 +2453,10 @@ Schedule the checks with your job backend, e.g. Solid Queue's `config/recurring.
 
 ```yaml
 warp_engine_source_verify:
-  class: WarpEngine::SourceVerifyJob
+  class: WarpEngine::Catalog::SourceVerifyJob
   schedule: every day at 4am
 warp_engine_fork_recheck:
-  class: WarpEngine::ForkRecheckJob
+  class: WarpEngine::Forks::RecheckJob
   schedule: every day at 5am
 ```
 
@@ -2595,7 +2595,7 @@ theme and the `/admin` routes. WarpEngine appends its resource files to
 (`warp_engine/admin.css`, `warp_engine/admin.js`: the file manager, its picker
 for release-asset paths, the quick links), so its pages work in any host. They
 are under the menu parent `WarpEngine`, use no emoji (icons are inline SVG from
-`WarpEngine::AdminIcons`) and take their colors from the host theme's
+`WarpEngine::Admin::Icons`) and take their colors from the host theme's
 `--c-*` custom properties (RGB triplets, as `--c-accent: 21 128 61`), with light
 defaults when the host defines none — a host theme that switches those for dark
 mode switches the engine's pages too. What to copy into a new host:
@@ -2623,7 +2623,7 @@ and a branch takes the worst below it. Branches with a problem open by themselve
 page counts each status (a click shows only the problems), searches labels and values,
 expands or collapses everything and remembers what was open. Above the tree the catalog
 in numbers: softwares by status, releases, downloads today and in 30 days, feeds.
-It is computed on every request (`WarpEngine::SysInfo`, the tree as `#tree` of
+It is computed on every request (`WarpEngine::Admin::SysInfoService`, the tree as `#tree` of
 `SysInfo::Node`), secrets show only as *set* or *not set*, and the page brings its own
 styles, so it looks the same in any host.
 
@@ -2660,7 +2660,7 @@ WarpEngine.configure do
     # docs_ui                              # a Redoc page at /api/admin/v2/docs (default: off)
     # mcp                                  # MCP at /api/admin/v2/mcp (default: off)
     exclude_from_mcp :application_tokens, :device_grants
-    authenticator    :application_token    # or ->(request) { WarpEngine::AdminApi::Principal.new(...) }
+    authenticator    :application_token    # or ->(request) { WarpEngine::Admin::Api::Principal.new(...) }
   end
 end
 ```
@@ -2702,7 +2702,7 @@ claude mcp add --transport http warp-admin https://example.org/api/admin/v2/mcp 
 
 While the Admin API is on, the SysInfo admin page has an *Admin API reference*
 section below the configuration tree: the OpenAPI document drawn by the engine's
-own template (`WarpEngine::ApiReference`), in the admin's look, light and dark.
+own template (`WarpEngine::Admin::ApiReference`), in the admin's look, light and dark.
 Operations are grouped by resource and filterable; each one opens to its
 parameters, request body, success response and errors, the scope it needs and a
 `curl` line to copy. Types link to the schemas, listed at the end. Nothing is loaded
@@ -2780,7 +2780,7 @@ While a provider is `ready`, the SCM and CI seams answer with its adapter
 `ci :woodpecker` adapter pointed at the local server), so `POST /softwares/scaffold` and the
 served pipelines use them without a restart. The pipelines clone the git server's public address
 through a git `insteadOf` rule and upload to `engine_url`. Starting takes a while (image pulls),
-so it runs in a `WarpEngine::LocalTask` (`WarpEngine::LocalTaskJob`) with a step log.
+so it runs in a `WarpEngine::Local::Task` (`WarpEngine::Local::TaskJob`) with a step log.
 
 The Admin API (only while the providers are available):
 
@@ -2824,7 +2824,7 @@ Run the migrations: `warp_engine_feed_deliveries` is new. Every pushing feed now
 Admin API reads and retries the same way, whatever table holds it: `GET /feeds/:key/deliveries` and
 `POST /feeds/:key/deliveries/:id/retry`. Sync keeps `warp_engine_sync_events`, ActivityPub keeps
 `warp_engine_ap_deliveries`; fork announcements and new feeds write `warp_engine_feed_deliveries`. Rows
-older than 30 days go with `WarpEngine::FeedDeliveryPruneJob` (schedule it daily on the host).
+older than 30 days go with `WarpEngine::Feeds::DeliveryPruneJob` (schedule it daily on the host).
 
 Every receiving feed shares one blocked list and one rate limit (`WarpEngine::Feeds::Inbound`): the
 host's `blocked_domains "spam.example"` line, the ActivityPub block list and the `/blocked_domains`
@@ -2846,7 +2846,7 @@ own contract's version), and the list now holds the public feeds only, the fork 
 while it is on, the fediverse (`activity_pub`) among them; the trusted `sync` feed is listed only in the
 Admin API. Sync, forks and ActivityPub are feeds now (`WarpEngine::Feeds::Sync`, `Feeds::Forks`,
 `Feeds::ActivityPub`) and every catalog notification reaches them through one dispatcher
-(`WarpEngine::CatalogEvent`, `WarpEngine::Feeds.dispatch`). Write their settings as feed lines:
+(`WarpEngine::Catalog::Event`, `WarpEngine::Feeds.dispatch`). Write their settings as feed lines:
 
     feed :sync, type: :sync do ... end                  # was: sync do ... end
     feed :forks, type: :forks do ... end                # was: forks do ... end
@@ -2875,7 +2875,7 @@ ActivityPub is on.
 Run the migrations (`bin/rails warp_engine:install:migrations db:migrate`): releases get `notes`, and
 the `ap_*` tables of ActivityPub are created. ActivityPub stays off until `activity_pub { enabled true }`
 (see *ActivityPub*); when turning it on, route `/.well-known/webfinger` and `/ap/` to the engine, schedule
-`WarpEngine::ActivityPubPruneJob` daily, and run `warp_engine:activity_pub:backfill` once. The catalog
+`WarpEngine::ActivityPub::PruneJob` daily, and run `warp_engine:activity_pub:backfill` once. The catalog
 envelope's `api` is 8: a software has `fediverse`, a release `notes`. A metadata file may carry `notes`.
 `GET /api/remote_releases` is new.
 
@@ -2969,7 +2969,7 @@ as a step:
 - the repository's other CI configs (`.woodpecker/*.yaml` next to the marker) no longer
   run: move a server deploy or any workflow of its own elsewhere;
 - a marker with a key the platform does not take, or a value it does not allow, is refused
-  (`422` with `problems`, `CI::InvalidMarker`) instead of being dropped;
+  (`422` with `problems`, `Ci::InvalidMarker`) instead of being dropped;
 - the `check` step no longer runs `make check`: it runs only what the marker turns on
   (`format`, `test`, `lint`, `typecheck`, see *Pipeline configs*), and without one there is
   no check step. A template lists its check commands under `check`; `check: false` is gone;
@@ -3195,7 +3195,7 @@ Sync has two directions and its partners are peers.
   engine. Older `sync` tokens owned by other records are refused (403). Releases that came
   by sync before 5.0 have `origin` `ci`; mark them `sync` if `protect_local` should not
   guard them.
-- Renamed: `WarpEngine::SyncServer` → `WarpEngine::SyncPeer`, the admin *Sync Servers* →
+- Renamed: `WarpEngine::SyncServer` → `WarpEngine::Sync::Peer`, the admin *Sync Servers* →
   *Sync Peers*, Admin API `sync_servers` → `sync_peers` (`serverIds` → `peerIds`, `servers`
   → `peers`), rake `ALL_SERVERS` → `ALL_PEERS`, `Sync::Client` → `Sync::Transports::Http`,
   `Sync::ConnectionError` → `Sync::Transport::Unreachable`, `Sync.enabled?` →
@@ -3233,7 +3233,7 @@ the releases).
   can issue one.
 - The `warp_engine.publish` payload carries `source` (`:ci` or `:sync`), and
   `PublishService#publish` takes a `source:` keyword (default `:ci`).
-- To prune the sync log, schedule `WarpEngine::SyncEventPruneJob`.
+- To prune the sync log, schedule `WarpEngine::Sync::EventPruneJob`.
 
 ## Upgrading to 4.1.6
 
@@ -3261,7 +3261,7 @@ Nothing to change in a host. The example stack pins its builder images to the da
 
 ## Upgrading to 4.1
 
-- New: `WarpEngine::DevReleasePruneJob` and the `dev_release_ttl_days` and
+- New: `WarpEngine::Publish::DevReleasePruneJob` and the `dev_release_ttl_days` and
   `dev_release_keep_branches` settings. The job is not scheduled by the engine; nothing changes
   until the host runs it.
 
@@ -3269,7 +3269,7 @@ Nothing to change in a host. The example stack pins its builder images to the da
 
 - Migration: `releases.channel` (`stable` by default, filled from every version: `dev-…` → `dev`,
   a pre-release → `beta`); run `db:migrate`.
-- `WarpEngine::Release.latest_non_dev` is gone: `WarpEngine::Release.latest(releases, channel:)`
+- `WarpEngine::Catalog::Release.latest_non_dev` is gone: `WarpEngine::Catalog::Release.latest(releases, channel:)`
   takes its place. A pre-release is no longer the latest release, nor offered by the outlets.
 - The catalog API lists no development builds any more and gives every release its `channel`;
   `?channel=beta` lets a newer pre-release be the latest.
@@ -3365,8 +3365,8 @@ those add the rest. Rails 8.1 is required (the engine's migrations always were 8
 
 - **No emoji in the admin.** The menu parent is `WarpEngine` (was `🌀 WarpEngine`) and
   the items carry plain labels; a host resource that hung under the old parent moves
-  with `menu parent: "WarpEngine"`. `WarpEngine::FileIcon.for` returns a
-  `WarpEngine::AdminIcons` name (`:folder`, `:gamepad`, …), `FileIcon.svg` the icon.
+  with `menu parent: "WarpEngine"`. `WarpEngine::Admin::FileIcon.for` returns a
+  `WarpEngine::Admin::Icons` name (`:folder`, `:gamepad`, …), `FileIcon.svg` the icon.
 - **The engine brings its admin assets.** `warp_engine/admin.css` and
   `warp_engine/admin.js` are registered with ActiveAdmin and precompiled; drop the
   copies of the file manager's styles (`fm-*`) and its picker script from the host.
@@ -3416,8 +3416,8 @@ Nothing a host has to change; the internals moved apart.
   `Platform#publish` replaces `platform.service.update`, and `Platform#service_class` is
   no more. A host platform registers with a block (see *Platforms of your own*); the
   `service:` form still works, deprecated.
-- **One CI-neutral template per platform**, `lib/warp_engine/ci/platforms/`, instead of
-  one per platform and adapter; `CI::PipelineConfig::BUILT_KINDS` and `VERSION_SOURCES`
+- **One CI-neutral template per platform**, `app/modules/ci/lib/platforms/`, instead of
+  one per platform and adapter; `Ci::PipelineConfig::BUILT_KINDS` and `VERSION_SOURCES`
   are gone (`Platform#built_kinds`, `Platform#version_source`). The rendered pipelines
   have the same steps, images, events and artifacts; the upload step now sends every kind
   the platform accepts when it is there, and copies `metadata.json` when the build did not.
@@ -3490,7 +3490,7 @@ Nothing a host has to change; the internals moved apart.
 
 - Every model is soft-deleted: a `deleted_at` column and the `kept` / `discarded` scopes
   of `WarpEngine::SoftDeletable`. Since 0.10 there is no `default_scope`, so a query does
-  not filter by itself: a host asks for `WarpEngine::Software.kept`, and a host upgrading
+  not filter by itself: a host asks for `WarpEngine::Catalog::Software.kept`, and a host upgrading
   from 0.9 or earlier adds `.kept` where it relied on the default scope.
 - The JSON shape is stable and intentionally bug-compatible with the project's
   former Go backend (Go zero-time timestamps, camelCase keys, legacy flat

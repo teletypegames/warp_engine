@@ -1,5 +1,4 @@
 require "rails_helper"
-require "warp_engine/portable_migrations"
 
 RSpec.describe WarpEngine::PortableMigrations do
   let(:adapter_class) do

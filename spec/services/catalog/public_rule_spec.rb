@@ -26,12 +26,12 @@ RSpec.describe WarpEngine::Catalog::PublicRule do
   end
 
   it "keeps what the access policy hides or gates" do
-    policy = instance_double(WarpEngine::AccessPolicy::Open, visible_software_scope: WarpEngine::Software.none)
+    policy = instance_double(WarpEngine::Access::Policy::Open, visible_software_scope: WarpEngine::Catalog::Software.none)
     allow(WarpEngine).to receive(:access_policy).and_return(policy)
     expect(rule.software_reason(software)).to eq("the access policy hides it")
 
     gated = Struct.new(:gated).new(true)
-    policy = instance_double(WarpEngine::AccessPolicy::Open, visible_software_scope: WarpEngine::Software.all, access_for: gated)
+    policy = instance_double(WarpEngine::Access::Policy::Open, visible_software_scope: WarpEngine::Catalog::Software.all, access_for: gated)
     allow(WarpEngine).to receive(:access_policy).and_return(policy)
     expect(rule.software_reason(software)).to eq("it is gated")
   end

@@ -1,33 +1,10 @@
 require "active_job/railtie"
+require "zeitwerk"
 
 require "blueprinter"
 require "apipie-rails"
 
 require "warp_engine/version"
-require "warp_engine/errors"
-require "warp_engine/names"
-require "warp_engine/release_channel"
-require "warp_engine/release_layout"
-require "warp_engine/admin_icons"
-require "warp_engine/sync"
-require "warp_engine/forks"
-require "warp_engine/activity_pub"
-require "warp_engine/local"
-require "warp_engine/configuration"
-require "warp_engine/platform"
-require "warp_engine/runtime"
-require "warp_engine/storage"
-require "warp_engine/access"
-require "warp_engine/access_policy"
-require "warp_engine/store_registry"
-require "warp_engine/clients"
-require "warp_engine/images"
-require "warp_engine/ci"
-require "warp_engine/scm"
-require "warp_engine/additional_resource"
-require "warp_engine/catalog_event"
-require "warp_engine/feeds"
-require "warp_engine/admin_api"
 
 # WarpEngine is the mountable Rails engine behind a game catalog: it ingests CI
 # builds of software titles, stores their releases and assets, and serves them
@@ -79,19 +56,19 @@ module WarpEngine
     Storage.adapter
   end
 
-  # Returns the configured image adapter (see WarpEngine::Images.adapter).
+  # Returns the configured image adapter (see WarpEngine::Catalog::Images.adapter).
   def self.images
-    Images.adapter
+    WarpEngine::Catalog::Images.adapter
   end
 
-  # Returns the configured CI adapter (see WarpEngine::CI.adapter).
+  # Returns the configured CI adapter (see WarpEngine::Ci.adapter).
   def self.ci
-    CI.adapter
+    Ci.adapter
   end
 
-  # Returns the configured access policy (see WarpEngine::AccessPolicy.current).
+  # Returns the configured access policy (see WarpEngine::Access::Policy.current).
   def self.access_policy
-    AccessPolicy.current
+    WarpEngine::Access::Policy.current
   end
 
   # Returns +true+ when the host configured an +access_token_owner_class+, which
@@ -99,6 +76,46 @@ module WarpEngine
   def self.identity_configured?
     config.access_token_owner_class.present?
   end
+
+  # The layers of a module (<tt>app/modules/MODULE/LAYER</tt>) that the host's
+  # Rails autoloader loads and reloads; WarpEngine::Engine pushes each of them
+  # into the module's namespace. The rest of a module is its +lib+: what
+  # WarpEngine.loader loads once, when the gem is required.
+  RELOADABLE_LAYERS = %w[controllers models repositories services serializers dtos forms jobs concerns].freeze
+
+  # The layer of a module that holds its ActiveAdmin resources, loaded by
+  # ActiveAdmin rather than by an autoloader.
+  ACTIVE_ADMIN_LAYER = "active_admin".freeze
+
+  # The modules' directory: <tt>app/modules</tt> of the gem.
+  MODULES_DIR = File.expand_path("../app/modules", __dir__)
+
+  # Returns the Zeitwerk loader of the code that is loaded once: the modules'
+  # files (<tt>app/modules/MODULE.rb</tt>) and their +lib+ layers, the +core+
+  # module's into WarpEngine itself.
+  def self.loader
+    @loader ||= Zeitwerk::Loader.new.tap do |loader|
+      loader.tag = "warp_engine"
+      loader.inflector.inflect(
+        "dsl" => "DSL", "activity_pub_dsl" => "ActivityPubDSL", "additional_resource_dsl" => "AdditionalResourceDSL",
+        "admin_api_dsl" => "AdminApiDSL", "ci_dsl" => "CIDSL", "forks_dsl" => "ForksDSL", "local_dsl" => "LocalDSL",
+        "schema_dsl" => "SchemaDSL", "sync_dsl" => "SyncDSL"
+      )
+      loader.push_dir(MODULES_DIR, namespace: WarpEngine)
+      loader.collapse("#{MODULES_DIR}/core")
+      loader.collapse("#{MODULES_DIR}/*/lib")
+      (RELOADABLE_LAYERS + [ ACTIVE_ADMIN_LAYER ]).each { |layer| loader.ignore("#{MODULES_DIR}/*/#{layer}") }
+      loader.ignore("#{MODULES_DIR}/core/lib/errors.rb")
+      loader.ignore("#{MODULES_DIR}/platform/lib/builtin.rb")
+      loader.ignore("#{MODULES_DIR}/platform/lib/graphics/*.rb")
+      loader.ignore("#{MODULES_DIR}/platform/lib/runtime/builtin.rb")
+    end
+  end
 end
 
-require "warp_engine/engine"
+require_relative "../app/modules/core/lib/errors"
+WarpEngine.loader.setup
+WarpEngine.loader.eager_load
+Dir[File.join(WarpEngine::MODULES_DIR, "platform/lib/graphics/*.rb")].sort.each { |file| require file }
+require_relative "../app/modules/platform/lib/runtime/builtin"
+require_relative "../app/modules/platform/lib/builtin"

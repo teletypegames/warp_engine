@@ -51,7 +51,7 @@ RSpec.describe "Device sign-in", type: :request do
       post "/api/auth/device", params: { client_name: "laptop" }
       json = JSON.parse(response.body)
 
-      WarpEngine::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
+      WarpEngine::Access::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
 
       body = JSON.parse(response.body)
@@ -62,7 +62,7 @@ RSpec.describe "Device sign-in", type: :request do
     it "does not repeat the token on a second poll" do
       post "/api/auth/device", params: { client_name: "laptop" }
       json = JSON.parse(response.body)
-      WarpEngine::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
+      WarpEngine::Access::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
 
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
@@ -75,7 +75,7 @@ RSpec.describe "Device sign-in", type: :request do
     it "reports a denied grant as denied" do
       post "/api/auth/device", params: { client_name: "laptop" }
       json = JSON.parse(response.body)
-      WarpEngine::DeviceGrantService.new.deny(user_code: json["userCode"])
+      WarpEngine::Access::DeviceGrantService.new.deny(user_code: json["userCode"])
 
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
 
@@ -85,7 +85,7 @@ RSpec.describe "Device sign-in", type: :request do
     it "reports an expired grant as expired" do
       post "/api/auth/device", params: { client_name: "laptop" }
       json = JSON.parse(response.body)
-      WarpEngine::DeviceGrant.last.update!(expires_at: 1.minute.ago)
+      WarpEngine::Access::DeviceGrant.last.update!(expires_at: 1.minute.ago)
 
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
 
@@ -101,17 +101,17 @@ RSpec.describe "Device sign-in", type: :request do
     it "will not approve the same code twice" do
       post "/api/auth/device", params: { client_name: "laptop" }
       code = JSON.parse(response.body)["userCode"]
-      WarpEngine::DeviceGrantService.new.approve(user_code: code, subject: owner)
+      WarpEngine::Access::DeviceGrantService.new.approve(user_code: code, subject: owner)
 
-      expect { WarpEngine::DeviceGrantService.new.approve(user_code: code, subject: owner) }
-        .to raise_error(WarpEngine::DeviceGrantService::UnknownCode)
+      expect { WarpEngine::Access::DeviceGrantService.new.approve(user_code: code, subject: owner) }
+        .to raise_error(WarpEngine::Access::DeviceGrantService::UnknownCode)
     end
 
     it "accepts the user code however a person typed it" do
       post "/api/auth/device", params: { client_name: "laptop" }
       code = JSON.parse(response.body)["userCode"]
 
-      grant = WarpEngine::DeviceGrantService.new.approve(
+      grant = WarpEngine::Access::DeviceGrantService.new.approve(
         user_code: code.downcase.delete("-"), subject: owner
       )
 
@@ -125,14 +125,14 @@ RSpec.describe "Device sign-in", type: :request do
     let(:token) do
       post "/api/auth/device", params: { client_name: "laptop" }
       json = JSON.parse(response.body)
-      WarpEngine::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
+      WarpEngine::Access::DeviceGrantService.new.approve(user_code: json["userCode"], subject: owner)
       post "/api/auth/device/token", params: { device_code: json["deviceCode"] }
       JSON.parse(response.body)["token"]
     end
 
     it "belongs to the subject who approved it, and may only read the catalog" do
       token
-      record = WarpEngine::ApplicationToken.last
+      record = WarpEngine::Access::ApplicationToken.last
 
       expect(record.owner).to eq(owner)
       expect(record.scopes).to eq([ "catalog" ])
@@ -141,7 +141,7 @@ RSpec.describe "Device sign-in", type: :request do
     it "is not accepted as a publishing credential" do
       token
 
-      expect(WarpEngine::ApplicationToken.authenticate(token, required_scope: "update")).to be_nil
+      expect(WarpEngine::Access::ApplicationToken.authenticate(token, required_scope: "update")).to be_nil
     end
 
     it "identifies the subject on a catalog request" do
@@ -149,7 +149,7 @@ RSpec.describe "Device sign-in", type: :request do
       seen = nil
       policy = Class.new do
         def initialize(sink) = @sink = sink
-        def visible_software_scope(subject: nil) = WarpEngine::Software.all
+        def visible_software_scope(subject: nil) = WarpEngine::Catalog::Software.all
         def access_for(software:, subject: nil)
           @sink.call(subject)
           WarpEngine::Access::OPEN
@@ -169,7 +169,7 @@ RSpec.describe "Device sign-in", type: :request do
       get "/api/software", headers: { "Authorization" => value }
 
       expect(response).to have_http_status(:ok)
-      expect(WarpEngine::ApplicationToken.last.last_used_at).to be_nil
+      expect(WarpEngine::Access::ApplicationToken.last.last_used_at).to be_nil
     end
 
     it "stops working once revoked" do
@@ -178,7 +178,7 @@ RSpec.describe "Device sign-in", type: :request do
       delete "/api/auth/token", headers: { "Authorization" => "Bearer #{value}" }
 
       expect(response).to have_http_status(:no_content)
-      expect(WarpEngine::ApplicationToken.authenticate(value, required_scope: "catalog")).to be_nil
+      expect(WarpEngine::Access::ApplicationToken.authenticate(value, required_scope: "catalog")).to be_nil
     end
 
     it "refuses to revoke without a token" do
@@ -194,7 +194,7 @@ RSpec.describe "Device sign-in", type: :request do
       sink = seen
       Class.new do
         def initialize(sink) = @sink = sink
-        def visible_software_scope(subject: nil) = WarpEngine::Software.all
+        def visible_software_scope(subject: nil) = WarpEngine::Catalog::Software.all
         def access_for(software:, subject: nil)
           @sink << subject
           WarpEngine::Access::OPEN

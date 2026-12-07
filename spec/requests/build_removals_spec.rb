@@ -4,8 +4,8 @@ require_relative "../support/sync_helpers"
 RSpec.describe "DELETE /build/release", type: :request do
   include SyncHelpers
 
-  let(:them) { WarpEngine::SyncPeer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
-  let(:other) { WarpEngine::SyncPeer.create!(label: "Other", outbound_enabled: false, inbound_enabled: true) }
+  let(:them) { WarpEngine::Sync::Peer.create!(label: "Them", outbound_enabled: false, inbound_enabled: true) }
+  let(:other) { WarpEngine::Sync::Peer.create!(label: "Other", outbound_enabled: false, inbound_enabled: true) }
   let(:sync_token) { them.issue_inbound_token! }
   let(:software) { create(:software, name: "game", platform: "tic80", status: "released") }
 
@@ -30,7 +30,7 @@ RSpec.describe "DELETE /build/release", type: :request do
 
     expect(remove(name: "game", version: "1.1")).to eq("removed" => %w[1.1], "software" => true)
     expect(software.reload).to be_discarded
-    expect(WarpEngine::SyncEvent.last).to have_attributes(direction: "inbound", step: "remove", status: "succeeded")
+    expect(WarpEngine::Sync::Event.last).to have_attributes(direction: "inbound", step: "remove", status: "succeeded")
   end
 
   it "removes only the peer's own releases when the software goes" do
@@ -39,7 +39,7 @@ RSpec.describe "DELETE /build/release", type: :request do
     pushed("3.0", by: other)
 
     expect(remove(name: "game")).to eq("removed" => %w[1.0], "software" => false)
-    expect(software.releases.reload).to contain_exactly(local, WarpEngine::Release.find_by(version: "3.0"))
+    expect(software.releases.reload).to contain_exactly(local, WarpEngine::Catalog::Release.find_by(version: "3.0"))
   end
 
   it "refuses what the peer did not push here, and answers 404 for what is not here" do

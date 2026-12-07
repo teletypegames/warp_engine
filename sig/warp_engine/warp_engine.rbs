@@ -8,8 +8,8 @@ module WarpEngine
   end
 
   def self.storage: () -> (Object & Storage::_Adapter)
-  def self.images: () -> (Object & Images::_Adapter)
-  def self.ci: () -> (Object & CI::_Adapter)
-  def self.access_policy: () -> (Object & AccessPolicy::_Policy)
-  def self.scm: () -> (Object & Scm::_Adapter)
+  def self.images: () -> (Object & Catalog::Images::_Adapter)
+  def self.ci: () -> (Object & Ci::_Adapter)
+  def self.access_policy: () -> (Object & Access::Policy::_Policy)
+  def self.scm: () -> (Object & Ci::Scm::_Adapter)
 end

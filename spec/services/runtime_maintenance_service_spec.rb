@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/runtime_helpers"
 
-RSpec.describe WarpEngine::RuntimeMaintenanceService do
+RSpec.describe WarpEngine::Platform::RuntimeMaintenanceService do
   let(:tmpdir) { Dir.mktmpdir }
   let(:service) { described_class.new }
   let(:runtime_files) do

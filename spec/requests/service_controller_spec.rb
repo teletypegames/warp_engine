@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "GET /api/service", type: :request do
-  after { WarpEngine::AccessPolicy.reset! }
+  after { WarpEngine::Access::Policy.reset! }
 
   it "names the engine and its version" do
     get "/api/service"
@@ -62,7 +62,7 @@ RSpec.describe "GET /api/service", type: :request do
 
   it "reports a configured policy as a catalog that can gate" do
     policy = Class.new do
-      def visible_software_scope(subject: nil) = WarpEngine::Software.all
+      def visible_software_scope(subject: nil) = WarpEngine::Catalog::Software.all
       def access_for(software:, subject: nil) = WarpEngine::Access::OPEN
       def authorize_download(asset: nil, subject: nil, request: nil) = WarpEngine::Access::Grant::OPEN
     end.new

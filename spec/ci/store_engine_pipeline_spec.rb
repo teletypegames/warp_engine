@@ -5,7 +5,7 @@ RSpec.describe "store engine pipelines" do
   %w[batocera retroarch].each do |host|
     describe host do
       def render(host)
-        WarpEngine::CI::Woodpecker::PipelineConfig
+        WarpEngine::Ci::Woodpecker::PipelineConfig
           .new(platforms: { host => { builder: "registry.example/store-engine-builder:1", tools: "registry.example/ci-tools:1" } })
           .render(platform: host, name: "we-#{host}", update_server: "https://games.example")
       end

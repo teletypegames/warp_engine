@@ -1,7 +1,7 @@
 namespace :warp_engine do
   namespace :sync do
     find_peer = lambda do |key|
-      WarpEngine::SyncPeer.kept.find_by(label: key) || WarpEngine::SyncPeer.kept.find_by(id: key)
+      WarpEngine::Sync::Peer.kept.find_by(label: key) || WarpEngine::Sync::Peer.kept.find_by(id: key)
     end
 
     desc "Push releases to a sync peer (by label or id; ALL_PEERS=1 for every outbound one): the newest allowed " \
@@ -9,7 +9,7 @@ namespace :warp_engine do
          "filters out; CHANNELS, SOFTWARES (or the second argument), PLATFORMS, CATEGORIES and STATUSES narrow it " \
          "(comma separated); FORCE=1 sends again what the peer has; DRY_RUN=1 only lists"
     task :push, %i[peer software] => :environment do |_task, args|
-      peers = ENV["ALL_PEERS"] == "1" ? WarpEngine::SyncPeer.outbound.order(:label).to_a : [ find_peer.call(args[:peer]) ].compact
+      peers = ENV["ALL_PEERS"] == "1" ? WarpEngine::Sync::Peer.outbound.order(:label).to_a : [ find_peer.call(args[:peer]) ].compact
       abort "No sync peer #{args[:peer].inspect}" if peers.empty?
 
       criteria = WarpEngine::Sync::Criteria.build(
@@ -18,7 +18,7 @@ namespace :warp_engine do
         categories: ENV["CATEGORIES"], statuses: ENV["STATUSES"], skip_existing: ENV["FORCE"] != "1"
       )
       puts "#{peers.map(&:label).join(', ')}: #{criteria.summary}"
-      service = WarpEngine::SyncService.new
+      service = WarpEngine::Sync::SyncService.new
       if ENV["DRY_RUN"] == "1"
         plan = service.plan(criteria)
         plan.releases.each { |release| puts "  would push #{release.software.name} #{release.version}" }
@@ -29,7 +29,7 @@ namespace :warp_engine do
         result.skipped.each { |line| puts "  skipped #{line}" }
         puts "#{result.queued} push(es) queued"
       end
-    rescue WarpEngine::SyncService::DisabledError, ArgumentError => e
+    rescue WarpEngine::Sync::SyncService::DisabledError, ArgumentError => e
       abort e.message
     end
 
@@ -38,7 +38,7 @@ namespace :warp_engine do
       peer = find_peer.call(args[:peer])
       abort "No sync peer #{args[:peer].inspect}" if peer.nil?
 
-      result = WarpEngine::SyncService.new.check(peer)
+      result = WarpEngine::Sync::SyncService.new.check(peer)
       puts "#{peer.label}: #{result.message}#{" (WarpEngine #{result.version})" if result.version}"
       exit 1 unless result.ok
     end
@@ -57,7 +57,7 @@ namespace :warp_engine do
 
     desc "Delete the sync events older than event_retention_days"
     task prune: :environment do
-      puts "#{WarpEngine::SyncService.new.prune_events} sync event(s) deleted"
+      puts "#{WarpEngine::Sync::SyncService.new.prune_events} sync event(s) deleted"
     end
   end
 end

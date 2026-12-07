@@ -1,7 +1,7 @@
 require "rails_helper"
 require "webmock/rspec"
 
-RSpec.describe WarpEngine::Scm::Gitea do
+RSpec.describe WarpEngine::Ci::Scm::Gitea do
   subject(:scm) { described_class.new(url: "https://git.example/", token: "t0k", owner: "games") }
 
   it "creates an empty repository in the organisation" do
@@ -23,13 +23,13 @@ RSpec.describe WarpEngine::Scm::Gitea do
       .to_return(status: 409, body: { message: "The repository with the same name already exists." }.to_json)
 
     expect { scm.create_repo(name: "rabbit") }
-      .to raise_error(WarpEngine::Scm::Error, "Gitea answered 409: The repository with the same name already exists.")
+      .to raise_error(WarpEngine::Ci::Scm::Error, "Gitea answered 409: The repository with the same name already exists.")
   end
 
   it "is chosen by the configuration, and absent without one" do
     config = WarpEngine::Configuration.new
     allow(WarpEngine).to receive(:config).and_return(config)
-    expect(WarpEngine.scm).to be_a(WarpEngine::Scm::Null)
+    expect(WarpEngine.scm).to be_a(WarpEngine::Ci::Scm::Null)
 
     config.scm :gitea, url: "https://git.example", token: "t", owner: "games"
     expect(WarpEngine.scm).to be_a(described_class).and(have_attributes(owner: "games", configured?: true))

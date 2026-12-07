@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Runtime do
+RSpec.describe WarpEngine::Platform::Runtime do
   describe "the builtin runtimes" do
     it "ships EmulatorJS, downloaded with a checksum per file, and TIC-80, uploaded by a build" do
       expect(described_class.names).to include("emulatorjs", "tic80")
@@ -90,7 +90,7 @@ RSpec.describe WarpEngine::Runtime do
     end
   end
 
-  describe WarpEngine::Runtime::Template do
+  describe WarpEngine::Platform::Runtime::Template do
     it "escapes a value for HTML and writes JSON that cannot close a script" do
       html = described_class.render("<h1>{{ title }}</h1><script>x = {{ json params.name }}; y = {{ json missing }}</script>",
                                     "title" => "A & <B>", "params" => { "name" => "</script>" })

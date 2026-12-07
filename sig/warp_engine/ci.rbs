@@ -1,5 +1,5 @@
 module WarpEngine
-  module CI
+  module Ci
     class Error < WarpEngine::Error
     end
 

@@ -11,7 +11,7 @@ RSpec.describe "Admin API feeds", type: :request do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ assembly64 ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::SoftwareStatus.seed_defaults!
+    WarpEngine::Catalog::SoftwareStatus.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }
@@ -21,7 +21,7 @@ RSpec.describe "Admin API feeds", type: :request do
     path = File.join(container, "#{name}.prg")
     File.binwrite(path, name)
     release = create(:release, software: software, version: "1.0")
-    WarpEngine::ReleaseAsset.create!(release: release, kind: "package", path: path)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "package", path: path)
     software
   end
 

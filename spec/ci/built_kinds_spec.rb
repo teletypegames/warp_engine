@@ -56,10 +56,10 @@ shared_examples "pipeline config built kinds" do |config_class|
   end
 end
 
-RSpec.describe WarpEngine::CI::Woodpecker::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Woodpecker::PipelineConfig do
   include_examples "pipeline config built kinds", described_class
 end
 
-RSpec.describe WarpEngine::CI::Gitlab::PipelineConfig do
+RSpec.describe WarpEngine::Ci::Gitlab::PipelineConfig do
   include_examples "pipeline config built kinds", described_class
 end

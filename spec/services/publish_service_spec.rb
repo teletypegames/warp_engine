@@ -1,18 +1,18 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::PublishService do
+RSpec.describe WarpEngine::Publish::PublishService do
   describe "#publish" do
     it "raises ArgumentError for unsupported platform" do
-      input = WarpEngine::PublishInputDto.new(platform: "unknown", name: "game", version: "1.0")
+      input = WarpEngine::Publish::PublishInputDto.new(platform: "unknown", name: "game", version: "1.0")
 
       expect { described_class.new.publish(input) }.to raise_error(ArgumentError, /Unsupported platform/)
     end
 
     %w[tic80 godot phaser].each do |name|
       it "publishes #{name} through its platform" do
-        input = WarpEngine::PublishInputDto.new(platform: name, name: "game", version: "1.0")
+        input = WarpEngine::Publish::PublishInputDto.new(platform: name, name: "game", version: "1.0")
         allow(WarpEngine::Publish::Publisher).to receive(:new).and_call_original
-        allow_any_instance_of(WarpEngine::Publish::Publisher).to receive(:publish).and_return(WarpEngine::Release.new)
+        allow_any_instance_of(WarpEngine::Publish::Publisher).to receive(:publish).and_return(WarpEngine::Catalog::Release.new)
 
         described_class.new.publish(input)
 
@@ -21,8 +21,8 @@ RSpec.describe WarpEngine::PublishService do
     end
 
     describe "instrumentation" do
-      let(:input) { WarpEngine::PublishInputDto.new(platform: "tic80", name: "game", version: "1.0") }
-      let(:release) { WarpEngine::Release.new(version: "1.0") }
+      let(:input) { WarpEngine::Publish::PublishInputDto.new(platform: "tic80", name: "game", version: "1.0") }
+      let(:release) { WarpEngine::Catalog::Release.new(version: "1.0") }
 
       before do
         allow(WarpEngine::Platform).to receive(:find!).and_call_original

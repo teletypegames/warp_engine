@@ -160,7 +160,7 @@ RSpec.describe WarpEngine::Configuration::DSL do
       end
 
       adapter = config.ci_adapter
-      expect(adapter).to be_a(WarpEngine::CI::Woodpecker::Adapter)
+      expect(adapter).to be_a(WarpEngine::Ci::Woodpecker::Adapter)
       expect(adapter.url).to eq("https://ci.example.org")
       expect(adapter).to be_configured
       expect(adapter.platforms).to eq(
@@ -190,7 +190,7 @@ RSpec.describe WarpEngine::Configuration::DSL do
     it "builds a GitLab adapter" do
       apply { ci(:gitlab) { webhook_secret "x" } }
 
-      expect(config.ci_adapter).to be_a(WarpEngine::CI::Gitlab::Adapter)
+      expect(config.ci_adapter).to be_a(WarpEngine::Ci::Gitlab::Adapter)
     end
 
     {

@@ -1,12 +1,12 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Software, "forks" do
+RSpec.describe WarpEngine::Catalog::Software, "forks" do
   let(:software) { create(:software) }
 
   it "is forkable only with a public source and the author's consent" do
     expect(software).not_to be_forkable
 
-    link = WarpEngine::SoftwareSource.create!(software: software, url: "https://git.example/a.git")
+    link = WarpEngine::Catalog::SoftwareSource.create!(software: software, url: "https://git.example/a.git")
     expect(software.reload).not_to be_forkable
 
     link.update_columns(public: true)

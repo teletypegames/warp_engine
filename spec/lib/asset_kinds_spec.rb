@@ -16,13 +16,13 @@ RSpec.describe WarpEngine::AssetKinds do
   it "stores an asset sent with the old kind name under the new one" do
     release = create(:release, software: create(:software, platform: "c64"), version: "1.0.0")
 
-    asset = WarpEngine::ReleaseAsset.create!(release: release, kind: "cartridge", path: "/softwares/x.prg")
+    asset = WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "cartridge", path: "/softwares/x.prg")
 
     expect(asset.reload.kind).to eq("package")
   end
 
   it "turns off a kind named the old way" do
-    software = WarpEngine::Software.new(platform: "tic80", disabled_kinds: "web, cartridge")
+    software = WarpEngine::Catalog::Software.new(platform: "tic80", disabled_kinds: "web, cartridge")
 
     expect(software.disabled_kinds).to eq(%w[web package])
   end

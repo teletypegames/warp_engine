@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Release, type: :model do
+RSpec.describe WarpEngine::Catalog::Release, type: :model do
   it { should belong_to(:software) }
   it { should have_many(:downloads) }
 

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::CiRepository do
+RSpec.describe WarpEngine::Ci::Repository do
   describe "validations" do
     subject { build(:ci_repository) }
 
@@ -16,7 +16,7 @@ RSpec.describe WarpEngine::CiRepository do
       expect(repo.errors[:platform]).to be_present
     end
 
-    WarpEngine::PlatformLink::SUPPORTED_PLATFORMS.each do |p|
+    WarpEngine::Catalog::PlatformLink::SUPPORTED_PLATFORMS.each do |p|
       it "accepts #{p}" do
         repo = build(:ci_repository, platform: p)
         expect(repo).to be_valid
@@ -24,7 +24,7 @@ RSpec.describe WarpEngine::CiRepository do
     end
 
     it "accepts the unknown placeholder platform" do
-      repo = build(:ci_repository, platform: WarpEngine::CiRepository::UNKNOWN_PLATFORM)
+      repo = build(:ci_repository, platform: WarpEngine::Ci::Repository::UNKNOWN_PLATFORM)
       expect(repo).to be_valid
     end
   end

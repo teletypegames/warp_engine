@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::AdditionalResource do
+RSpec.describe WarpEngine::Feeds::AdditionalResource do
   let(:descriptor) do
     described_class.new(
       subject: :software,

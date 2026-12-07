@@ -1,7 +1,7 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::ApplicationTokenService do
-  let(:ci) { instance_double(WarpEngine::CI::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
+RSpec.describe WarpEngine::Access::ApplicationTokenService do
+  let(:ci) { instance_double(WarpEngine::Ci::Woodpecker::Adapter, configured?: true, name: "Woodpecker") }
   let(:owner) { create(:test_owner) }
 
   subject(:service) { described_class.new(ci: ci) }

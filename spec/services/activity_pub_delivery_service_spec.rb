@@ -1,13 +1,13 @@
 require "rails_helper"
 require_relative "../support/activity_pub_helpers"
 
-RSpec.describe WarpEngine::ActivityPubDeliveryService do
+RSpec.describe WarpEngine::ActivityPub::DeliveryService do
   include ActivityPubHelpers
 
   subject(:service) { described_class.new }
 
-  let(:actor) { WarpEngine::ActivityPubService.new.instance_actor }
-  let(:delivery) { WarpEngine::ApDelivery.create!(ap_actor: actor, activity_type: "Create", inbox: "https://social.example/inbox", payload: '{"type":"Create"}') }
+  let(:actor) { WarpEngine::ActivityPub::CatalogService.new.instance_actor }
+  let(:delivery) { WarpEngine::ActivityPub::Delivery.create!(ap_actor: actor, activity_type: "Create", inbox: "https://social.example/inbox", payload: '{"type":"Create"}') }
 
   before { configure_activity_pub }
 
