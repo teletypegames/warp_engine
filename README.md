@@ -2884,6 +2884,13 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 11.3
+
+Nothing to change. The C64 graphics profile has a new preset, *Bitmap set (multicolor)*
+(`bitmap_set_multicolor`), with the `bitmap_set` export: multicolor bitmaps, one a frame, over
+a shared base picture, written as the base and each frame's changed cells (WarpEngine
+Toolbox 2.22+ writes it).
+
 ## Upgrading to 11.2
 
 Nothing to change. The C64 graphics profile has a new preset, *Character screens

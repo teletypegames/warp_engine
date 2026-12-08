@@ -29,6 +29,15 @@ module WarpEngine
   # characters by code and (colors: char) their color RAM values, the row
   # colors, and per frame the character codes (and with colors: cell a
   # color map), packed as the packed picture's tables unless raw.
+  #
+  # A bitmap set is multicolor bitmaps, one a frame, over a shared base
+  # picture, for games that animate by copying only the cells that change;
+  # every cell keeps one color RAM value through all frames. The export
+  # entry gives the region ("column,row,width,height" in cells), the base
+  # frame, the parts and optionally unions ("name:frames" each) and files
+  # ("suffix:block,..." each). The export writes the base's bitmap, screen
+  # and color RAM, per part and union the runs of its cells, and per frame
+  # of a part its changed cells.
   Platform.graphics :c64 do
     palette :pepto, "Pepto", fixed: true, colors: %w[
       000000 ffffff 68372b 70a4b2 6f3d86 588d43 352879 b8c76f
@@ -52,6 +61,7 @@ module WarpEngine
     preset :figure_hires,       "Cell figure (hires)",         size: [ 64, 64 ], transparent: true, cell: { size: [ 8, 8 ], colors: 2 }, export: :cell_figure
     preset :figure_multicolor,  "Cell figure (multicolor)",    size: [ 32, 64 ], ratio: [ 2, 1 ], transparent: true, cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :cell_figure
     preset :screens_multicolor, "Character screens (multicolor)", size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 3 }, export: :screen_set
+    preset :bitmap_set_multicolor, "Bitmap set (multicolor)",     size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 1 }, export: :bitmap_set
 
     export :sprite_hires,      bpp: 1, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
     export :sprite_multicolor, bpp: 2, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
@@ -61,6 +71,7 @@ module WarpEngine
     export :packed_picture,    encoder: :cell_dictionary, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :cell_figure,       encoder: :cell_figure, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :screen_set,        encoder: :screen_set, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
+    export :bitmap_set,        encoder: :bitmap_set, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
     export :charscreen,        encoder: :tilemap, bpp: 1, order: :msb, layout: [ :tiles, 8, 8 ], wrappers: %i[acme c bin], dir: "gfx"
   end
 end
