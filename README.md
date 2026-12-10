@@ -419,6 +419,9 @@ and a client draws no category axis until a catalog publishes one. `directory_na
 title's file on a directory (see *Directories*); a publish without it keeps the one set in the admin.
 `notes` (plain text, at most 2000 characters, longer is cut) are the release notes of that version: they are kept
 on the release, not the software, are its `notes` in the catalog, and go into the release's ActivityPub post.
+The generated pipelines fill them in: when the repository has a `RELEASE_NOTES.md` and the metadata has no
+`notes`, the upload step takes the section whose heading is the version (`## 1.2.0`, `## v1.2.0 - 2026-12-10`) when
+the file is a changelog of versions, and the whole file otherwise (`scripts/notes.sh`, needs `jq`).
 
 **Statuses and categories are a vocabulary in the database**, not a list in the code:
 `WarpEngine::Catalog::SoftwareStatus` (key, label, position, `default_visible`, `badge`) and
@@ -2487,6 +2490,7 @@ WarpEngine.configure do
     # blocked_domains %w[spam.example]
     # inbox_requests_per_minute 120, delivery_retention_days 30, timeout 10
     # follow_engines true      take the posts of the engines the catalog follows
+    # on_reply { |reply| ... } what gets a reply to a post (default: replies are dropped)
   end
 end
 ```
@@ -2520,8 +2524,16 @@ the files stay there — listed at `GET /api/remote_releases` unless an administ
 posts of the releases already published, without sending them, so the outbox is full and the newest
 is pinned when the first follower comes.
 
-The catalog API gives each software its address as `fediverse: { handle, url }` (`null` without an
-actor). The Admin API manages it under `/ap_actors`, `/ap_notes`, `/ap_deliveries`,
+**Replies.** A reply to a post (a `Note` whose `inReplyTo` is one of ours) is never kept by the
+engine. When the host sets `on_reply`, a job calls it with a `WarpEngine::Feeds::ActivityPub::Reply`:
+the `software` (name) and its `title`, the `note_url` it answers, the reply's `url`, its `author`
+(`user@host`) and `author_url`, its `text` (plain, at most 2000 characters) and `published_at`. The
+host decides where it goes (a feedback desk, a moderation queue); an error of the handler is logged.
+Blocked domains and the inbox rate limit apply as to every activity.
+
+The catalog API gives each software its address and its echo as
+`fediverse: { handle, url, followers, likes, boosts }` (`null` without an actor): how many follow
+the actor, and how many likes and boosts its posts got. The Admin API manages it under `/ap_actors`, `/ap_notes`, `/ap_deliveries`,
 `/ap_blocked_domains`, `/ap_remote_follows` and `/ap_remote_releases` (409 while off).
 
 `/.well-known/nodeinfo` links the NodeInfo 2.1 document (`/ap/nodeinfo/2.1`: the software, its version,
@@ -2883,6 +2895,14 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 11.4
+
+Nothing to migrate. The catalog envelope's `api` is 10: a software's `fediverse` carries `followers`,
+`likes` and `boosts`. `activity_pub { on_reply { |reply| ... } }` gets the replies to the posts (see
+*ActivityPub*), which were dropped before and still are without it. The upload step of the generated
+pipelines puts `RELEASE_NOTES.md` into the metadata's `notes` (the section of the version in a
+changelog) and installs `jq` beside `curl` when it runs without a tools image.
 
 ## Upgrading to 11.3
 

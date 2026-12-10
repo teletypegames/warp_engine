@@ -1,0 +1,30 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # What a host sets as on_reply: it gets each reply to a post.
+      interface _ReplyHandler
+        def call: (Reply reply) -> untyped
+      end
+
+      # A fediverse reply to a post of a software, as the host's on_reply gets it.
+      class Reply < Data
+        TEXT_LENGTH: Integer
+
+        attr_reader software: String
+        attr_reader title: String
+        attr_reader note_url: String
+        attr_reader url: String
+        attr_reader author: String
+        attr_reader author_url: String
+        attr_reader text: String
+        attr_reader published_at: Time?
+
+        def self.new: (software: String, title: String, note_url: String, url: String, author: String, author_url: String,
+                       text: String, published_at: Time?) -> instance
+        def self.plain_text: (String? html) -> String
+        def self.from_job: (Hash[String, untyped] hash) -> Reply
+        def to_job: () -> Hash[String, untyped]
+      end
+    end
+  end
+end

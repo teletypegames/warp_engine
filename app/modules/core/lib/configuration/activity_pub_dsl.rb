@@ -64,6 +64,12 @@ module WarpEngine
 
       # Treats private and loopback addresses as public (or not with +false+).
       def allow_private_hosts(value = true) = @settings.allow_private_hosts = value
+
+      # Sets what gets a reply to a post: +handler+ (anything that answers
+      # +call+) or the block, called with a WarpEngine::Feeds::ActivityPub::Reply.
+      #
+      #   on_reply { |reply| Feedback.deliver(reply) }
+      def on_reply(handler = nil, &block) = @settings.on_reply = handler || block
     end
   end
 end

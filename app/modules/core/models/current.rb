@@ -16,6 +16,19 @@ module WarpEngine
     # to WarpEngine::Feeds::ActivityPub::Actor, or +nil+ until #fediverse_actor first loads them.
     attribute :fediverse_actors
 
+    # How many follow each fediverse actor and how many likes and boosts its
+    # posts got, as a Hash of actor id to <tt>{ followers:, likes:, boosts: }</tt>,
+    # or +nil+ until #fediverse_counts first loads them.
+    attribute :fediverse_reactions
+
+    # Returns how many follow +actor+ (a WarpEngine::Feeds::ActivityPub::Actor)
+    # and how many likes and boosts its posts got, as
+    # <tt>{ followers:, likes:, boosts: }</tt>.
+    def fediverse_counts(actor)
+      self.fediverse_reactions ||= load_fediverse_counts
+      fediverse_reactions.fetch(actor.id, { followers: 0, likes: 0, boosts: 0 })
+    end
+
     # Returns the enabled WarpEngine::Feeds::ActivityPub::Actor of +software+, or +nil+ (always
     # +nil+ while WarpEngine::Feeds::ActivityPub is off).
     def fediverse_actor(software)
@@ -51,6 +64,15 @@ module WarpEngine
     end
 
     private
+
+    def load_fediverse_counts
+      followers = Feeds::ActivityPub::FollowerRepository.counts_by_actor
+      reactions = Feeds::ActivityPub::NoteRepository.reaction_totals_by_actor
+      (followers.keys | reactions.keys).to_h do |id|
+        likes, boosts = reactions.fetch(id, [ 0, 0 ])
+        [ id, { followers: followers.fetch(id, 0), likes: likes, boosts: boosts } ]
+      end
+    end
 
     def load_fork_counts
       counts = Hash.new(0)

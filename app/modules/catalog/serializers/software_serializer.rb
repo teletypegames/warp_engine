@@ -45,7 +45,8 @@ module WarpEngine
       field(:forksCount) { |sw| Current.fork_count(sw) }
       field(:fediverse) { |sw|
         actor = Current.fediverse_actor(sw)
-        actor && { handle: "@#{actor.handle}@#{Feeds::ActivityPub.domain}", url: Feeds::ActivityPub.actor_url(actor.id) }
+        actor && { handle: "@#{actor.handle}@#{Feeds::ActivityPub.domain}", url: Feeds::ActivityPub.actor_url(actor.id),
+                   **Current.fediverse_counts(actor) }
       }
       field(:platformLinks) { |sw| PlatformLinkSerializer.render_as_hash(PlatformLinkRepository.for_platform(sw.platform)) }
       field(:imageUrl) { |sw|

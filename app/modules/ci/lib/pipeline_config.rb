@@ -349,10 +349,10 @@ module WarpEngine
         always = specs.select { |spec| spec.built && spec.always }.map { |spec| spec.upload_suffixes.join("|") } + (metadata ? [ ".metadata.json" ] : [])
         maybe = specs.reject { |spec| spec.built && spec.always }.flat_map(&:upload_suffixes) + (metadata ? [] : [ ".metadata.json" ])
         inputs = Scripts.assign(NAME: name, ALWAYS: always.join(" "), MAYBE: maybe.join(" "), METADATA: metadata ? "yes" : "")
-        script = inputs + "VERSION=$(cat .version)\n" + upload["prepare"].to_s + Scripts.read("upload")
+        script = inputs + "VERSION=$(cat .version)\n" + upload["prepare"].to_s + Scripts.read("notes") + Scripts.read("upload")
         Step.new(name: "upload", image: spec[:tools] || "alpine", environment: { "UPDATE_SERVER" => update_server },
                  secrets: { "UPDATE_SECRET" => "application_token" },
-                 commands: helper_commands(spec, [ "curl" ] + Array(upload["packages"]), script))
+                 commands: helper_commands(spec, %w[curl jq] + Array(upload["packages"]), script))
       end
 
       def publish_step(platform, spec, name, update_server)

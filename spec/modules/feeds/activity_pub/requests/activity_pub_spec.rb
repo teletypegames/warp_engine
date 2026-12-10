@@ -142,6 +142,37 @@ RSpec.describe "ActivityPub", type: :request do
       expect(response).to have_http_status(:bad_request)
     end
 
+    it "hands a reply to a post to the host's on_reply, and keeps nothing" do
+      replies = []
+      WarpEngine::Feeds::ActivityPub.config.on_reply = ->(reply) { replies << reply }
+      note = service.publish(create(:release, software: software, version: "1.0.0"))
+      reply = { id: "#{alice}/statuses/9", type: "Note", url: "https://social.example/@alice/9", published: "2026-12-10T12:00:00Z",
+                inReplyTo: "https://games.example/ap/notes/#{note.id}", content: "<p>Great <b>game</b> &amp; fun!</p><p>More levels?</p>" }
+
+      perform_enqueued_jobs { signed_inbox_post("/ap/inbox", { id: "#{alice}/statuses/9/activity", type: "Create", actor: alice, object: reply }) }
+
+      expect(response).to have_http_status(:accepted)
+      expect(replies.size).to eq(1)
+      expect(replies.first).to have_attributes(software: software.name, note_url: "https://games.example/ap/notes/#{note.id}",
+                                               url: "https://social.example/@alice/9", author: "alice@social.example", author_url: alice,
+                                               text: "Great game & fun!\n\nMore levels?", published_at: Time.utc(2026, 12, 10, 12))
+      expect(WarpEngine::Feeds::ActivityPub::RemoteRelease.count).to eq(0)
+    ensure
+      WarpEngine::Feeds::ActivityPub.config.on_reply = nil
+    end
+
+    it "drops a reply without an on_reply and a note that answers something else" do
+      note = service.publish(create(:release, software: software, version: "1.0.0"))
+      reply = { id: "#{alice}/statuses/9", type: "Note", inReplyTo: "https://games.example/ap/notes/#{note.id}", content: "<p>Hi</p>" }
+
+      expect {
+        signed_inbox_post("/ap/inbox", { id: "#{alice}/9/a", type: "Create", actor: alice, object: reply })
+        signed_inbox_post("/ap/inbox", { id: "#{alice}/10/a", type: "Create", actor: alice,
+                                         object: reply.merge(id: "#{alice}/statuses/10", inReplyTo: "https://elsewhere.example/1") })
+      }.not_to have_enqueued_job(WarpEngine::Feeds::ActivityPub::ReplyJob)
+      expect(response).to have_http_status(:accepted)
+    end
+
     it "forgets an account that deleted itself, even when it is gone" do
       WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: "https://gone.example/users/x", inbox: "https://gone.example/inbox", domain: "gone.example")
       stub_request(:get, "https://gone.example/users/x").to_return(status: 410)
@@ -161,7 +192,19 @@ RSpec.describe "ActivityPub", type: :request do
 
       entry = json["items"]&.first || json["softwares"]&.first || json.values.find { |v| v.is_a?(Array) }&.first
       software_json = entry["software"] || entry
-      expect(software_json["fediverse"]).to eq("handle" => "@ariadne@games.example", "url" => "https://games.example/ap/actors/#{actor.id}")
+      expect(software_json["fediverse"]).to eq("handle" => "@ariadne@games.example", "url" => "https://games.example/ap/actors/#{actor.id}",
+                                               "followers" => 0, "likes" => 0, "boosts" => 0)
+      expect(json["api"]).to eq(10)
+    end
+
+    it "counts the followers of the actor and the likes and boosts of its posts" do
+      note = service.publish(create(:release, software: software, version: "1.0.0"))
+      2.times { |i| WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: "https://social.example/users/f#{i}", inbox: "x", domain: "social.example") }
+      note.update_columns(likes_count: 3, announces_count: 1)
+      get "/api/software"
+
+      entry = json["items"]&.first || json["softwares"]&.first || json.values.find { |v| v.is_a?(Array) }&.first
+      expect((entry["software"] || entry)["fediverse"]).to include("followers" => 2, "likes" => 3, "boosts" => 1)
     end
   end
 

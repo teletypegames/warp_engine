@@ -7,7 +7,9 @@ module WarpEngine
       # (WarpEngine::Feeds::ActivityPub): checks the HTTP signature against the
       # sender's key, then handles +Follow+ (answered with +Accept+, or +Reject+
       # for an actor that is off), +Undo+, +Like+ and +Announce+ of our posts
-      # (counted only), +Delete+ of an account, and, from an engine this one
+      # (counted only), a reply to our posts (handed to the host's
+      # Configuration#on_reply by WarpEngine::Feeds::ActivityPub::ReplyJob, not
+      # kept), +Delete+ of an account, and, from an engine this one
       # follows (WarpEngine::Feeds::ActivityPub::RemoteService), its posts and the
       # answer to our +Follow+. Anything else is dropped. No remote content is
       # kept beyond those.
@@ -92,7 +94,8 @@ module WarpEngine
           when "Announce" then announce(activity, sender)
           when "Delete" then delete(activity, sender)
           when "Accept", "Reject" then remote.answered(activity, sender, accepted: activity["type"] == "Accept")
-          when "Create", "Update" then remote.received(activity["object"], sender)
+          when "Create" then reply(activity["object"], sender) || remote.received(activity["object"], sender)
+          when "Update" then remote.received(activity["object"], sender)
           end
         end
 
@@ -179,6 +182,29 @@ module WarpEngine
           end
           remote_actors.forget(actor_uri)
           true
+        end
+
+        def reply(object, sender)
+          return nil unless object.is_a?(Hash) && object["type"] == "Note"
+
+          note = local_note(object["inReplyTo"])
+          return nil if note.nil?
+
+          ReplyJob.perform_later(reply_of(object, note, sender).to_job) if ActivityPub.config.on_reply
+          true
+        end
+
+        def reply_of(object, note, sender)
+          software = note.release.software
+          Reply.new(software: software.name, title: software.title.presence || software.name, note_url: ActivityPub.note_url(note.id),
+                    url: (object["url"].is_a?(String) ? object["url"] : object["id"]).to_s, author: sender.handle.presence || sender.uri,
+                    author_url: sender.uri, text: Reply.plain_text(object["content"]), published_at: published_of(object))
+        end
+
+        def published_of(object)
+          Time.iso8601(object["published"].to_s)
+        rescue ArgumentError
+          nil
         end
 
         def local_note(reference)

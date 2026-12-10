@@ -28,6 +28,13 @@ module WarpEngine
         # the catalog's actor announces).
         def of_enabled_actors = scope.kept.joins(:ap_actor).merge(Actor.enabled)
 
+        # Returns how many likes and boosts the kept notes of each actor got,
+        # as a Hash of actor id to <tt>[likes, boosts]</tt>.
+        def reaction_totals_by_actor
+          scope.kept.group(:ap_actor_id).pluck(:ap_actor_id, Arel.sql("SUM(likes_count)"), Arel.sql("SUM(announces_count)"))
+               .to_h { |actor_id, likes, boosts| [ actor_id, [ likes.to_i, boosts.to_i ] ] }
+        end
+
         # Returns the kept notes of +release+ with their actors, as a relation.
         def kept_for_release(release) = scope.kept.where(release_id: release.id).includes(:ap_actor)
 

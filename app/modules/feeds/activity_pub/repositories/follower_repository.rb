@@ -21,6 +21,9 @@ module WarpEngine
         # records went.
         def remove_actor(actor_uri) = scope.where(actor_uri: actor_uri).delete_all
 
+        # Returns how many followers each actor has, as a Hash of actor id to count.
+        def counts_by_actor = scope.group(:ap_actor_id).count
+
         # Removes the followers from +domain+ and its subdomains. Returns how
         # many records went.
         def remove_domain(domain)

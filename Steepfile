@@ -15,6 +15,7 @@ target :seams do
         "app/modules/feeds/shared/lib/base.rb",
         "app/modules/feeds/shared/lib/delivery.rb",
         "app/modules/feeds/shared/lib/delivery_log.rb",
+        "app/modules/feeds/activity_pub/lib/reply.rb",
         "app/modules/admin/lib/api/principal.rb",
         "app/modules/admin/lib/api/authenticator.rb",
         "app/modules/local/lib/provider.rb",

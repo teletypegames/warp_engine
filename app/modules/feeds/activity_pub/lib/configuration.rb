@@ -42,9 +42,11 @@ module WarpEngine
         #                       default +true+)
         # [allow_private_hosts] treat private and loopback addresses as public, for servers tried side by side
         #                       on one machine (default +false+)
+        # [on_reply]            what gets a reply to a post: anything that answers +call+ with a
+        #                       WarpEngine::Feeds::ActivityPub::Reply, called from a job (default +nil+: replies are dropped)
         attr_accessor :enabled, :base_url, :domain, :channels, :instance_handle, :instance_name, :reserved_handles,
                       :software_url, :note_template, :hashtags, :blocked_domains, :inbox_requests_per_minute,
-                      :delivery_retention_days, :timeout, :follow_engines, :allow_private_hosts
+                      :delivery_retention_days, :timeout, :follow_engines, :allow_private_hosts, :on_reply
 
         # Sets the defaults.
         def initialize
@@ -64,6 +66,7 @@ module WarpEngine
           @timeout                   = 10
           @follow_engines            = true
           @allow_private_hosts       = false
+          @on_reply                  = nil
         end
 
         # Whether ActivityPub is on.
@@ -76,6 +79,7 @@ module WarpEngine
           unknown = Array(channels).map(&:to_s) - CHANNELS
           raise ArgumentError, "activity_pub channels must be among #{CHANNELS.inspect}, not #{unknown.inspect}" if unknown.any?
           raise ArgumentError, "activity_pub instance_handle #{instance_handle.inspect} is not a valid handle" unless Handle.valid?(instance_handle)
+          raise ArgumentError, "activity_pub on_reply must answer call" unless on_reply.nil? || on_reply.respond_to?(:call)
 
           warnings = []
           warnings << "activity_pub: no base_url (nor site_url) is set, so no actor is served" if enabled? && ActivityPub.base_url.blank?
