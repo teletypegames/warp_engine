@@ -45,6 +45,7 @@ module WarpEngine
       "feeds/assembly64" => %w[catalog feeds],
       "feeds/directory" => %w[catalog feeds platform],
       "feeds/forks" => %w[admin catalog feeds],
+      "feeds/rss" => %w[catalog feeds platform],
       "feeds/sync" => %w[access admin catalog feeds platform publish],
       "feeds/wecp" => %w[clients feeds],
       "local" => %w[catalog ci feeds/sync publish],

@@ -8,6 +8,7 @@ module WarpEngine
   # [+wecp+]         dynamic; public, per caller
   # [+directory+]    static; public
   # [+assembly64+]   dynamic; public
+  # [+rss+]          dynamic; public
   # [+sync+]         pushing, receiving; trusted (WarpEngine::Feeds::Sync)
   # [+forks+]        dynamic, pushing, receiving; public (WarpEngine::Feeds::Forks)
   # [+activity_pub+] dynamic, pushing, receiving; public (WarpEngine::Feeds::ActivityPub)
@@ -26,6 +27,8 @@ module WarpEngine
   # [+directory+]  WarpEngine::Feeds::Directory, a folder with an INDEX.TXT (static)
   # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
   #                C64 Ultimate browses (dynamic)
+  # [+rss+]        WarpEngine::Feeds::Rss, Atom feeds of the releases and the
+  #                new software (dynamic)
   #
   # Every type is a module of its own: app/modules/feeds/TYPE.rb holds the
   # feed class (options, checks, descriptor, routes or sync, and the type's
@@ -52,7 +55,8 @@ module WarpEngine
     # catalog API, Wecp, is always on and cannot be configured).
     TYPES = {
       "directory"  => "WarpEngine::Feeds::Directory",
-      "assembly64" => "WarpEngine::Feeds::Assembly64"
+      "assembly64" => "WarpEngine::Feeds::Assembly64",
+      "rss"        => "WarpEngine::Feeds::Rss"
     }.freeze
 
     # The feed types that exist once per host, by type name: their settings

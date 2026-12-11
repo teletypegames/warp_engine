@@ -16,6 +16,18 @@ module WarpEngine
       # Returns the relation of every release, kept or not.
       def all = scope.all
 
+      # Returns the newest kept releases of kept software, newest first, with
+      # their software loaded: those in +channels+, of software on
+      # +platforms+ (empty for all) and named +name+ (when given), at most
+      # +limit+.
+      def newest(channels:, platforms: [], name: nil, limit: 50)
+        softwares = Software.kept
+        softwares = softwares.where(platform: platforms) if platforms.any?
+        softwares = softwares.where(name: name) if name
+        scope.kept.where(channel: channels).where(software_id: softwares.select(:id))
+             .includes(:software).order(created_at: :desc, id: :desc).limit(limit)
+      end
+
       # Returns the kept release +id+, or +nil+.
       def find_kept_by_id(id) = scope.kept.find_by(id: id)
 

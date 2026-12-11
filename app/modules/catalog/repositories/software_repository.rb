@@ -16,6 +16,14 @@ module WarpEngine
       # Returns an empty relation of softwares.
       def none = scope.none
 
+      # Returns the newest kept software, newest first: those on +platforms+
+      # (empty for all), at most +limit+.
+      def newest(platforms: [], limit: 50)
+        relation = scope.kept
+        relation = relation.where(platform: platforms) if platforms.any?
+        relation.order(created_at: :desc, id: :desc).limit(limit)
+      end
+
       # Returns the kept software +id+. Raises ActiveRecord::RecordNotFound.
       def find_kept(id) = scope.kept.find(id)
 

@@ -1650,6 +1650,7 @@ from its capabilities, and one type may have several:
 | `wecp` | | ✓ | | | public, per caller |
 | `directory` | ✓ | | | | public |
 | `assembly64` | | ✓ | | | public |
+| `rss` | | ✓ | | | public |
 | `sync` | | | ✓ | ✓ | trusted |
 | `forks` | | ✓ | ✓ | ✓ | public |
 | `activity_pub` | | ✓ | ✓ | ✓ | public |
@@ -1695,6 +1696,8 @@ Names and texts written for small machines
 - **`directory`**: a folder with an `INDEX.TXT` (below). *Static*: rewritten whenever
   the catalog changes.
 - **`assembly64`**: the Assembly64 search API (below). *Dynamic*: answers requests.
+- **`rss`**: Atom feeds of the releases and the new software for feed readers (below).
+  *Dynamic*: answers requests.
 
 Every feed but `wecp` offers what an anonymous caller may have without a gate: the
 kept titles of its platforms with a listed status, each with the latest release that
@@ -1717,6 +1720,44 @@ folder) stops the application.
 bin/rails warp_engine:feeds:check   # every feed and what it selects (STRICT=1 fails on anything left out)
 bin/rails warp_engine:feeds:sync    # rewrite every static feed (DRY_RUN=1 only says what would change)
 ```
+
+### Atom feeds (`rss`)
+
+An `rss` feed serves the catalog to feed readers and aggregators as Atom 1.0, newest first:
+
+```ruby
+feed :news, type: :rss, title: "Acme Games", software_url: "https://acme.example/games/%{name}"
+```
+
+| Path | Entries |
+|---|---|
+| `/api/feeds/KEY/releases.atom` | the releases; `?channel=stable` or `?channel=beta` narrows to one channel |
+| `/api/feeds/KEY/software.atom` | the new software |
+| `/api/feeds/KEY/software/NAME.atom` | the releases of one software |
+| `/api/feeds/KEY/platform/PLATFORM.atom` | the releases of one platform |
+
+Options: `title` (the feed titles' prefix), `software_url` (the public page of a software,
+`%{name}` for its name; default `site_url`), `platforms` (empty for all), `channels` (default
+`stable` and `beta`; `dev` never goes out), `statuses`, `limit` (default 50, at most 500) and
+`hosts`. Only what the public rule lets out is listed (`Catalog::PublicRule`).
+
+Every entry carries the catalog fields in the `we:` namespace
+(`https://teletypegames.org/ns/warp-engine`), so a reader gets them without parsing the title:
+
+```xml
+<entry>
+  <title>Thread of Ariadne 1.2.0</title>
+  <link rel="alternate" type="text/html" href="https://acme.example/games/ariadne"/>
+  <we:kind>release</we:kind>          <!-- release or software -->
+  <we:software>ariadne</we:software>
+  <we:version>1.2.0</we:version>
+  <we:channel>stable</we:channel>
+  <we:platform>c64</we:platform>
+</entry>
+```
+
+`GET /api/service` lists the feed with its `feeds` paths. The SubspaceRelay gem reads these
+fields into its items.
 
 The Admin API (and its MCP tools) has the same view: `GET /feeds` lists the feeds
 (the descriptor, `description`, `static`, `dynamic`), `GET /feeds/:key/check`
@@ -2895,6 +2936,12 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 11.5
+
+Nothing to migrate. A new feed type, `rss`, serves Atom feeds of the releases and the new
+software under `/api/feeds/KEY/` (see *Atom feeds*); add a `feed :KEY, type: :rss` line to
+offer them.
 
 ## Upgrading to 11.4
 

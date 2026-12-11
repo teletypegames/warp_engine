@@ -29,6 +29,7 @@ RSpec.describe WarpEngine::Feeds do
     allow(WarpEngine::Feeds::Assembly64).to receive(:draw_routes)
     allow(WarpEngine::Feeds::Forks).to receive(:draw_routes)
     allow(WarpEngine::Feeds::ActivityPub).to receive(:draw_routes)
+    allow(WarpEngine::Feeds::Rss).to receive(:draw_routes)
     configure
 
     described_class.draw_routes(mapper)
@@ -37,6 +38,7 @@ RSpec.describe WarpEngine::Feeds do
     expect(WarpEngine::Feeds::Assembly64).to have_received(:draw_routes).with(mapper).once
     expect(WarpEngine::Feeds::Forks).to have_received(:draw_routes).with(mapper).once
     expect(WarpEngine::Feeds::ActivityPub).to have_received(:draw_routes).with(mapper).once
+    expect(WarpEngine::Feeds::Rss).to have_received(:draw_routes).with(mapper).once
   end
 
   it "is not any? with only the catalog API" do
