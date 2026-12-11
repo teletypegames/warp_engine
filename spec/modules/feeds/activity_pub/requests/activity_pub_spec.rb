@@ -194,7 +194,7 @@ RSpec.describe "ActivityPub", type: :request do
       software_json = entry["software"] || entry
       expect(software_json["fediverse"]).to eq("handle" => "@ariadne@games.example", "url" => "https://games.example/ap/actors/#{actor.id}",
                                                "followers" => 0, "likes" => 0, "boosts" => 0)
-      expect(json["api"]).to eq(10)
+      expect(json["api"]).to eq(WarpEngine::API_VERSION)
     end
 
     it "counts the followers of the actor and the likes and boosts of its posts" do

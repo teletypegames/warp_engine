@@ -38,12 +38,14 @@ module WarpEngine
                        platform:    S.enum(Platform.names),
                        status:      S.string("A status key"),
                        category:    S.string("A category key"),
+                       tag:         S.string("Named tag values as tag:value, comma-separated (origin:adaptation,content:none); none: no value"),
                        highlighted: S.boolean,
                        q:           S.string("Matched against title and name")
                      },
                      sort: { title: :title, name: :name, createdAt: :created_at, updatedAt: :updated_at } do |ctx|
                 scope = WarpEngine::Catalog::SoftwareRepository.admin_listing(platform: ctx[:platform], statuses: ctx[:status].presence,
-                                                                        category: ctx[:category], search: ctx[:q])
+                                                                        category: ctx[:category], tags: tag_filter(ctx[:tag]),
+                                                                        search: ctx[:q])
                 %i[name title author].each do |column|
                   scope = scope.where("softwares.#{column} LIKE ?", like(ctx[column])) if ctx[column].present?
                 end
@@ -420,6 +422,13 @@ module WarpEngine
 
             raise Error.new(422, "Validation failed",
                             details: { kind: [ "#{platform.label} releases cannot be web playable (download only)" ] })
+          end
+
+          # Returns the named tag filter of the +tag+ list filter
+          # (<tt>origin:adaptation,content:none</tt>): tag key to value keys.
+          def tag_filter(value)
+            pairs = value.to_s.split(",").filter_map { |pair| pair.strip.split(":", 2) if pair.include?(":") }
+            WarpEngine::Catalog::Tags.filter(pairs.group_by(&:first).transform_values { |list| list.map(&:last) })
           end
 
           # A LIKE pattern matching +value+ anywhere, with its wildcards escaped.

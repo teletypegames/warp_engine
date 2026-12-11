@@ -143,6 +143,10 @@ module WarpEngine
     # adapter's options, set by #scm; +nil+ for none.
     attr_reader :scm_settings
 
+    # The named tags the host declared: a Hash of tag key to
+    # WarpEngine::Catalog::Tags::Tag in declaration order, filled by #tag.
+    attr_reader :tags
+
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -186,6 +190,7 @@ module WarpEngine
       @platform_web_changes          = {}
       @platform_toolings             = {}
       @scm_settings                = nil
+      @tags                          = {}
     end
 
     # Registers (or replaces) a platform the engine does not ship. With a block,
@@ -289,6 +294,29 @@ module WarpEngine
     # Returns the settings Hash.
     def scm(type, **options)
       @scm_settings = { type: type.to_s, **options }
+    end
+
+    # Declares (or replaces) the named tag +key+ (see WarpEngine::Catalog::Tags):
+    # its +label+, an optional +description+, and in the block its values, each
+    # with WarpEngine::Catalog::Tags::Builder#value. A software carries at most
+    # one value of a tag.
+    #
+    #   config.tag :content, label: "Content" do
+    #     value :ai_generated, label: "AI-generated content", badge_label: "AI-generated", abbr: "AI"
+    #     value :handwritten,  label: "Handwritten content",  badge_label: "Handmade",     abbr: "HAND"
+    #   end
+    #
+    # Returns the WarpEngine::Catalog::Tags::Tag. Raises ArgumentError for a
+    # malformed key, a text too long or a tag without values.
+    def tag(key, label:, description: nil, &block)
+      key = Catalog::Tags.checked_key(key, "tag")
+      builder = Catalog::Tags::Builder.new(key)
+      builder.instance_eval(&block) if block
+      raise ArgumentError, "the tag #{key} has no values" if builder.values.empty?
+
+      position = @tags.key?(key) ? @tags[key].position : @tags.size + 1
+      @tags[key] = Catalog::Tags::Tag.new(key: key, label: label.to_s, description: description&.to_s, position: position,
+                                          values: builder.values.freeze)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.

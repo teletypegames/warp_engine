@@ -63,10 +63,11 @@ module WarpEngine
       def with_releases = scope.kept.includes(:releases)
 
       # Returns the relation of the kept softwares the Admin API lists: on
-      # +platform+, with one of +statuses+, in +category+ and matching the
+      # +platform+, with one of +statuses+, in +category+, with the named +tags+
+      # (tag key to value keys, see WarpEngine::Catalog::Tags.filter) and matching the
       # +search+ text (each filter skipped when blank).
-      def admin_listing(platform: nil, statuses: nil, category: nil, search: nil)
-        scope.kept.with_platform(platform).with_statuses(statuses).with_category(category).search(search)
+      def admin_listing(platform: nil, statuses: nil, category: nil, tags: {}, search: nil)
+        scope.kept.with_platform(platform).with_statuses(statuses).with_category(category).with_tags(tags).search(search)
       end
 
       # Returns the relation of the kept softwares on the platforms +names+.

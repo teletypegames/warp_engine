@@ -110,6 +110,14 @@ module WarpEngine
       # Registers a runtime; see WarpEngine::Configuration#register_runtime.
       def register_runtime(name, &) = @config.register_runtime(name, &)
 
+      # Declares a named tag of the catalog; see WarpEngine::Configuration#tag.
+      #
+      #   tag :origin, label: "Origin" do
+      #     value :original,   label: "Original idea"
+      #     value :adaptation, label: "Adaptation"
+      #   end
+      def tag(key, **options, &) = @config.tag(key, **options, &)
+
       # Chooses a runtime version; see WarpEngine::Configuration#runtime.
       #
       #   runtime :emulatorjs, version: "4.2.3"

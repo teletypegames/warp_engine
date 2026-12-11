@@ -12,7 +12,7 @@ module WarpEngine
         Refusal = ::Data.define(:status, :message)
 
         # The software a push names, as far as it is known before the publish.
-        Candidate = Struct.new(:name, :platform, :category, :status, keyword_init: true)
+        Candidate = Struct.new(:name, :platform, :category, :status, :tags, keyword_init: true)
 
         # [config] the WarpEngine::Feeds::Sync::Inbound settings, by default WarpEngine::Feeds::Sync.config.inbound
         def initialize(config: Sync.config.inbound)
@@ -49,7 +49,9 @@ module WarpEngine
           metadata = metadata_of(input)
           refused = refusal(@filter.reason_for(candidate(name: input.name, platform: input.platform,
                                                          category: metadata[:category].presence || software&.category,
-                                                         status: software&.status), input.version))
+                                                         status: software&.status,
+                                                         tags: (software&.tags || {}).merge(Catalog::Tags.known(metadata[:tags]).compact)),
+                                               input.version))
           refused || protected(software, input.version)
         end
 
@@ -122,8 +124,8 @@ module WarpEngine
           nil
         end
 
-        def candidate(name:, platform: nil, category: nil, status: nil)
-          Candidate.new(name: name.to_s, platform: platform, category: category, status: status)
+        def candidate(name:, platform: nil, category: nil, status: nil, tags: {})
+          Candidate.new(name: name.to_s, platform: platform, category: category, status: status, tags: tags)
         end
 
         def refusal(reason, early: false, platform_known: false)

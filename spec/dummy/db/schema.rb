@@ -1,4 +1,4 @@
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
   create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -393,6 +393,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090001) do
     t.string "verify_error", limit: 512
     t.index ["deleted_at"], name: "idx_software_sources_deleted_at"
     t.index ["software_id"], name: "idx_software_sources_software_id"
+  end
+
+  create_table "software_taggings", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", precision: 3
+    t.bigint "software_id", null: false, unsigned: true
+    t.string "tag_key", limit: 32, null: false
+    t.datetime "updated_at", precision: 3
+    t.string "value_key", limit: 32, null: false
+    t.index ["software_id", "tag_key"], name: "idx_software_taggings_software_tag", unique: true
+    t.index ["tag_key", "value_key"], name: "idx_software_taggings_tag_value"
   end
 
   create_table "software_statuses", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

@@ -86,7 +86,12 @@ module WarpEngine
           { categories: software.category, platforms: software.platform, statuses: software.status }.each do |axis, value|
             return "#{value} is in denied_#{axis}" if value.present? && list(:"denied_#{axis}").include?(value.to_s)
           end
-          nil
+          denied = tag_pairs(software) & list(:denied_tags)
+          denied.any? ? "#{denied.first} is in denied_tags" : nil
+        end
+
+        def tag_pairs(software)
+          (software.try(:tags) || {}).map { |tag, value| "#{tag}:#{value}" }
         end
 
         def allowed_reason(software)
@@ -100,6 +105,9 @@ module WarpEngine
             allowed = list(:"allowed_#{axis}")
             return "#{value.presence || 'no value'} is not in allowed_#{axis}" if allowed.any? && !allowed.include?(value.to_s)
           end
+          allowed_tags = list(:allowed_tags)
+          return "none of its tags is in allowed_tags" if allowed_tags.any? && !tag_pairs(software).intersect?(allowed_tags)
+
           nil
         end
       end

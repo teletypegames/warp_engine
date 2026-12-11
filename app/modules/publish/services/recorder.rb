@@ -22,6 +22,8 @@ module WarpEngine
       # a publish without notes keeps the ones it has), soft-deletes the assets
       # of kinds the platform no longer publishes, and binds the release to
       # its web runtime from the metadata's +web+ section (Publish::WebBinder).
+      # The metadata's +tags+ set only the named tags they name; a tag or value
+      # the host does not declare is left out with a warning in the log.
       #
       # Returns the WarpEngine::Catalog::Release. Raises ActiveRecord::RecordInvalid when a
       # record does not save.
@@ -46,10 +48,17 @@ module WarpEngine
 
       def software_attributes(metadata)
         attributes = metadata.except(:site, :repo, :web, :notes).merge(platform: @definition.name, app: @definition.app)
+        attributes[:tags] = declared_tags(attributes[:name], attributes[:tags]) if attributes.key?(:tags)
         if attributes.key?(:forks_allowed)
           attributes[:forks_allowed] = ActiveModel::Type::Boolean.new.cast(attributes[:forks_allowed]) != false
         end
         attributes
+      end
+
+      def declared_tags(name, tags)
+        unknown = Catalog::Tags.unknown(tags)
+        Rails.logger.warn("[WarpEngine::Publish] #{name}: tags not declared here, left out: #{unknown.join(', ')}") if unknown.any?
+        Catalog::Tags.known(tags)
       end
 
       def release_attributes(metadata)

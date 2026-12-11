@@ -13,6 +13,7 @@ module WarpEngine
           statuses: params[:status].to_s.split(",").map(&:strip).reject(&:blank?),
           platform: params[:platform].presence,
           category: params[:category].presence,
+          tags:     Tags.filter(params[:tag]),
           query:    params[:q].presence
         }
       end

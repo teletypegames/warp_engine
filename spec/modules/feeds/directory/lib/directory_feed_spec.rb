@@ -101,7 +101,7 @@ RSpec.describe WarpEngine::Feeds::Directory do
       configure(c64.merge(urls: [ "http://archive.example/C64" ]))
 
       expect(directories.first.descriptor).to eq({ key: "c64", type: "directory", audience: "public", capabilities: %w[static],
-                                                 version: 2, platforms: [ "c64" ], kinds: [ "package" ], layout: "flat",
+                                                 version: 3, platforms: [ "c64" ], kinds: [ "package" ], layout: "flat",
                                                  index: "INDEX.TXT", urls: [ "http://archive.example/C64" ] })
     end
   end

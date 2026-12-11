@@ -12,8 +12,10 @@ module WarpEngine
     module MetadataReader
       # The metadata keys a publish takes over: onto the WarpEngine::Catalog::Software,
       # except +web+, which goes to the release (Publish::WebBinder), and
-      # +notes+, the release's own notes; every other key is dropped.
-      KEYS = %i[name title author desc site repo license category directory_name web notes
+      # +notes+, the release's own notes, and +tags+, the named tags (an object
+      # of tag key to value key, or in a Lua header <tt>origin=adaptation, content=handwritten</tt>;
+      # see WarpEngine::Catalog::Tags); every other key is dropped.
+      KEYS = %i[name title author desc site repo license category directory_name web notes tags
                 forks_allowed fork_of_engine fork_of_name fork_of_version fork_of_repo].freeze
 
       # The old names of metadata keys, read as their new name when the new

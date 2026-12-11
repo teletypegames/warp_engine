@@ -5,7 +5,10 @@ module WarpEngine
     class Rss
       # Writes the Atom documents of an rss feed (WarpEngine::Feeds::Rss):
       # picks the releases or software the public rule lets out and renders
-      # them with the <tt>we:</tt> fields.
+      # them with the <tt>we:</tt> fields. The category of a software is a
+      # +category+ element, and every value of its named tags one more, its
+      # +term+ the value key, its +label+ the badge label and its +scheme+
+      # <tt>tag:KEY</tt>.
       #
       #   Rss::Builder.new(feed).releases(self_url: request.original_url)
       class Builder
@@ -73,6 +76,7 @@ module WarpEngine
             title: "#{software.title.presence || software.name} #{release.version}",
             page: feed.software_page(software.name), published: release.created_at, updated: release.updated_at || release.created_at,
             summary: release.notes.presence || software.desc, author: software.author, category: software.category,
+            tags: software.tags,
             we: { kind: "release", software: software.name, version: release.version, channel: release.channel,
                   platform: software.platform }
           }
@@ -83,7 +87,7 @@ module WarpEngine
             id: "tag:warp-engine,#{software.created_at.utc.strftime('%F')}:#{feed.key}/software/#{software.id}",
             title: software.title.presence || software.name, page: feed.software_page(software.name),
             published: software.created_at, updated: software.created_at, summary: software.desc,
-            author: software.author, category: software.category,
+            author: software.author, category: software.category, tags: software.tags,
             we: { kind: "software", software: software.name, platform: software.platform }
           }
         end
@@ -98,6 +102,10 @@ module WarpEngine
           element.add_element("summary").text = entry[:summary].to_s.truncate(1000) if entry[:summary].present?
           element.add_element("author").add_element("name").text = entry[:author] if entry[:author].present?
           element.add_element("category", "term" => entry[:category]) if entry[:category].present?
+          Catalog::Tags.ordered(entry[:tags] || {}).each do |tag, value|
+            element.add_element("category", "term" => value, "scheme" => "tag:#{tag}",
+                                            "label" => Catalog::Tags.find(tag).value(value).badge_label)
+          end
           entry[:we].compact.each { |name, value| element.add_element("we:#{name}").text = value.to_s }
         end
       end

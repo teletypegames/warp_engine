@@ -7,7 +7,8 @@ module WarpEngine
     # +category+ (a WarpEngine::Catalog::SoftwareCategory key, registered on save),
     # +highlighted+ flag, optional +directory_name+ (its name on the platform's
     # directory), +disabled_kinds+ (the asset kinds it turns off, see
-    # #disabled_kinds) and an optional polymorphic +owner+, the publisher.
+    # #disabled_kinds), its named tags (#tags, rows of
+    # WarpEngine::Catalog::SoftwareTagging) and an optional polymorphic +owner+, the publisher.
     #
     # Has its gallery (+software_images+, +images+), kept +releases+ and their
     # +downloads+, kept +links+ (WarpEngine::Catalog::SoftwareLink), its kept +source+
@@ -15,7 +16,7 @@ module WarpEngine
     # engines announced (WarpEngine::Feeds::Forks::SoftwareFork), its +sync_events+ and its
     # fediverse actor (+ap_actor+, WarpEngine::Feeds::ActivityPub::Actor);
     # images, links, the source and releases are editable as nested attributes. Filter scopes:
-    # +with_statuses+, +with_platform+, +with_category+, +with_owner+ (each a
+    # +with_statuses+, +with_platform+, +with_category+, +with_tags+, +with_owner+ (each a
     # no-op for a blank value) and +search+ (title or name contains the text).
     # Soft-deletable; changes refresh the feeds (directories) of its platform.
     class Software < ApplicationRecord
@@ -36,6 +37,8 @@ module WarpEngine
       has_one :ci_repository, -> { kept }, foreign_key: :software_id, class_name: "WarpEngine::Ci::Repository"
       has_many :forks, -> { kept }, class_name: "WarpEngine::Feeds::Forks::SoftwareFork", foreign_key: :software_id, inverse_of: :software
       has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, foreign_key: :software_id, inverse_of: :software, class_name: "WarpEngine::Feeds::Sync::Event"
+      has_many :taggings, class_name: "WarpEngine::Catalog::SoftwareTagging", foreign_key: :software_id, inverse_of: :software,
+                          autosave: true, dependent: :delete_all
       has_one :ap_actor, -> { kept }, class_name: "WarpEngine::Feeds::ActivityPub::Actor", foreign_key: :software_id, inverse_of: :software
 
       accepts_nested_attributes_for :software_images, allow_destroy: true
@@ -54,6 +57,7 @@ module WarpEngine
       validates :platform, presence: true, inclusion: { in: ->(_) { Platform.names } }
       validate :app_of_platform
       validate :disabled_kinds_of_platform
+      validate :tags_declared
       validates :status, inclusion: { in: ->(_) { SoftwareStatusRepository.keys } }, allow_blank: true
       validates :category, length: { maximum: 64 }, allow_nil: true
       validates :fork_of_name, presence: true, if: -> { fork_of_engine.present? }
@@ -65,6 +69,19 @@ module WarpEngine
       scope :with_statuses, ->(keys) { keys.blank? ? all : where(status: keys) }
       scope :with_platform, ->(name) { name.blank? ? all : where(platform: name) }
       scope :with_category, ->(key) { key.blank? ? all : where(category: key) }
+      scope :with_tags, lambda { |filter|
+        Tags.filter(filter).reduce(all) do |scope, (tag, values)|
+          table = arel_table
+          taggings = SoftwareTagging.arel_table
+          valued = taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag).and(taggings[:value_key].in(values - [ Tags::NONE ])))
+          condition = table[:id].in(valued)
+          if values.include?(Tags::NONE)
+            tagged = taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag))
+            condition = condition.or(table[:id].not_in(tagged))
+          end
+          scope.where(condition)
+        end
+      }
       scope :with_owner, ->(owner_id) { owner_id.blank? ? all : where(owner_id: owner_id) }
       scope :search, lambda { |text|
         next all if text.blank?
@@ -81,6 +98,38 @@ module WarpEngine
 
       # Whether this software is a fork of another one.
       def fork? = fork_of_engine.present? && fork_of_name.present?
+
+      # Returns the named tags of this software as a Hash of tag key to value
+      # key, in the order the host declared them (WarpEngine::Catalog::Tags);
+      # values of tags the host no longer declares are left out.
+      #
+      #   software.tags # => { "origin" => "adaptation", "content" => "handwritten" }
+      def tags
+        Tags.ordered(taggings.reject(&:marked_for_destruction?).to_h { |tagging| [ tagging.tag_key, tagging.value_key ] })
+      end
+
+      # Sets named tags from +assignments+ (a Hash of tag key to value key, or
+      # the String form WarpEngine::Catalog::Tags.parse reads). Only the tags
+      # named change: a value replaces the tag's value, a blank value removes
+      # it; the others are kept. Saved with the software (a change touches its
+      # +updated_at+, so the feeds refresh); an undeclared tag or value fails
+      # its validation.
+      #
+      #   software.update!(tags: { origin: "original", content: nil })
+      def tags=(assignments)
+        before = tags
+        Tags.parse(assignments).each do |tag, value|
+          tagging = taggings.find { |row| row.tag_key == tag && !row.marked_for_destruction? }
+          if value.nil?
+            tagging&.mark_for_destruction
+          elsif tagging
+            tagging.value_key = value
+          else
+            taggings.build(tag_key: tag, value_key: value)
+          end
+        end
+        self.updated_at = Time.current if persisted? && tags != before
+      end
 
       # Returns the asset kinds this software turns off, a list of Strings
       # (empty by default): kinds its platform does not require, and
@@ -119,6 +168,16 @@ module WarpEngine
           errors.add(:app, "is not taken by the #{platform} platform") if app.present?
         elsif app.present? && !apps.include?(app)
           errors.add(:app, "must be one of #{apps.join(', ')}")
+        end
+      end
+
+      def tags_declared
+        taggings.each do |tagging|
+          next if tagging.marked_for_destruction? || !(tagging.new_record? || tagging.value_key_changed?)
+          next if Tags.valid?(tagging.tag_key, tagging.value_key)
+
+          message = Tags.find(tagging.tag_key) ? "#{tagging.value_key} is not a value of #{tagging.tag_key}" : "#{tagging.tag_key} is not a tag"
+          errors.add(:tags, message)
         end
       end
 

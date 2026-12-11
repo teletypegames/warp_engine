@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   permit_params do
     [
       :name, :title, :author, :desc, :story,
-      :license, :platform, :status, :category, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] },
+      :license, :platform, :status, :category, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} },
       :forks_allowed, :fork_of_engine, :fork_of_name, :fork_of_version, :fork_of_repo,
       { software_images_attributes: [ :id, :image_id, :is_default, :position, :file_upload, :_destroy ] },
       { links_attributes: [ :id, :label, :url, :_destroy ] },
@@ -30,6 +30,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       status_tag sw.status
     end
     column :category
+    if WarpEngine::Catalog::Tags.any?
+      column(:tags) { |sw| WarpEngine::Catalog::Tags.values_of(sw.tags).map(&:badge_label).join(", ") }
+    end
     column :highlighted
     column(:releases) { |sw| sw.releases.size }
     column(:image) do |sw|
@@ -48,6 +51,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   filter :platform, as: :select, collection: WarpEngine::Platform.names
   filter :status,   as: :select, collection: -> { WarpEngine::Catalog::SoftwareStatusRepository.keys }
   filter :category
+  filter :taggings_value_key, as: :select, label: "Tag value",
+                              collection: -> { WarpEngine::Catalog::Tags.all.flat_map { |tag| tag.values.map { |value| [ "#{tag.label}: #{value.label}", value.key ] } } },
+                              if: proc { WarpEngine::Catalog::Tags.any? }
   filter :highlighted
 
   sidebar "Quick Links", only: :show, priority: 0 do
@@ -155,6 +161,15 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :license
         f.input :desc,  as: :text, input_html: { rows: 4 }
         f.input :story, as: :text, input_html: { rows: 8 }
+      end
+
+      if WarpEngine::Catalog::Tags.any?
+        f.inputs "Tags", for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags) ] do |tags|
+          WarpEngine::Catalog::Tags.all.each do |tag|
+            tags.input tag.key, as: :select, label: tag.label, include_blank: true, hint: tag.description,
+                                collection: tag.values.map { |value| [ value.label, value.key ] }
+          end
+        end
       end
 
       if WarpEngine::Feeds::Sync.config.outbound.software_switch?

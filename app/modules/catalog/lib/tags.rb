@@ -1,0 +1,185 @@
+module WarpEngine
+  module Catalog
+    # The named tags of the catalog: the host declares them in its
+    # configuration (WarpEngine::Configuration#tag), each with a closed list of
+    # values, and a WarpEngine::Catalog::Software carries at most one value of
+    # each (WarpEngine::Catalog::SoftwareTagging). The order is the order of the
+    # declaration.
+    #
+    #   WarpEngine.configure do
+    #     tag :origin, label: "Origin" do
+    #       value :original,   label: "Original idea", badge_label: "Original", abbr: "ORIG"
+    #       value :adaptation, label: "Adaptation",    badge_label: "Adaptation", abbr: "ADPT"
+    #     end
+    #   end
+    #
+    #   WarpEngine::Catalog::Tags.find(:origin).value(:original).badge_label # => "Original"
+    module Tags
+      # Allowed characters of a tag or value key: lower-case letters, digits and underscore.
+      KEY_FORMAT = /\A[a-z0-9_]+\z/
+
+      # The longest tag or value key.
+      KEY_LENGTH = 32
+
+      # The longest badge label.
+      BADGE_LABEL_LENGTH = 14
+
+      # The longest abbreviation.
+      ABBR_LENGTH = 4
+
+      # The filter value that matches the softwares without a value of the tag.
+      NONE = "none".freeze
+
+      # One value of a tag: its +key+, the full +label+, the short +badge_label+
+      # (one word or a hyphenated word, the text of a badge), the +abbr+
+      # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
+      # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
+      Value = ::Data.define(:key, :label, :badge_label, :abbr, :badge, :position)
+
+      # One tag: its +key+, +label+, +description+ (or +nil+), +position+ and +values+ (a list of Value).
+      Tag = ::Data.define(:key, :label, :description, :position, :values) do
+        # Returns the Value with the key +key+, or +nil+.
+        def value(key) = values.find { |value| value.key == key.to_s }
+
+        # Whether +key+ is one of the values.
+        def value?(key) = !value(key).nil?
+
+        # Returns the value keys in order.
+        def value_keys = values.map(&:key)
+      end
+
+      # The block of WarpEngine::Configuration#tag: collects the values of one tag.
+      class Builder
+        # The values declared so far, a list of Value.
+        attr_reader :values
+
+        # Creates a builder for the tag +tag_key+ with no values.
+        def initialize(tag_key)
+          @tag_key = tag_key
+          @values = []
+        end
+
+        # Adds the value +key+ of the tag.
+        #
+        # [label]       the full name
+        # [badge_label] the badge text (default: +label+); at most BADGE_LABEL_LENGTH characters
+        # [abbr]        the abbreviation (default: the first ABBR_LENGTH letters of the key, upper-cased)
+        # [badge]       a style hint for clients, or +nil+
+        #
+        # Raises ArgumentError for a malformed or repeated key or a text too long.
+        def value(key, label:, badge_label: nil, abbr: nil, badge: nil)
+          key = Tags.checked_key(key, "value of #{@tag_key}")
+          raise ArgumentError, "#{@tag_key} has the value #{key} twice" if @values.any? { |value| value.key == key }
+
+          badge_label = (badge_label || label).to_s
+          raise ArgumentError, "the badge label of #{@tag_key}:#{key} is longer than #{BADGE_LABEL_LENGTH}" if badge_label.length > BADGE_LABEL_LENGTH
+
+          abbr = (abbr || key.delete("_")[0, ABBR_LENGTH]).to_s.upcase
+          raise ArgumentError, "the abbr of #{@tag_key}:#{key} must be 1-#{ABBR_LENGTH} printable ASCII characters" unless abbr.match?(/\A[\x21-\x7E]{1,#{ABBR_LENGTH}}\z/o)
+
+          @values << Value.new(key: key, label: label.to_s, badge_label: badge_label, abbr: abbr, badge: badge&.to_s,
+                               position: @values.size + 1)
+        end
+      end
+
+      module_function
+
+      # Returns every Tag in order.
+      def all = WarpEngine.config.tags.values
+
+      # Whether the host declared any tag.
+      def any? = all.any?
+
+      # Returns the tag keys in order.
+      def keys = WarpEngine.config.tags.keys
+
+      # Returns the Tag with the key +key+, or +nil+.
+      def find(key) = WarpEngine.config.tags[key.to_s]
+
+      # Whether +value+ is a value of the tag +tag+.
+      def valid?(tag, value) = find(tag)&.value?(value) == true
+
+      # Returns +key+ as a String. Raises ArgumentError when it is not a key
+      # (KEY_FORMAT, KEY_LENGTH); +what+ names it in the message.
+      def checked_key(key, what)
+        key = key.to_s
+        raise ArgumentError, "#{what} #{key.inspect} must match #{KEY_FORMAT.source} and be at most #{KEY_LENGTH} long" unless key.match?(KEY_FORMAT) && key.length <= KEY_LENGTH
+
+        key
+      end
+
+      # Returns +input+ read as tag assignments: a Hash (or
+      # ActionController::Parameters) of tag key to value key, or a String
+      # <tt>"origin=adaptation, content=handwritten"</tt> (the Lua header form).
+      # Keys and values are stripped Strings; a blank value stays +nil+ (it
+      # clears the tag). Returns an empty Hash for +nil+ or anything else.
+      def parse(input)
+        pairs = case input
+        when String then input.split(/[,;]/).map { |pair| pair.split(/[=:]/, 2) }
+        else hash_of(input).to_a
+        end
+        pairs.each_with_object({}) do |(tag, value), result|
+          tag = tag.to_s.strip
+          result[tag] = value.to_s.strip.presence unless tag.empty?
+        end
+      end
+
+      # Returns the pairs of +assignments+ (as #parse reads them) whose tag or
+      # value the host did not declare, as <tt>"tag"</tt> or <tt>"tag:value"</tt> Strings.
+      def unknown(assignments)
+        parse(assignments).filter_map do |tag, value|
+          next tag unless find(tag)
+          next "#{tag}:#{value}" if value && !valid?(tag, value)
+        end
+      end
+
+      # Returns +assignments+ (as #parse reads them) without the pairs #unknown names.
+      def known(assignments)
+        parse(assignments).select { |tag, value| find(tag) && (value.nil? || valid?(tag, value)) }
+      end
+
+      # Returns +tags+ (tag key to value key) in the declared order, without
+      # the pairs the host does not declare.
+      def ordered(tags)
+        all.filter_map { |tag| [ tag.key, tags[tag.key] ] if tag.value?(tags[tag.key]) }.to_h
+      end
+
+      # Returns the Value list of +tags+ (tag key to value key) in the declared order.
+      def values_of(tags)
+        ordered(tags).map { |tag, value| find(tag).value(value) }
+      end
+
+      # Returns the abbreviations of +tags+ (tag key to value key) joined by
+      # spaces, <tt>"ORIG AI/H"</tt>; empty when none is set.
+      def abbrs(tags) = values_of(tags).map(&:abbr).join(" ")
+
+      # Returns the filter of a request parameter: a Hash of tag key to a list
+      # of value keys (NONE among them for "no value"), from +input+ (a Hash or
+      # ActionController::Parameters of tag key to comma-separated values, or to
+      # a list). Unknown tags are dropped; an unknown value matches nothing.
+      def filter(input)
+        hash_of(input).each_with_object({}) do |(tag, values), result|
+          next unless find(tag)
+
+          list = Array(values).flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:empty?)
+          result[tag.to_s] = list.uniq if list.any?
+        end
+      end
+
+      # Returns an object with a reader per declared tag answering its value
+      # in +tags+ (tag key to value key), or +nil+: what a form builds its
+      # inputs on.
+      def form_object(tags)
+        return nil if keys.empty?
+
+        Struct.new(*keys.map(&:to_sym)).new(*keys.map { |key| tags[key] })
+      end
+
+      # Returns +input+ as a plain Hash with String keys.
+      def hash_of(input)
+        input = input.to_unsafe_h if input.respond_to?(:to_unsafe_h)
+        input.is_a?(Hash) ? input.transform_keys(&:to_s) : {}
+      end
+    end
+  end
+end

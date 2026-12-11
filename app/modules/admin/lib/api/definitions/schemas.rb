@@ -38,6 +38,7 @@ module WarpEngine
               app: S.nullable(S.string("The platform variant (cli, gui); null for the platform's default")), status: text, category: text,
               highlighted: S.nullable(S.boolean), directoryName: text, ownerType: text, ownerId: S.nullable(S.integer),
               disabledKinds: S.array(S.string, "The asset kinds it turns off; web: the web play"),
+              tags: S.object({}, description: "Named tags: tag key => value key", additional: S.string),
               forksAllowed: S.boolean, forkOfEngine: text, forkOfName: text, forkOfVersion: text, forkOfRepo: text, **timestamps
             }
             included = {
@@ -60,6 +61,8 @@ module WarpEngine
               highlighted: S.boolean,
               directoryName: S.nullable(S.string("File name on a directory (A-Z, 0-9, -); null uses the name")),
               disabledKinds: S.array(S.string, "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on"),
+              tags: S.object({}, description: "Named tags to change: tag key => value key (a key of the vocabulary's tags), null removes the tag; tags not named are kept",
+                                 additional: S.nullable(S.string)),
               forksAllowed: S.boolean("Whether the developer tools may offer a fork (needs a public source link)"),
               forkOfEngine: S.nullable(S.string("For a fork: the parent engine's base URL")),
               forkOfName: S.nullable(S.string("For a fork: the parent's name on its engine")),

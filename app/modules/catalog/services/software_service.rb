@@ -25,19 +25,21 @@ module WarpEngine
       # [statuses]  only these statuses
       # [platform]  only this platform
       # [category]  only this category
+      # [tags]      only these named tag values: tag key => value keys (see WarpEngine::Catalog::Tags.filter)
       # [query]     a search text
       # [sort]      a key of SORTS
       # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
-      def index(owner_id: nil, subject: nil, page: nil, per_page: nil, statuses: [], platform: nil, category: nil, query: nil, sort: nil,
-                channel: ReleaseChannel::STABLE)
-        scope = filtered(visible_scope(subject), owner_id: owner_id, statuses: statuses, platform: platform, category: category, query: query)
+      def index(owner_id: nil, subject: nil, page: nil, per_page: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil,
+                sort: nil, channel: ReleaseChannel::STABLE)
+        scope = filtered(visible_scope(subject), owner_id: owner_id, statuses: statuses, platform: platform, category: category, tags: tags,
+                                                 query: query)
         total = scope.count
         per = page_size(per_page, total, paged: !page.nil?)
         current = [ page.to_i, 1 ].max
         pages = per.zero? ? 1 : [ (total.to_f / per).ceil, 1 ].max
 
         softwares = scope.includes(releases: [ :release_assets ])
-                         .includes(:links, :source, :software_images)
+                         .includes(:links, :source, :software_images, :taggings)
                          .order(*SORTS.fetch(sort.to_s, SORTS["title"]))
                          .offset((current - 1) * per)
                          .limit(per)
@@ -56,25 +58,30 @@ module WarpEngine
       end
 
       # Returns the facet counts of the catalog as a Hash: +api+, the +total+
-      # matching every filter, and +statuses+, +platforms+ and +categories+, each
-      # counted with every filter but its own. Takes the filters of #index.
-      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, query: nil)
+      # matching every filter, and +statuses+, +platforms+, +categories+ and
+      # +tags+ (tag key to a Hash of value key to count), each counted with
+      # every filter but its own. Takes the filters of #index.
+      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil)
         base = filtered(visible_scope(subject), owner_id: owner_id, query: query)
         {
           api:        API_VERSION,
-          total:      filtered(base, statuses: statuses, platform: platform, category: category).count,
-          statuses:   filtered(base, platform: platform, category: category).group(:status).count.transform_keys(&:to_s),
-          platforms:  filtered(base, statuses: statuses, category: category).group(:platform).count,
-          categories: filtered(base, statuses: statuses, platform: platform).group(:category).count.transform_keys(&:to_s)
+          total:      filtered(base, statuses: statuses, platform: platform, category: category, tags: tags).count,
+          statuses:   filtered(base, platform: platform, category: category, tags: tags).group(:status).count.transform_keys(&:to_s),
+          platforms:  filtered(base, statuses: statuses, category: category, tags: tags).group(:platform).count,
+          categories: filtered(base, statuses: statuses, platform: platform, tags: tags).group(:category).count.transform_keys(&:to_s),
+          tags:       tag_facets(base, statuses: statuses, platform: platform, category: category, tags: tags)
         }
       end
 
       # Returns the vocabulary of the catalog as a Hash: +api+, the +statuses+
-      # (+key+, +label+, +position+, +defaultVisible+, +badge+) and the
+      # (+key+, +label+, +position+, +defaultVisible+, +badge+), the
       # +categories+ (+key+, +label+, +position+ and the +count+ of softwares
-      # visible to +subject+).
+      # visible to +subject+) and the named +tags+ (+key+, +label+,
+      # +description+, +position+ and their +values+: +key+, +label+,
+      # +badgeLabel+, +abbr+, +badge+, +position+, +count+).
       def vocabulary(subject: nil)
-        counts = visible_scope(subject).group(:category).count
+        visible = visible_scope(subject)
+        counts = visible.group(:category).count
         {
           api: API_VERSION,
           statuses: SoftwareStatusRepository.ensured.map do |status|
@@ -84,14 +91,33 @@ module WarpEngine
           categories: SoftwareCategoryRepository.ordered.map do |category|
             { key: category.key, label: category.label, position: category.position,
               count: counts.fetch(category.key, 0) }
-          end
+          end,
+          tags: tag_vocabulary(visible)
         }
       end
 
       private
 
-      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, query: nil)
-        scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).search(query)
+      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil)
+        scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).with_tags(tags).search(query)
+      end
+
+      def tag_facets(base, statuses:, platform:, category:, tags:)
+        Tags.keys.index_with do |key|
+          others = filtered(base, statuses: statuses, platform: platform, category: category, tags: tags.except(key))
+          SoftwareTaggingRepository.value_counts(key, others)
+        end
+      end
+
+      def tag_vocabulary(visible)
+        Tags.all.map do |tag|
+          counts = SoftwareTaggingRepository.value_counts(tag.key, visible)
+          { key: tag.key, label: tag.label, description: tag.description, position: tag.position,
+            values: tag.values.map do |value|
+              { key: value.key, label: value.label, badgeLabel: value.badge_label, abbr: value.abbr, badge: value.badge,
+                position: value.position, count: counts.fetch(value.key, 0) }
+            end }
+        end
       end
 
       def page_size(per_page, total, paged:)

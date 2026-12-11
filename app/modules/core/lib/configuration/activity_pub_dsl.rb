@@ -47,6 +47,12 @@ module WarpEngine
       # Sets the hashtags every post carries, as arguments or one Array.
       def hashtags(*names) = @settings.hashtags = names.flatten.map(&:to_s).uniq
 
+      # Sets the named tags whose value a post carries as a hashtag (its badge
+      # label), as arguments or one Array of tag keys.
+      #
+      #   hashtag_tags :origin
+      def hashtag_tags(*keys) = @settings.hashtag_tags = keys.flatten.map(&:to_s).uniq
+
       # Sets the domains whose follows are refused, as arguments or one Array.
       def blocked_domains(*names) = @settings.blocked_domains = names.flatten.map { |name| name.to_s.downcase }.uniq
 

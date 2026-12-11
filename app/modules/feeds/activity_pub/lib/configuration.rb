@@ -33,6 +33,8 @@ module WarpEngine
         #                       (default +nil+: the actor's own address)
         # [note_template]       the text of a post (default DEFAULT_TEMPLATE)
         # [hashtags]            hashtags every post carries besides the platform and category (default empty)
+        # [hashtag_tags]        named tag keys (WarpEngine::Catalog::Tags) whose value a post carries as a hashtag,
+        #                       made of the value's badge label (default empty)
         # [blocked_domains]     domains whose follows are refused and whose activities are dropped (default empty;
         #                       the Admin API adds more)
         # [inbox_requests_per_minute] how many inbox requests one domain may send in a minute (default 120)
@@ -45,7 +47,7 @@ module WarpEngine
         # [on_reply]            what gets a reply to a post: anything that answers +call+ with a
         #                       WarpEngine::Feeds::ActivityPub::Reply, called from a job (default +nil+: replies are dropped)
         attr_accessor :enabled, :base_url, :domain, :channels, :instance_handle, :instance_name, :reserved_handles,
-                      :software_url, :note_template, :hashtags, :blocked_domains, :inbox_requests_per_minute,
+                      :software_url, :note_template, :hashtags, :hashtag_tags, :blocked_domains, :inbox_requests_per_minute,
                       :delivery_retention_days, :timeout, :follow_engines, :allow_private_hosts, :on_reply
 
         # Sets the defaults.
@@ -60,6 +62,7 @@ module WarpEngine
           @software_url              = nil
           @note_template             = DEFAULT_TEMPLATE
           @hashtags                  = []
+          @hashtag_tags              = []
           @blocked_domains           = []
           @inbox_requests_per_minute = 120
           @delivery_retention_days   = 30

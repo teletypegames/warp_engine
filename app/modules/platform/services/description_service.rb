@@ -109,7 +109,8 @@ module WarpEngine
       # named +name+ as a Hash, or +nil+ when there is none. It holds every key a
       # publish reads (WarpEngine::Publish::MetadataReader::KEYS), +version+ when
       # the version comes from the metadata, the known categories as examples,
-      # and the +web+ section with the platform's binding keys and their runtime
+      # the named +tags+ with the values this engine declares (others are
+      # allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
       # parameters.
       def metadata_schema(name)
         platform = Platform.find(name)
@@ -136,6 +137,7 @@ module WarpEngine
                             "description" => "The name on the platform's directories; upcased on save" },
           "shelf_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
                             "description" => "Deprecated alias of directory_name, read when directory_name is not set" },
+          "tags" => tags_schema,
           "web" => web_schema(platform)
         }
         required = %w[name title]
@@ -219,6 +221,15 @@ module WarpEngine
         { "adapter" => @ci.name, "served" => !spec.nil?,
           "marker" => marker_file && { "file" => marker_file, "content" => "platform: #{platform.name}\n" },
           "builder" => spec&.dig(:builder) }
+      end
+
+      def tags_schema
+        properties = Catalog::Tags.all.to_h do |tag|
+          [ tag.key, { "type" => [ "string", "null" ], "enum" => tag.value_keys + [ nil ], "description" => [ tag.label, tag.description ].compact.join(": "),
+                       "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] } } ]
+        end
+        { "type" => "object", "properties" => properties, "additionalProperties" => { "type" => [ "string", "null" ] },
+          "description" => "Named tags: tag key => value key; null removes the tag, a tag not named keeps its value" }
       end
 
       def web_schema(platform)

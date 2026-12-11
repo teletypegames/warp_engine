@@ -34,7 +34,8 @@ module WarpEngine
           "playUrl" => { "@id" => "we:playUrl", "@type" => "@id" },
           "imageUrl" => { "@id" => "we:imageUrl", "@type" => "@id" },
           "engine" => { "@id" => "we:engine", "@type" => "@id" },
-          "forkOf" => { "@id" => "we:forkOf", "@type" => "@json" }
+          "forkOf" => { "@id" => "we:forkOf", "@type" => "@json" },
+          "tags" => { "@id" => "we:tags", "@type" => "@json" }
         }.freeze
 
         # The actor types: a software posts as a +Service+, the catalog as an +Application+.
@@ -137,7 +138,8 @@ module WarpEngine
             "we:notes" => release.try(:notes).presence, "we:kinds" => assets.keys.sort, "we:assets" => assets,
             "we:playUrl" => ActivityPub.absolute(Catalog::ReleaseSerializer.play_url(release)),
             "we:imageUrl" => image_url(software),
-            "we:forkOf" => software.fork? ? { "engine" => software.fork_of_engine, "name" => software.fork_of_name } : nil
+            "we:forkOf" => software.fork? ? { "engine" => software.fork_of_engine, "name" => software.fork_of_name } : nil,
+            "we:tags" => software.tags.presence
           }.compact
         end
 
@@ -253,10 +255,12 @@ module WarpEngine
         end
 
         # Returns the hashtags of +software+ as a Hash of name to the address
-        # they link to (the host's site): the platform, the category and
+        # they link to (the host's site): the platform, the category,
+        # the badge labels of the named tags Configuration#hashtag_tags names and
         # Configuration#hashtags.
         def hashtags(software)
-          names = [ software.platform, software.category, *Array(ActivityPub.config.hashtags) ].filter_map { |name| Content.hashtag(name) }
+          tagged = Catalog::Tags.values_of(software.tags.slice(*Array(ActivityPub.config.hashtag_tags).map(&:to_s))).map(&:badge_label)
+          names = [ software.platform, software.category, *tagged, *Array(ActivityPub.config.hashtags) ].filter_map { |name| Content.hashtag(name) }
           href = Forks.normalize_url(WarpEngine.config.site_url) || ActivityPub.base_url
           names.uniq(&:downcase).to_h { |name| [ name.downcase, href ] }
         end

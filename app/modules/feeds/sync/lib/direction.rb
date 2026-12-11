@@ -7,9 +7,11 @@ module WarpEngine
       class Direction
         # The filter lists both directions have, each an Array of strings (empty:
         # no filter on that axis). The +softwares+ lists take software names with
-        # <tt>*</tt> as a wildcard; the others exact keys.
+        # <tt>*</tt> as a wildcard; the +tags+ lists named tag values as
+        # <tt>tag:value</tt> (WarpEngine::Catalog::Tags); the others exact keys.
         LISTS = %i[allowed_softwares denied_softwares allowed_categories denied_categories
-                   allowed_platforms denied_platforms allowed_statuses denied_statuses allowed_channels].freeze
+                   allowed_platforms denied_platforms allowed_statuses denied_statuses allowed_tags denied_tags
+                   allowed_channels].freeze
 
         # [enabled]            the direction is on (default +false+)
         # [allowed_softwares]  software names (<tt>*</tt> wildcards) that may pass
@@ -20,6 +22,8 @@ module WarpEngine
         # [denied_platforms]   platform names that never pass
         # [allowed_statuses]   status keys that may pass
         # [denied_statuses]    status keys that never pass
+        # [allowed_tags]       named tag values (<tt>tag:value</tt>) of which a software must carry one to pass
+        # [denied_tags]        named tag values (<tt>tag:value</tt>) a software carrying one of never passes
         # [allowed_channels]   the release channels that pass (default <tt>%w[stable]</tt>)
         attr_accessor :enabled, *LISTS
 

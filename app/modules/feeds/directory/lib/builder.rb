@@ -26,14 +26,20 @@ module WarpEngine
         # (both +nil+ without a preview).
         Entry = Struct.new(:file, :kind, :version, :size, :crc32, :title, :author, :description, :source, :software,
                            :folder, :category, :year, :preview, :preview_source, keyword_init: true) do
+          # The abbreviations of the software's named tags separated by spaces
+          # (WarpEngine::Catalog::Tags.abbrs), empty without a software or tags.
+          def tags = software ? Catalog::Tags.abbrs(software.tags) : ""
+
           # The index line of the entry:
-          # <tt>file|version|size|crc32|title|author|description|category|preview</tt>,
-          # cleaned with WarpEngine::Names.clean; the description is
-          # cut so that the line fits in LINE_LIMIT bytes.
+          # <tt>file|version|size|crc32|title|author|description|category|preview|tags</tt>,
+          # cleaned with WarpEngine::Names.clean; +tags+ are the abbreviations of
+          # the software's named tags (WarpEngine::Catalog::Tags.abbrs,
+          # <tt>ORIG AI/H</tt>). The description is cut so that the line fits in
+          # LINE_LIMIT bytes.
           def line
             fields = [ file, version, size, crc32, Names.clean(title), Names.clean(author) ]
             head = fields.join("|") + "|"
-            tail = "|#{Names.clean(category)}|#{preview}"
+            tail = "|#{Names.clean(category)}|#{preview}|#{Names.clean(tags)}"
             head + Names.clean(description)[0, [ LINE_LIMIT - head.bytesize - tail.bytesize, 0 ].max] + tail
           end
         end

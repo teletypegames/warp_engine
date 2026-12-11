@@ -19,6 +19,7 @@ module WarpEngine
       param :status, String, required: false, desc: "Comma-separated status keys"
       param :platform, String, required: false, desc: "One platform name"
       param :category, String, required: false, desc: "One category key"
+      param :tag, Hash, required: false, desc: "Named tags: tag[origin]=adaptation; several values of one tag comma-separated (any of them), several tags all at once; none matches the softwares without a value (see /api/software/vocabulary)"
       param :q, String, required: false, desc: "Text matched against title and name"
       returns code: 200, desc: "Counts per status, platform and category" do
         property :api, Integer, desc: "Shape version of this JSON"
@@ -26,6 +27,7 @@ module WarpEngine
         property :statuses, Hash, desc: "status key => count"
         property :platforms, Hash, desc: "platform => count"
         property :categories, Hash, desc: "category key => count"
+        property :tags, Hash, desc: "tag key => { value key => count }; the softwares without a value under the empty key"
       end
       # <tt>GET /api/software/facets</tt>.
       #

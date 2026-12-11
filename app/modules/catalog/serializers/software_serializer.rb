@@ -2,7 +2,8 @@ module WarpEngine
   module Catalog
     # Catalog view of a WarpEngine::Catalog::Software: id, timestamps (see
     # WarpEngine::TimestampFields), name, title, author, descriptions, license,
-    # platform, status, category, owner id, highlighted flag, +disabledKinds+
+    # platform, status, category, +tags+ (the named tags, tag key to value
+    # key, WarpEngine::Catalog::Software#tags), owner id, highlighted flag, +disabledKinds+
     # (WarpEngine::Catalog::Software#disabled_kinds: <tt>stores</tt> among them keeps
     # the store engines from offering it), external links,
     # the platform's links, the default image URL and the image gallery; and
@@ -28,6 +29,7 @@ module WarpEngine
       field :platform
       field :status
       field :category
+      field(:tags) { |sw| sw.tags }
 
       field(:ownerId) { |sw| sw.owner_id }
       field(:highlighted)  { |sw| sw.highlighted ? true : false }

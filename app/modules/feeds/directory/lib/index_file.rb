@@ -12,7 +12,7 @@ module WarpEngine
         # <tt>#SHELF</tt> token keeps its old name on purpose: it is part of the
         # file format the clients (WE64, WEDOS, the FTP tests) read, so renaming
         # the directory feed did not change it.
-        HEADER = "#SHELF 2 file|version|size|crc32|title|author|description|category|preview".freeze
+        HEADER = "#SHELF 3 file|version|size|crc32|title|author|description|category|preview|tags".freeze
 
         # The absolute path of the index file.
         attr_reader :path

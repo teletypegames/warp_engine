@@ -1897,17 +1897,18 @@ directories/C64/
 format and the fields:
 
 ```
-#SHELF 2 file|version|size|crc32|title|author|description|category|preview
-ARIADNE.PRG|1.1.0|10561|3c0f5d2a|Thread of Ariadne|Teletype Games|Co-op labyrinth for two.||ARIADNE.PVW
-WE64.PRG|1.0.0|31816|5e1d0c3b|WE64|Teletype Games|The store on the C64.|tool|WE64.PVW
+#SHELF 3 file|version|size|crc32|title|author|description|category|preview|tags
+ARIADNE.PRG|1.1.0|10561|3c0f5d2a|Thread of Ariadne|Teletype Games|Co-op labyrinth for two.||ARIADNE.PVW|ORIG AI/H
+WE64.PRG|1.0.0|31816|5e1d0c3b|WE64|Teletype Games|The store on the C64.|tool|WE64.PVW|
 ```
 
 `crc32` is zlib's, in hexadecimal. `category` is the software's category key (empty for
-none), `preview` the name of its picture on the directory (empty for none). Text is
+none), `preview` the name of its picture on the directory (empty for none), `tags` the
+abbreviations of its named tags separated by spaces (see *Named tags*; empty for none). Text is
 transliterated to ASCII, `|` and line breaks become spaces, and a line is at most 255
 bytes — the description is what gets cut. Version 1 of the format (1.2–1.9) ended after
 the description; the two fields came after it so that a version 1 reader still reads a
-version 2 line right.
+version 2 line right; version 3 (11.6) added `tags` at the end the same way.
 
 **Previews.** A flat directory with `preview: "c64"` also holds `NAME.PVW` beside `NAME.PRG`
 for every title with an image in its gallery (the default one, else the first): a C64
@@ -2588,8 +2589,8 @@ how many actors and posts), so fediverse directories and servers can tell what k
 | --- | --- |
 | `GET /api/service` | What this deployment is: version, whether the catalog gates, how to sign in (or that you cannot), and its feeds (directories with their addresses among them) |
 | `GET /api/software` | The catalog with releases, assets, links, download counts, an optional `category` and an `access` block — whole, or one page at a time; see *Paging and filters* |
-| `GET /api/software/facets` | How many softwares each status, platform and category would show under the other filters |
-| `GET /api/software/vocabulary` | The statuses and categories this catalog uses, with labels and display order |
+| `GET /api/software/facets` | How many softwares each status, platform, category and tag value would show under the other filters |
+| `GET /api/software/vocabulary` | The statuses, categories and named tags this catalog uses, with labels and display order |
 | `GET /api/software/highlighted` | The currently highlighted title |
 | `GET /api/builds` | Expected asset kinds per platform (build matrix) |
 | `GET /api/softwares/:name/builds` | Actual vs. missing build assets per release |
@@ -2628,10 +2629,52 @@ envelope, which is what every reader before API version 2 finds under `softwares
 never more than `catalog_max_page_size` — and `nextPage` is null on the last one.
 
 Filters narrow the catalog before it is paged: `status=released,demo`, `platform=c64`,
-`category=puzzle`, `q=ra` (title and name), `owner_id=7`; `sort` is `title` (default),
+`category=puzzle`, `tag[origin]=adaptation` (see *Named tags*), `q=ra` (title and name), `owner_id=7`; `sort` is `title` (default),
 `updated` or `newest`. `/api/software/facets` takes the same filters and answers how many
 softwares each value would show given the *other* filters, and `/api/software/vocabulary`
-says what the status and category keys mean.
+says what the status, category and tag keys mean.
+
+### Named tags
+
+A host can declare named tags: properties with a closed list of values, of which a
+software carries at most one each. The engine declares none; a host that declares none
+sees no change.
+
+```ruby
+WarpEngine.configure do
+  tag :origin, label: "Origin", description: "Is the game an original idea or an adaptation?" do
+    value :original,   label: "Original idea", badge_label: "Original",   abbr: "ORIG"
+    value :adaptation, label: "Adaptation",    badge_label: "Adaptation", abbr: "ADPT"
+  end
+end
+```
+
+A value has its full `label`, a `badge_label` (one word or a hyphenated word, at most 14
+characters; the label by default), an `abbr` (1–4 printable ASCII characters for
+40-column and text screens; the key's first letters by default) and an optional `badge`
+style hint. The tags are the `software_taggings` table, one row a software and tag
+(`WarpEngine::Catalog::SoftwareTagging`); `Software#tags` reads them as
+`{ "origin" => "adaptation" }` and `Software#tags=` sets the tags it names, a blank value
+removing one.
+
+- **Publish**: `"tags": { "origin": "adaptation" }` in the metadata (a Lua header:
+  `-- tags: origin=adaptation, content=handwritten`) sets the tags it names and keeps the
+  rest. A tag or value this engine does not declare is left out with a warning in the log,
+  and `/build/check` reports it as a warning, so a game publishing to several engines does
+  not fail on one.
+- **Catalog API**: a software's `tags`; `vocabulary` lists the `tags` with their values
+  (`key`, `label`, `badgeLabel`, `abbr`, `badge`, `position`, `count`); `tag[origin]=original,adaptation`
+  filters (values of one tag: any; several tags: all; `none`: no value of the tag), and
+  `facets` counts each tag's values under the other filters (no value under the empty key).
+- **Admin**: a select per tag on the software form, a *Tags* column and filter, a *Tags*
+  page with the counts and the values no longer declared; the Admin API's `tags` field
+  (`null` removes one) and its `tag=origin:adaptation` list filter.
+- **Feeds**: the directory index's `tags` field (the abbreviations), an Atom `category`
+  per value (`scheme="tag:origin"`), the ActivityPub `we:tags` term and, with
+  `activity_pub { hashtag_tags :origin }`, a hashtag of the badge label; sync lists
+  `allowed_tags` / `denied_tags` take `tag:value` pairs.
+- `rake warp_engine:tags:check` lists the softwares missing a value and the values no
+  longer declared (a tag taken out of the configuration keeps its rows, which nothing serves).
 
 ### `WarpEngine-Version`
 
@@ -2936,6 +2979,14 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 11.6
+
+Run the migration (`software_taggings`). The catalog envelope's `api` is 11: a software has
+`tags`, the vocabulary `tags`, the facets `tags`, and `/api/software` and `/facets` take
+`tag[KEY]=`. The directory index is version 3 (`#SHELF 3`, a `tags` field at the end of
+the line; a version 2 reader reads it as before). Nothing changes until the host declares
+a tag (see *Named tags*).
 
 ## Upgrading to 11.5
 

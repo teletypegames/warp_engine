@@ -48,6 +48,7 @@ module WarpEngine
       param :status, String, required: false, desc: "Comma-separated status keys (see /api/software/vocabulary)"
       param :platform, String, required: false, desc: "One platform name"
       param :category, String, required: false, desc: "One category key"
+      param :tag, Hash, required: false, desc: "Named tags: tag[origin]=adaptation; several values of one tag comma-separated (any of them), several tags all at once; none matches the softwares without a value (see /api/software/vocabulary)"
       param :q, String, required: false, desc: "Text matched against title and name"
       param :sort, %w[title updated newest], required: false, desc: "Order; title by default"
       returns code: 200, desc: "Envelope with the page and the softwares array" do
@@ -68,6 +69,7 @@ module WarpEngine
           property :platform, String, desc: "Platform (one of WarpEngine::Platform.names)"
           property :status, String, desc: "Status (development, demo, released, archived)"
           property :highlighted, :boolean, desc: "Currently highlighted"
+          property :tags, Hash, desc: "Named tags it carries: tag key => value key (see /api/software/vocabulary)"
           property :disabledKinds, Array, of: String, desc: "The asset kinds the software turns off; web: no web play, stores: the store engines skip it"
           property :imageUrl, String, desc: "Default image URL"
           property :links, Array, desc: "Links to pages of the software (its git repository is source)" do
@@ -86,8 +88,8 @@ module WarpEngine
       #
       # Renders the catalog envelope from WarpEngine::Catalog::SoftwareService#index: the
       # softwares visible to the caller with their releases, filtered by
-      # +owner_id+, +status+ (comma-separated keys), +platform+, +category+ and
-      # +q+, ordered by +sort+; <tt>channel=beta</tt> lets a newer pre-release be
+      # +owner_id+, +status+ (comma-separated keys), +platform+, +category+,
+      # +tag+ (named tags) and +q+, ordered by +sort+; <tt>channel=beta</tt> lets a newer pre-release be
       # the latest release. Without +page+ the whole catalog comes back; with
       # +page+ (and optional +per_page+) one page of it, with paging fields.
       def index

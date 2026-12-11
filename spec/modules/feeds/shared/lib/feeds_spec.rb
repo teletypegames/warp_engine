@@ -113,7 +113,7 @@ RSpec.describe WarpEngine::Feeds do
       { key: "forks", type: "forks", audience: "public", capabilities: %w[dynamic pushing receiving], version: 1,
         platforms: [], announce: WarpEngine::Feeds::Forks.announce?, accepts: WarpEngine::Feeds::Forks.accept_announcements?,
         engineUrl: WarpEngine::Feeds::Forks.engine_url },
-      { key: "c64", type: "directory", audience: "public", capabilities: %w[static], version: 2, platforms: [ "c64" ],
+      { key: "c64", type: "directory", audience: "public", capabilities: %w[static], version: 3, platforms: [ "c64" ],
         kinds: [ "package" ], layout: "flat", index: "INDEX.TXT", urls: [] },
       { key: "assembly64", type: "assembly64", audience: "public", capabilities: %w[dynamic], version: 1,
         platforms: [ "c64" ], hosts: [ "a64.example.org" ], path: "/leet/search", repo: "assembly64" }

@@ -40,7 +40,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
     expect(Dir.children(directory_path)).to contain_exactly("INDEX.TXT", "ARIADNE.PRG", "RABBIT.PRG")
     expect(File.binread(File.join(directory_path, "ARIADNE.PRG"))).to eq("newer")
     expect(index_lines.first).to eq(WarpEngine::Feeds::Directory::IndexFile::HEADER)
-    expect(index_lines[1]).to eq("ARIADNE.PRG|1.1.0|5|#{format('%08x', Zlib.crc32('newer'))}|Ariadne|dev|||")
+    expect(index_lines[1]).to eq("ARIADNE.PRG|1.1.0|5|#{format('%08x', Zlib.crc32('newer'))}|Ariadne|dev||||")
   end
 
   it "lists the category of each title after the description" do
@@ -48,7 +48,20 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
 
     sync
 
-    expect(index_lines[1]).to end_with("|The store.|tool|")
+    expect(index_lines[1]).to end_with("|The store.|tool||")
+  end
+
+  it "lists the abbreviations of the named tags at the end of the line" do
+    WarpEngine.config.tag(:origin, label: "Origin") { value :original, label: "Original idea", abbr: "ORIG" }
+    WarpEngine.config.tag(:content, label: "Content") { value :ai_assisted, label: "AI-assisted content", badge_label: "AI-assisted", abbr: "AI/H" }
+    publish("ariadne", "1.0.0", desc: "Co-op.", tags: { content: "ai_assisted", origin: "original" })
+
+    sync
+
+    expect(index_lines.first).to end_with("|preview|tags")
+    expect(index_lines[1]).to end_with("|Co-op.|||ORIG AI/H")
+  ensure
+    WarpEngine.config.tags.clear
   end
 
   context "with previews" do
@@ -71,7 +84,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       sync
 
       expect(Dir.children(directory_path)).to contain_exactly("INDEX.TXT", "ARIADNE.PRG", "ARIADNE.PVW", "RABBIT.PRG")
-      expect(index_lines[1]).to end_with("||ARIADNE.PVW")
+      expect(index_lines[1]).to end_with("||ARIADNE.PVW|")
       expect(index_lines[2]).to end_with("|||")
       expect(File.binread(File.join(directory_path, "ARIADNE.PVW")).bytesize).to eq(3 + 1000 + 8000)
     end
