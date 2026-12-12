@@ -126,7 +126,7 @@ RSpec.describe "GET /play-preview/:platform", type: :request do
     expect(response.body).to include("<title>Rabbit</title>", 'const payloadUrl = await receivePayload("message", true)',
                                      '"core":"vice_x64sc"', '"speed":"2"', '"warpengine.payload"',
                                      'parent.postMessage({ type: "warpengine.ready" }, "*")', "event.source !== window",
-                                     'navigator.getAutoplayPolicy("audiocontext") === "allowed"')
+                                     'typeof navigator.getAutoplayPolicy === "function" && navigator.getAutoplayPolicy("audiocontext") === "allowed"')
   end
 
   it "passes the category a local build gives, none without it" do
