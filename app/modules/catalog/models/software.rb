@@ -3,8 +3,8 @@ module WarpEngine
     # A title in the catalog (table +softwares+): unique +name+, +title+,
     # author, descriptions, license, +platform+ (one of
     # WarpEngine::Platform.names), +app+ (the platform variant, +cli+ or +gui+,
-    # for a platform with variants; +nil+ otherwise), +status+ (a WarpEngine::Catalog::SoftwareStatus key),
-    # +category+ (a WarpEngine::Catalog::SoftwareCategory key, registered on save),
+    # for a platform with variants; +nil+ otherwise), +status+ and +category+
+    # (the values of the builtin named tags, see #status and #category),
     # +highlighted+ flag, optional +directory_name+ (its name on the platform's
     # directory), +disabled_kinds+ (the asset kinds it turns off, see
     # #disabled_kinds), its named tags (#tags, rows of
@@ -46,7 +46,6 @@ module WarpEngine
       accepts_nested_attributes_for :source, allow_destroy: true, reject_if: ->(attributes) { attributes["url"].blank? && attributes["id"].blank? }
       accepts_nested_attributes_for :releases, allow_destroy: true
 
-      normalizes :category, with: ->(value) { value.to_s.strip.presence }
       normalizes :fork_of_engine, with: ->(value) { Feeds::Forks.normalize_url(value) }
       normalizes :fork_of_name, :fork_of_version, :fork_of_repo, with: ->(value) { value.to_s.strip.presence }
       normalizes :directory_name, with: ->(value) { value.to_s.strip.upcase.presence }
@@ -58,17 +57,16 @@ module WarpEngine
       validate :app_of_platform
       validate :disabled_kinds_of_platform
       validate :tags_declared
-      validates :status, inclusion: { in: ->(_) { SoftwareStatusRepository.keys } }, allow_blank: true
-      validates :category, length: { maximum: 64 }, allow_nil: true
+      validate :required_tags_set
       validates :fork_of_name, presence: true, if: -> { fork_of_engine.present? }
       validates :directory_name, length: { maximum: 32 }, format: { with: Names::PATTERN },
                              uniqueness: { scope: :platform, conditions: -> { kept } }, allow_nil: true
 
-      after_save :register_category
+      before_validation :default_tags, on: :create
 
-      scope :with_statuses, ->(keys) { keys.blank? ? all : where(status: keys) }
+      scope :with_statuses, ->(keys) { keys.blank? ? all : with_tags(Tags::STATUS => Array(keys)) }
       scope :with_platform, ->(name) { name.blank? ? all : where(platform: name) }
-      scope :with_category, ->(key) { key.blank? ? all : where(category: key) }
+      scope :with_category, ->(key) { key.blank? ? all : with_tags(Tags::CATEGORY => Array(key)) }
       scope :with_tags, lambda { |filter|
         Tags.filter(filter).reduce(all) do |scope, (tag, values)|
           table = arel_table
@@ -80,6 +78,17 @@ module WarpEngine
             condition = condition.or(table[:id].not_in(tagged))
           end
           scope.where(condition)
+        end
+      }
+      scope :without_tags, lambda { |filter|
+        Tags.filter(filter).reduce(all) do |scope, (tag, values)|
+          table = arel_table
+          taggings = SoftwareTagging.arel_table
+          valued = taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag).and(taggings[:value_key].in(values - [ Tags::NONE ])))
+          scope = scope.where(table[:id].not_in(valued))
+          next scope unless values.include?(Tags::NONE)
+
+          scope.where(table[:id].in(taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag))))
         end
       }
       scope :with_owner, ->(owner_id) { owner_id.blank? ? all : where(owner_id: owner_id) }
@@ -101,23 +110,46 @@ module WarpEngine
 
       # Returns the named tags of this software as a Hash of tag key to value
       # key, in the order the host declared them (WarpEngine::Catalog::Tags);
-      # values of tags the host no longer declares are left out.
+      # values of tags the host no longer declares are left out. The builtin
+      # +status+ and +category+ are in it only when +builtin+ (they have
+      # their own readers, #status and #category).
       #
-      #   software.tags # => { "origin" => "adaptation", "content" => "handwritten" }
-      def tags
-        Tags.ordered(taggings.reject(&:marked_for_destruction?).to_h { |tagging| [ tagging.tag_key, tagging.value_key ] })
+      #   software.tags                # => { "origin" => "adaptation", "content" => "handwritten" }
+      #   software.tags(builtin: true) # => { "status" => "released", "category" => "game", "origin" => ... }
+      def tags(builtin: false)
+        Tags.ordered(taggings.reject(&:marked_for_destruction?).to_h { |tagging| [ tagging.tag_key, tagging.value_key ] },
+                     builtin: builtin)
+      end
+
+      # Returns the status key (the builtin +status+ tag), or its default
+      # (+development+ unless the host changes it) while none is set; +nil+
+      # when the catalog has no +status+ tag.
+      def status = tags(builtin: true)[Tags::STATUS] || Tags.find(Tags::STATUS)&.default
+
+      # Sets the status (the builtin +status+ tag) to the key +value+; on a
+      # catalog without the tag it fails the validation.
+      def status=(value)
+        self.tags = { Tags::STATUS => value }
+      end
+
+      # Returns the category key (the builtin +category+ tag), or +nil+.
+      def category = tags(builtin: true)[Tags::CATEGORY]
+
+      # Sets the category (the builtin +category+ tag) to the key +value+; blank removes it.
+      def category=(value)
+        self.tags = { Tags::CATEGORY => value }
       end
 
       # Sets named tags from +assignments+ (a Hash of tag key to value key, or
-      # the String form WarpEngine::Catalog::Tags.parse reads). Only the tags
-      # named change: a value replaces the tag's value, a blank value removes
+      # the String form WarpEngine::Catalog::Tags.parse reads), the builtin
+      # +status+ and +category+ among them. Only the tags named change: a value replaces the tag's value, a blank value removes
       # it; the others are kept. Saved with the software (a change touches its
       # +updated_at+, so the feeds refresh); an undeclared tag or value fails
       # its validation.
       #
       #   software.update!(tags: { origin: "original", content: nil })
       def tags=(assignments)
-        before = tags
+        before = tags(builtin: true)
         Tags.parse(assignments).each do |tag, value|
           tagging = taggings.find { |row| row.tag_key == tag && !row.marked_for_destruction? }
           if value.nil?
@@ -128,7 +160,7 @@ module WarpEngine
             taggings.build(tag_key: tag, value_key: value)
           end
         end
-        self.updated_at = Time.current if persisted? && tags != before
+        self.updated_at = Time.current if persisted? && tags(builtin: true) != before
       end
 
       # Returns the asset kinds this software turns off, a list of Strings
@@ -156,8 +188,15 @@ module WarpEngine
         previous.present? && previous != platform ? nil : platform
       end
 
-      def register_category
-        SoftwareCategoryRepository.register(category) if saved_change_to_category? && category.present?
+      def default_tags
+        set = tags(builtin: true)
+        defaults = Tags.all.select { |tag| tag.default && !set.key?(tag.key) }.to_h { |tag| [ tag.key, tag.default ] }
+        self.tags = defaults if defaults.any?
+      end
+
+      def required_tags_set
+        set = tags(builtin: true)
+        Tags.required.each { |tag| errors.add(:tags, "#{tag.key} must have a value") unless set.key?(tag.key) }
       end
 
       def app_of_platform

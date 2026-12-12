@@ -62,7 +62,7 @@ RSpec.describe "Admin API catalog", type: :request do
       expect(response).to have_http_status(:created)
       id = json["data"]["id"]
       expect(json["data"]).to include("name" => "newgame", "status" => "demo", "category" => "puzzle")
-      expect(WarpEngine::Catalog::SoftwareCategory.find_by(key: "puzzle")&.needs_review).to be(true)
+      expect(WarpEngine::Catalog::Software.find(id).tags(builtin: true)).to include("status" => "demo", "category" => "puzzle")
 
       api_patch "/softwares/#{id}", { title: "Renamed", highlighted: true }
       expect(json["data"]).to include("title" => "Renamed", "highlighted" => true, "name" => "newgame")

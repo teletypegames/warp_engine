@@ -27,12 +27,13 @@ module WarpEngine
       # [category]  only this category
       # [tags]      only these named tag values: tag key => value keys (see WarpEngine::Catalog::Tags.filter)
       # [query]     a search text
+      # [rule]      only the softwares this WarpEngine::Catalog::TagRule lets through, or +nil+
       # [sort]      a key of SORTS
       # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
       def index(owner_id: nil, subject: nil, page: nil, per_page: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil,
-                sort: nil, channel: ReleaseChannel::STABLE)
+                rule: nil, sort: nil, channel: ReleaseChannel::STABLE)
         scope = filtered(visible_scope(subject), owner_id: owner_id, statuses: statuses, platform: platform, category: category, tags: tags,
-                                                 query: query)
+                                                 query: query, rule: rule)
         total = scope.count
         per = page_size(per_page, total, paged: !page.nil?)
         current = [ page.to_i, 1 ].max
@@ -58,61 +59,83 @@ module WarpEngine
       end
 
       # Returns the facet counts of the catalog as a Hash: +api+, the +total+
-      # matching every filter, and +statuses+, +platforms+, +categories+ and
-      # +tags+ (tag key to a Hash of value key to count), each counted with
+      # matching every filter, and +statuses+, +platforms+, +categories+
+      # (empty when the catalog has no such tag; the softwares without a
+      # value counted under the empty key) and +tags+ (the host's own
+      # tags: tag key to a Hash of value key to count), each counted with
       # every filter but its own. Takes the filters of #index.
-      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil)
-        base = filtered(visible_scope(subject), owner_id: owner_id, query: query)
+      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil)
+        base = filtered(visible_scope(subject), owner_id: owner_id, query: query, rule: rule)
         {
           api:        API_VERSION,
           total:      filtered(base, statuses: statuses, platform: platform, category: category, tags: tags).count,
-          statuses:   filtered(base, platform: platform, category: category, tags: tags).group(:status).count.transform_keys(&:to_s),
+          statuses:   builtin_counts(Tags::STATUS, filtered(base, platform: platform, category: category, tags: tags)),
           platforms:  filtered(base, statuses: statuses, category: category, tags: tags).group(:platform).count,
-          categories: filtered(base, statuses: statuses, platform: platform, tags: tags).group(:category).count.transform_keys(&:to_s),
+          categories: builtin_counts(Tags::CATEGORY, filtered(base, statuses: statuses, platform: platform, tags: tags)),
           tags:       tag_facets(base, statuses: statuses, platform: platform, category: category, tags: tags)
         }
       end
 
-      # Returns the vocabulary of the catalog as a Hash: +api+, the +statuses+
-      # (+key+, +label+, +position+, +defaultVisible+, +badge+), the
-      # +categories+ (+key+, +label+, +position+ and the +count+ of softwares
-      # visible to +subject+) and the named +tags+ (+key+, +label+,
-      # +description+, +position+ and their +values+: +key+, +label+,
-      # +badgeLabel+, +abbr+, +badge+, +position+, +count+).
+      # Returns the vocabulary of the catalog as a Hash: +api+, the
+      # +statuses+ (the values of the builtin +status+ tag: +key+, +label+,
+      # +badgeLabel+, +abbr+, +position+, +badge+ and +defaultVisible+, whether
+      # the +clients+ audience lets the status through), the +categories+ (the
+      # values of the builtin +category+ tag: +key+, +label+, +badgeLabel+,
+      # +abbr+, +position+ and the +count+ of softwares visible to +subject+),
+      # both empty when the catalog has no such tag; the host's own named
+      # +tags+ (+key+, +label+, +description+, +position+ among them and their +values+:
+      # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
+      # and the +audiences+ a client may ask the catalog to apply (+clients+:
+      # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
       def vocabulary(subject: nil)
         visible = visible_scope(subject)
-        counts = visible.group(:category).count
+        clients = Audiences.rule(Audiences::CLIENTS)
         {
           api: API_VERSION,
-          statuses: SoftwareStatusRepository.ensured.map do |status|
-            { key: status.key, label: status.label, position: status.position,
-              defaultVisible: status.default_visible, badge: status.badge }
+          statuses: builtin_values(Tags::STATUS, visible) do |value, _count|
+            { badge: value.badge, defaultVisible: clients.admits_value?(Tags::STATUS, value.key) }
           end,
-          categories: SoftwareCategoryRepository.ordered.map do |category|
-            { key: category.key, label: category.label, position: category.position,
-              count: counts.fetch(category.key, 0) }
-          end,
-          tags: tag_vocabulary(visible)
+          categories: builtin_values(Tags::CATEGORY, visible) { |_value, count| { count: count } },
+          tags: tag_vocabulary(visible),
+          audiences: { Audiences::CLIENTS => clients.to_h }
         }
       end
 
       private
 
-      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil)
-        scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).with_tags(tags).search(query)
+      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil)
+        scope = scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).with_tags(tags).search(query)
+        rule ? rule.apply(scope) : scope
+      end
+
+      def builtin_counts(key, scope)
+        return {} unless Tags.find(key)
+
+        SoftwareTaggingRepository.value_counts(key, scope)
+      end
+
+      def builtin_values(key, visible)
+        tag = Tags.find(key)
+        return [] unless tag
+
+        counts = SoftwareTaggingRepository.value_counts(key, visible)
+        tag.values.map do |value|
+          { key: value.key, label: value.label, badgeLabel: value.badge_label, abbr: value.abbr, position: value.position }
+            .merge(yield(value, counts.fetch(value.key, 0)))
+        end
       end
 
       def tag_facets(base, statuses:, platform:, category:, tags:)
-        Tags.keys.index_with do |key|
+        Tags.own.map(&:key).index_with do |key|
           others = filtered(base, statuses: statuses, platform: platform, category: category, tags: tags.except(key))
           SoftwareTaggingRepository.value_counts(key, others)
         end
       end
 
       def tag_vocabulary(visible)
-        Tags.all.map do |tag|
+        Tags.own.each_with_index.map do |tag, index|
           counts = SoftwareTaggingRepository.value_counts(tag.key, visible)
-          { key: tag.key, label: tag.label, description: tag.description, position: tag.position,
+          { key: tag.key, label: tag.label, description: tag.description, position: index + 1,
             values: tag.values.map do |value|
               { key: value.key, label: value.label, badgeLabel: value.badge_label, abbr: value.abbr, badge: value.badge,
                 position: value.position, count: counts.fetch(value.key, 0) }

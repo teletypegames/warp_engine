@@ -77,20 +77,13 @@ module WarpEngine
       # platform not in +names+.
       def counts_off_platforms(names) = scope.kept.where.not(platform: names).group(:platform).count
 
-      # Returns a Hash of status key => count of the kept softwares.
-      def counts_by_status = scope.kept.group(:status).count
+      # Returns a Hash of status key => count of the kept softwares (the
+      # builtin +status+ tag); empty when the catalog has no status.
+      def counts_by_status
+        return {} unless Tags.find(Tags::STATUS)
 
-      # Returns how many softwares (kept or not) carry the category +key+.
-      def count_in_category(key) = scope.where(category: key).count
-
-      # Returns how many kept softwares carry the category +key+.
-      def count_kept_in_category(key) = scope.kept.where(category: key).count
-
-      # Returns how many softwares (kept or not) carry the status +key+.
-      def count_with_status(key) = scope.where(status: key).count
-
-      # Returns how many kept softwares carry the status +key+.
-      def count_kept_with_status(key) = scope.kept.where(status: key).count
+        SoftwareTaggingRepository.value_counts(Tags::STATUS, scope.kept).except("")
+      end
 
       # Returns the kept softwares that turn off some asset kind, as an Array
       # (the column is set but may hold no kind).

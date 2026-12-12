@@ -133,7 +133,7 @@ RSpec.describe WarpEngine::Feeds::Sync::SyncService, "runs" do
   let(:tool) { create(:software, name: "tool-x", platform: "dos", category: "tool", status: "development") }
 
   before do
-    sync_config(denied_categories: %w[tool])
+    sync_config(denied_tags: %w[category:tool])
     %w[1.0 1.1 2.0-beta.1].each { |version| create(:release, software: game, version: version) }
     %w[0.1 0.2].each { |version| create(:release, software: tool, version: version) }
   end
@@ -144,7 +144,7 @@ RSpec.describe WarpEngine::Feeds::Sync::SyncService, "runs" do
     plan = described_class.new.plan(criteria)
 
     expect(plan.releases.map { |release| [ release.software.name, release.version ] }).to eq([ %w[game 1.1] ])
-    expect(plan.skipped).to include("tool-x: tool is in denied_categories")
+    expect(plan.skipped).to include("tool-x: category:tool is denied by denied_tags")
   end
 
   it "plans everything without the configured filters, the chosen channels only" do

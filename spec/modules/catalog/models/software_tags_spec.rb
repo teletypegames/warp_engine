@@ -19,7 +19,30 @@ RSpec.describe WarpEngine::Catalog::Software do
 
     software.update!(tags: { origin: nil })
     expect(software.reload.tags).to eq("content" => "ai_assisted")
-    expect(WarpEngine::Catalog::SoftwareTagging.where(software_id: software.id).count).to eq(1)
+    expect(WarpEngine::Catalog::SoftwareTagging.where(software_id: software.id, tag_key: %w[origin content]).count).to eq(1)
+  end
+
+  it "keeps the status and the category as builtin tags, the status required with its default" do
+    software = create(:software, category: "game")
+
+    expect(software.reload).to have_attributes(status: "development", category: "game")
+    expect(software.tags).not_to have_key("status")
+    expect(software.tags(builtin: true)).to include("status" => "development", "category" => "game")
+
+    software.update!(status: "released", category: nil)
+    expect(software.reload).to have_attributes(status: "released", category: nil)
+    expect(software.update(status: nil)).to be(false)
+    expect(software.errors[:tags]).to include("status must have a value")
+    expect(build(:software, category: "shooter")).not_to be_valid
+  end
+
+  it "has neither on a catalog without the builtin tags" do
+    WarpEngine.config.remove_tag(:status)
+    WarpEngine.config.remove_tag(:category)
+
+    software = create(:software, status: nil)
+    expect(software.reload).to have_attributes(status: nil, category: nil)
+    expect(software.tags(builtin: true)).to eq({})
   end
 
   it "touches the software when a tag changes, not when it stays" do

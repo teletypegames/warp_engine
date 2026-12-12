@@ -93,7 +93,7 @@ RSpec.describe "WarpEngine::Feeds.dispatch" do
     hidden = create(:release, software: create(:software, status: "development"), version: "1.0.0")
 
     expect(WarpEngine::Feeds.dispatch(publish(target: hidden))).to eq(%w[sync])
-    expect(WarpEngine::Feeds::Forks.new.rejection(publish(target: hidden))).to eq("the development status is not listed")
+    expect(WarpEngine::Feeds::Forks.new.rejection(publish(target: hidden))).to eq("the audience rule keeps it out (status:development is denied)")
   end
 
   it "refuses a sync feed that would pass on what came by sync" do

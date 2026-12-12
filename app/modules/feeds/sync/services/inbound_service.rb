@@ -125,12 +125,13 @@ module WarpEngine
         end
 
         def candidate(name:, platform: nil, category: nil, status: nil, tags: {})
-          Candidate.new(name: name.to_s, platform: platform, category: category, status: status, tags: tags)
+          builtin = { Catalog::Tags::STATUS => status, Catalog::Tags::CATEGORY => category }.compact
+          Candidate.new(name: name.to_s, platform: platform, category: category, status: status, tags: tags.merge(builtin))
         end
 
         def refusal(reason, early: false, platform_known: false)
           return nil if reason.nil?
-          return nil if early && reason.match?(/allowed_(categories|statuses)/)
+          return nil if early && reason.match?(/allowed_tags/)
           return nil if early && !platform_known && reason.match?(/allowed_platforms/)
 
           Refusal.new(status: 403, message: "sync inbound: #{reason}")

@@ -94,6 +94,16 @@ module WarpEngine
       # all of them.
       def platforms = []
 
+      # Returns the feed's own WarpEngine::Catalog::TagRule, from its
+      # +allowed_tags+ and +denied_tags+ options (lists of <tt>tag:value</tt>),
+      # or +nil+ when it names neither: then the +public+ audience's rule
+      # holds (WarpEngine::Catalog::Audiences).
+      def tag_rule
+        return nil if options[:allowed_tags].blank? && options[:denied_tags].blank?
+
+        @tag_rule ||= Catalog::TagRule.build(allow: options[:allowed_tags] || [], deny: options[:denied_tags] || [])
+      end
+
       # Returns the WarpEngine::Catalog::Selection the feed serves, or +nil+ for
       # a feed that decides per caller (the catalog API, WarpEngine::Feeds::Wecp).
       def selection = nil
@@ -130,6 +140,16 @@ module WarpEngine
       def check_keys!(allowed)
         unknown = options.keys - allowed
         raise ConfigurationError, "#{key}: unknown option #{unknown.first}" if unknown.any?
+      end
+
+      def check_tag_rule!
+        rule = tag_rule
+        return if rule.nil?
+
+        unknown = rule.unknown
+        raise ConfigurationError, "#{key}: unknown tag or value in allowed_tags/denied_tags: #{unknown.join(', ')}" if unknown.any?
+      rescue ArgumentError => e
+        raise ConfigurationError, "#{key}: #{e.message}"
       end
 
       def check_platforms!(names)
@@ -227,7 +247,7 @@ module WarpEngine
       def public_rejection(event)
         return nil unless public? && event.kind == :publish
 
-        Catalog::PublicRule.new.reason(event.release) # steep:ignore
+        Catalog::PublicRule.new(rule: tag_rule).reason(event.release) # steep:ignore
       end
 
       def check_origins!(allowed = Catalog::Event::ORIGINS)

@@ -23,7 +23,10 @@ module WarpEngine
       # of kinds the platform no longer publishes, and binds the release to
       # its web runtime from the metadata's +web+ section (Publish::WebBinder).
       # The metadata's +tags+ set only the named tags they name; a tag or value
-      # the host does not declare is left out with a warning in the log.
+      # the host does not declare is left out with a warning in the log, and
+      # so is the +status+ tag (the admin decides it). Its +category+ sets the
+      # builtin +category+ tag the same way: a value the catalog does not
+      # have (or a catalog without the tag) is left out with a warning.
       #
       # Returns the WarpEngine::Catalog::Release. Raises ActiveRecord::RecordInvalid when a
       # record does not save.
@@ -49,6 +52,7 @@ module WarpEngine
       def software_attributes(metadata)
         attributes = metadata.except(:site, :repo, :web, :notes).merge(platform: @definition.name, app: @definition.app)
         attributes[:tags] = declared_tags(attributes[:name], attributes[:tags]) if attributes.key?(:tags)
+        attributes.delete(:category) unless category_declared?(attributes[:name], attributes[:category])
         if attributes.key?(:forks_allowed)
           attributes[:forks_allowed] = ActiveModel::Type::Boolean.new.cast(attributes[:forks_allowed]) != false
         end
@@ -58,7 +62,17 @@ module WarpEngine
       def declared_tags(name, tags)
         unknown = Catalog::Tags.unknown(tags)
         Rails.logger.warn("[WarpEngine::Publish] #{name}: tags not declared here, left out: #{unknown.join(', ')}") if unknown.any?
-        Catalog::Tags.known(tags)
+        known = Catalog::Tags.known(tags)
+        Rails.logger.warn("[WarpEngine::Publish] #{name}: the status is set in the admin, not by a publish") if known.key?(Catalog::Tags::STATUS)
+        known.except(Catalog::Tags::STATUS)
+      end
+
+      def category_declared?(name, category)
+        return true if category.to_s.strip.empty? && Catalog::Tags.find(Catalog::Tags::CATEGORY)
+        return true if Catalog::Tags.valid?(Catalog::Tags::CATEGORY, category.to_s.strip)
+
+        Rails.logger.warn("[WarpEngine::Publish] #{name}: category #{category} is not a category here, left out")
+        false
       end
 
       def release_attributes(metadata)

@@ -21,7 +21,9 @@ module WarpEngine
     # [extension]   the extension of a flat directory's files (<tt>.PRG</tt>), stored in capitals
     # [name_length] the longest file name (extension included) or folder name;
     #               default 16 flat, 8 folders
-    # [statuses]    the software statuses listed; empty for the default visible ones
+    # [allowed_tags] <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]  <tt>tag:value</tt> entries that keep a software out
     # [urls]        where the host serves the folder (+ftp+, +http+, +https+)
     # [preview]     the Directory::Preview format written beside each title of a
     #               flat directory, or none
@@ -31,7 +33,7 @@ module WarpEngine
       include Static
 
       # The options a directory takes.
-      OPTIONS = %i[platform kind kinds layout path extension name_length statuses urls preview].freeze
+      OPTIONS = %i[platform kind kinds layout path extension name_length allowed_tags denied_tags urls preview].freeze
       # The directory layouts: +flat+ (one file a title) and +folders+ (one folder a title).
       LAYOUTS = %w[flat folders].freeze
       # The form a flat directory's extension must have, e.g. +.PRG+.
@@ -88,9 +90,6 @@ module WarpEngine
       # Returns the longest name without the extension.
       def base_length = name_length - extension.length
 
-      # Returns the status keys listed; empty for the default visible ones.
-      def statuses = option_list(:statuses)
-
       # Returns where the host serves the folder.
       def urls = option_list(:urls)
 
@@ -116,9 +115,9 @@ module WarpEngine
       end
 
       # Returns the WarpEngine::Catalog::Selection of the directory: its platform, kinds
-      # and listed statuses.
+      # and tag rule (#tag_rule).
       def selection
-        @selection ||= Catalog::Selection.new(platforms: platforms, kinds: kinds, statuses: statuses)
+        @selection ||= Catalog::Selection.new(platforms: platforms, kinds: kinds, rule: tag_rule)
       end
 
       # Checks the options: known keys, platform, kinds, layout, extension,
@@ -126,6 +125,7 @@ module WarpEngine
       # is invalid; returns +self+.
       def validate!
         check_keys!(OPTIONS)
+        check_tag_rule!
         check_platforms!([ platform ])
         check_kinds!(kinds)
         raise ConfigurationError, "#{key}: unknown layout #{layout.inspect}" unless LAYOUTS.include?(layout)

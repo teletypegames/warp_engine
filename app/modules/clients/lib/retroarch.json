@@ -29,10 +29,9 @@
     "icon": null
   },
   "catalog": {
-    "statuses": [
-      "released",
-      "archived"
-    ],
+    "audience": "clients",
+    "allow": [],
+    "deny": [],
     "owner_id": null,
     "only": [],
     "exclude": []

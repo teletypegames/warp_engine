@@ -65,21 +65,32 @@ RSpec.describe WarpEngine::Clients::ConfigService do
       expect(config.dig("store", "api", "release")).to eq("/api/stores/batocera/release")
       expect(config.dig("paths", "subfolder")).to eq("games")
       expect(config.dig("emulationstation", "folder_name")).to eq("www.games.example")
-      expect(config.dig("catalog", "statuses")).to eq(WarpEngine::Catalog::SoftwareStatusRepository.default_visible_keys)
+      expect(config["catalog"]).to include("audience" => "clients", "allow" => [], "deny" => [], "statuses" => %w[released demo archived])
       expect(config.dig("emulationstation", "menu", "logo")).to be_nil
       expect(config["platforms"].keys).to all(satisfy { |name| WarpEngine::Platform.exists?(name) })
     end
 
     it "takes what the host set" do
       WarpEngine::Clients::Config.create!(client: "retroarch", name: "Teletype Games", store_key: "ttg", subfolder: "teletypegames",
-                                      statuses: %w[released], logo_urls: %w[https://x.example/l.svg https://x.example/l.png])
+                                      allowed_tags: %w[status:released], logo_urls: %w[https://x.example/l.svg https://x.example/l.png])
 
       config = service.config(client: "retroarch", base_url: "https://teletypegames.org", release_path: "/r")
 
       expect(config["store"]).to include("id" => "ttg", "name" => "Teletype Games")
       expect(config.dig("paths", "subfolder")).to eq("teletypegames")
-      expect(config.dig("catalog", "statuses")).to eq(%w[released])
+      expect(config["catalog"]).to include("audience" => "clients", "allow" => %w[status:released], "deny" => [], "statuses" => %w[released])
       expect(config.dig("playlist", "icon")).to eq("https://x.example/l.png")
+    end
+
+    it "follows the clients audience, and leaves out the statuses on a catalog without the status tag" do
+      WarpEngine::Catalog::AudienceService.new.update(key: "clients", allow: [], deny: %w[status:demo])
+      expect(service.config(client: "batocera", base_url: "https://x.example", release_path: "/r").dig("catalog", "statuses"))
+        .to eq(%w[released development archived])
+
+      WarpEngine.config.remove_tag(:status)
+      catalog = service.config(client: "batocera", base_url: "https://x.example", release_path: "/r")["catalog"]
+      expect(catalog).to include("audience" => "clients", "allow" => [], "deny" => [])
+      expect(catalog).not_to have_key("statuses")
     end
 
     it "boots each platform with the libretro core its web runtime loads" do

@@ -26,7 +26,7 @@ module WarpEngine
       # The longest +directory_name+ (WarpEngine::Catalog::Software validates it too).
       DIRECTORY_NAME_LENGTH = 32
 
-      # The longest +category+ key (WarpEngine::Catalog::Software validates it too).
+      # The longest +category+ key the metadata schema takes.
       CATEGORY_LENGTH = 64
 
       # The marker file of each CI adapter, by WarpEngine::Ci adapter name.
@@ -131,8 +131,7 @@ module WarpEngine
           "fork_of_version" => { "type" => "string", "description" => "For a fork: the parent release it was forked from" },
           "fork_of_repo" => { "type" => "string", "description" => "For a fork: the parent's repository it was forked from" },
           "license" => { "type" => "string", "pattern" => LICENSE_PATTERN, "description" => "An SPDX licence id, e.g. MIT" },
-          "category" => { "type" => "string", "maxLength" => CATEGORY_LENGTH, "examples" => categories,
-                          "description" => "A category key; a new key is registered for review" },
+          "category" => category_schema,
           "directory_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$",
                             "description" => "The name on the platform's directories; upcased on save" },
           "shelf_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
@@ -223,8 +222,17 @@ module WarpEngine
           "builder" => spec&.dig(:builder) }
       end
 
+      def category_schema
+        tag = Catalog::Tags.find(Catalog::Tags::CATEGORY)
+        return { "type" => "string", "description" => "This engine has no categories; a publish leaves it out" } if tag.nil?
+
+        { "type" => "string", "maxLength" => CATEGORY_LENGTH, "enum" => tag.value_keys,
+          "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] },
+          "description" => "A category key of this engine (see the vocabulary); another one is left out" }
+      end
+
       def tags_schema
-        properties = Catalog::Tags.all.to_h do |tag|
+        properties = Catalog::Tags.own.to_h do |tag|
           [ tag.key, { "type" => [ "string", "null" ], "enum" => tag.value_keys + [ nil ], "description" => [ tag.label, tag.description ].compact.join(": "),
                        "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] } } ]
         end
@@ -253,8 +261,6 @@ module WarpEngine
       def param_schema(param)
         { "type" => { hash: "object", boolean: "boolean" }.fetch(param.type, "string") }
       end
-
-      def categories = Catalog::SoftwareCategoryRepository.keys
     end
   end
 end

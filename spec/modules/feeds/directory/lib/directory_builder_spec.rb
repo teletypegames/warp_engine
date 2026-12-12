@@ -11,7 +11,6 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }
@@ -98,7 +97,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       expect(Dir.children(directory_path)).to include("ARIADNE.PVW")
 
       software.update!(status: "archived")
-      WarpEngine::Catalog::SoftwareStatus.find_by!(key: "archived").update!(default_visible: false)
+      WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:archived])
       sync
 
       expect(Dir.children(directory_path)).to contain_exactly("INDEX.TXT")
@@ -121,7 +120,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
     publish("plusfour", "1.0.0", platform: "plus4")
     publish("hidden", "1.0.0", status: "demo")
     publish("nocart", "1.0.0", kind: "html")
-    WarpEngine::Catalog::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
+    WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:demo])
 
     entries, skipped = described_class.new(directory).plan
 
@@ -310,7 +309,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       expect(index_lines.size).to eq(2)
 
       software.update!(status: "demo")
-      WarpEngine::Catalog::SoftwareStatus.find_by!(key: "demo").update!(default_visible: false)
+      WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:demo])
       expect(index_lines.size).to eq(1)
 
       software.update!(status: "released")
@@ -350,7 +349,6 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder, "on a folders directory" d
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ definition ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }
@@ -402,7 +400,6 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder, "on a folders directory" d
   end
 
   it "gives INFO.INI the label of the category as the genre and the year of the release" do
-    WarpEngine::Catalog::SoftwareCategory.create!(key: "tool", label: "Tool")
     publish("0.6.1").update!(category: "tool")
     WarpEngine::Catalog::Release.find_by(version: "0.6.1").update!(created_at: Time.zone.local(2025, 10, 25))
 

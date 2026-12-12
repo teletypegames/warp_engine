@@ -5,7 +5,6 @@ RSpec.describe "Named tags in the catalog API", type: :request do
   include TagHelpers
 
   before do
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
     create(:software, name: "ariadne", status: "released", tags: { origin: "original", content: "ai_assisted" })
     create(:software, name: "traffic", status: "released", tags: { origin: "adaptation" })
     create(:software, name: "rabbit", status: "released")

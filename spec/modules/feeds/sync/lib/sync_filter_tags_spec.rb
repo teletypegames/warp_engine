@@ -12,12 +12,18 @@ RSpec.describe WarpEngine::Feeds::Sync::Filter do
   def reason(**settings) = described_class.new(sync_config(**settings).outbound).reason(release)
 
   it "holds back a software carrying a denied tag value" do
-    expect(reason(denied_tags: %w[content:ai_generated])).to eq("content:ai_generated is in denied_tags")
+    expect(reason(denied_tags: %w[content:ai_generated])).to eq("content:ai_generated is denied by denied_tags")
     expect(reason(denied_tags: %w[content:handwritten])).to be_nil
   end
 
-  it "lets through only a software carrying one of the allowed tag values" do
-    expect(reason(allowed_tags: %w[content:handwritten])).to eq("none of its tags is in allowed_tags")
-    expect(reason(allowed_tags: %w[content:handwritten origin:original])).to be_nil
+  it "lets through a software matching one allowed value of every tag the list names" do
+    expect(reason(allowed_tags: %w[content:handwritten])).to eq("content:ai_generated is not allowed by allowed_tags")
+    expect(reason(allowed_tags: %w[content:handwritten content:ai_generated origin:original])).to be_nil
+    expect(reason(allowed_tags: %w[content:ai_generated origin:adaptation])).to eq("origin:original is not allowed by allowed_tags")
+  end
+
+  it "filters by the builtin status and category like any tag" do
+    expect(reason(allowed_tags: %w[status:released category:none])).to be_nil
+    expect(reason(denied_tags: %w[status:released])).to eq("status:released is denied by denied_tags")
   end
 end

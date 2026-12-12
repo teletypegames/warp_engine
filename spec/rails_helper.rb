@@ -25,6 +25,7 @@ RSpec.configure do |config|
 
   config.include FactoryBot::Syntax::Methods
   config.before { WarpEngine::Current.reset }
+  config.before { TagHelpers.reset! }
 end
 
 Shoulda::Matchers.configure do |config|

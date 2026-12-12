@@ -4,10 +4,11 @@ require_relative "../../../support/tag_helpers"
 RSpec.describe WarpEngine::Catalog::Tags do
   include TagHelpers
 
-  it "keeps the tags and their values in the declared order, with their texts" do
-    expect(described_class.keys).to eq(%w[origin content])
+  it "keeps the tags and their values in the declared order, with their texts, the builtin ones first" do
+    expect(described_class.keys).to eq(%w[status category origin content])
+    expect(described_class.own.map(&:key)).to eq(%w[origin content])
     origin = described_class.find(:origin)
-    expect(origin).to have_attributes(label: "Origin", description: "Original idea or adaptation?", position: 1)
+    expect(origin).to have_attributes(label: "Origin", description: "Original idea or adaptation?", position: 3)
     expect(origin.value_keys).to eq(%w[original adaptation])
     expect(described_class.find(:content).value(:ai_assisted)).to have_attributes(badge_label: "AI-assisted", abbr: "AI/H", badge: "ai", position: 2)
   end
@@ -21,8 +22,26 @@ RSpec.describe WarpEngine::Catalog::Tags do
   it "replaces a tag declared again in its place" do
     WarpEngine.config.tag(:origin, label: "Source") { value :original, label: "Original" }
 
-    expect(described_class.keys).to eq(%w[origin content])
-    expect(described_class.find(:origin)).to have_attributes(label: "Source", position: 1)
+    expect(described_class.keys).to eq(%w[status category origin content])
+    expect(described_class.find(:origin)).to have_attributes(label: "Source", position: 3)
+  end
+
+  it "declares a required status with a default and an optional category, both replaceable and removable" do
+    expect(described_class.find(:status)).to have_attributes(required: true, default: "development", builtin?: true)
+    expect(described_class.find(:status).value(:development).abbr).to eq("DEV")
+    expect(described_class.find(:category)).to have_attributes(required: false, default: nil)
+
+    WarpEngine.config.tag(:status, label: "Stage", default: :beta) { value :beta, label: "Beta" }
+    expect(described_class.find(:status)).to have_attributes(label: "Stage", required: false, default: "beta", position: 1)
+
+    WarpEngine.config.remove_tag(:status)
+    expect(described_class.keys).to eq(%w[category origin content])
+    expect(described_class.find(:origin).position).to eq(2)
+  end
+
+  it "refuses a default that is not one of the values" do
+    expect { WarpEngine.config.tag(:mode, label: "Mode", default: :duo) { value :solo, label: "Solo" } }
+      .to raise_error(ArgumentError, /default/)
   end
 
   it "refuses malformed declarations" do

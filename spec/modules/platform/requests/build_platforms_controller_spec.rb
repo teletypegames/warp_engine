@@ -82,15 +82,14 @@ RSpec.describe "Build platforms endpoint", type: :request do
 
   describe "metadata schema" do
     it "serves the JSON Schema with the publish keys, the version and the web section" do
-      WarpEngine::Catalog::SoftwareCategory.create!(key: "puzzle", label: "Puzzle", position: 1)
-
       get "/build/platforms/c64/metadata-schema"
 
       expect(response.media_type).to eq("application/schema+json")
       schema = JSON.parse(response.body)
       expect(schema["required"]).to eq(%w[name title version])
       expect(schema["properties"].keys).to include(*WarpEngine::Publish::MetadataReader::KEYS.map(&:to_s), "version")
-      expect(schema["properties"]["category"]["examples"]).to eq(%w[puzzle])
+      expect(schema["properties"]["category"]["enum"]).to eq(TagHelpers::SPEC_CATEGORIES)
+      expect(schema["properties"]["tags"]["properties"].keys).not_to include("status", "category")
       expect(schema["properties"]["directory_name"]).to include("maxLength" => 32)
       expect(schema["properties"]["shelf_name"]).to include("deprecated" => true)
       web = schema["properties"]["web"]["properties"]

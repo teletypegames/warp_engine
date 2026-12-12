@@ -56,10 +56,10 @@ module WarpEngine
         def platforms = Platform.names
 
         # Returns the category keys to narrow by.
-        def categories = Catalog::SoftwareCategoryRepository.keys
+        def categories = Catalog::Tags.find(Catalog::Tags::CATEGORY)&.value_keys || []
 
         # Returns the status keys to narrow by.
-        def statuses = Catalog::SoftwareStatusRepository.keys
+        def statuses = Catalog::Tags.find(Catalog::Tags::STATUS)&.value_keys || []
 
         # Returns the configured filter lists that are not empty, as
         # <tt>"name: values"</tt> lines, with the per-software switch first.

@@ -18,7 +18,7 @@ module WarpEngine
         # A builder for +feed+ (a WarpEngine::Feeds::Rss).
         def initialize(feed)
           @feed = feed
-          @rule = Catalog::PublicRule.new
+          @rule = Catalog::PublicRule.new(rule: feed.tag_rule)
         end
 
         # Returns the Atom document (a String) of the newest releases, of
@@ -37,18 +37,16 @@ module WarpEngine
         # +self_url+ as in #releases.
         def software(self_url:)
           softwares = Catalog::SoftwareRepository.newest(platforms: feed.platforms, limit: feed.limit * 3)
-                                                 .reject { |software| @rule.software_reason(software, listed: listed) }
+                                                 .reject { |software| @rule.software_reason(software) }
                                                  .first(feed.limit)
           document(self_url, "Software", softwares.map { |software| software_entry(software) })
         end
 
         private
 
-        def listed = feed.statuses.presence
-
         def pick_releases(channels, platforms, name)
           Catalog::ReleaseRepository.newest(channels: channels, platforms: platforms, name: name, limit: feed.limit * 3)
-                                    .reject { |release| @rule.reason(release, listed: listed) }
+                                    .reject { |release| @rule.reason(release) }
                                     .first(feed.limit)
         end
 

@@ -1,7 +1,18 @@
 module TagHelpers
   def self.included(base)
     base.before { declare_tags }
-    base.after { WarpEngine.config.tags.clear }
+    base.after { TagHelpers.reset! }
+  end
+
+  SPEC_CATEGORIES = %w[game tool app puzzle arcade utility].freeze
+
+  def self.reset!
+    WarpEngine.config.tags.clear
+    WarpEngine.config.send(:declare_builtin_tags)
+    WarpEngine.config.tag(:category, label: "Category") do
+      SPEC_CATEGORIES.each { |key| value key, label: key.capitalize }
+    end
+    WarpEngine.config.audiences.clear
   end
 
   def declare_tags

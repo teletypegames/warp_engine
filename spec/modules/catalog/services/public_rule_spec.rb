@@ -13,16 +13,30 @@ RSpec.describe WarpEngine::Catalog::PublicRule do
     expect(rule.reason(create(:release, software: software, version: "dev-abc123"))).to eq("the dev channel never goes out")
   end
 
-  it "keeps a removed release, a removed title and a status the clients do not list by default" do
+  it "keeps a removed release, a removed title and what the public audience leaves out" do
     expect(rule.reason(create(:release, software: software, version: "1.0.1", deleted_at: Time.current))).to eq("the release is removed")
     expect(rule.software_reason(create(:software, status: "released", deleted_at: Time.current))).to eq("the software is removed")
-    expect(rule.software_reason(create(:software, status: "development"))).to eq("the development status is not listed")
+    expect(rule.software_reason(create(:software, status: "development"))).to eq("the audience rule keeps it out (status:development is denied)")
   end
 
-  it "takes the statuses a directory lists in place of the default" do
-    concept = create(:software, status: "development")
+  it "follows the admin's override of the public audience" do
+    WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:demo])
 
-    expect(rule.software_reason(concept, listed: %w[development])).to be_nil
+    expect(described_class.new.software_reason(create(:software, status: "development"))).to be_nil
+    expect(described_class.new.software_reason(create(:software, status: "demo"))).to include("status:demo is denied")
+  end
+
+  it "takes a feed's own tag rule in place of the audience's" do
+    concept = create(:software, status: "development")
+    own = WarpEngine::Catalog::TagRule.build(allow: %w[status:development])
+
+    expect(described_class.new(rule: own).software_reason(concept)).to be_nil
+  end
+
+  it "lets everything through the tag rule on a catalog without a status tag" do
+    WarpEngine.config.remove_tag(:status)
+
+    expect(described_class.new.software_reason(create(:software, status: nil))).to be_nil
   end
 
   it "keeps what the access policy hides or gates" do

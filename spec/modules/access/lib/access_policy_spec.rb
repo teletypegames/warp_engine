@@ -9,7 +9,7 @@ RSpec.describe "The access policy" do
       def initialize(open_name) = @open_name = open_name
 
       def visible_software_scope(subject: nil)
-        WarpEngine::Catalog::Software.where.not(status: "development")
+        WarpEngine::Catalog::Software.without_tags(status: %w[development])
       end
 
       def access_for(software:, subject: nil)

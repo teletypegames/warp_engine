@@ -118,6 +118,16 @@ module WarpEngine
       #   end
       def tag(key, **options, &) = @config.tag(key, **options, &)
 
+      # Removes a named tag, a builtin one included; see WarpEngine::Configuration#remove_tag.
+      #
+      #   remove_tag :category
+      def remove_tag(key) = @config.remove_tag(key)
+
+      # Declares the rule of an audience; see WarpEngine::Configuration#audience.
+      #
+      #   audience :public, deny: %w[status:demo]
+      def audience(key, **options) = @config.audience(key, **options)
+
       # Chooses a runtime version; see WarpEngine::Configuration#runtime.
       #
       #   runtime :emulatorjs, version: "4.2.3"

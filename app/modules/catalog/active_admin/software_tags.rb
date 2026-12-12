@@ -1,20 +1,24 @@
 ActiveAdmin.register_page "Tags" do
-  menu parent: "WarpEngine", priority: 5, label: "Tags", if: proc { WarpEngine::Catalog::Tags.any? }
+  menu parent: "WarpEngine", priority: 5, label: "Tags", if: proc { WarpEngine::Catalog::Tags.all.any? }
 
   content do
-    para "The named tags are declared in the host's configuration (tag ... do value ... end); a software carries at most one value of a tag.",
+    para "The named tags are declared in the host's configuration (tag ... do value ... end); a software carries at most one value of a tag. " \
+         "status and category are the engine's own; the host may replace or remove them.",
          class: "we-muted"
 
-    WarpEngine::Catalog::SoftwareService.new.vocabulary[:tags].each do |tag|
-      panel "#{tag[:label]} (#{tag[:key]})" do
-        para tag[:description] if tag[:description].present?
-        table_for tag[:values] do
-          column("Key") { |value| value[:key] }
-          column("Label") { |value| value[:label] }
-          column("Badge") { |value| value[:badgeLabel] }
-          column("Abbr") { |value| value[:abbr] }
+    softwares = WarpEngine::Catalog::SoftwareRepository.kept
+    WarpEngine::Catalog::Tags.all.each do |tag|
+      counts = WarpEngine::Catalog::SoftwareTaggingRepository.value_counts(tag.key, softwares)
+      flags = [ ("required" if tag.required), ("default: #{tag.default}" if tag.default), ("builtin" if tag.builtin?) ].compact
+      panel "#{tag.label} (#{tag.key})#{" — #{flags.join(', ')}" if flags.any?}" do
+        para tag.description if tag.description.present?
+        table_for tag.values do
+          column("Key", &:key)
+          column("Label", &:label)
+          column("Badge", &:badge_label)
+          column("Abbr", &:abbr)
           column("Softwares") do |value|
-            link_to value[:count], admin_softwares_path(q: { taggings_value_key_eq: value[:key] })
+            link_to counts.fetch(value.key, 0), admin_softwares_path(q: { taggings_value_key_eq: value.key })
           end
         end
       end

@@ -16,7 +16,9 @@ module WarpEngine
     # [platforms]    the platforms in the feeds; empty for all
     # [channels]     the release channels in the feeds (default +stable+ and
     #                +beta+; +dev+ never goes out)
-    # [statuses]     the software statuses listed; empty for the default visible ones
+    # [allowed_tags] <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]  <tt>tag:value</tt> entries that keep a software out
     # [limit]        the most entries a feed holds (default 50)
     # [hosts]        the host names it answers; empty for any (+host+ takes one)
     #
@@ -43,7 +45,7 @@ module WarpEngine
       CHANNELS = %w[stable beta].freeze
 
       # The options an rss feed takes.
-      OPTIONS = %i[title software_url platforms channels statuses limit hosts host].freeze
+      OPTIONS = %i[title software_url platforms channels allowed_tags denied_tags limit hosts host].freeze
 
       class << self
         # Returns +rss+.
@@ -88,9 +90,6 @@ module WarpEngine
       # Returns the release channels in the feeds.
       def channels = option_list(:channels).presence || CHANNELS
 
-      # Returns the software statuses listed; empty for the default visible ones.
-      def statuses = option_list(:statuses)
-
       # Returns the prefix of the feed titles.
       def title = (options[:title].presence || "WarpEngine").to_s
 
@@ -110,6 +109,7 @@ module WarpEngine
       # ConfigurationError when one is invalid; returns +self+.
       def validate!
         check_keys!(OPTIONS)
+        check_tag_rule!
         check_platforms!(platforms)
         unknown = channels - CHANNELS
         raise ConfigurationError, "#{key}: channel #{unknown.first.inspect} cannot go out" if unknown.any?

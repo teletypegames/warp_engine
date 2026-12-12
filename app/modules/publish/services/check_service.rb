@@ -53,13 +53,26 @@ module WarpEngine
         unknown = metadata.keys - MetadataReader::KEYS.map(&:to_s) - %w[version]
         problems += unknown.map { |key| Problem.new(field: key, message: "#{key} is not read by a publish", level: "warning") }
         problems += tag_problems(metadata["tags"]) if metadata.key?("tags")
+        problems += category_problems(metadata["category"]) if metadata["category"].present?
         problems + directory_name_problems(platform, metadata["name"], metadata["directory_name"])
       end
 
       def tag_problems(tags)
         Catalog::Tags.unknown(tags).map do |pair|
           Problem.new(field: "tags", message: "#{pair} is not a named tag of this engine, a publish leaves it out", level: "warning")
-        end
+        end + status_problems(tags)
+      end
+
+      def status_problems(tags)
+        return [] unless Catalog::Tags.parse(tags).key?(Catalog::Tags::STATUS)
+
+        [ Problem.new(field: "tags", message: "status is set in the admin, a publish leaves it out", level: "warning") ]
+      end
+
+      def category_problems(category)
+        return [] if Catalog::Tags.valid?(Catalog::Tags::CATEGORY, category.to_s.strip)
+
+        [ Problem.new(field: "category", message: "#{category} is not a category of this engine, a publish leaves it out", level: "warning") ]
       end
 
       def directory_name_problems(platform, name, directory_name)

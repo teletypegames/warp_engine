@@ -56,8 +56,8 @@ module WarpEngine
               name: S.string("Internal name, unique"), title: S.string, author: text, desc: text, story: text,
               license: text, platform: S.enum(Platform.names),
               app: S.nullable(S.string("The platform variant (cli, gui) of a platform that has them; null for the default")),
-              status: S.nullable(S.string("A key from software_statuses")),
-              category: S.nullable(S.string("A key from software_categories; a new word is registered for review")),
+              status: S.nullable(S.string("A value of the status tag (see the vocabulary); unknown on a catalog without it")),
+              category: S.nullable(S.string("A value of the category tag (see the vocabulary); null removes it")),
               highlighted: S.boolean,
               directoryName: S.nullable(S.string("File name on a directory (A-Z, 0-9, -); null uses the name")),
               disabledKinds: S.array(S.string, "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on"),
@@ -171,38 +171,31 @@ module WarpEngine
           # The +ClientConfig+ schema: what a host set for one of its store engines.
           def client_config
             named("ClientConfig", { id: S.id, client: S.string, softwareName: text, name: text, storeKey: text,
-                                   subfolder: text, statuses: S.nullable(S.array(S.string)),
+                                   subfolder: text, allowedTags: S.nullable(S.array(S.string)), deniedTags: S.nullable(S.array(S.string)),
                                    logoUrls: S.nullable(S.array(S.string)), pinnedVersion: text, **timestamps })
           end
 
           # The body of creating or changing a store engine record.
           def client_config_body
             S.object({ client: S.enum(Clients.keys), softwareName: text, name: text, storeKey: text,
-                       subfolder: text, statuses: S.nullable(S.array(S.string)),
+                       subfolder: text, allowedTags: S.nullable(S.array(S.string)), deniedTags: S.nullable(S.array(S.string)),
                        logoUrls: S.nullable(S.array(S.string)), pinnedVersion: text })
           end
 
-          # The +SoftwareStatus+ schema.
-          def software_status
-            named("SoftwareStatus", { id: S.id, key: S.string, label: S.string, position: S.integer,
-                                      defaultVisible: S.boolean, badge: text, softwareCount: S.integer, **timestamps })
+          # The +Audience+ schema: an audience and the rule in force for it.
+          def audience
+            entries = ->(desc) { S.array(S.string, desc) }
+            named("Audience", { key: S.enum(WarpEngine::Catalog::Audiences::KEYS), source: S.enum(%w[code admin], "Where the rule in force comes from"),
+                                allow: entries.call("tag:value entries a software must match"),
+                                deny: entries.call("tag:value entries that keep a software out"),
+                                codeAllow: entries.call("The allow list of the host's code"),
+                                codeDeny: entries.call("The deny list of the host's code") })
           end
 
-          # The body of creating or changing a software status.
-          def software_status_body
-            S.object({ key: S.string(pattern: "^[a-z0-9_-]+$"), label: S.string, position: S.integer,
-                       defaultVisible: S.boolean, badge: text })
-          end
-
-          # The +SoftwareCategory+ schema.
-          def software_category
-            named("SoftwareCategory", { id: S.id, key: S.string, label: S.string, position: S.integer,
-                                        needsReview: S.boolean, softwareCount: S.integer, **timestamps })
-          end
-
-          # The body of creating or changing a software category.
-          def software_category_body
-            S.object({ key: S.string, label: S.string, position: S.integer, needsReview: S.boolean })
+          # The body of overriding an audience's rule.
+          def audience_body
+            S.object({ allow: S.array(S.string, "tag:value entries a software must match"),
+                       deny: S.array(S.string, "tag:value entries that keep a software out") })
           end
 
           # The +Download+ schema, one entry of the download log.
@@ -545,8 +538,8 @@ module WarpEngine
 
           # Every Named component schema.
           def all
-            [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, software_status,
-              software_category, download, download_summary, file_downloads, software_downloads,
+            [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, audience,
+              download, download_summary, file_downloads, software_downloads,
               software_download_stats, feed, feed_check, feed_delivery, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
               runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,
               local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event,

@@ -1,5 +1,5 @@
 ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
-  permit_params :client, :software_name, :name, :store_key, :subfolder, :logo_urls, :pinned_version, statuses: []
+  permit_params :client, :software_name, :name, :store_key, :subfolder, :logo_urls, :pinned_version, :allowed_tags, :denied_tags
 
   menu parent: "WarpEngine", priority: 5, label: "Store Engines"
 
@@ -23,7 +23,8 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
       row :name
       row :store_key
       row :subfolder
-      row(:statuses) { |record| Array(record.statuses).join(", ") }
+      row(:allowed_tags) { |record| Array(record.allowed_tags).join(", ") }
+      row(:denied_tags) { |record| Array(record.denied_tags).join(", ") }
       row(:logo_urls) { |record| safe_join(Array(record.logo_urls), tag.br) }
       row :pinned_version
       row(:installer) { |record| "curl -fsSL #{request.base_url}/api/stores/#{record.client}/install.sh | sh" }
@@ -38,8 +39,10 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
       f.input :name, hint: "The store's name on the machine; blank: the catalog's store name or host"
       f.input :store_key, label: "Store id", hint: "Folder and file names on the machine; blank: from the host"
       f.input :subfolder, hint: "Where the games go; blank: the store id"
-      f.input :statuses, as: :check_boxes, collection: WarpEngine::Catalog::SoftwareStatusRepository.keys,
-                         hint: "What the store installs; none: the statuses shown by default"
+      f.input :allowed_tags, input_html: { value: Array(f.object.allowed_tags).join(", ") },
+                             hint: "tag:value entries a title must match, e.g. status:released, status:archived; blank: the clients audience decides"
+      f.input :denied_tags, input_html: { value: Array(f.object.denied_tags).join(", ") },
+                            hint: "tag:value entries that keep a title out, e.g. content:ai_generated"
       f.input :logo_urls, as: :text, input_html: { rows: 3, value: Array(f.object.logo_urls).join("\n") },
                           hint: "One http(s) URL per line, .png or .svg"
       f.input :pinned_version, hint: "Every machine runs this release instead of the newest stable one"

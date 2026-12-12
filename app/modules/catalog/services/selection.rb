@@ -4,7 +4,7 @@ module WarpEngine
   # The catalog as the feeds (WarpEngine::Feeds) see it.
   module Catalog
     # What a feed offers an anonymous caller: of every kept software of the
-    # +platforms+ whose status is listed and which the access policy shows
+    # +platforms+ that its tag rule lets through and which the access policy shows
     # without a gate, the latest stable release (WarpEngine::Catalog::ReleaseChannel.latest)
     # that has an asset of each of the +kinds+ whose file exists. One decision
     # shared by every feed, so a directory and a served feed always list the
@@ -47,36 +47,35 @@ module WarpEngine
         def to_s = "#{software.name}: #{reason}"
       end
 
-      # The platform names, asset kinds and status keys of the selection (Arrays of
-      # Strings; empty +statuses+ means the default visible ones).
-      attr_reader :platforms, :kinds, :statuses
+      # The platform names and asset kinds of the selection (Arrays of Strings).
+      attr_reader :platforms, :kinds
 
       # [platforms] the platform names
       # [kinds]     the WarpEngine::Catalog::ReleaseAsset kinds, in the order they are considered
-      # [statuses]  the status keys listed; empty for the default visible ones
-      def initialize(platforms:, kinds:, statuses: [])
+      # [rule]      the WarpEngine::Catalog::TagRule the softwares must pass (a
+      #             feed's own +allowed_tags+/+denied_tags+); +nil+ for the
+      #             +public+ audience's (WarpEngine::Catalog::Audiences)
+      def initialize(platforms:, kinds:, rule: nil)
         @platforms = Array(platforms).map(&:to_s)
         @kinds = Array(kinds).map(&:to_s)
-        @statuses = Array(statuses).map(&:to_s)
+        @rule = rule
       end
 
-      # Returns the status keys listed: #statuses, or the default visible keys
-      # of WarpEngine::Catalog::SoftwareStatusRepository.
-      def listed_statuses
-        statuses.presence || SoftwareStatusRepository.default_visible_keys
+      # Returns the WarpEngine::Catalog::TagRule of the selection: the one
+      # given, or the +public+ audience's in force.
+      def rule
+        @rule || Audiences.rule(:public)
       end
 
-      # Returns the candidates: the kept softwares of the platforms with a
-      # listed status that the access policy shows an anonymous caller, oldest
-      # first, with their releases, assets and images loaded.
+      # Returns the candidates: the kept softwares of the platforms that #rule
+      # lets through and the access policy shows an anonymous caller, oldest
+      # first, with their tags, releases, assets and images loaded.
       def candidates
-        listed = listed_statuses
-        return SoftwareRepository.none if listed.empty? || platforms.empty?
+        return SoftwareRepository.none if platforms.empty?
 
-        WarpEngine.access_policy.visible_software_scope(subject: nil)
-                  .where(platform: platforms, status: listed)
-                  .includes({ releases: :release_assets }, { software_images: :image })
-                  .order(:created_at, :id)
+        rule.apply(WarpEngine.access_policy.visible_software_scope(subject: nil).where(platform: platforms))
+            .includes(:taggings, { releases: :release_assets }, { software_images: :image })
+            .order(:created_at, :id)
       end
 
       # Returns one <tt>[reason, item]</tt> pair for each kind of the selection, in
@@ -122,14 +121,14 @@ module WarpEngine
       # Returns why +release+ is not for this selection, as a sentence, or
       # +nil+ when it is: its software is not on one of the #platforms, or
       # the public rule refuses it (WarpEngine::Catalog::PublicRule, with
-      # #listed_statuses as the statuses that may go out). The
+      # #rule as the tag rule). The
       # Release-by-release face of #plan.
       def reason(release)
         software = release.software
         return "the release has no software" if software.nil?
         return "the #{software.platform} platform is not in the selection" unless platforms.include?(software.platform)
 
-        PublicRule.new.reason(release, listed: listed_statuses)
+        PublicRule.new(rule: rule).reason(release)
       end
 
       # Returns +true+ when #reason has nothing against +release+.

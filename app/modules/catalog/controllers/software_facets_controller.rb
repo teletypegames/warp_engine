@@ -21,6 +21,9 @@ module WarpEngine
       param :category, String, required: false, desc: "One category key"
       param :tag, Hash, required: false, desc: "Named tags: tag[origin]=adaptation; several values of one tag comma-separated (any of them), several tags all at once; none matches the softwares without a value (see /api/software/vocabulary)"
       param :q, String, required: false, desc: "Text matched against title and name"
+      param :allow, String, required: false, desc: "Comma-separated tag:value entries a software must match (within one tag any of them, across tags all); with deny it replaces audience"
+      param :deny, String, required: false, desc: "Comma-separated tag:value entries that keep a software out"
+      param :audience, %w[clients public], required: false, desc: "Apply the rule the host set for this audience (clients: what a store lists by default); a store passes it without knowing the catalog's tags"
       returns code: 200, desc: "Counts per status, platform and category" do
         property :api, Integer, desc: "Shape version of this JSON"
         property :total, Integer, desc: "Softwares matching every filter"

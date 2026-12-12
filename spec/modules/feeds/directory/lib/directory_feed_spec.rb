@@ -24,7 +24,7 @@ RSpec.describe WarpEngine::Feeds::Directory do
       directory = directories.first
 
       expect(directory).to have_attributes(platform: "c64", kinds: [ "package" ], layout: "flat", extension: ".PRG",
-                                       name_length: 16, statuses: [], urls: [])
+                                       name_length: 16, tag_rule: nil, urls: [])
       expect(directory.directory).to eq(File.join(WarpEngine.config.file_container_path, "directories/C64"))
     end
 

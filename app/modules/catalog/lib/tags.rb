@@ -4,7 +4,10 @@ module WarpEngine
     # configuration (WarpEngine::Configuration#tag), each with a closed list of
     # values, and a WarpEngine::Catalog::Software carries at most one value of
     # each (WarpEngine::Catalog::SoftwareTagging). The order is the order of the
-    # declaration.
+    # declaration. The engine declares the BUILTIN tags +status+ and +category+
+    # itself (WarpEngine::Configuration#initialize); a host replaces them with a
+    # +tag+ of the same key or takes them away (+remove_tag+). Nothing may
+    # count on them: a catalog may have neither.
     #
     #   WarpEngine.configure do
     #     tag :origin, label: "Origin" do
@@ -30,14 +33,26 @@ module WarpEngine
       # The filter value that matches the softwares without a value of the tag.
       NONE = "none".freeze
 
+      # The key of the builtin status tag: required, every software has one.
+      STATUS = "status".freeze
+
+      # The key of the builtin category tag.
+      CATEGORY = "category".freeze
+
+      # The tags the engine declares itself; a host may replace or remove them.
+      BUILTIN = [ STATUS, CATEGORY ].freeze
+
       # One value of a tag: its +key+, the full +label+, the short +badge_label+
       # (one word or a hyphenated word, the text of a badge), the +abbr+
       # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
       # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
       Value = ::Data.define(:key, :label, :badge_label, :abbr, :badge, :position)
 
-      # One tag: its +key+, +label+, +description+ (or +nil+), +position+ and +values+ (a list of Value).
-      Tag = ::Data.define(:key, :label, :description, :position, :values) do
+      # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
+      # +values+ (a list of Value), whether it is +required+ (a software cannot
+      # be saved without a value) and its +default+ value key (set on a new
+      # software that names none), or +nil+.
+      Tag = ::Data.define(:key, :label, :description, :position, :values, :required, :default) do
         # Returns the Value with the key +key+, or +nil+.
         def value(key) = values.find { |value| value.key == key.to_s }
 
@@ -46,6 +61,9 @@ module WarpEngine
 
         # Returns the value keys in order.
         def value_keys = values.map(&:key)
+
+        # Whether the engine declares this tag itself (BUILTIN).
+        def builtin? = BUILTIN.include?(key)
       end
 
       # The block of WarpEngine::Configuration#tag: collects the values of one tag.
@@ -84,11 +102,18 @@ module WarpEngine
 
       module_function
 
-      # Returns every Tag in order.
+      # Returns every Tag in order, the BUILTIN ones first.
       def all = WarpEngine.config.tags.values
 
-      # Whether the host declared any tag.
-      def any? = all.any?
+      # Returns the tags the host declared beyond the BUILTIN ones, in order:
+      # what the +tags+ field of the catalog API, the feeds and the badges carry.
+      def own = all.reject(&:builtin?)
+
+      # Whether +key+ is a BUILTIN tag.
+      def builtin?(key) = BUILTIN.include?(key.to_s)
+
+      # Whether the host declared any tag of its own (#own).
+      def any? = own.any?
 
       # Returns the tag keys in order.
       def keys = WarpEngine.config.tags.keys
@@ -139,15 +164,20 @@ module WarpEngine
       end
 
       # Returns +tags+ (tag key to value key) in the declared order, without
-      # the pairs the host does not declare.
-      def ordered(tags)
-        all.filter_map { |tag| [ tag.key, tags[tag.key] ] if tag.value?(tags[tag.key]) }.to_h
+      # the pairs the host does not declare; without the BUILTIN tags unless
+      # +builtin+.
+      def ordered(tags, builtin: false)
+        (builtin ? all : own).filter_map { |tag| [ tag.key, tags[tag.key] ] if tag.value?(tags[tag.key]) }.to_h
       end
 
-      # Returns the Value list of +tags+ (tag key to value key) in the declared order.
-      def values_of(tags)
-        ordered(tags).map { |tag, value| find(tag).value(value) }
+      # Returns the Value list of +tags+ (tag key to value key) in the declared
+      # order; the BUILTIN tags only when +builtin+.
+      def values_of(tags, builtin: false)
+        ordered(tags, builtin: builtin).map { |tag, value| find(tag).value(value) }
       end
+
+      # Returns the tags that are required (Tag#required), in order.
+      def required = all.select(&:required)
 
       # Returns the abbreviations of +tags+ (tag key to value key) joined by
       # spaces, <tt>"ORIG AI/H"</tt>; empty when none is set.
@@ -157,6 +187,7 @@ module WarpEngine
       # of value keys (NONE among them for "no value"), from +input+ (a Hash or
       # ActionController::Parameters of tag key to comma-separated values, or to
       # a list). Unknown tags are dropped; an unknown value matches nothing.
+      # The BUILTIN tags filter too (<tt>tag[status]=released</tt>).
       def filter(input)
         hash_of(input).each_with_object({}) do |(tag, values), result|
           next unless find(tag)

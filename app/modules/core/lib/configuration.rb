@@ -143,9 +143,18 @@ module WarpEngine
     # adapter's options, set by #scm; +nil+ for none.
     attr_reader :scm_settings
 
-    # The named tags the host declared: a Hash of tag key to
-    # WarpEngine::Catalog::Tags::Tag in declaration order, filled by #tag.
+    # The named tags: a Hash of tag key to WarpEngine::Catalog::Tags::Tag in
+    # declaration order, the builtin +status+ and +category+ first (declared by
+    # #initialize, a host may replace or remove them), then what the host
+    # declared with #tag.
     attr_reader :tags
+
+    # The audience rules declared in code: a Hash of audience key
+    # (WarpEngine::Catalog::Audiences::KEYS) to WarpEngine::Catalog::TagRule,
+    # set by #audience; an audience not in it has the engine's default
+    # (WarpEngine::Catalog::Audiences.default_rule). An admin override (WarpEngine::Catalog::AudienceRule)
+    # wins over it; WarpEngine::Catalog::Audiences.rule answers the rule in force.
+    attr_reader :audiences
 
     # Creates a configuration with every setting at its default.
     def initialize
@@ -191,6 +200,8 @@ module WarpEngine
       @platform_toolings             = {}
       @scm_settings                = nil
       @tags                          = {}
+      @audiences                     = {}
+      declare_builtin_tags
     end
 
     # Registers (or replaces) a platform the engine does not ship. With a block,
@@ -306,17 +317,60 @@ module WarpEngine
     #     value :handwritten,  label: "Handwritten content",  badge_label: "Handmade",     abbr: "HAND"
     #   end
     #
+    # [required] a software cannot be saved without a value (default +false+;
+    #            the engine's own +status+ is required)
+    # [default]  the value key a new software gets when it names none, or +nil+
+    #
+    # A tag of a builtin key (+status+, +category+) replaces the engine's
+    # declaration in its place; #remove_tag takes one away.
+    #
     # Returns the WarpEngine::Catalog::Tags::Tag. Raises ArgumentError for a
-    # malformed key, a text too long or a tag without values.
-    def tag(key, label:, description: nil, &block)
+    # malformed key, a text too long, a tag without values or a +default+
+    # that is not one of its values.
+    def tag(key, label:, description: nil, required: false, default: nil, &block)
       key = Catalog::Tags.checked_key(key, "tag")
       builder = Catalog::Tags::Builder.new(key)
       builder.instance_eval(&block) if block
       raise ArgumentError, "the tag #{key} has no values" if builder.values.empty?
 
+      default = default&.to_s
+      raise ArgumentError, "the default of #{key} (#{default}) is not one of its values" if default && builder.values.none? { |value| value.key == default }
+
       position = @tags.key?(key) ? @tags[key].position : @tags.size + 1
       @tags[key] = Catalog::Tags::Tag.new(key: key, label: label.to_s, description: description&.to_s, position: position,
-                                          values: builder.values.freeze)
+                                          values: builder.values.freeze, required: required == true, default: default)
+    end
+
+    # Removes the named tag +key+, a builtin one (+status+, +category+)
+    # included: a catalog without a status or a category. The rows of its
+    # values stay in the database but are served nowhere (see
+    # <tt>rake warp_engine:tags:check</tt>). Returns the removed
+    # WarpEngine::Catalog::Tags::Tag, or +nil+.
+    #
+    #   config.remove_tag :category
+    def remove_tag(key)
+      removed = @tags.delete(key.to_s)
+      @tags.each_value.with_index(1) { |tag, position| @tags[tag.key] = tag.with(position: position) }
+      removed
+    end
+
+    # Declares (or replaces) the rule of the audience +key+ (one of
+    # WarpEngine::Catalog::Audiences::KEYS): which softwares it lets through,
+    # as WarpEngine::Catalog::TagRule +allow+ and +deny+ lists of
+    # <tt>tag:value</tt> entries. +public+ gates the public feeds, +clients+
+    # the default list of the store engines and the vocabulary's
+    # +defaultVisible+. The engine's default denies <tt>status:development</tt>
+    # (while the catalog has that status).
+    #
+    #   config.audience :public, deny: %w[status:demo]
+    #
+    # Returns the WarpEngine::Catalog::TagRule. Raises ArgumentError for
+    # another key or a malformed entry.
+    def audience(key, allow: [], deny: [])
+      key = key.to_s
+      raise ArgumentError, "audience must be one of #{Catalog::Audiences::KEYS.join(', ')}, not #{key.inspect}" unless Catalog::Audiences::KEYS.include?(key)
+
+      @audiences[key] = Catalog::TagRule.build(allow: allow, deny: deny)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.
@@ -380,6 +434,20 @@ module WarpEngine
     end
 
     private
+
+    def declare_builtin_tags
+      tag :status, label: "Status", description: "Where the software is in its life", required: true, default: :development do
+        value :released,    label: "Released",       abbr: "REL",  badge: "released"
+        value :demo,        label: "Demo",           abbr: "DEMO", badge: "demo"
+        value :development, label: "In development", badge_label: "Development", abbr: "DEV", badge: "development"
+        value :archived,    label: "Archived",       abbr: "ARCH"
+      end
+      tag :category, label: "Category", description: "What kind of software it is" do
+        value :game, label: "Game", abbr: "GAME"
+        value :tool, label: "Tool", abbr: "TOOL"
+        value :app,  label: "App",  abbr: "APP"
+      end
+    end
 
     def platform_definition(name, version_source, &block)
       builder = Platform::Builder.new(name)

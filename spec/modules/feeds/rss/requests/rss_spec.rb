@@ -6,7 +6,6 @@ RSpec.describe "Rss feed", type: :request do
   before do
     allow(WarpEngine.config).to receive_messages(feeds: [ definition ], site_url: "https://acme.example")
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after { WarpEngine::Access::Policy.reset! }

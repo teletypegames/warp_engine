@@ -5,44 +5,25 @@ require_relative "../../../support/admin_api_helpers"
 RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", type: :request do
   include AdminApiHelpers
 
-  describe "software statuses" do
-    it "seeds the defaults, then adds, changes and deletes one" do
-      api_get "/software_statuses"
-      expect(json["data"].map { |s| s["key"] }).to eq(%w[released demo development archived])
+  describe "audiences" do
+    it "lists the rules from the code, overrides one and resets it" do
+      api_get "/audiences"
+      expect(json["data"].map { |a| a.values_at("key", "source", "deny") })
+        .to eq([ [ "public", "code", %w[status:development] ], [ "clients", "code", %w[status:development] ] ])
 
-      api_post "/software_statuses", { key: "beta", label: "Beta", position: 9, defaultVisible: false }
-      id = json["data"]["id"]
-      expect(json["data"]).to include("key" => "beta", "softwareCount" => 0, "defaultVisible" => false)
+      api_patch "/audiences/clients", { allow: [], deny: %w[status:demo] }
+      expect(json["data"]).to include("key" => "clients", "source" => "admin", "deny" => %w[status:demo],
+                                      "codeDeny" => %w[status:development])
+      expect(WarpEngine::Catalog::Audiences.rule(:clients).deny).to eq(%w[status:demo])
 
-      api_patch "/software_statuses/#{id}", { label: "Open beta" }
-      expect(json["data"]["label"]).to eq("Open beta")
-
-      api_get "/software_statuses", params: { defaultVisible: "false" }
-      expect(json["data"].map { |s| s["key"] }).to contain_exactly("development", "beta")
-
-      api_delete "/software_statuses/#{id}"
-      expect(WarpEngine::Catalog::SoftwareStatus.exists?(id)).to be(false)
+      api_delete "/audiences/clients"
+      expect(json["data"]).to include("source" => "code", "deny" => %w[status:development])
     end
 
-    it "refuses a key the vocabulary cannot hold" do
-      api_post "/software_statuses", { key: "Not OK", label: "x" }
+    it "refuses an entry the catalog does not declare" do
+      api_patch "/audiences/public", { allow: [], deny: %w[status:nope] }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(json["details"]).to have_key("key")
-    end
-  end
-
-  describe "software categories" do
-    it "lists the ones waiting for review and clears the flag" do
-      WarpEngine::Catalog::SoftwareCategoryRepository.register("shooter")
-      create(:software, category: "shooter")
-
-      api_get "/software_categories", params: { needsReview: "true" }
-      category = json["data"].find { |c| c["key"] == "shooter" }
-      expect(category).to include("needsReview" => true, "softwareCount" => 1)
-
-      api_patch "/software_categories/#{category['id']}", { label: "Shooter", needsReview: false }
-      expect(json["data"]).to include("label" => "Shooter", "needsReview" => false)
     end
   end
 

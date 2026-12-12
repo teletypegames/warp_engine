@@ -378,7 +378,7 @@ module WarpEngine
         children = [
           directory_folder(directory, key),
           node("#{key}.layout", "Layout", directory.layout, chips: [ directory.extension.presence, names, directory.preview && "preview #{directory.preview}" ].compact),
-          node("#{key}.statuses", "Lists", "", chips: directory.selection.listed_statuses),
+          node("#{key}.rule", "Lists", "", chips: rule_chips(directory.selection.rule)),
           if directory.urls.any?
             node("#{key}.urls", "Served at", "", status: "ok", chips: directory.urls)
           else
@@ -566,7 +566,7 @@ module WarpEngine
       def softwares_stat
         by_status = Catalog::SoftwareRepository.counts_by_status
         detail = by_status.sort_by { |_, count| -count }.map { |status, count| "#{count} #{status.presence || 'no status'}" }.join(" · ")
-        SysInfoStat.new(label: "Softwares", value: by_status.values.sum, detail: detail.presence || "none yet")
+        SysInfoStat.new(label: "Softwares", value: Catalog::SoftwareRepository.kept.count, detail: detail.presence || "none yet")
       end
 
       def releases_stat
@@ -593,6 +593,11 @@ module WarpEngine
         SysInfoStat.new(label: "Feeds", value: types.values.sum, detail: types.map { |type, count| "#{count} #{type}" }.join(" · "))
       rescue ConfigurationError
         SysInfoStat.new(label: "Feeds", value: "?", detail: "configuration invalid")
+      end
+
+      def rule_chips(rule)
+        chips = rule.allow.map { |entry| "allow #{entry}" } + rule.deny.map { |entry| "deny #{entry}" }
+        chips.presence || [ "everything" ]
       end
     end
   end

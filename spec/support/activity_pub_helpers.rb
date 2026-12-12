@@ -36,7 +36,6 @@ module ActivityPubHelpers
   end
 
   def visible_software(name: "ariadne", **attributes)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
     create(:software, name: name, title: name.capitalize, status: "released", desc: "A maze game.", **attributes)
   end
 end

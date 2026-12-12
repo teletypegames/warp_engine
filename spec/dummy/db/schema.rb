@@ -1,4 +1,4 @@
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_170001) do
   create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -145,6 +145,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
     t.index ["token_digest"], name: "idx_application_tokens_token_digest", unique: true
   end
 
+  create_table "audience_rules", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.json "allow"
+    t.datetime "created_at", precision: 3
+    t.json "deny"
+    t.string "key", limit: 32, null: false
+    t.datetime "updated_at", precision: 3
+    t.index ["key"], name: "idx_audience_rules_key", unique: true
+  end
+
   create_table "ci_repositories", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", precision: 3
@@ -164,13 +173,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
   end
 
   create_table "client_configs", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.json "allowed_tags"
     t.string "client", limit: 32, null: false
     t.datetime "created_at", precision: 3
+    t.json "denied_tags"
     t.json "logo_urls"
     t.string "name"
     t.string "pinned_version", limit: 64
     t.string "software_name", limit: 128
-    t.json "statuses"
     t.string "store_key", limit: 64
     t.string "subfolder", limit: 128
     t.datetime "updated_at", precision: 3
@@ -332,16 +342,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
     t.index ["name", "version"], name: "idx_runtime_versions_name_version", unique: true
   end
 
-  create_table "software_categories", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "created_at", precision: 3
-    t.string "key", limit: 64, null: false
-    t.string "label", limit: 128, null: false
-    t.boolean "needs_review", default: false, null: false
-    t.integer "position", default: 0, null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["key"], name: "idx_software_categories_key", unique: true
-  end
-
   create_table "software_forks", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "checked_at", precision: 3
     t.datetime "created_at", precision: 3
@@ -405,21 +405,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
     t.index ["tag_key", "value_key"], name: "idx_software_taggings_tag_value"
   end
 
-  create_table "software_statuses", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "badge", limit: 32
-    t.datetime "created_at", precision: 3
-    t.boolean "default_visible", default: true, null: false
-    t.string "key", limit: 32, null: false
-    t.string "label", limit: 128, null: false
-    t.integer "position", default: 0, null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["key"], name: "idx_software_statuses_key", unique: true
-  end
-
   create_table "softwares", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "app", limit: 16
     t.string "author"
-    t.string "category", limit: 64
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
     t.text "desc"
@@ -437,7 +425,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_090001) do
     t.string "owner_type", limit: 128
     t.string "platform", limit: 128
     t.string "site"
-    t.string "status", limit: 20, default: "development"
     t.text "story"
     t.boolean "sync_enabled"
     t.string "title"

@@ -11,7 +11,6 @@ RSpec.describe "Admin API feeds", type: :request do
   before do
     allow(WarpEngine.config).to receive_messages(file_container_path: container, feeds: [ assembly64 ])
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after { FileUtils.rm_rf(container) }

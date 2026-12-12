@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   permit_params do
     [
       :name, :title, :author, :desc, :story,
-      :license, :platform, :status, :category, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} },
+      :license, :platform, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} },
       :forks_allowed, :fork_of_engine, :fork_of_name, :fork_of_version, :fork_of_repo,
       { software_images_attributes: [ :id, :image_id, :is_default, :position, :file_upload, :_destroy ] },
       { links_attributes: [ :id, :label, :url, :_destroy ] },
@@ -26,10 +26,10 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     end
     column :title
     column :platform
-    column :status do |sw|
-      status_tag sw.status
+    if WarpEngine::Catalog::Tags.find(WarpEngine::Catalog::Tags::STATUS)
+      column(:status, sortable: false) { |sw| status_tag sw.status }
     end
-    column :category
+    column(:category, sortable: false) { |sw| sw.category } if WarpEngine::Catalog::Tags.find(WarpEngine::Catalog::Tags::CATEGORY)
     if WarpEngine::Catalog::Tags.any?
       column(:tags) { |sw| WarpEngine::Catalog::Tags.values_of(sw.tags).map(&:badge_label).join(", ") }
     end
@@ -49,11 +49,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   filter :title
   filter :author
   filter :platform, as: :select, collection: WarpEngine::Platform.names
-  filter :status,   as: :select, collection: -> { WarpEngine::Catalog::SoftwareStatusRepository.keys }
-  filter :category
   filter :taggings_value_key, as: :select, label: "Tag value",
                               collection: -> { WarpEngine::Catalog::Tags.all.flat_map { |tag| tag.values.map { |value| [ "#{tag.label}: #{value.label}", value.key ] } } },
-                              if: proc { WarpEngine::Catalog::Tags.any? }
+                              if: proc { WarpEngine::Catalog::Tags.all.any? }
   filter :highlighted
 
   sidebar "Quick Links", only: :show, priority: 0 do
@@ -150,9 +148,6 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :title
         f.input :author
         f.input :platform, as: :select, collection: WarpEngine::Platform.names
-        f.input :status,   as: :select, collection: WarpEngine::Catalog::SoftwareStatusRepository.ensured.map { |s| [ s.label, s.key ] }
-        f.input :category, as: :datalist, collection: WarpEngine::Catalog::SoftwareCategoryRepository.keys,
-                hint: "A key from the category vocabulary; a new word is added to it for review. Empty means uncategorised."
         f.input :highlighted
         f.input :directory_name, hint: "File name on a directory (A-Z, 0-9, -); empty uses the name"
         f.input :disabled_kinds, as: :check_boxes, label: "Disabled kinds",
@@ -163,10 +158,10 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :story, as: :text, input_html: { rows: 8 }
       end
 
-      if WarpEngine::Catalog::Tags.any?
-        f.inputs "Tags", for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags) ] do |tags|
+      if WarpEngine::Catalog::Tags.all.any?
+        f.inputs "Tags", for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags(builtin: true)) ] do |tags|
           WarpEngine::Catalog::Tags.all.each do |tag|
-            tags.input tag.key, as: :select, label: tag.label, include_blank: true, hint: tag.description,
+            tags.input tag.key, as: :select, label: tag.label, include_blank: !tag.required, hint: tag.description,
                                 collection: tag.values.map { |value| [ value.label, value.key ] }
           end
         end

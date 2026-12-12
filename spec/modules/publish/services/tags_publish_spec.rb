@@ -6,7 +6,6 @@ RSpec.describe "Named tags on publish" do
 
   let(:recorder) { WarpEngine::Publish::Recorder.new(WarpEngine::Platform.find!("c64").definition) }
 
-  before { WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults! }
 
   it "sets the tags the metadata names, keeps the others and leaves out undeclared ones with a warning" do
     software = create(:software, name: "ariadne", platform: "c64", tags: { origin: "original" })

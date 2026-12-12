@@ -8,21 +8,18 @@ module WarpEngine
         # The filter lists both directions have, each an Array of strings (empty:
         # no filter on that axis). The +softwares+ lists take software names with
         # <tt>*</tt> as a wildcard; the +tags+ lists named tag values as
-        # <tt>tag:value</tt> (WarpEngine::Catalog::Tags); the others exact keys.
-        LISTS = %i[allowed_softwares denied_softwares allowed_categories denied_categories
-                   allowed_platforms denied_platforms allowed_statuses denied_statuses allowed_tags denied_tags
+        # <tt>tag:value</tt> (WarpEngine::Catalog::TagRule: within one tag any
+        # of them, across tags all; +status+ and +category+ are tags too); the
+        # others exact keys.
+        LISTS = %i[allowed_softwares denied_softwares allowed_platforms denied_platforms allowed_tags denied_tags
                    allowed_channels].freeze
 
         # [enabled]            the direction is on (default +false+)
         # [allowed_softwares]  software names (<tt>*</tt> wildcards) that may pass
         # [denied_softwares]   software names (<tt>*</tt> wildcards) that never pass
-        # [allowed_categories] category keys that may pass
-        # [denied_categories]  category keys that never pass
         # [allowed_platforms]  platform names that may pass
         # [denied_platforms]   platform names that never pass
-        # [allowed_statuses]   status keys that may pass
-        # [denied_statuses]    status keys that never pass
-        # [allowed_tags]       named tag values (<tt>tag:value</tt>) of which a software must carry one to pass
+        # [allowed_tags]       named tag values (<tt>tag:value</tt>) a software must match: one value of each tag named
         # [denied_tags]        named tag values (<tt>tag:value</tt>) a software carrying one of never passes
         # [allowed_channels]   the release channels that pass (default <tt>%w[stable]</tt>)
         attr_accessor :enabled, *LISTS
@@ -55,11 +52,14 @@ module WarpEngine
         end
 
         # Checks the lists. Raises ArgumentError for a platform or channel no
-        # list may name. Returns the warnings worth logging (none here).
+        # list may name, or a tag entry that is not <tt>tag:value</tt>.
+        # Returns the warnings worth logging: tag entries the catalog does
+        # not declare.
         def validate!
           check_keys(%i[allowed_platforms denied_platforms], Platform.names, "platform")
           check_keys(%i[allowed_channels], Catalog::ReleaseChannel::ALL, "channel")
-          []
+          unknown = Catalog::TagRule.build(allow: Array(allowed_tags), deny: Array(denied_tags)).unknown
+          unknown.any? ? [ "sync #{self.class.label}: tag entries not declared here: #{unknown.join(', ')}" ] : []
         end
 
         private

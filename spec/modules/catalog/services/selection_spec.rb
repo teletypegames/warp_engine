@@ -8,7 +8,6 @@ RSpec.describe WarpEngine::Catalog::Selection do
   before do
     allow(WarpEngine.config).to receive(:file_container_path).and_return(container)
     allow(WarpEngine::Feeds).to receive(:refresh)
-    WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
   end
 
   after do
@@ -43,12 +42,19 @@ RSpec.describe WarpEngine::Catalog::Selection do
   it "skips a title whose files are missing, and leaves out unlisted statuses" do
     publish("ghost", "1.0.0", write: false)
     publish("wip", "1.0.0", status: "development")
-    WarpEngine::Catalog::SoftwareStatus.find_by!(key: "development").update!(default_visible: false)
 
     items, skips = selection.plan
 
     expect(items).to be_empty
     expect(skips.map(&:to_s)).to eq([ "ghost: no package asset in any release" ])
+  end
+
+  it "takes a feed's own tag rule in place of the public audience's" do
+    publish("wip", "1.0.0", status: "development")
+    publish("ariadne", "1.0.0")
+    own = described_class.new(platforms: %w[c64], kinds: %w[package], rule: WarpEngine::Catalog::TagRule.build(allow: %w[status:development]))
+
+    expect(own.plan.first.map { |item| item.software.name }).to eq(%w[wip])
   end
 
   it "gives one pair a kind, and a single gated pair for a gated title" do

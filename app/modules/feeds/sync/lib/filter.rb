@@ -4,10 +4,11 @@ module WarpEngine
       # Decides whether a release passes a sync direction, and which of its
       # files, from the direction's settings (WarpEngine::Feeds::Sync::Outbound or
       # WarpEngine::Feeds::Sync::Inbound). In order: the channel,
-      # the software switch, the +denied_*+ lists (softwares, categories,
-      # platforms, statuses), then the +allowed_*+ lists axis by axis (software
-      # name or category, platform, status): every axis with a list must
-      # match, and on the first axis the name and the category are either-or.
+      # the software switch, the +denied_*+ lists (softwares, platforms, named
+      # tags), then the +allowed_*+ lists (software name, platform, named
+      # tags): every list given must match. The tag lists are a
+      # WarpEngine::Catalog::TagRule over every tag the catalog has, +status+
+      # and +category+ among them (<tt>status:released</tt>, <tt>category:game</tt>).
       # A filter #for a WarpEngine::Feeds::Sync::Peer also holds back the channels the
       # peer leaves out of its own +allowed_channels+.
       class Filter
@@ -26,8 +27,9 @@ module WarpEngine
         # does. Does not look at whether the direction is enabled.
         def reason(release) = reason_for(release.software, release.version)
 
-        # Returns why the +version+ of +software+ (anything answering +name+,
-        # +platform+, +category+ and +status+) does not pass, or +nil+.
+        # Returns why the +version+ of +software+ (a
+        # WarpEngine::Catalog::Software, or anything answering +name+,
+        # +platform+ and +tags+ with the builtin tags in it) does not pass, or +nil+.
         def reason_for(software, version)
           return "the release has no software" if software.nil?
 
@@ -82,33 +84,21 @@ module WarpEngine
 
         def denied_reason(software)
           return "#{software.name} is in denied_softwares" if self.class.name_matches?(software.name, list(:denied_softwares))
+          return "#{software.platform} is in denied_platforms" if list(:denied_platforms).include?(software.platform.to_s)
 
-          { categories: software.category, platforms: software.platform, statuses: software.status }.each do |axis, value|
-            return "#{value} is in denied_#{axis}" if value.present? && list(:"denied_#{axis}").include?(value.to_s)
-          end
-          denied = tag_pairs(software) & list(:denied_tags)
-          denied.any? ? "#{denied.first} is in denied_tags" : nil
-        end
-
-        def tag_pairs(software)
-          (software.try(:tags) || {}).map { |tag, value| "#{tag}:#{value}" }
+          refused = Catalog::TagRule.build(deny: list(:denied_tags)).reason(software)
+          refused ? "#{refused} by denied_tags" : nil
         end
 
         def allowed_reason(software)
           names = list(:allowed_softwares)
-          categories = list(:allowed_categories)
-          if (names.any? || categories.any?) && !self.class.name_matches?(software.name, names) && !categories.include?(software.category.to_s)
-            return "#{software.name} is in neither allowed_softwares nor allowed_categories"
-          end
+          return "#{software.name} is not in allowed_softwares" if names.any? && !self.class.name_matches?(software.name, names)
 
-          { platforms: software.platform, statuses: software.status }.each do |axis, value|
-            allowed = list(:"allowed_#{axis}")
-            return "#{value.presence || 'no value'} is not in allowed_#{axis}" if allowed.any? && !allowed.include?(value.to_s)
-          end
-          allowed_tags = list(:allowed_tags)
-          return "none of its tags is in allowed_tags" if allowed_tags.any? && !tag_pairs(software).intersect?(allowed_tags)
+          platforms = list(:allowed_platforms)
+          return "#{software.platform.presence || 'no value'} is not in allowed_platforms" if platforms.any? && !platforms.include?(software.platform.to_s)
 
-          nil
+          refused = Catalog::TagRule.build(allow: list(:allowed_tags)).reason(software)
+          refused ? "#{refused} by allowed_tags" : nil
         end
       end
     end

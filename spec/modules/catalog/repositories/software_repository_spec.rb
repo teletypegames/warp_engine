@@ -35,10 +35,6 @@ RSpec.describe WarpEngine::Catalog::SoftwareRepository do
     expect(described_class.on_platforms(%w[c64])).to be_empty
     expect(described_class.counts_off_platforms(%w[tic80])).to eq({})
     expect(described_class.counts_by_status).to eq("released" => 1, "demo" => 1)
-    expect(described_class.count_in_category("arcade")).to eq(2)
-    expect(described_class.count_kept_in_category("arcade")).to eq(1)
-    expect(described_class.count_with_status("released")).to eq(2)
-    expect(described_class.count_kept_with_status("released")).to eq(1)
   end
 
   it "reads the softwares turning off kinds, the ones of an owner and taken directory names" do

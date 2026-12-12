@@ -15,7 +15,9 @@ module WarpEngine
     #
     # [platforms]        the platforms in the selection (default <tt>["c64"]</tt>)
     # [kinds]            the asset kinds in the selection (default <tt>["package"]</tt>)
-    # [statuses]         the statuses listed; empty for the default visible ones
+    # [allowed_tags]     <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                    with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]      <tt>tag:value</tt> entries that keep a software out
     # [hosts]            the host names it answers; empty for any (+host+ takes one)
     # [repo]             the repository key in the +repo+ preset (default the feed key)
     # [repo_name]        its display name (default <tt>"WarpEngine"</tt>)
@@ -95,7 +97,7 @@ module WarpEngine
       REPO_PATTERN = /\A[a-z0-9]{1,24}\z/
 
       # The options an Assembly64 feed takes.
-      OPTIONS = %i[platforms kinds statuses hosts host repo repo_name categories default_category client_ids
+      OPTIONS = %i[platforms kinds allowed_tags denied_tags hosts host repo repo_name categories default_category client_ids
                    max_results name_length].freeze
 
       class << self
@@ -132,7 +134,7 @@ module WarpEngine
 
       # Returns the WarpEngine::Catalog::Selection of the feed.
       def selection
-        @selection ||= WarpEngine::Catalog::Selection.new(platforms: platforms, kinds: kinds, statuses: option_list(:statuses))
+        @selection ||= WarpEngine::Catalog::Selection.new(platforms: platforms, kinds: kinds, rule: tag_rule)
       end
 
       # Returns the repository key of the +repo+ preset.
@@ -158,6 +160,7 @@ module WarpEngine
       # and limits. Raises ConfigurationError when one is invalid; returns +self+.
       def validate!
         check_keys!(OPTIONS)
+        check_tag_rule!
         check_platforms!(platforms)
         check_kinds!(kinds)
         raise ConfigurationError, "#{key}: repo must match #{REPO_PATTERN.inspect}" unless repo.match?(REPO_PATTERN)

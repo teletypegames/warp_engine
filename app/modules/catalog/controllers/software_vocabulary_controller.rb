@@ -11,8 +11,12 @@ module WarpEngine
         The words a software's `status` and `category` may hold, as the host names and
         orders them. A client draws its filters from here rather than from a list of its
         own, so a host can add a status or rename a category without a client release.
-        `defaultVisible` says which statuses a store lists when it has no preference of its
-        own; `count` says how many visible softwares carry a category or a tag value.
+        Both are optional: a catalog may have no status or no category, and then the list
+        is empty and the software field null.
+        `defaultVisible` says which statuses the `clients` audience lets through; `count`
+        says how many visible softwares carry a category or a tag value. `audiences.clients`
+        is the rule itself (`allow`, `deny`: `tag:value` lists); a store does not apply it
+        but asks the catalog with `audience=clients`, so it never has to know the tags.
         The named tags are the host's: each has a closed list of values, a software carries
         at most one value of a tag. A value has its full `label`, the `badgeLabel` (one word
         or a hyphenated word, the text of a badge) and the `abbr` (at most four printable
@@ -23,13 +27,17 @@ module WarpEngine
         property :statuses, Array, desc: "In display order" do
           property :key, String, desc: "The value a software's status holds"
           property :label, String, desc: "What to call it"
+          property :badgeLabel, String, desc: "The text of a badge"
+          property :abbr, String, desc: "At most four printable ASCII characters"
           property :position, Integer, desc: "Display order"
-          property :defaultVisible, :boolean, desc: "Listed by default"
+          property :defaultVisible, :boolean, desc: "The clients audience lets it through"
           property :badge, String, desc: "A style hint for the label, or null"
         end
         property :categories, Array, desc: "In display order" do
           property :key, String, desc: "The value a software's category holds"
           property :label, String, desc: "What to call it"
+          property :badgeLabel, String, desc: "The text of a badge"
+          property :abbr, String, desc: "At most four printable ASCII characters"
           property :position, Integer, desc: "Display order"
           property :count, Integer, desc: "Visible softwares carrying it"
         end
@@ -48,12 +56,18 @@ module WarpEngine
             property :count, Integer, desc: "Visible softwares carrying it"
           end
         end
+        property :audiences, Hash, desc: "The rules a client may ask for by name" do
+          property :clients, Hash, desc: "What a store lists by default" do
+            property :allow, Array, desc: "tag:value entries a software must match"
+            property :deny, Array, desc: "tag:value entries that keep a software out"
+          end
+        end
       end
       # <tt>GET /api/software/vocabulary</tt>.
       #
-      # Renders WarpEngine::Catalog::SoftwareService#vocabulary: the statuses (key, label,
-      # position, default visibility, badge), categories (key, label, position,
-      # count of visible softwares) and named tags with their values in display order.
+      # Renders WarpEngine::Catalog::SoftwareService#vocabulary: the statuses and
+      # categories (the builtin tags' values; empty without the tag), the host's named
+      # tags with their values in display order, and the +clients+ audience rule.
       def show
         render json: SoftwareService.new.vocabulary(subject: current_subject)
       end

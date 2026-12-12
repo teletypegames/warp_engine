@@ -31,7 +31,13 @@ module WarpEngine
       end
 
       # Returns the store config of +client+ as a Hash: its template with this
-      # catalog's +base_url+, the store's name, id, folders, statuses and logo,
+      # catalog's +base_url+, the store's name, id, folders and logo, what it
+      # lists (<tt>catalog.audience</tt> +clients+, and the store's own
+      # <tt>catalog.allow</tt>/<tt>catalog.deny</tt> <tt>tag:value</tt> lists
+      # when the WarpEngine::Clients::Config names any: the engine passes them
+      # to the catalog without reading them; <tt>catalog.statuses</tt>, the
+      # statuses the rule lets through, only while the catalog has a +status+
+      # tag, for engines before WECP api 12),
       # the platforms the engine has (a platform's +core+, where the template
       # has one, is the libretro core the platform declares, the one its web
       # runtime loads too), and <tt>store.api.release</tt> set to
@@ -48,7 +54,7 @@ module WarpEngine
           config["store"]["api"]["release"] = release_path
           config["paths"]["subfolder"] = record.subfolder.presence || key
           config["emulationstation"]["folder_name"] = name if config.key?("emulationstation")
-          config["catalog"]["statuses"] = Array(record.statuses).presence || Catalog::SoftwareStatusRepository.default_visible_keys
+          apply_listing(config["catalog"], record.rule)
           config["platforms"].select! { |platform, _| Platform.exists?(platform) }
           apply_cores(config["platforms"])
           apply_logo(config, Array(record.logo_urls))
@@ -71,6 +77,19 @@ module WarpEngine
       end
 
       private
+
+      def apply_listing(catalog, own)
+        catalog["audience"] = Catalog::Audiences::CLIENTS
+        catalog["allow"] = own ? own.allow.dup : []
+        catalog["deny"] = own ? own.deny.dup : []
+        status = Catalog::Tags.find(Catalog::Tags::STATUS)
+        rule = own || Catalog::Audiences.rule(Catalog::Audiences::CLIENTS)
+        if status
+          catalog["statuses"] = status.value_keys.select { |key| rule.admits_value?(Catalog::Tags::STATUS, key) }
+        else
+          catalog.delete("statuses")
+        end
+      end
 
       def apply_cores(platforms)
         platforms.each do |name, spec|

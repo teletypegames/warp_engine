@@ -51,6 +51,10 @@ module WarpEngine
     class ReleaseAsset
       KINDS: Array[String]
     end
+
+    class TagRule
+      def self.build: (?allow: untyped, ?deny: untyped) -> untyped
+    end
   end
 
   class Platform

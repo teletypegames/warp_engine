@@ -18,6 +18,18 @@ RSpec.describe "GET /api/software/facets", type: :request do
     expect(json["categories"]).to eq("puzzle" => 1, "arcade" => 1, "" => 1)
   end
 
+  it "narrows by a tag rule, by name or by audience, without the caller knowing the tags" do
+    get "/api/software/facets", params: { deny: "status:demo" }
+    expect(JSON.parse(response.body)["total"]).to eq(2)
+
+    get "/api/software/facets", params: { allow: "category:puzzle,category:arcade", deny: "status:demo" }
+    expect(JSON.parse(response.body)["total"]).to eq(1)
+
+    WarpEngine::Catalog::AudienceService.new.update(key: "clients", allow: [], deny: %w[status:demo])
+    get "/api/software", params: { audience: "clients" }
+    expect(JSON.parse(response.body)["softwares"].map { |entry| entry["software"]["name"] }).to contain_exactly("ra", "rabbit")
+  end
+
   it "counts each axis against the other filters, not against itself" do
     get "/api/software/facets", params: { platform: "c64" }
 

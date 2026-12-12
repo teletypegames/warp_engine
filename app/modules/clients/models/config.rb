@@ -9,7 +9,11 @@ module WarpEngine
     # [name]           the store's name on the machine
     # [store_key]      the store id: the folder and file names on the machine
     # [subfolder]      the folder the games go into
-    # [statuses]       the software statuses the store installs
+    # [allowed_tags]   <tt>tag:value</tt> entries a software must match to be
+    #                  listed by the store (WarpEngine::Catalog::TagRule)
+    # [denied_tags]    <tt>tag:value</tt> entries that keep a software out;
+    #                  with both lists empty the +clients+ audience decides
+    #                  (WarpEngine::Catalog::Audiences)
     # [logo_urls]      the store's logo: image URLs ending in .png or .svg
     # [pinned_version] the engine release every machine runs, instead of the
     #                  newest stable one: a rollback for all of them at once
@@ -24,12 +28,26 @@ module WarpEngine
       validates :client, presence: true, uniqueness: true, inclusion: { in: ->(_) { Clients.keys } }
       validates :store_key, format: { with: STORE_KEY }, allow_blank: true
       validates :subfolder, format: { with: %r{\A[^/]+\z} }, allow_blank: true
-      validate :statuses_are_known
+      validate :tag_entries_known
       validate :logos_are_images
 
-      # Sets the statuses from a list, dropping blank entries (a form sends one).
-      def statuses=(value)
-        super(Array(value).map(&:to_s).compact_blank.presence)
+      # Sets the +allowed_tags+ from a list or a String of <tt>tag:value</tt>
+      # entries separated by commas or white space; empty clears it.
+      def allowed_tags=(value)
+        super(tag_entries(value))
+      end
+
+      # Sets the +denied_tags+ like #allowed_tags=.
+      def denied_tags=(value)
+        super(tag_entries(value))
+      end
+
+      # Returns the store's own WarpEngine::Catalog::TagRule, or +nil+ when
+      # both lists are empty (the +clients+ audience then decides).
+      def rule
+        return nil if allowed_tags.blank? && denied_tags.blank?
+
+        Catalog::TagRule.build(allow: allowed_tags || [], deny: denied_tags || [])
       end
 
       # Sets the logo URLs from a list, or from a String with one URL per line.
@@ -40,11 +58,18 @@ module WarpEngine
 
       private
 
-      def statuses_are_known
-        return if statuses.blank?
+      def tag_entries(value)
+        list = value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)
+        list.map { |entry| entry.to_s.strip.downcase }.compact_blank.uniq.presence
+      end
 
-        unknown = Array(statuses).map(&:to_s) - Catalog::SoftwareStatusRepository.keys
-        errors.add(:statuses, "has unknown statuses: #{unknown.join(', ')}") if unknown.any?
+      def tag_entries_known
+        { allowed_tags: :allow, denied_tags: :deny }.each do |attribute, side|
+          unknown = Catalog::TagRule.build(side => Array(public_send(attribute))).unknown
+          errors.add(attribute, "has unknown tags or values: #{unknown.join(', ')}") if unknown.any?
+        rescue ArgumentError => e
+          errors.add(attribute, e.message)
+        end
       end
 
       def logos_are_images

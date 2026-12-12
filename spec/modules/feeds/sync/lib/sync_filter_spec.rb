@@ -33,13 +33,13 @@ RSpec.describe WarpEngine::Feeds::Sync::Filter do
     expect(reason(software_switch: false)).to be_nil
   end
 
-  it "denies by name with wildcards, category, platform and status" do
+  it "denies by name with wildcards, platform and tag" do
     expect(reason(denied_softwares: %w[blessing*])).to include("denied_softwares")
     expect(reason(denied_softwares: %w[BLESSINGOFRA])).to include("denied_softwares")
     expect(reason(denied_softwares: %w[bless])).to be_nil
-    expect(reason(denied_categories: %w[game])).to include("denied_categories")
+    expect(reason(denied_tags: %w[category:game])).to include("denied_tags")
     expect(reason(denied_platforms: %w[c64])).to include("denied_platforms")
-    expect(reason(denied_statuses: %w[released])).to include("denied_statuses")
+    expect(reason(denied_tags: %w[status:released])).to include("denied_tags")
   end
 
   it "lets a denied list win over the switch and the allowed lists" do
@@ -47,22 +47,18 @@ RSpec.describe WarpEngine::Feeds::Sync::Filter do
     expect(reason(software_switch: :opt_in, allowed_softwares: %w[blessingofra], denied_platforms: %w[c64])).to include("denied_platforms")
   end
 
-  it "takes the name or the category on the first axis" do
-    expect(reason(allowed_categories: %w[demo])).to include("neither")
-    expect(reason(allowed_categories: %w[demo], allowed_softwares: %w[blessing*])).to be_nil
-    expect(reason(allowed_categories: %w[game], allowed_softwares: %w[other])).to be_nil
+  it "needs every allowed list to match" do
+    expect(reason(allowed_softwares: %w[other])).to include("allowed_softwares")
+    expect(reason(allowed_softwares: %w[blessing*], allowed_platforms: %w[plus4])).to include("allowed_platforms")
+    expect(reason(allowed_tags: %w[category:game status:development])).to include("allowed_tags")
+    expect(reason(allowed_tags: %w[category:game status:released], allowed_platforms: %w[c64])).to be_nil
   end
 
-  it "needs every axis with an allowed list to match" do
-    expect(reason(allowed_categories: %w[game], allowed_platforms: %w[plus4])).to include("allowed_platforms")
-    expect(reason(allowed_categories: %w[game], allowed_platforms: %w[c64], allowed_statuses: %w[development])).to include("allowed_statuses")
-    expect(reason(allowed_categories: %w[game], allowed_platforms: %w[c64], allowed_statuses: %w[released])).to be_nil
-  end
-
-  it "matches no category list for a software without a category" do
+  it "matches category:none for a software without a category" do
     software.category = nil
-    expect(reason(allowed_categories: %w[game])).to include("neither")
-    expect(reason(denied_categories: %w[game])).to be_nil
+    expect(reason(allowed_tags: %w[category:game])).to include("category:none is not allowed")
+    expect(reason(allowed_tags: %w[category:none])).to be_nil
+    expect(reason(denied_tags: %w[category:game])).to be_nil
   end
 
   it "keeps the required kinds whatever the kind lists say" do

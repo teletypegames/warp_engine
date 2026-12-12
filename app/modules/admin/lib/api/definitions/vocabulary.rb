@@ -12,66 +12,51 @@ module WarpEngine
 
           module_function
 
-          # Declares the +software_statuses+, +software_categories+, +platform_links+ and +client_configs+
-          # resources on +api+.
+          # Declares the +audiences+, +platform_links+ and +client_configs+ resources on +api+.
           def define(api)
-            crud(api, :software_statuses, label: "Software statuses", model: -> { seeded_statuses },
-                      item: X.software_status, body: X.software_status_body, required: %i[key label],
-                      serializer: -> { WarpEngine::Catalog::SoftwareStatusAdminSerializer },
-                      filters: { defaultVisible: S.boolean }) do |scope, ctx|
-              ctx.key?(:defaultVisible) ? scope.where(default_visible: ctx[:defaultVisible]) : scope
-            end
-
-            crud(api, :software_categories, label: "Software categories", model: -> { WarpEngine::Catalog::SoftwareCategory },
-                      item: X.software_category, body: X.software_category_body, required: %i[key label],
-                      serializer: -> { WarpEngine::Catalog::SoftwareCategoryAdminSerializer },
-                      filters: { needsReview: S.boolean }) do |scope, ctx|
-              ctx.key?(:needsReview) ? scope.where(needs_review: ctx[:needsReview]) : scope
-            end
-
+            audiences(api)
             platform_links(api)
             client_configs(api)
           end
 
-          # Declares a resource +name+ with list, get, create, update and delete
-          # operations under <tt>/name</tt>.
-          #
-          # [label]      the resource label
-          # [model]      a callable returning the model class
-          # [item]       the answer schema
-          # [body]       the create and update body schema
-          # [required]   the fields required on create
-          # [serializer] a callable returning the serializer
-          # [filters]    the list filter schemas
-          #
-          # The block takes the list scope and the Context and returns the filtered scope.
-          def crud(api, name, label:, model:, item:, body:, required:, serializer:, filters:, &filter)
-            path = "/#{name}"
-            api.resource(name, label: label) do |r|
-              r.list path, summary: "List the #{label.downcase}", item: item, filters: filters,
-                     sort: { position: :position, key: :key } do |ctx|
-                ctx.list(filter.call(model.call.all, ctx), serializer.call)
+          # Declares the +audiences+ resource on +api+: the rule each audience
+          # (WarpEngine::Catalog::Audiences) lets softwares through with, from
+          # the host's code or overridden here (WarpEngine::Catalog::AudienceService).
+          def audiences(api)
+            key = { key: -> { S.enum(WarpEngine::Catalog::Audiences::KEYS) } }
+            api.resource(:audiences, label: "Audiences") do |r|
+              r.action :get, "/audiences", name: :list, many: true, item: X.audience,
+                       summary: "The audiences and the rule in force for each" do |ctx|
+                ctx.ok(WarpEngine::Catalog::AudienceService.new.list.map { |entry| audience(entry) })
               end
 
-              r.get "#{path}/:id", summary: "One of the #{label.downcase}", item: item do |ctx|
-                ctx.ok(serializer.call.render_as_hash(model.call.find(ctx.id)))
+              r.action :get, "/audiences/:key", name: :get, item: X.audience, path_params: key,
+                       summary: "One audience and its rule in force" do |ctx|
+                ctx.ok(audience(WarpEngine::Catalog::AudienceService.new.entry(ctx[:key])))
               end
 
-              r.create path, summary: "Add to the #{label.downcase}", body: body, required: required, item: item do |ctx|
-                ctx.created(serializer.call.render_as_hash(ctx.save!(model.call.new(ctx.attributes))))
+              r.action :patch, "/audiences/:key", name: :update, item: X.audience, path_params: key, body: X.audience_body,
+                                                  required: %i[allow deny],
+                       summary: "Override an audience's rule (tag:value lists)" do |ctx|
+                entry = WarpEngine::Catalog::AudienceService.new.update(key: ctx[:key], allow: Array(ctx[:allow]), deny: Array(ctx[:deny]))
+                ctx.ok(audience(entry))
+              rescue ArgumentError => e
+                raise Error.bad_request(e.message)
+              rescue ActiveRecord::RecordInvalid => e
+                raise Error.invalid(e.record)
               end
 
-              r.update "#{path}/:id", summary: "Change one of the #{label.downcase}", body: body, item: item do |ctx|
-                record = model.call.find(ctx.id)
-                record.assign_attributes(ctx.attributes)
-                ctx.ok(serializer.call.render_as_hash(ctx.save!(record)))
-              end
-
-              r.delete "#{path}/:id", summary: "Delete one of the #{label.downcase}" do |ctx|
-                model.call.find(ctx.id).destroy!
-                ctx.no_content
+              r.action :delete, "/audiences/:key", name: :reset, item: X.audience, path_params: key,
+                       summary: "Drop the override: the host's code holds again" do |ctx|
+                ctx.ok(audience(WarpEngine::Catalog::AudienceService.new.reset(key: ctx[:key])))
               end
             end
+          end
+
+          # The +Audience+ answer of +entry+ (a WarpEngine::Catalog::AudienceService::Entry).
+          def audience(entry)
+            { key: entry.key, source: entry.source.to_s, allow: entry.rule.allow, deny: entry.rule.deny,
+              codeAllow: entry.code_rule.allow, codeDeny: entry.code_rule.deny }
           end
 
           # Declares the +client_configs+ resource on +api+: what the host set for each store engine it
@@ -139,12 +124,6 @@ module WarpEngine
                 ctx.no_content
               end
             end
-          end
-
-          # WarpEngine::Catalog::SoftwareStatus, after seeding its default rows.
-          def seeded_statuses
-            WarpEngine::Catalog::SoftwareStatusRepository.seed_defaults!
-            WarpEngine::Catalog::SoftwareStatus
           end
         end
       end

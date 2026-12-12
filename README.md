@@ -107,7 +107,7 @@ curl -fsSL http://192.168.1.20:8080/api/stores/batocera/install.sh | sh
 ```
 
 The box has to reach the catalog at the address it sees (your machine's LAN
-address for the example). The store's name, id, statuses and logo are the
+address for the example). The store's name, id, listing rule and logo are the
 defaults worked out from the catalog until you set them on the *Store Engines*
 admin page or through the Admin API (`client_configs`).
 
@@ -413,9 +413,11 @@ Publishing a release from CI is two steps:
 The metadata file (`<name>-<version>.metadata.json`, or the `-- key: value` header of
 a TIC-80 cartridge's source) is what fills the `Software` record: `name`, `title`,
 `author`, `desc`, `license`, and optionally `site` and `repo`, which become external
-links, and `category` — a key a client may group titles by (`puzzle`, `action`,
-`demo`). Every key is optional but `name`; an absent `category` is `null` in the API
-and a client draws no category axis until a catalog publishes one. `directory_name` names the
+links, and `category` — a value of the catalog's `category` tag (see *Named tags*), which a
+client may group titles by. Every key is optional but `name`; an absent `category` is `null` in the API
+and a client draws no category axis until a catalog publishes one. A category the catalog
+does not have is left out with a warning (`/build/check` reports it), and so is the whole key
+on a catalog without the `category` tag. `directory_name` names the
 title's file on a directory (see *Directories*); a publish without it keeps the one set in the admin.
 `notes` (plain text, at most 2000 characters, longer is cut) are the release notes of that version: they are kept
 on the release, not the software, are its `notes` in the catalog, and go into the release's ActivityPub post.
@@ -423,16 +425,13 @@ The generated pipelines fill them in: when the repository has a `RELEASE_NOTES.m
 `notes`, the upload step takes the section whose heading is the version (`## 1.2.0`, `## v1.2.0 - 2026-12-10`) when
 the file is a changelog of versions, and the whole file otherwise (`scripts/notes.sh`, needs `jq`).
 
-**Statuses and categories are a vocabulary in the database**, not a list in the code:
-`WarpEngine::Catalog::SoftwareStatus` (key, label, position, `default_visible`, `badge`) and
-`WarpEngine::Catalog::SoftwareCategory` (key, label, position, `needs_review`), both editable in
-the admin and published by `GET /api/software/vocabulary`. A software's `status` must be
-a known key — the migration seeds `released`, `demo`, `development` and `archived`. A
-category a publish brings that nobody has named yet is **not an error**: it is added to
-the vocabulary with its key as its label and `needs_review` set, for the admin to name.
-A database that got its tables from `db:schema:load` rather than the migration — a test
-database, a fresh install — has no status rows; the model seeds the four the first time
-anything asks, so nothing depends on the migration having run.
+**Status and category are named tags the engine declares** (see *Named tags*): `status`
+(required, default `development`; `released`, `demo`, `development`, `archived`) and
+`category` (optional; `game`, `tool`, `app`). A host replaces either with a `tag` of the
+same key, or takes it away with `remove_tag` — nothing in the engine or its clients counts
+on them. `Software#status` and `Software#category` read and write them; a publish never
+sets the status (the admin decides it). Which softwares the public feeds and the store
+engines get is not a property of a status but an *audience rule* (see *Audiences*).
 
 **Each kind is required, expected or optional on its platform.** A *required* kind
 must be uploaded, or the publish answers `422` with the missing kinds and records
@@ -1738,7 +1737,8 @@ feed :news, type: :rss, title: "Acme Games", software_url: "https://acme.example
 
 Options: `title` (the feed titles' prefix), `software_url` (the public page of a software,
 `%{name}` for its name; default `site_url`), `platforms` (empty for all), `channels` (default
-`stable` and `beta`; `dev` never goes out), `statuses`, `limit` (default 50, at most 500) and
+`stable` and `beta`; `dev` never goes out), `allowed_tags` / `denied_tags` (in place of the
+`public` audience, see *Audiences*), `limit` (default 50, at most 500) and
 `hosts`. Only what the public rule lets out is listed (`Catalog::PublicRule`).
 
 Every entry carries the catalog fields in the `we:` namespace
@@ -1797,7 +1797,7 @@ feed :assembly64, type: :assembly64,
 |---|---|
 | `platforms` | the platforms in the selection (default `["c64"]`) |
 | `kinds` | the asset kinds in the selection (default `["package"]`); the file's extension is its `type` |
-| `statuses` | optional; without it, the statuses whose `default_visible` is set |
+| `allowed_tags`, `denied_tags` | optional `tag:value` lists in place of the `public` audience (see *Audiences*) |
 | `hosts` | the host names it answers (`host` for one); empty for any |
 | `repo`, `repo_name` | the entry of the `repo` preset (default the feed key, `WarpEngine`) |
 | `categories` | catalog category → Assembly64 category; unnamed ones are tried as is, then with an `s`, then `default_category` |
@@ -1865,7 +1865,7 @@ platform unless `key:` names another.
 | `path` | the folder, relative to `file_container_path` |
 | `extension` | `flat` only: the extension on the directory, in capitals; a title whose file has another one (a `.d64` on a `.PRG` directory) is left out, or held by another directory of the platform with that extension (`directory :c64, key: :c64_disks, path: "directories/C64DISK", extension: ".D64"`) |
 | `name_length` | the longest file name, extension included (default 16); for `folders`, the longest folder name (default 8, as DOS has it) |
-| `statuses` | optional; without it, the statuses whose `default_visible` is set |
+| `allowed_tags`, `denied_tags` | optional `tag:value` lists in place of the `public` audience (see *Audiences*) |
 | `urls` | optional: where the host serves the folder (`ftp`, `http`, `https`) |
 | `preview` | optional, `flat` only: a picture of each title beside its file (`c64`, below) |
 
@@ -2040,7 +2040,7 @@ The catalog serves each of them, publicly, under `/api/stores/<client>/`:
 | Path | What |
 |---|---|
 | `install.sh` | the installer: downloads the release the machines run and runs its `install.sh` with the store config below |
-| `config.json` | the store config: this catalog, the store's name and id, the folder, the statuses it installs, the logo, the platforms the engine has, and `store.api.release` |
+| `config.json` | the store config: this catalog, the store's name and id, the folder, what it lists (`catalog.audience` `clients`, the store's own `catalog.allow` / `catalog.deny`, and `catalog.statuses` for engines before WECP api 12 while the catalog has a status), the logo, the platforms the engine has, and `store.api.release` |
 | `release` | `{ software, version, url, size }`: the release the machines run |
 
 An installed engine reads `release` at the start of every sync; when the
@@ -2053,8 +2053,8 @@ What the host sets per store engine is a `WarpEngine::Clients::Config` (the *Sto
 Engines* admin page, or the Admin API's `client_configs`, which the MCP server
 offers too): the catalog software it is released as (default
 `we-batocera` / `we-retroarch`), the store's name (default `store_name`, else the
-host), its id and subfolder (default from the host name), the statuses (default:
-those shown by default), the logo (http(s) URLs ending in `.png` or `.svg`) and
+host), its id and subfolder (default from the host name), its own `allowed_tags` /
+`denied_tags` (default: the `clients` audience), the logo (http(s) URLs ending in `.png` or `.svg`) and
 the pinned version. A blank field takes the default.
 
 ## Store registry
@@ -2248,12 +2248,10 @@ WarpEngine.configure do
       software_switch :opt_out          # false (default), :opt_out or :opt_in
       allowed_softwares  %w[blessingofra* thread-of-ariadne]
       denied_softwares   %w[*-test]
-      allowed_categories %w[game demo]
-      denied_categories  %w[tool]
       allowed_platforms  %w[c64 plus4 dos]
       denied_platforms   %w[electron]
-      allowed_statuses   %w[released]
-      denied_statuses    %w[development]
+      allowed_tags       %w[status:released category:game category:demo]
+      denied_tags        %w[content:ai_generated]
       allowed_kinds      %w[package html docs]
       denied_kinds       %w[win_x64 mac_universal]
       allowed_channels   %w[stable]     # the default
@@ -2629,16 +2627,18 @@ envelope, which is what every reader before API version 2 finds under `softwares
 never more than `catalog_max_page_size` — and `nextPage` is null on the last one.
 
 Filters narrow the catalog before it is paged: `status=released,demo`, `platform=c64`,
-`category=puzzle`, `tag[origin]=adaptation` (see *Named tags*), `q=ra` (title and name), `owner_id=7`; `sort` is `title` (default),
+`category=puzzle`, `tag[origin]=adaptation` (see *Named tags*), `q=ra` (title and name), `owner_id=7`, and a tag
+rule — `allow=status:released,status:archived`, `deny=content:ai_generated`, or else
+`audience=clients` for the rule the host set (see *Audiences*); `sort` is `title` (default),
 `updated` or `newest`. `/api/software/facets` takes the same filters and answers how many
 softwares each value would show given the *other* filters, and `/api/software/vocabulary`
-says what the status, category and tag keys mean.
+says what the status, category and tag keys mean, and which rule `audience=clients` applies.
 
 ### Named tags
 
 A host can declare named tags: properties with a closed list of values, of which a
-software carries at most one each. The engine declares none; a host that declares none
-sees no change.
+software carries at most one each. The engine declares two itself, `status` and
+`category`; the rest are the host's.
 
 ```ruby
 WarpEngine.configure do
@@ -2652,7 +2652,22 @@ end
 A value has its full `label`, a `badge_label` (one word or a hyphenated word, at most 14
 characters; the label by default), an `abbr` (1–4 printable ASCII characters for
 40-column and text screens; the key's first letters by default) and an optional `badge`
-style hint. The tags are the `software_taggings` table, one row a software and tag
+style hint. A tag may be `required: true` (a software cannot be saved without a value) and
+have a `default:` (what a new software gets).
+
+```ruby
+WarpEngine.configure do
+  tag :category, label: "Category" do       # replaces the engine's category in its place
+    value :game,  label: "Game"
+    value :store, label: "Store"
+  end
+  remove_tag :status                        # a catalog without statuses
+end
+```
+
+The builtin `status` and `category` keep their own fields in the catalog API (`status`,
+`category`, the vocabulary's `statuses` and `categories`); `tags` everywhere below means the
+host's own tags. The tags are the `software_taggings` table, one row a software and tag
 (`WarpEngine::Catalog::SoftwareTagging`); `Software#tags` reads them as
 `{ "origin" => "adaptation" }` and `Software#tags=` sets the tags it names, a blank value
 removing one.
@@ -2675,6 +2690,37 @@ removing one.
   `allowed_tags` / `denied_tags` take `tag:value` pairs.
 - `rake warp_engine:tags:check` lists the softwares missing a value and the values no
   longer declared (a tag taken out of the configuration keeps its rows, which nothing serves).
+
+### Audiences
+
+Which softwares go where is a rule over the tags, per audience:
+
+| Audience | Gates |
+|---|---|
+| `public` | every public feed — Atom, ActivityPub, the directories, Assembly64 (`Catalog::PublicRule`) |
+| `clients` | what a store engine lists by default, and the vocabulary's `defaultVisible` of a status |
+
+```ruby
+WarpEngine.configure do
+  audience :public,  deny: %w[status:demo]
+  audience :clients, deny: %w[status:demo], allow: %w[category:game category:tool]
+end
+```
+
+A rule is an `allow` and a `deny` list of `tag:value` entries (`Catalog::TagRule`; `none`
+as the value is "no value of the tag"): within one tag the `allow` entries are
+alternatives, across tags all must hold, and one `deny` match keeps a software out. The
+engine's default denies `status:development` while the catalog has that status, and lets
+everything through on a catalog without it. The *Audiences* admin page (and the Admin
+API's `audiences`) overrides a rule (`Catalog::AudienceRule`) until it is reset to the
+code; a change refreshes the feeds.
+
+A feed narrows itself with its own `allowed_tags` / `denied_tags` (directories, Atom,
+Assembly64), which replace the `public` rule for it; the release channel, a removed title,
+the access policy and the gate keep holding. A store engine never reads the tags: it asks
+`/api/software?audience=clients` (or passes the `allow` / `deny` lists its config names),
+and the catalog applies the rule in force — so a store works the same on a catalog with no
+status or category at all.
 
 ### `WarpEngine-Version`
 
@@ -2744,7 +2790,7 @@ end
 ## Admin API
 
 What the ActiveAdmin resources do — the catalog with its releases, assets, links
-and images, the status and category vocabulary, platform links, download
+and images, the audience rules, platform links, download
 statistics, CI repositories, the artifact store and the application tokens — is also a
 JSON API. It is **off by default**; a host turns it on in the initializer:
 
@@ -2979,6 +3025,37 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.0
+
+`status` and `category` are named tags now, and visibility is an audience rule (see
+*Named tags* and *Audiences*). Run the migration: it copies `softwares.status` and
+`softwares.category` into `software_taggings`, turns the statuses whose `default_visible`
+was off into an `audience_rules` override of `public` and `clients` (unless it was just
+`development`, the engine's default), moves `client_configs.statuses` into
+`allowed_tags` (`status:KEY`), and drops the two columns and the `software_statuses` and
+`software_categories` tables.
+
+- Removed: `Catalog::SoftwareStatus`, `Catalog::SoftwareCategory`, their repositories,
+  admin pages, admin serializers and the Admin API's `software_statuses` and
+  `software_categories` (the *Tags* and *Audiences* pages and `audiences` take their place).
+  A category is a closed list: declare the ones you use (`tag :category do … end`), a value
+  not declared is an orphan row that nothing serves (`rake warp_engine:tags:check`).
+- `Software.where(status: …)` and `group(:category)` no longer work: use the scopes
+  `with_statuses`, `with_category`, `with_tags`, `without_tags`
+  (`Software.without_tags(status: %w[development])` in an access policy).
+- Feed option `statuses` (directories, Atom, Assembly64) → `allowed_tags` /
+  `denied_tags`; `Catalog::Selection.new(statuses:)` → `rule:`; `PublicRule#reason(release,
+  listed:)` → `PublicRule.new(rule:).reason(release)`.
+- Sync `allowed_/denied_statuses` and `allowed_/denied_categories` → `allowed_tags` /
+  `denied_tags` (`status:released`, `category:game`); `allowed_tags` now needs one value of
+  every tag it names (it took any one before), and `allowed_softwares` no longer pairs with
+  the categories either-or: every list given must match.
+- `Clients::Config#statuses` → `allowed_tags` / `denied_tags`.
+- WECP `api` 12, additive: `/api/software` and `/facets` take `audience=`, `allow=` and
+  `deny=`; the vocabulary has `audiences` and `badgeLabel` / `abbr` on statuses and
+  categories, both lists empty on a catalog without the tag; a software's `status` /
+  `category` is `null` there.
 
 ## Upgrading to 11.6
 
