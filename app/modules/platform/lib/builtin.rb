@@ -106,6 +106,8 @@ module WarpEngine
           option :optimize, label: "Optimisation", group: :build, values: %w[0 1 2 3 size], description: "oscar64: the optimisation level (-O0…-O3, size: -Os); the compiler's default without it"
           option :outline, label: "Outliner", group: :build, values: %w[on], description: "oscar64: on adds -Oo (the outliner, smaller code)"
           option :net, label: "Network stack", group: :build, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
+          option :sources, label: "More sources", group: :build, pattern: %r{\A[A-Za-z0-9_][A-Za-z0-9_/-]*\z}, list: 4,
+                           description: "oscar64, cc65: more folders of C sources (relative paths, e.g. a library's), built like src/: in the build, on the include path and in the tests, their platform/c64/ and host/ folders split the same way"
         end
         option :media, label: "Release medium", group: :build, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
         if machine == :c64

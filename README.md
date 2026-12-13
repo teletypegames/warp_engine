@@ -741,7 +741,7 @@ description lists the options for the developer tools.
 | Platform | Option | Values | What the pipeline does |
 | --- | --- | --- | --- |
 | `c64`, `plus4`, `c16` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64`, `plus4` and `c16` platforms* |
-| `c64` | `optimize`, `outline`, `net` | `0`–`3`, `size`; `on`; `ip65` | Oscar64 `-O…`, `-Oo`; cc65 links ip65 |
+| `c64` | `optimize`, `outline`, `net`, `sources` | `0`–`3`, `size`; `on`; `ip65`; up to 4 folders | Oscar64 `-O…`, `-Oo`; cc65 links ip65; more C source folders |
 | `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program |
 | `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
 | `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
@@ -871,7 +871,11 @@ on the development machine (test stubs, host drivers) goes there. Oscar64 takes
 and `outline: on` (`-Oo`). cc65 takes `net: ip65`, which links the builder
 image's ip65 (TCP/IP stack and C64 drivers, `/usr/local/share/ip65`). A cc65
 program sets its C stack size in an `.s` file under `src/`
-(`.export __STACKSIZE__ : absolute = $0600`). WE64 is built this way:
+(`.export __STACKSIZE__ : absolute = $0600`). `sources:` lists up to four more folders of C
+sources (relative paths, such as a library pulled into `lib/`): each is built
+like `src/`, put on the include path (`-i=` / `-I`) and into the tests, its
+`platform/c64/` and `host/` folders split the same way (`sources: lib/kit/core`).
+WE64 is built this way:
 
 ```yaml
 platform: c64

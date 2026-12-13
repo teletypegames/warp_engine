@@ -2,12 +2,16 @@
 <%# C sources (Oscar64, cc65) under src/ get Doxygen docs (warp_cdoc). -%>
 <%# The build commands are fixed here: the repository picks a toolchain, never a command. -%>
 <%- file = disk ? "#{name}.d64" : "#{name}.prg" -%>
-<%- sources = ->(*globs) { "$(find src \\( #{globs.map { |g| "-name '#{g}'" }.join(' -o ')} \\) -not -path '*/host/*' | LC_ALL=C sort)" } -%>
+<%- extra = options["sources"].to_s.split(/[\s,]+/).reject(&:empty?) -%>
+<%- roots = [ "src", *extra ] -%>
+<%- sources = ->(*globs) { "$(find #{roots.join(' ')} \\( #{globs.map { |g| "-name '#{g}'" }.join(' -o ')} \\) -not -path '*/host/*' | LC_ALL=C sort)" } -%>
+<%- extra_host = extra.map { |dir| " $(find #{dir} -name '*.c' -not -path '#{dir}/platform/#{machine}/*' | LC_ALL=C sort)" }.join -%>
+<%- extra_sim = extra.map { |dir| " $(find #{dir} -name '*.c' -not -path '#{dir}/platform/#{machine}/*' -not -path '*/host/*' | LC_ALL=C sort)" }.join -%>
 <%- oscar_flags = [ ({ "size" => "-Os" }[options["optimize"]] || (options["optimize"] && "-O#{options["optimize"]}")), ("-Oo" if options["outline"] == "on") ].compact -%>
 <%- ip65 = options["net"] == "ip65" -%>
 <%- label = name.to_s[0, 16] -%>
-<%- c_host = "$(find src -name '*.c' -not -path src/main.c -not -path 'src/app/*' -not -path 'src/platform/#{machine}/*' | LC_ALL=C sort)" -%>
-<%- c_sim = "$(find src -name '*.c' -not -path src/main.c -not -path 'src/app/*' -not -path 'src/platform/#{machine}/*' -not -path '*/host/*' | LC_ALL=C sort)" -%>
+<%- c_host = "$(find src -name '*.c' -not -path src/main.c -not -path 'src/app/*' -not -path 'src/platform/#{machine}/*' | LC_ALL=C sort)#{extra_host}" -%>
+<%- c_sim = "$(find src -name '*.c' -not -path src/main.c -not -path 'src/app/*' -not -path 'src/platform/#{machine}/*' -not -path '*/host/*' | LC_ALL=C sort)#{extra_sim}" -%>
 <%- if options["format"] == "clang-format" || options["test"] -%>
 check:
 <%- if options["format"] == "clang-format" -%>
@@ -22,7 +26,7 @@ check:
       [ -e "$t" ] || continue
       n=$(basename "$t" .c)
       echo "==> host test $n"
-      cc -std=c99 -Wall -Wextra -Werror -O1 -DHOST_TEST -Isrc -Itest -ffunction-sections -fdata-sections -Wl,--gc-sections \
+      cc -std=c99 -Wall -Wextra -Werror -O1 -DHOST_TEST -Isrc<%= extra.map { |dir| " -I#{dir}" }.join %> -Itest -ffunction-sections -fdata-sections -Wl,--gc-sections \
         -o "$WORK/$n" "$t" $(find test/support -name '*.c' 2>/dev/null | LC_ALL=C sort) <%= c_host %>
       rm -rf "$WORK/root" && mkdir "$WORK/root"
       TEST_ROOT="$WORK/root" "$WORK/$n"
@@ -35,7 +39,7 @@ check:
       [ -e "$t" ] || continue
       n=$(basename "$t" .c)
       echo "==> emulator test $n"
-      oscar64 -tm=<%= machine %> -O1 -dNOFLOAT -dNOLONG -dSIM_TEST -i=src -i=test -e -o="$WORK/$n.prg" \
+      oscar64 -tm=<%= machine %> -O1 -dNOFLOAT -dNOLONG -dSIM_TEST -i=src<%= extra.map { |dir| " -i=#{dir}" }.join %> -i=test -e -o="$WORK/$n.prg" \
         "$t" $(find test/sim -name '*.c' 2>/dev/null | LC_ALL=C sort) <%= c_sim %>
     done
 <%- end -%>
@@ -50,9 +54,9 @@ steps:
         VERSION=$(cat .version)
 <%- case options["build"] -%>
 <%- when "oscar64" -%>
-        oscar64 -tm=<%= machine %> <%= (oscar_flags + [ "-i=src" ]).join(" ") %> -o=<%= name %>.prg <%= sources.call("*.c") %>
+        oscar64 -tm=<%= machine %> <%= (oscar_flags + roots.map { |dir| "-i=#{dir}" }).join(" ") %> -o=<%= name %>.prg <%= sources.call("*.c") %>
 <%- when "cc65" -%>
-        cl65 -t <%= machine %> -O -I src<%= " -I /usr/local/share/ip65/inc" if ip65 %> -o <%= name %>.prg <%= sources.call("*.c", "*.s") %><%= " /usr/local/share/ip65/ip65_tcp.lib /usr/local/share/ip65/ip65_c64.lib" if ip65 %>
+        cl65 -t <%= machine %> -O<%= roots.map { |dir| " -I #{dir}" }.join %><%= " -I /usr/local/share/ip65/inc" if ip65 %> -o <%= name %>.prg <%= sources.call("*.c", "*.s") %><%= " /usr/local/share/ip65/ip65_tcp.lib /usr/local/share/ip65/ip65_c64.lib" if ip65 %>
 <%- else -%>
         acme -f cbm -o <%= name %>.prg main.asm
 <%- end -%>

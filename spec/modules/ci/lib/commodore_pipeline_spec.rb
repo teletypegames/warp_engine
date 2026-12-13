@@ -154,6 +154,38 @@ RSpec.describe "Commodore pipelines" do
       expect { render({ "build" => "oscar64", "optimize" => "9" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
     end
 
+    it "builds more source folders like src/ when the marker lists them in sources" do
+      yaml = render({ "build" => "oscar64", "sources" => "lib/kit/core", "test" => "all" })
+      check = step_script(yaml, "check")
+
+      expect(yaml).to include("oscar64 -tm=c64 -i=src -i=lib/kit/core -o=ucmd.prg " \
+                              "$(find src lib/kit/core \\( -name '*.c' \\) -not -path '*/host/*' | LC_ALL=C sort)")
+      expect(check).to include("-Isrc -Ilib/kit/core -Itest", "$(find lib/kit/core -name '*.c' -not -path 'lib/kit/core/platform/c64/*' | LC_ALL=C sort)",
+                               "-i=src -i=lib/kit/core -i=test")
+      expect(render({ "build" => "cc65", "sources" => "lib/a lib/b" })).to include("cl65 -t c64 -O -I src -I lib/a -I lib/b -o ucmd.prg $(find src lib/a lib/b")
+    end
+
+    it "refuses a sources folder outside the repository" do
+      expect { render({ "build" => "oscar64", "sources" => "../other" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
+      expect { render({ "build" => "oscar64", "sources" => "/abs" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
+    end
+
+    it "runs the host tests over a sources folder, its platform/c64/ left out" do
+      script = step_script(render({ "test" => "host", "sources" => "lib/kit/core" }), "check")
+      gnu_cc = "printf 'int main(void){return 0;}' | cc -x c -Wl,--gc-sections -o /dev/null - >/dev/null 2>&1"
+      skip "no cc with a GNU linker here (the builder image has one)" unless system(gnu_cc)
+
+      Dir.mktmpdir do |dir|
+        FileUtils.mkdir_p(%w[src test lib/kit/core/model lib/kit/core/platform/c64].map { |d| File.join(dir, d) })
+        File.write(File.join(dir, "lib/kit/core/model/kit.h"), "int kit(void);\n")
+        File.write(File.join(dir, "lib/kit/core/model/kit.c"), "#include \"model/kit.h\"\nint kit(void) { return 7; }\n")
+        File.write(File.join(dir, "lib/kit/core/platform/c64/io.c"), "#error not on the host\n")
+        File.write(File.join(dir, "test/kit_test.c"), "#include \"model/kit.h\"\nint main(void) { return kit() == 7 ? 0 : 1; }\n")
+        _, status = Open3.capture2e("sh", "-c", "set -e\n#{script}", chdir: dir)
+        expect(status).to be_success
+      end
+    end
+
     it "checks the format and runs the tests by the layout convention when the marker asks" do
       yaml = render({ "build" => "oscar64", "format" => "clang-format", "test" => "all" })
       check = step_script(yaml, "check")
