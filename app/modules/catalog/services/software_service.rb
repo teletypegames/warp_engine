@@ -85,6 +85,8 @@ module WarpEngine
       # both empty when the catalog has no such tag; the host's own named
       # +tags+ (+key+, +label+, +description+, +position+ among them and their +values+:
       # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
+      # the +storefronts+ the store links name (+key+, +label+, +url+,
+      # +position+; WarpEngine::Catalog::Storefronts);
       # and the +audiences+ a client may ask the catalog to apply (+clients+:
       # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
       def vocabulary(subject: nil)
@@ -97,6 +99,7 @@ module WarpEngine
           end,
           categories: builtin_values(Tags::CATEGORY, visible) { |_value, count| { count: count } },
           tags: tag_vocabulary(visible),
+          storefronts: Storefronts.all.map(&:to_payload),
           audiences: { Audiences::CLIENTS => clients.to_h }
         }
       end

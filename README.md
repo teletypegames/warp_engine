@@ -1657,6 +1657,7 @@ from its capabilities, and one type may have several:
 | `sync` | | | ✓ | ✓ | trusted |
 | `forks` | | ✓ | ✓ | ✓ | public |
 | `activity_pub` | | ✓ | ✓ | ✓ | public |
+| `partner_store` | | | ✓ | | trusted |
 
 - *Static* writes files when the catalog changes (`Feeds::Static#sync!`); *dynamic* answers on
   routes it draws (`Feeds::Dynamic`); *pushing* delivers catalog events to recipients
@@ -2234,6 +2235,76 @@ Downloads emit one too — `warp_engine.download`, with `path`, `asset`,
 `release`, `software`, `subject` and the `Download` record — so a host can keep
 its own account of who fetched what without reaching into `DownloadService`.
 
+## Partner stores
+
+A partner store is a store somewhere else that takes our titles through its own upload API.
+Three things work together, and none of them knows a particular store.
+
+**Store links.** A software link is a plain `link` or a `store` link naming a declared
+storefront. The catalog API gives every link its `kind` and `storefront`, and the vocabulary
+lists the `storefronts`, so a frontend can show the stores apart:
+
+```ruby
+storefront :tic80,    label: "TIC-80.com", url: "https://tic80.com"
+storefront :indie2go, label: "Indie 2 Go", url: "https://indie2go.com"
+```
+
+A publish may name them (`"storefronts": { "tic80": "https://tic80.com/play?cart=1" }`); a
+partner store feed writes its own after a successful send.
+
+**Feed metadata.** A store asks for fields the catalog does not have. `feed_schema` declares
+them: a field is `string` (default), `text`, `boolean`, `integer`, `enum:`, `array:` or a
+nested `object` (a block), with `required:`, `default:` and `limit:`. `map` fills a field
+from the software: an attribute (`:title`), `"tag:KEY"`, `"catalog_url"`, `"notes"`, with an
+optional block that converts the value. The rest is the feed's own metadata, kept per
+software and feed; it is edited on the *Feed Metadata* admin page, set by
+`PUT /api/admin/v2/feeds/KEY/softwares/NAME/metadata`, or sent with a publish
+(`"feeds": { "indie2go": { "genre": "puzzle" } }`). Saved values win over mapped ones, mapped
+ones over defaults.
+
+```ruby
+feed_schema :indie2go do
+  field :genre, enum: %w[action puzzle platform], required: true
+  field :genai, type: :boolean, required: true
+  field :content, required: true do
+    field :violence, enum: %w[none mild], default: "none"
+  end
+  map :genai, from: "tag:content" do |content|
+    %w[ai_generated ai_assisted].include?(content)
+  end
+end
+```
+
+**The `partner_store` feed.** A pushing, trusted feed that sends a title in three POST calls
+under one `transaction_id`: `/warp-engine/metadata` (the composed metadata, the catalog URL
+and the release with its version, changelog from the release notes, the ZIP's size and
+SHA-256), `/warp-engine/image` (the cover, then up to 8 screenshots) and
+`/warp-engine/artifact` (the ZIP). Every call overwrites what the store had; the API key
+goes in a Bearer header.
+
+```ruby
+feed :indie2go, type: :partner_store,
+                base_url: "https://indie2go.com", api_key: Rails.configuration.x.indie2go.api_key,
+                storefront: :indie2go, schema: :indie2go,
+                allowed_tags: %w[publish_indie2go:true],
+                ready_platforms: { tic80: :runtime_bundle, phaser: :html },
+                publish: :manual
+```
+
+- `ready_platforms` names the platforms the store may take and how their ZIP is made:
+  `html` (the release's `.html.zip`, or its web folder packed) or `runtime_bundle` (the web
+  runtime, the cartridge under `game/` and an `index.html` with relative paths).
+- Only a stable release of a ready platform, with a ZIP and complete metadata, goes out; a
+  removal of the software takes the store link away.
+- `publish: :auto` sends on every publish. `:manual` keeps the publish *pending* (only the
+  newest per software; an older pending one is skipped) until an admin sends it. The
+  *Feed Publish* admin page lists every selected title with its state (published, outdated,
+  not published, pending, refused), sends one or the pending ones, drops pending ones and
+  switches the mode, which is saved over the configured one. The Admin API has
+  `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
+- Every send is a line of the feed delivery log; a failed one keeps the store's HTTP status
+  and message and can be sent again.
+
 ## Sync
 
 Engines copy releases to one another (4.5; peers, directions and transports since
@@ -2694,6 +2765,16 @@ removing one.
   `allowed_tags` / `denied_tags` take `tag:value` pairs.
 - `rake warp_engine:tags:check` lists the softwares missing a value and the values no
   longer declared (a tag taken out of the configuration keeps its rows, which nothing serves).
+- `internal: true` keeps a tag to the host: the admin, the publish metadata, the metadata
+  schema and the feeds' `allowed_tags` / `denied_tags` see it; the catalog API, its
+  vocabulary and filters, the badges and the public feeds do not. Use it for decisions
+  such as which partner store a title goes to:
+
+  ```ruby
+  tag :publish_indie2go, label: "Publish to Indie 2 Go", internal: true do
+    value "true", label: "Yes"
+  end
+  ```
 
 ### Audiences
 
@@ -3029,6 +3110,21 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.2
+
+Run the migrations: `software_links` gets `kind` and `storefront`, `feed_deliveries` an
+`event`, and `feed_settings`, `feed_publications`, `feed_software_metadata` are new.
+Nothing changes until the host declares a storefront, a feed schema or a `partner_store`
+feed (see *Partner stores*).
+
+- WECP `api` 13, additive: a software link has `kind` (`link` or `store`) and `storefront`;
+  the vocabulary has `storefronts`.
+- Publish metadata takes `storefronts` and `feeds`; the metadata JSON Schema lists them.
+- A tag can be `internal: true`; `Catalog::Tags.own` leaves those out, `Catalog::Tags.internal`
+  lists them.
+- A feed delivery line can be `pending` (a manual publishing feed's held publish); the log's
+  pruning never removes those.
 
 ## Upgrading to 12.0
 

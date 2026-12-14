@@ -10,7 +10,7 @@ module WarpEngine
     # and when it was +created_at+.
     Delivery = ::Data.define(:id, :feed, :direction, :recipient, :subject, :status, :code, :message, :attempts, :created_at) do
       # The statuses a delivery passes, in order.
-      const_set(:STATUSES, %w[queued succeeded failed skipped].freeze)
+      const_set(:STATUSES, %w[pending queued succeeded failed skipped].freeze)
 
       # Returns the delivery as the Admin API answers it, with camelCase keys.
       def to_payload

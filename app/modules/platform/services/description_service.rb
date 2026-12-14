@@ -109,7 +109,8 @@ module WarpEngine
       # named +name+ as a Hash, or +nil+ when there is none. It holds every key a
       # publish reads (WarpEngine::Publish::MetadataReader::KEYS), +version+ when
       # the version comes from the metadata, the known categories as examples,
-      # the named +tags+ with the values this engine declares (others are
+      # the named +tags+ with the values this engine declares, the +storefronts+
+      # and the +feeds+ (others are
       # allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
       # parameters.
       def metadata_schema(name)
@@ -137,6 +138,9 @@ module WarpEngine
           "shelf_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
                             "description" => "Deprecated alias of directory_name, read when directory_name is not set" },
           "tags" => tags_schema,
+          "storefronts" => storefronts_schema,
+          "feeds" => { "type" => "object", "additionalProperties" => { "type" => "object" },
+                       "description" => "A publishing feed's own metadata: feed key => the fields of its schema; merged into what is saved" },
           "web" => web_schema(platform)
         }
         required = %w[name title]
@@ -231,8 +235,14 @@ module WarpEngine
           "description" => "A category key of this engine (see the vocabulary); another one is left out" }
       end
 
+      def storefronts_schema
+        properties = Catalog::Storefronts.all.to_h { |storefront| [ storefront.key, { "type" => "string", "format" => "uri", "description" => storefront.label } ] }
+        { "type" => "object", "properties" => properties, "additionalProperties" => { "type" => "string" },
+          "description" => "Store links: storefront key => the software's page in that store; an undeclared storefront is left out" }
+      end
+
       def tags_schema
-        properties = Catalog::Tags.own.to_h do |tag|
+        properties = (Catalog::Tags.own + Catalog::Tags.internal).to_h do |tag|
           [ tag.key, { "type" => [ "string", "null" ], "enum" => tag.value_keys + [ nil ], "description" => [ tag.label, tag.description ].compact.join(": "),
                        "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] } } ]
         end

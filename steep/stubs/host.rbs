@@ -55,6 +55,14 @@ module WarpEngine
     class TagRule
       def self.build: (?allow: untyped, ?deny: untyped) -> untyped
     end
+
+    class ReleaseRepository
+      def self.newest: (channels: Array[String], ?platforms: Array[String], ?name: String?, ?limit: Integer) -> untyped
+    end
+
+    module ReleaseChannel
+      STABLE: String
+    end
   end
 
   class Platform
@@ -68,6 +76,24 @@ module WarpEngine
 
     class FeedDeliveryRepository
       def self.for_feed: (String key) -> untyped
+      def self.prune_before: (String key, untyped time) -> Integer
+    end
+
+    class FeedSetting
+      PUBLISH_MODES: Array[String]
+    end
+
+    class FeedSettingRepository
+      def self.find_for: (String key) -> untyped
+    end
+
+    class MetadataSchema
+      def self.find: (untyped key) -> untyped
+    end
+
+    class MetadataComposer
+      def initialize: (untyped feed) -> void
+      def compose: (untyped software, ?untyped release) -> untyped
     end
   end
 

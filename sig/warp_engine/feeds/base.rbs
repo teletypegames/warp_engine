@@ -10,6 +10,7 @@ module WarpEngine
       def self.dynamic?: () -> bool
       def self.pushing?: () -> bool
       def self.receiving?: () -> bool
+      def self.publishing?: () -> bool
       def self.capabilities: () -> Array[String]
       def self.audience: () -> Symbol
       def self.validate_all!: (Array[Base] feeds) -> Array[Base]
@@ -77,6 +78,25 @@ module WarpEngine
 
       def public_rejection: (Catalog::Event event) -> String?
       def check_origins!: (?Array[String] allowed) -> void
+    end
+
+    # A pushing feed that puts titles up at a partner store and keeps track of them.
+    module Publishing : Base
+      def self.included: (Class base) -> void
+      def configured_publish_mode: () -> String
+      def publish_mode: () -> String
+      def manual?: () -> bool
+      # A WarpEngine::Feeds::MetadataSchema, or +nil+.
+      def metadata_schema: () -> untyped
+      # +software+ is a WarpEngine::Catalog::Software.
+      def catalog_url: (untyped software) -> String?
+      # Returns a WarpEngine::Catalog::Release, or +nil+.
+      def publishable_release: (untyped software) -> untyped
+      def metadata_refusal: (untyped software, untyped release) -> String?
+
+      private
+
+      def check_publishing!: () -> void
     end
 
     # A feed that takes requests from outside.

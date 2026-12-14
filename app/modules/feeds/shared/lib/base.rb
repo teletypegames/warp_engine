@@ -44,6 +44,10 @@ module WarpEngine
         # Receiving).
         def receiving? = false
 
+        # Returns +true+ when the feed puts titles up at a partner store and
+        # keeps track of them (see Publishing).
+        def publishing? = false
+
         # Returns the capability names of the feed class, a subset of
         # WarpEngine::Feeds::CAPABILITIES in that order.
         def capabilities = CAPABILITIES.select { |name| public_send(:"#{name}?") }

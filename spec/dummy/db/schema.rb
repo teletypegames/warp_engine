@@ -1,4 +1,16 @@
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_170001) do
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_190002) do
   create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -227,6 +239,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170001) do
     t.integer "attempts", default: 0, null: false
     t.datetime "created_at", precision: 3
     t.string "direction", limit: 16, default: "outbound", null: false
+    t.string "event", limit: 24
     t.string "feed_key", limit: 32, null: false
     t.integer "http_status"
     t.string "message", limit: 512
@@ -238,6 +251,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170001) do
     t.datetime "updated_at", precision: 3
     t.index ["created_at"], name: "idx_feed_deliveries_created"
     t.index ["feed_key", "created_at"], name: "idx_feed_deliveries_feed_created"
+    t.index ["feed_key", "status", "software_id"], name: "idx_feed_deliveries_feed_status_software"
+  end
+
+  create_table "feed_publications", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", precision: 3
+    t.string "feed_key", limit: 32, null: false
+    t.datetime "published_at", precision: 3
+    t.bigint "release_id", unsigned: true
+    t.string "remote_id", limit: 128
+    t.string "remote_status", limit: 32
+    t.string "remote_url", limit: 512
+    t.bigint "software_id", null: false, unsigned: true
+    t.datetime "updated_at", precision: 3
+    t.string "version", limit: 64
+    t.index ["feed_key", "software_id"], name: "idx_feed_publications_feed_software", unique: true
+  end
+
+  create_table "feed_settings", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", precision: 3
+    t.string "feed_key", limit: 32, null: false
+    t.string "publish_mode", limit: 16
+    t.datetime "updated_at", precision: 3
+    t.index ["feed_key"], name: "idx_feed_settings_feed", unique: true
+  end
+
+  create_table "feed_software_metadata", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", precision: 3
+    t.json "data"
+    t.string "feed_key", limit: 32, null: false
+    t.bigint "software_id", null: false, unsigned: true
+    t.datetime "updated_at", precision: 3
+    t.index ["feed_key", "software_id"], name: "idx_feed_software_metadata_feed_software", unique: true
   end
 
   create_table "images", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -373,11 +418,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170001) do
   create_table "software_links", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
+    t.string "kind", limit: 16, default: "link", null: false
     t.string "label", limit: 128
     t.bigint "software_id", unsigned: true
+    t.string "storefront", limit: 32
     t.datetime "updated_at", precision: 3
     t.string "url"
     t.index ["deleted_at"], name: "idx_software_links_deleted_at"
+    t.index ["software_id", "storefront"], name: "idx_software_links_software_storefront"
     t.index ["software_id"], name: "idx_software_links_software_id"
   end
 

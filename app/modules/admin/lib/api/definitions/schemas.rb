@@ -109,11 +109,16 @@ module WarpEngine
 
           # The +SoftwareLink+ schema.
           def software_link
-            named("SoftwareLink", { id: S.id, softwareId: S.integer, label: S.string, url: S.string, **timestamps })
+            named("SoftwareLink", { id: S.id, softwareId: S.integer, label: S.string, url: S.string,
+                                     kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
+                                     storefront: S.nullable(S.string("The storefront of a store link")), **timestamps })
           end
 
           # The body of creating or changing a link.
-          def software_link_body = S.object({ label: S.string, url: S.string })
+          def software_link_body
+            S.object({ label: S.string, url: S.string, kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
+                       storefront: S.nullable(S.string("A declared storefront key; only for kind store")) })
+          end
 
           # The +SoftwareSource+ schema: the git repository a software is built from.
           def software_source
@@ -455,6 +460,46 @@ module WarpEngine
                                     message: S.nullable(S.string), attempts: S.integer, createdAt: S.nullable(S.datetime) })
           end
 
+          # The +FeedPublishRow+ schema: one title of a publishing feed and its state.
+          def feed_publish_row
+            named("FeedPublishRow", { softwareId: S.integer, name: S.string, title: S.nullable(S.string),
+                                      version: S.nullable(S.string("The newest stable release, what a publish sends")),
+                                      publishedVersion: S.nullable(S.string("What is up at the partner")),
+                                      remoteUrl: S.nullable(S.string), remoteStatus: S.nullable(S.string),
+                                      publishedAt: S.nullable(S.datetime), pendingId: S.nullable(S.integer("A pending line waiting for the admin")),
+                                      pendingEvent: S.nullable(S.string), state: S.enum(WarpEngine::Feeds::PublishingService::STATES),
+                                      reason: S.nullable(S.string("Why it cannot go out")) })
+          end
+
+          # The +FeedPublishOutcome+ schema: whether one title was queued.
+          def feed_publish_outcome
+            named("FeedPublishOutcome", { name: S.string, queued: S.boolean, reason: S.nullable(S.string) })
+          end
+
+          # The body of a manual publish.
+          def feed_publish_body = S.object({ names: S.array(S.string, "Software names") })
+
+          # The +FeedSettings+ schema: the publish mode of a publishing feed.
+          def feed_settings
+            named("FeedSettings", { key: S.string, publish: S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES, "In force"),
+                                    configured: S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES),
+                                    override: S.nullable(S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES, "The admin's, over the configured one")) })
+          end
+
+          # The body of setting the publish mode.
+          def feed_settings_body = S.object({ publish: S.nullable(S.string("auto, manual, or null for the configured one")) })
+
+          # The +FeedMetadata+ schema: a feed's metadata of one software.
+          def feed_metadata
+            any = { type: "object", additionalProperties: true }
+            named("FeedMetadata", { feed: S.string, name: S.string, schema: any.merge(description: "The fields and the mapped ones"),
+                                    own: any.merge(description: "The feed's own values"), mapped: any.merge(description: "From the catalog"),
+                                    data: any.merge(description: "What a send carries"), problems: S.array(S.string) })
+          end
+
+          # The body of setting a feed's own metadata of a software.
+          def feed_metadata_body = S.object({ data: { type: "object", additionalProperties: true, description: "The own values, replacing the saved ones" } })
+
           # The +FeedCheck+ schema: what one feed offers and leaves out.
           def feed_check
             named("FeedCheck", {
@@ -540,7 +585,7 @@ module WarpEngine
           def all
             [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, audience,
               download, download_summary, file_downloads, software_downloads,
-              software_download_stats, feed, feed_check, feed_delivery, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
+              software_download_stats, feed, feed_check, feed_delivery, feed_publish_row, feed_publish_outcome, feed_settings, feed_metadata, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
               runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,
               local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event,
               ap_actor, ap_follower, ap_note, ap_delivery, ap_blocked_domain, ap_backfill, ap_remote_follow, ap_remote_release ]

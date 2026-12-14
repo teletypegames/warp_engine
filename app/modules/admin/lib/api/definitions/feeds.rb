@@ -38,6 +38,8 @@ module WarpEngine
                 ctx.ok(pushing_feed(ctx[:key]).delivery_log.recent.map(&:to_payload))
               end
 
+              publishing(r)
+
               r.action :post, "/feeds/:key/deliveries/:id/retry", name: :retry_delivery, item: X.feed_delivery,
                        path_params: { key: -> { S.string("The key of a pushing feed") } },
                        summary: "Send one delivery of a pushing feed again" do |ctx|
@@ -66,6 +68,92 @@ module WarpEngine
                 ctx.no_content
               end
             end
+          end
+
+          # Declares the actions of the publishing feeds on the resource +r+:
+          # the title states, a manual publish, the publish mode and a
+          # feed's own metadata of a software.
+          def publishing(r)
+            key = { key: -> { S.string("The key of a publishing feed") } }
+            r.action :get, "/feeds/:key/publish", name: :publish_status, many: true, item: X.feed_publish_row, path_params: key,
+                     summary: "Every title a publishing feed lets through, with what is up and why it cannot go out" do |ctx|
+              ctx.ok(WarpEngine::Feeds::PublishingService.new.status(feed: publishing_feed(ctx[:key])).map(&:to_payload))
+            end
+
+            r.action :post, "/feeds/:key/publish", name: :publish, many: true, item: X.feed_publish_outcome, path_params: key,
+                     body: X.feed_publish_body, required: %i[names],
+                     summary: "Send the newest stable release of the named titles now, whatever the publish mode" do |ctx|
+              ctx.ok(WarpEngine::Feeds::PublishingService.new.publish(feed: publishing_feed(ctx[:key]), names: ctx[:names]).map(&:to_payload))
+            end
+
+            r.action :get, "/feeds/:key/settings", name: :settings, item: X.feed_settings, path_params: key,
+                     summary: "The publish mode of a publishing feed" do |ctx|
+              ctx.ok(settings_payload(publishing_feed(ctx[:key])))
+            end
+
+            r.action :put, "/feeds/:key/settings", name: :update_settings, item: X.feed_settings, path_params: key,
+                     body: X.feed_settings_body, summary: "Set the publish mode (auto, manual, or null for the configured one)" do |ctx|
+              feed = publishing_feed(ctx[:key])
+              WarpEngine::Feeds::PublishingService.new.set_mode(feed: feed, mode: ctx[:publish])
+              ctx.ok(settings_payload(feed))
+            rescue ActiveRecord::RecordInvalid => e
+              raise Error.invalid(e.record)
+            end
+
+            metadata_actions(r)
+          end
+
+          # Declares the metadata actions of the publishing feeds on +r+.
+          def metadata_actions(r)
+            params = { key: -> { S.string("The key of a publishing feed") }, name: -> { S.string("The software name") } }
+            r.action :get, "/feeds/:key/softwares/:name/metadata", name: :metadata, item: X.feed_metadata, path_params: params,
+                     summary: "What a publishing feed sends for a software: its own values, the mapped ones and the problems" do |ctx|
+              feed, software = metadata_target(ctx)
+              ctx.ok(metadata_payload(feed, software))
+            end
+
+            r.action :put, "/feeds/:key/softwares/:name/metadata", name: :update_metadata, item: X.feed_metadata, path_params: params,
+                     body: X.feed_metadata_body, required: %i[data], summary: "Replace a publishing feed's own metadata of a software" do |ctx|
+              feed, software = metadata_target(ctx)
+              WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software, data: ctx[:data].to_h)
+              ctx.ok(metadata_payload(feed, software))
+            rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
+              raise Error.conflict(e.message)
+            end
+          end
+
+          # The publishing feed under +key+. Raises a 404 Error when there is
+          # none.
+          def publishing_feed(key)
+            feed = feeds.find { |candidate| candidate.key == key.to_s }
+            raise Error.not_found if feed.nil? || !feed.class.publishing?
+
+            feed
+          end
+
+          # The publishing feed and the kept software of +ctx+. Raises a 404
+          # Error when either is missing, a 409 when the feed has no schema.
+          def metadata_target(ctx)
+            feed = publishing_feed(ctx[:key])
+            raise Error.conflict("The #{feed.key} feed has no metadata schema") if feed.metadata_schema.nil?
+
+            software = WarpEngine::Catalog::SoftwareRepository.find_kept_by_name(ctx[:name].to_s)
+            raise Error.not_found if software.nil?
+
+            [ feed, software ]
+          end
+
+          # The +FeedSettings+ answer for +feed+.
+          def settings_payload(feed)
+            { key: feed.key, publish: feed.publish_mode, configured: feed.configured_publish_mode,
+              override: WarpEngine::Feeds::FeedSettingRepository.find_for(feed.key)&.publish_mode }
+          end
+
+          # The +FeedMetadata+ answer for +feed+ and +software+.
+          def metadata_payload(feed, software)
+            result = WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: software)
+            { feed: feed.key, name: software.name, schema: feed.metadata_schema.to_payload, own: result.own,
+              mapped: result.mapped, data: result.data, problems: result.problems }
           end
 
           # Every configured feed, checked (WarpEngine::Feeds.validate!). Raises a 409

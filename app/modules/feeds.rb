@@ -12,6 +12,7 @@ module WarpEngine
   # [+sync+]         pushing, receiving; trusted (WarpEngine::Feeds::Sync)
   # [+forks+]        dynamic, pushing, receiving; public (WarpEngine::Feeds::Forks)
   # [+activity_pub+] dynamic, pushing, receiving; public (WarpEngine::Feeds::ActivityPub)
+  # [+partner_store+] pushing, publishing; trusted (WarpEngine::Feeds::PartnerStore)
   #
   # The format feeds take three layers on the way out:
   #
@@ -27,6 +28,8 @@ module WarpEngine
   # [+directory+]  WarpEngine::Feeds::Directory, a folder with an INDEX.TXT (static)
   # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
   #                C64 Ultimate browses (dynamic)
+  # [+partner_store+] WarpEngine::Feeds::PartnerStore, a partner store that takes
+  #                titles through its three-endpoint API (pushing, publishing)
   # [+rss+]        WarpEngine::Feeds::Rss, Atom feeds of the releases and the
   #                new software (dynamic)
   #
@@ -54,9 +57,10 @@ module WarpEngine
     # The builtin feed types a definition may name, by type name (the
     # catalog API, Wecp, is always on and cannot be configured).
     TYPES = {
-      "directory"  => "WarpEngine::Feeds::Directory",
-      "assembly64" => "WarpEngine::Feeds::Assembly64",
-      "rss"        => "WarpEngine::Feeds::Rss"
+      "directory"     => "WarpEngine::Feeds::Directory",
+      "assembly64"    => "WarpEngine::Feeds::Assembly64",
+      "rss"           => "WarpEngine::Feeds::Rss",
+      "partner_store" => "WarpEngine::Feeds::PartnerStore"
     }.freeze
 
     # The feed types that exist once per host, by type name: their settings
@@ -112,6 +116,17 @@ module WarpEngine
         all.select { |feed| feed.class.pushing? }.to_h { |feed| [ feed.key, feed.delivery_log.prune ] }
       end
 
+      # Returns the feeds that put titles up at a partner store (Publishing),
+      # enabled or not; empty when the configuration is invalid.
+      def publishing
+        all.select { |feed| feed.class.publishing? }
+      rescue ConfigurationError
+        []
+      end
+
+      # Returns the publishing feed under +key+, or +nil+.
+      def publishing_feed(key) = publishing.find { |feed| feed.key == key.to_s }
+
       # Returns the enabled feeds that deliver catalog events (Pushing).
       def pushing = all.select { |feed| feed.class.pushing? && feed.enabled? }
 
@@ -119,7 +134,9 @@ module WarpEngine
       # publish the static feeds of the platform are refreshed
       # (WarpEngine::Feeds::RefreshJob), and every pushing feed that reacts to
       # the event (Pushing#reacts_to?) and does not refuse it
-      # (Pushing#refusal) queues its delivery (Pushing#dispatch). A feed
+      # (Pushing#refusal) queues its delivery (Pushing#dispatch), or, on a
+      # manual publishing feed (Publishing#manual?), waits as a pending line
+      # of its delivery log (PublishingService#hold). A feed
       # that fails is logged and the others go on. Returns the keys of the
       # feeds that dispatched.
       def dispatch(event)
@@ -128,7 +145,11 @@ module WarpEngine
         pushing.filter_map do |feed|
           next unless feed.reacts_to?(event) && feed.admits?(event)
 
-          feed.dispatch(event)
+          if held?(feed, event)
+            PublishingService.new.hold(feed: feed, event: event)
+          else
+            feed.dispatch(event)
+          end
           feed.key
         rescue StandardError => e
           Rails.logger.error("[WarpEngine::Feeds] #{feed.key} #{event.kind}: #{e.class}: #{e.message}")
@@ -138,6 +159,10 @@ module WarpEngine
         Rails.logger.error("[WarpEngine::Feeds] #{event.kind}: #{e.message}")
         []
       end
+
+      # Returns +true+ when +event+ waits for the admin on +feed+: a manual
+      # publishing feed (Publishing#manual?) holds everything but an image change.
+      def held?(feed, event) = feed.class.publishing? && event.kind != :images && feed.manual?
 
       # Returns the feed configured under +key+, or +nil+.
       def [](key) = all.find { |feed| feed.key == key.to_s }

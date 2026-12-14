@@ -50,9 +50,10 @@ module WarpEngine
 
       # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
       # +values+ (a list of Value), whether it is +required+ (a software cannot
-      # be saved without a value) and its +default+ value key (set on a new
-      # software that names none), or +nil+.
-      Tag = ::Data.define(:key, :label, :description, :position, :values, :required, :default) do
+      # be saved without a value), its +default+ value key (set on a new
+      # software that names none), or +nil+, and whether it is +internal+ (not
+      # served to the public: see #own).
+      Tag = ::Data.define(:key, :label, :description, :position, :values, :required, :default, :internal) do
         # Returns the Value with the key +key+, or +nil+.
         def value(key) = values.find { |value| value.key == key.to_s }
 
@@ -107,7 +108,12 @@ module WarpEngine
 
       # Returns the tags the host declared beyond the BUILTIN ones, in order:
       # what the +tags+ field of the catalog API, the feeds and the badges carry.
-      def own = all.reject(&:builtin?)
+      # An +internal+ tag is not among them (see #internal).
+      def own = all.reject { |tag| tag.builtin? || tag.internal }
+
+      # Returns the +internal+ tags: the admin and the feeds' tag rules see
+      # them, the public does not.
+      def internal = all.select(&:internal)
 
       # Whether +key+ is a BUILTIN tag.
       def builtin?(key) = BUILTIN.include?(key.to_s)
@@ -190,7 +196,7 @@ module WarpEngine
       # The BUILTIN tags filter too (<tt>tag[status]=released</tt>).
       def filter(input)
         hash_of(input).each_with_object({}) do |(tag, values), result|
-          next unless find(tag)
+          next if find(tag).nil? || find(tag).internal
 
           list = Array(values).flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:empty?)
           result[tag.to_s] = list.uniq if list.any?

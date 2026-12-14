@@ -156,6 +156,14 @@ module WarpEngine
     # wins over it; WarpEngine::Catalog::Audiences.rule answers the rule in force.
     attr_reader :audiences
 
+    # The storefronts: a Hash of key to WarpEngine::Catalog::Storefronts::Storefront
+    # in declaration order, set by #storefront (default empty).
+    attr_reader :storefronts
+
+    # The feed metadata schemas: a Hash of key to
+    # WarpEngine::Feeds::MetadataSchema, set by #feed_schema (default empty).
+    attr_reader :feed_schemas
+
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -201,6 +209,8 @@ module WarpEngine
       @scm_settings                = nil
       @tags                          = {}
       @audiences                     = {}
+      @storefronts                   = {}
+      @feed_schemas                  = {}
       declare_builtin_tags
     end
 
@@ -320,6 +330,10 @@ module WarpEngine
     # [required] a software cannot be saved without a value (default +false+;
     #            the engine's own +status+ is required)
     # [default]  the value key a new software gets when it names none, or +nil+
+    # [internal] the tag is the host's own business (which partner store a
+    #            title goes to, say): the admin, the publish metadata and the
+    #            feeds' tag rules see it, the catalog API, its filters and the
+    #            public feeds do not (default +false+)
     #
     # A tag of a builtin key (+status+, +category+) replaces the engine's
     # declaration in its place; #remove_tag takes one away.
@@ -327,7 +341,7 @@ module WarpEngine
     # Returns the WarpEngine::Catalog::Tags::Tag. Raises ArgumentError for a
     # malformed key, a text too long, a tag without values or a +default+
     # that is not one of its values.
-    def tag(key, label:, description: nil, required: false, default: nil, &block)
+    def tag(key, label:, description: nil, required: false, default: nil, internal: false, &block)
       key = Catalog::Tags.checked_key(key, "tag")
       builder = Catalog::Tags::Builder.new(key)
       builder.instance_eval(&block) if block
@@ -338,7 +352,8 @@ module WarpEngine
 
       position = @tags.key?(key) ? @tags[key].position : @tags.size + 1
       @tags[key] = Catalog::Tags::Tag.new(key: key, label: label.to_s, description: description&.to_s, position: position,
-                                          values: builder.values.freeze, required: required == true, default: default)
+                                          values: builder.values.freeze, required: required == true, default: default,
+                                          internal: internal == true)
     end
 
     # Removes the named tag +key+, a builtin one (+status+, +category+)
@@ -371,6 +386,36 @@ module WarpEngine
       raise ArgumentError, "audience must be one of #{Catalog::Audiences::KEYS.join(', ')}, not #{key.inspect}" unless Catalog::Audiences::KEYS.include?(key)
 
       @audiences[key] = Catalog::TagRule.build(allow: allow, deny: deny)
+    end
+
+    # Declares (or replaces) the storefront +key+: a store somewhere else a
+    # software can also be found in, named by the store links
+    # (WarpEngine::Catalog::SoftwareLink of the kind +store+).
+    #
+    #   config.storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
+    #
+    # Returns the WarpEngine::Catalog::Storefronts::Storefront. Raises
+    # ArgumentError for a malformed key.
+    def storefront(key, label:, url: nil)
+      key = Catalog::Tags.checked_key(key, "storefront")
+      position = @storefronts.key?(key) ? @storefronts[key].position : @storefronts.size + 1
+      @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position)
+    end
+
+    # Declares (or replaces) the feed metadata schema +key+: the fields a
+    # partner asks for and how they are mapped from the catalog
+    # (WarpEngine::Feeds::MetadataSchema). A feed names it with its +schema+
+    # option.
+    #
+    #   config.feed_schema :indie2go do
+    #     field :genre, enum: %w[puzzle rpg], required: true
+    #     map :title, from: :title
+    #   end
+    #
+    # Returns the schema. Raises ArgumentError for a malformed key or field.
+    def feed_schema(key, &block)
+      key = Catalog::Tags.checked_key(key, "feed schema")
+      @feed_schemas[key] = Feeds::MetadataSchema.build(key, &block)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.

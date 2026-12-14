@@ -1,0 +1,81 @@
+module WarpEngine
+  module Feeds
+    # Puts together the metadata a publishing feed sends for one software:
+    # the schema's defaults (WarpEngine::Feeds::MetadataSchema), over them the
+    # mapped values, over those the feed's own values
+    # (WarpEngine::Feeds::SoftwareMetadata), objects merged key by key; then
+    # checks the result against the schema.
+    #
+    #   result = MetadataComposer.new(feed).compose(software, release)
+    #   result.problems # => ["genre is missing"]
+    class MetadataComposer
+      # What #compose answers: the outgoing +data+, the +mapped+ and +own+
+      # values it came from, and the schema's +problems+ with it.
+      Result = ::Data.define(:data, :mapped, :own, :problems) do
+        # Returns +true+ when the schema has nothing against the data.
+        def complete? = problems.empty?
+      end
+
+      # What a mapping block without a source gets: the +software+, the
+      # +release+ (or +nil+) and the +feed+.
+      Context = ::Data.define(:software, :release, :feed) do
+        # Returns the value key of the software's tag +key+ (builtin ones too), or +nil+.
+        def tag(key) = software.tags(builtin: true)[key.to_s]
+
+        # Returns the address of the software's page in this catalog (Publishing#catalog_url).
+        def catalog_url = feed.catalog_url(software)
+
+        # Returns the software's platform name.
+        def platform = software.platform
+
+        # Returns the release notes, or +nil+.
+        def notes = release&.notes
+      end
+
+      # The publishing feed (WarpEngine::Feeds::Publishing) whose schema holds.
+      attr_reader :feed
+
+      # [feed] the publishing feed
+      def initialize(feed)
+        @feed = feed
+      end
+
+      # Returns the Result for +software+ and +release+ (or +nil+). Without a
+      # schema the data is empty and complete.
+      def compose(software, release = nil)
+        schema = feed.metadata_schema
+        return Result.new(data: {}, mapped: {}, own: {}, problems: []) if schema.nil?
+
+        mapped = mapped_values(schema, Context.new(software: software, release: release, feed: feed))
+        own = schema.coerce(SoftwareMetadataRepository.find_for(feed.key, software.id)&.values || {})
+        data = schema.defaults.deep_merge(mapped).deep_merge(own)
+        Result.new(data: data, mapped: mapped, own: own, problems: schema.problems(data))
+      end
+
+      private
+
+      def mapped_values(schema, context)
+        schema.mappings.each_with_object({}) do |mapping, result|
+          value = mapped_value(mapping, context)
+          result[mapping.name] = value unless value.nil?
+        end
+      end
+
+      def mapped_value(mapping, context)
+        return mapping.block.call(context) if mapping.source.nil?
+
+        value = source_value(mapping.source, context)
+        mapping.block ? mapping.block.call(value) : value
+      end
+
+      def source_value(source, context)
+        text = source.to_s
+        return context.tag(text.delete_prefix("tag:")) if text.start_with?("tag:")
+        return context.catalog_url if text == "catalog_url"
+        return context.notes if text == "notes"
+
+        context.software.respond_to?(text) ? context.software.public_send(text) : nil
+      end
+    end
+  end
+end

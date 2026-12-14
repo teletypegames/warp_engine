@@ -46,11 +46,12 @@ module WarpEngine
       "feeds/directory" => %w[catalog feeds platform],
       "feeds/forks" => %w[admin catalog feeds],
       "feeds/rss" => %w[catalog feeds platform],
+      "feeds/partner_store" => %w[catalog feeds platform],
       "feeds/sync" => %w[access admin catalog feeds platform publish],
       "feeds/wecp" => %w[clients feeds],
       "local" => %w[catalog ci feeds/sync publish],
       "platform" => %w[access admin catalog ci clients feeds publish],
-      "publish" => %w[access admin catalog ci feeds/sync platform]
+      "publish" => %w[access admin catalog ci feeds feeds/sync platform]
     }.freeze
 
     # One finding: the +rule+ (+:layers+, +:queries+ or +:modules+), the

@@ -1,5 +1,5 @@
 ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
-  permit_params :software_id, :label, :url
+  permit_params :software_id, :label, :url, :kind, :storefront
 
   menu false
 
@@ -25,6 +25,8 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
     selectable_column
     id_column
     column :label
+    column :kind
+    column :storefront
     column(:url) { |link| link_to link.url, link.url, target: "_blank" }
     column :created_at
     actions
@@ -34,6 +36,8 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
     f.inputs do
       f.input :label
       f.input :url
+      f.input :kind, as: :select, collection: WarpEngine::Catalog::SoftwareLink::KINDS, include_blank: false
+      f.input :storefront, as: :select, collection: WarpEngine::Catalog::Storefronts.all.map { |s| [ s.label, s.key ] }
     end
     f.actions
   end
@@ -42,6 +46,8 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
     attributes_table do
       row :id
       row :label
+      row :kind
+      row :storefront
       row(:url) { |link| link_to link.url, link.url, target: "_blank" }
       row :created_at
       row :updated_at

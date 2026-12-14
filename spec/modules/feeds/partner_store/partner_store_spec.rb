@@ -1,0 +1,163 @@
+require "rails_helper"
+require_relative "../../../support/tag_helpers"
+require "webmock/rspec"
+
+RSpec.describe WarpEngine::Feeds::PartnerStore do
+  include TagHelpers
+  include ActiveJob::TestHelper
+
+  let(:base) { "https://partner.example" }
+  let(:definition) do
+    { key: "partner", type: "partner_store", base_url: base, api_key: "i2g_test", storefront: "partner", schema: "partner",
+      allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html }, catalog_url: "https://we.example/catalog/%{name}" }
+  end
+  let(:html_dir) { Dir.mktmpdir }
+  let(:software) { create(:software, name: "impostor", title: "Definitely not an Impostor", platform: "phaser", tags: { "publish_partner" => "true" }) }
+  let(:release) { create(:release, software: software, version: "1.0") }
+
+  before do
+    WarpEngine.config.tag(:publish_partner, label: "Publish to partner", internal: true) { value "true", label: "Yes" }
+    WarpEngine.config.storefront(:partner, label: "Partner", url: base)
+    WarpEngine.config.feed_schema(:partner) do
+      field :title, required: true, limit: 60
+      field :genre, enum: %w[puzzle szimulator], required: true
+      field :controls, array: %w[keyboard gamepad], required: true
+      field :genai, type: :boolean
+      field :content, required: true do
+        field :violence, enum: %w[none mild], default: "none"
+      end
+      map :title, from: :title
+      map :genai, from: "tag:content" do |value|
+        %w[ai_generated ai_assisted].include?(value)
+      end
+    end
+    allow(WarpEngine.config).to receive_messages(feeds: [ definition ])
+    File.write(File.join(html_dir, "index.html"), "<html></html>")
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: html_dir)
+  end
+
+  after do
+    WarpEngine.config.storefronts.clear
+    WarpEngine.config.feed_schemas.clear
+    FileUtils.rm_rf(html_dir)
+  end
+
+  def feed = WarpEngine::Feeds["partner"]
+
+  def publish_event = WarpEngine::Catalog::Event.publish(release: release, software: software, platform: "phaser")
+
+  def stub_partner
+    stub_request(:post, "#{base}/warp-engine/metadata")
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { ok: true, id: 1234, slug: "impostor", page_url: "#{base}/game/impostor", status: "published",
+                         release: { version: "1.0", state: "created" } }.to_json)
+    stub_request(:post, %r{\A#{base}/warp-engine/image}).to_return(status: 200, body: { ok: true }.to_json)
+    stub_request(:post, %r{\A#{base}/warp-engine/artifact}).to_return(status: 202, body: { ok: true, state: "in_review" }.to_json)
+  end
+
+  def fill_metadata
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software,
+                                                       data: { "genre" => "szimulator", "controls" => %w[keyboard gamepad], "content" => { "violence" => "none" } })
+  end
+
+  it "validates and describes itself as a trusted, pushing, publishing feed" do
+    expect(WarpEngine::Feeds.validate!.map(&:key)).to include("partner")
+    expect(feed.class.capabilities).to eq(%w[pushing])
+    expect(feed.class).to be_publishing
+    expect(feed.audience).to eq(:trusted)
+    expect(feed).to be_enabled
+  end
+
+  it "refuses an unknown storefront, schema, bundle or publish mode" do
+    [ { storefront: "nope" }, { schema: "nope" }, { ready_platforms: { phaser: :zip } }, { publish: :later } ].each do |change|
+      allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(change) ])
+      expect { WarpEngine::Feeds.validate! }.to raise_error(WarpEngine::ConfigurationError)
+    end
+  end
+
+  it "maps what it can and asks for the rest" do
+    result = WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: software)
+
+    expect(result.data).to include("title" => "Definitely not an Impostor", "genai" => false, "content" => { "violence" => "none" })
+    expect(result.problems).to contain_exactly("genre is missing", "controls is missing")
+    expect(feed.refusal(publish_event)).to include("genre is missing")
+  end
+
+  it "sends a publish in three calls under one transaction and writes the store link" do
+    stub_partner
+    fill_metadata
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with do |request|
+      body = JSON.parse(request.body)
+      body["external_id"] == "impostor" && body["genre"] == "szimulator" && body["release"]["version"] == "1.0" &&
+        body["catalog_url"] == "https://we.example/catalog/impostor" && body["transaction_id"].present? &&
+        request.headers["Authorization"] == "Bearer i2g_test"
+    end)
+    expect(WebMock).to have_requested(:post, "#{base}/warp-engine/artifact")
+      .with(query: hash_including("external_id" => "impostor", "version" => "1.0"), headers: { "Content-Type" => "application/zip" })
+    publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("partner", software.id)
+    expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor")
+    link = software.links.reload.find(&:store?)
+    expect(link).to have_attributes(storefront: "partner", url: "#{base}/game/impostor", label: "Partner")
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "succeeded", http_status: 200)
+  end
+
+  it "holds a publish on a manual feed until the admin sends it" do
+    stub_partner
+    fill_metadata
+    allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(publish: :manual) ])
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+    expect(WebMock).not_to have_requested(:post, "#{base}/warp-engine/metadata")
+    row = WarpEngine::Feeds::PublishingService.new.status(feed: feed).first
+    expect(row).to have_attributes(state: "pending")
+
+    perform_enqueued_jobs { WarpEngine::Feeds::PublishingService.new.release_pending(feed: feed, id: row.pending.id) }
+    expect(WebMock).to have_requested(:post, "#{base}/warp-engine/metadata")
+    expect(WarpEngine::Feeds::PublishingService.new.status(feed: feed).first).to have_attributes(state: "published")
+  end
+
+  it "lets the admin switch the publish mode" do
+    WarpEngine::Feeds::PublishingService.new.set_mode(feed: feed, mode: "manual")
+
+    expect(feed).to be_manual
+    expect(feed.configured_publish_mode).to eq("auto")
+  end
+
+  it "marks a failed send with the partner's answer" do
+    fill_metadata
+    stub_request(:post, "#{base}/warp-engine/metadata").to_return(status: 422, body: { ok: false, error: "content_incomplete", field: "content" }.to_json)
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last)
+      .to have_attributes(status: "failed", http_status: 422, message: "/warp-engine/metadata: content_incomplete (content)")
+  end
+
+  it "takes the store link away on a removal" do
+    stub_partner
+    fill_metadata
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(WarpEngine::Catalog::Event.removal(software)) }
+
+    expect(software.links.reload.select(&:store?)).to be_empty
+    expect(WarpEngine::Feeds::FeedPublicationRepository.find_for("partner", software.id)).to be_nil
+  end
+
+  it "keeps the internal tag out of the public catalog but lets the feed select on it" do
+    expect(software.tags).not_to have_key("publish_partner")
+    expect(software.tags(builtin: true)).to include("publish_partner" => "true")
+    expect(WarpEngine::Catalog::SoftwareService.new.vocabulary[:tags].map { |tag| tag[:key] }).not_to include("publish_partner")
+    expect(WarpEngine::Catalog::Tags.filter("publish_partner" => "true")).to be_empty
+    expect(WarpEngine::Feeds::PublishingService.new.status(feed: feed).map { |row| row.software.name }).to eq(%w[impostor])
+  end
+
+  it "takes the feed metadata of a publish" do
+    WarpEngine::Feeds::SoftwareMetadataService.new.record_publish(software: software, feeds: { "partner" => { "genre" => "puzzle", "bogus" => 1 }, "nope" => {} })
+
+    expect(WarpEngine::Feeds::SoftwareMetadataRepository.find_for("partner", software.id).values).to eq("genre" => "puzzle")
+  end
+end

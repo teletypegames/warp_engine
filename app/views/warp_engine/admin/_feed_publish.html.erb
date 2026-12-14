@@ -1,0 +1,118 @@
+<% token = form_authenticity_token %>
+<div class="we-fp">
+  <style>
+    .we-fp{--we-page:rgb(var(--c-page,255 255 255));--we-surface:rgb(var(--c-surface,250 250 250));--we-raised:rgb(var(--c-raised,244 244 245));--we-line:rgb(var(--c-line,228 228 231));--we-line-strong:rgb(var(--c-line-strong,212 212 216));--we-fg:rgb(var(--c-fg,24 24 27));--we-muted:rgb(var(--c-fg-muted,82 82 91));--we-subtle:rgb(var(--c-fg-subtle,113 113 122));--we-accent:rgb(var(--c-accent,21 128 61));--we-accent-fg:rgb(var(--c-accent-fg,255 255 255));--we-warn:rgb(var(--c-warn,180 83 9));--we-warn-bg:rgb(var(--c-warn,180 83 9) / .15);--we-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--we-fg);font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:16px;max-width:1080px}
+    .we-fp *{box-sizing:border-box}
+    .we-fp p{margin:0}
+    .we-fp-intro{color:var(--we-muted);max-width:760px}
+    .we-fp-note{background:var(--we-warn-bg);border:1px solid var(--we-warn);border-radius:8px;padding:10px 14px}
+    .we-fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+    .we-fp-card{background:var(--we-surface);border:1px solid var(--we-line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;margin:0}
+    .we-fp-card legend,.we-fp-h{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--we-subtle);padding:0}
+    .we-fp-opts{display:flex;flex-wrap:wrap;gap:6px 14px}
+    .we-fp-opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:400 !important;margin:0 !important;float:none !important;width:auto !important}
+    .we-fp-opt input{margin:0}
+    .we-fp-stack{display:flex;flex-direction:column;gap:6px}
+    .we-fp-hint{font-size:12.5px;color:var(--we-muted)}
+    .we-fp-mono{font-family:var(--we-mono);font-size:12.5px;overflow-wrap:anywhere}
+    .we-fp-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .we-fp-chip{font-family:var(--we-mono);font-size:12px;border:1px solid var(--we-line);border-radius:4px;padding:1px 6px;background:var(--we-page)}
+    .we-fp input[type=text]{width:100%;padding:6px 10px;border:1px solid var(--we-line-strong);border-radius:6px;background:var(--we-page);color:var(--we-fg);font-family:var(--we-mono);font-size:13px}
+    .we-fp-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .we-fp-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;font-size:13.5px;font-weight:600;cursor:pointer;text-shadow:none !important;background-image:none !important;box-shadow:none !important;border:1px solid var(--we-line-strong);background:var(--we-page);color:var(--we-fg)}
+    .we-fp-btn-primary{background:var(--we-accent);border-color:transparent;color:var(--we-accent-fg)}
+    .we-fp-btn[disabled]{opacity:.5;cursor:not-allowed}
+    .we-fp-table{width:100%;border-collapse:collapse}
+    .we-fp-table th{background:var(--we-raised);padding:7px 10px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--we-muted);border-bottom:1px solid var(--we-line-strong)}
+    .we-fp-table td{padding:7px 10px;border-bottom:1px solid var(--we-line);font-size:13px}
+    .we-fp details summary{cursor:pointer;color:var(--we-muted)}
+    .we-fp details ul{margin:8px 0 0;padding-left:18px;font-family:var(--we-mono);font-size:12.5px;color:var(--we-muted)}
+    .we-fp-state{font-family:var(--we-mono);font-size:12px;border-radius:4px;padding:1px 6px;border:1px solid var(--we-line)}
+    .we-fp-state-published{border-color:var(--we-accent);color:var(--we-accent)}
+    .we-fp-state-outdated,.we-fp-state-pending{border-color:var(--we-warn);color:var(--we-warn)}
+    .we-fp-state-refused{color:var(--we-subtle)}
+    .we-fp-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .we-fp-tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .we-fp pre{background:var(--we-raised);border:1px solid var(--we-line);border-radius:8px;padding:12px;font-family:var(--we-mono);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+    .we-fp fieldset fieldset{border:1px solid var(--we-line);border-radius:6px;padding:8px 10px;margin:0}
+    .we-fp select,.we-fp textarea{padding:6px 10px;border:1px solid var(--we-line-strong);border-radius:6px;background:var(--we-page);color:var(--we-fg);font-size:13px;max-width:100%}
+    .we-fp textarea{width:100%;min-height:70px}
+  </style>
+
+  <p class="we-fp-intro">Put titles up at a partner store by hand and see what is up there. A title shows here when the feed's tags let it through; <strong>Publish</strong> sends its newest stable release now, whatever the publish mode. In <strong>manual</strong> mode every publish and removal waits here until you send it.</p>
+
+  <% if feeds.empty? %>
+    <p class="we-fp-note">No publishing feed is configured.</p>
+  <% else %>
+    <div class="we-fp-tabs">
+      <% feeds.each do |candidate| %>
+        <%= link_to candidate.key, admin_feed_publish_path(feed: candidate.key), class: "we-fp-btn#{' we-fp-btn-primary' if candidate.key == feed.key}" %>
+      <% end %>
+    </div>
+
+    <% unless feed.enabled? %><p class="we-fp-note">The <span class="we-fp-mono"><%= feed.key %></span> feed is off: it needs its base URL and API key. Nothing is sent until then.</p><% end %>
+
+    <%= form_tag admin_feed_publish_mode_path, method: :post, class: "we-fp-actions" do %>
+      <%= hidden_field_tag :feed, feed.key, id: nil %>
+      <span class="we-fp-h">Publish mode</span>
+      <label class="we-fp-opt"><%= radio_button_tag :mode, "auto", feed.publish_mode == "auto" %> <span>auto</span></label>
+      <label class="we-fp-opt"><%= radio_button_tag :mode, "manual", feed.publish_mode == "manual" %> <span>manual</span></label>
+      <label class="we-fp-opt"><%= radio_button_tag :mode, "", false %> <span>as configured (<%= feed.configured_publish_mode %>)</span></label>
+      <button type="submit" class="we-fp-btn">Save</button>
+    <% end %>
+
+    <form id="we-fp-one" action="<%= admin_feed_publish_publish_path %>" method="post"><input type="hidden" name="authenticity_token" value="<%= token %>"><input type="hidden" name="feed" value="<%= feed.key %>"></form>
+    <form id="we-fp-send" action="<%= admin_feed_publish_send_pending_path %>" method="post"><input type="hidden" name="authenticity_token" value="<%= token %>"><input type="hidden" name="feed" value="<%= feed.key %>"></form>
+    <form id="we-fp-drop" action="<%= admin_feed_publish_drop_pending_path %>" method="post"><input type="hidden" name="authenticity_token" value="<%= token %>"><input type="hidden" name="feed" value="<%= feed.key %>"></form>
+
+    <%= form_tag admin_feed_publish_publish_path, method: :post, class: "we-fp-stack" do %>
+      <%= hidden_field_tag :feed, feed.key, id: nil %>
+      <% if rows.empty? %>
+        <p class="we-fp-hint">No title is let through by this feed's tags.</p>
+      <% else %>
+        <table class="we-fp-table">
+          <thead><tr><th></th><th>Software</th><th>Ours</th><th>Up there</th><th>State</th><th></th></tr></thead>
+          <tbody>
+            <% rows.each do |row| %>
+              <tr>
+                <td><%= check_box_tag "names[]", row.software.name, false, id: "we-fp-#{row.software.id}" %></td>
+                <td><%= link_to row.software.title.presence || row.software.name, admin_software_path(row.software) %> <span class="we-fp-mono we-fp-hint"><%= row.software.name %></span></td>
+                <td class="we-fp-mono"><%= row.release&.version || "-" %></td>
+                <td class="we-fp-mono"><% if row.publication %><%= row.publication.remote_url.present? ? link_to(row.publication.version, row.publication.remote_url, target: "_blank", rel: "noopener") : row.publication.version %><% else %>-<% end %></td>
+                <td><span class="we-fp-state we-fp-state-<%= row.state %>"><%= row.state.tr("_", " ") %><%= " (#{row.pending.event.tr('_', ' ')})" if row.pending %></span><% if row.reason %><div class="we-fp-hint"><%= row.reason %></div><% end %></td>
+                <td>
+                  <div class="we-fp-row-actions">
+                    <% if row.pending %>
+                      <button type="submit" form="we-fp-send" name="id" value="<%= row.pending.id %>" class="we-fp-btn we-fp-btn-primary">Send</button>
+                      <button type="submit" form="we-fp-drop" name="id" value="<%= row.pending.id %>" class="we-fp-btn">Drop</button>
+                    <% else %>
+                      <button type="submit" form="we-fp-one" name="names[]" value="<%= row.software.name %>" class="we-fp-btn"<%= " disabled" if row.release.nil? %>>Publish</button>
+                    <% end %>
+                    <%= link_to "Preview", admin_feed_publish_path(feed: feed.key, preview: row.software.name), class: "we-fp-btn" %>
+                    <% if feed.metadata_schema %><%= link_to "Metadata", admin_feed_metadata_path(feed: feed.key, software: row.software.name), class: "we-fp-btn" %><% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <div class="we-fp-actions"><button type="submit" class="we-fp-btn we-fp-btn-primary">Publish selected</button></div>
+      <% end %>
+    <% end %>
+
+    <% if preview_name.present? %>
+      <div class="we-fp-card">
+        <div class="we-fp-h">What <%= preview_name %> sends as metadata</div>
+        <% if preview.nil? %>
+          <p class="we-fp-hint">No such software.</p>
+        <% else %>
+          <% preview.problems.each do |problem| %><p class="we-fp-note"><%= problem %></p><% end %>
+          <pre><%= JSON.pretty_generate(preview.data) %></pre>
+          <p class="we-fp-hint">The call also carries <span class="we-fp-mono">external_id</span>, <span class="we-fp-mono">transaction_id</span>, <span class="we-fp-mono">catalog_url</span> and <span class="we-fp-mono">release</span>.</p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <p class="we-fp-hint">The deliveries are logged under the feed in the Admin API (<span class="we-fp-mono">GET /feeds/<%= feed.key %>/deliveries</span>).</p>
+  <% end %>
+</div>

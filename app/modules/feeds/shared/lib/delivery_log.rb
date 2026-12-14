@@ -35,12 +35,13 @@ module WarpEngine
         delivery(record.reload)
       end
 
-      # Removes the lines older than +days+ days (nothing for 0 or less).
+      # Removes the lines older than +days+ days (nothing for 0 or less),
+      # never a +pending+ one.
       # Returns how many it removed.
       def prune(days = FeedDelivery::RETENTION_DAYS)
         return 0 unless days.to_i.positive?
 
-        scope.where(created_at: ...days.to_i.days.ago).delete_all
+        FeedDeliveryRepository.prune_before(feed.key, days.to_i.days.ago)
       end
 
       private
