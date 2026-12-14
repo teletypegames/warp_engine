@@ -2280,7 +2280,8 @@ end
 under one `transaction_id`: `/warp-engine/metadata` (the composed metadata, the catalog URL
 and the release with its version, changelog from the release notes, the ZIP's size and
 SHA-256), `/warp-engine/image` (the cover, then up to 8 screenshots) and
-`/warp-engine/artifact` (the ZIP). Every call overwrites what the store had; the API key
+`/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF is sent as a
+PNG of its first frame, another type fails the send. Every call overwrites what the store had; the API key
 goes in a Bearer header.
 
 ```ruby

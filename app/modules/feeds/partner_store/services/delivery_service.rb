@@ -79,7 +79,7 @@ module WarpEngine
           return if path.nil?
 
           params = { external_id: software.name, kind: kind, position: position, transaction_id: transaction }.compact
-          client.image(params, path, Storage.mime_for(path).to_s)
+          Picture.open(path) { |file, content_type| client.image(params, file, content_type) }
         end
 
         def remember(feed, software, release, body)
