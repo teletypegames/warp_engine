@@ -65,6 +65,14 @@ module WarpEngine
             FeedDeliveryRepository.pending_by_software(feed.key)[software.id])
       end
 
+      # Returns the newest +limit+ lines of the delivery log of +software+ on
+      # the feed (WarpEngine::Feeds::FeedDelivery: status, HTTP status and the
+      # store's answer), newest first. Raises NotPublishing.
+      def software_deliveries(feed:, software:, limit: 5)
+        check!(feed)
+        FeedDeliveryRepository.recent_for_software(feed.key, software.id, limit: limit).to_a
+      end
+
       # Sends the newest stable release of each software in +names+ through
       # the feed now, whatever its publish mode; the pending lines of those
       # softwares become +skipped+. Returns an Outcome per name. Raises NotPublishing.

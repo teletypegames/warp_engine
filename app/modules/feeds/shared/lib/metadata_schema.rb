@@ -28,11 +28,13 @@ module WarpEngine
 
       # One field: its +name+, +type+ (one of TYPES), the allowed +values+ of
       # an +enum+ or +array+, the sub-+fields+ of an +object+, whether it is
-      # +required+, its +default+, the longest text (+limit+) and a +label+.
-      Field = ::Data.define(:name, :type, :values, :fields, :required, :default, :limit, :label) do
+      # +required+, the name of the boolean field beside it that makes it
+      # required when +true+ (+required_if+, or +nil+), its +default+, the
+      # longest text (+limit+) and a +label+.
+      Field = ::Data.define(:name, :type, :values, :fields, :required, :required_if, :default, :limit, :label) do
         # Returns the field as the Admin API describes it.
         def to_payload
-          { name: name, type: type, values: values, required: required, default: default, limit: limit, label: label,
+          { name: name, type: type, values: values, required: required, requiredIf: required_if, default: default, limit: limit, label: label,
             fields: fields&.map(&:to_payload) }.compact
         end
       end
@@ -56,9 +58,10 @@ module WarpEngine
 
         # Declares the field +name+. The type is +type+, else +enum+ when
         # +enum+ is given, +array+ when +array+ is, +object+ with a block,
-        # +string+ otherwise. Raises ArgumentError for a repeated or malformed
-        # name or an unknown type.
-        def field(name, type: nil, enum: nil, array: nil, required: false, default: nil, limit: nil, label: nil, &block)
+        # +string+ otherwise. +required_if+ names a boolean field beside it:
+        # the field is required when that one is +true+. Raises ArgumentError
+        # for a repeated or malformed name or an unknown type.
+        def field(name, type: nil, enum: nil, array: nil, required: false, required_if: nil, default: nil, limit: nil, label: nil, &block)
           name = Catalog::Tags.checked_key(name, "field of #{@owner}")
           raise ArgumentError, "#{@owner} has the field #{name} twice" if @fields.any? { |field| field.name == name }
 
@@ -72,7 +75,7 @@ module WarpEngine
             fields = builder.fields.freeze
           end
           values = Array(enum || array).map(&:to_s).freeze if %w[enum array].include?(type)
-          @fields << Field.new(name: name, type: type, values: values, fields: fields, required: required == true,
+          @fields << Field.new(name: name, type: type, values: values, fields: fields, required: required == true, required_if: required_if&.to_s,
                                default: default, limit: limit, label: label&.to_s)
         end
       end
@@ -134,10 +137,15 @@ module WarpEngine
       def own_names = fields.map(&:name) - mapped_names
 
       # Returns the problems of +data+ (a Hash with String keys) against the
-      # fields, as sentences: a missing required field, a value out of its
-      # list, a text too long, a wrong type. Empty when it fits.
+      # fields, as sentences: a missing required field (or one its
+      # +required_if+ field makes required), a value out of its list, a text
+      # too long, a wrong type. Empty when it fits.
       def problems(data, fields = self.fields, prefix = "")
-        fields.flat_map { |field| field_problems(field, data.to_h[field.name], "#{prefix}#{field.name}") }
+        data = data.to_h
+        fields.flat_map do |field|
+          required = field.required || (field.required_if && data[field.required_if] == true)
+          field_problems(field, data[field.name], "#{prefix}#{field.name}", required)
+        end
       end
 
       # Returns +data+ with every field read from form input: Strings to
@@ -166,8 +174,8 @@ module WarpEngine
 
       private
 
-      def field_problems(field, value, path)
-        return field.required ? [ "#{path} is missing" ] : [] if blank?(value)
+      def field_problems(field, value, path, required)
+        return required ? [ "#{path} is missing" ] : [] if blank?(value)
 
         case field.type
         when "enum" then field.values.include?(value.to_s) ? [] : [ "#{path} must be one of #{field.values.join(', ')}" ]

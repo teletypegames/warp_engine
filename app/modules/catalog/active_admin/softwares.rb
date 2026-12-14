@@ -246,6 +246,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
         render "warp_engine/admin/software_feed", feed: feed, software: resource,
                                                   row: WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: resource),
+                                                  deliveries: WarpEngine::Feeds::PublishingService.new.software_deliveries(feed: feed, software: resource),
                                                   result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
       end
     end

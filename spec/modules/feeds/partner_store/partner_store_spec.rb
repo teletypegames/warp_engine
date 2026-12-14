@@ -75,6 +75,17 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     end
   end
 
+  it "requires a field when the boolean beside it is true" do
+    schema = WarpEngine::Feeds::MetadataSchema.build(:cond) do
+      field :genai, type: :boolean
+      field :genai_note, type: :text, required_if: :genai
+    end
+
+    expect(schema.problems({ "genai" => true })).to eq([ "genai_note is missing" ])
+    expect(schema.problems({ "genai" => false })).to be_empty
+    expect(schema.problems({ "genai" => true, "genai_note" => "AI drew the sprites" })).to be_empty
+  end
+
   it "maps what it can and asks for the rest" do
     result = WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: software)
 

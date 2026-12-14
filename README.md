@@ -2254,7 +2254,8 @@ partner store feed writes its own after a successful send.
 
 **Feed metadata.** A store asks for fields the catalog does not have. `feed_schema` declares
 them: a field is `string` (default), `text`, `boolean`, `integer`, `enum:`, `array:` or a
-nested `object` (a block), with `required:`, `default:` and `limit:`. `map` fills a field
+nested `object` (a block), with `required:`, `required_if:` (required when the boolean field
+named there is `true`), `default:` and `limit:`. `map` fills a field
 from the software: an attribute (`:title`), `"tag:KEY"`, `"catalog_url"`, `"notes"`, with an
 optional block that converts the value. The rest is the feed's own metadata, kept per
 software and feed; it is edited in the feed's panel on the software's admin page, set by
@@ -3114,6 +3115,11 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.4
+
+Nothing to migrate. The feed panel of the software page lists the software's last
+deliveries with the store's answer; a schema field takes `required_if:`.
 
 ## Upgrading to 12.3
 

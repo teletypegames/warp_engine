@@ -23,6 +23,11 @@ module WarpEngine
         relation.order(created_at: :desc, id: :desc)
       end
 
+      # Returns the newest +limit+ lines of +software_id+ on +feed_key+, newest first.
+      def recent_for_software(feed_key, software_id, limit: 5)
+        for_feed(feed_key).where(software_id: software_id).order(created_at: :desc, id: :desc).limit(limit)
+      end
+
       # Returns the +pending+ lines of +feed_key+ as a Hash of software id to
       # the newest one.
       def pending_by_software(feed_key) = pending(feed_key).to_a.uniq(&:software_id).index_by(&:software_id)

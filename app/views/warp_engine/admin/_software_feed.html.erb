@@ -5,7 +5,7 @@
   render_field = lambda do |field, prefix, own_value, mapped_value|
     name = "#{prefix}[#{field.name}]"
     out = ActiveSupport::SafeBuffer.new
-    label = content_tag(:span, (field.label.presence || field.name) + (field.required ? " *" : ""), class: "we-fp-h")
+    label = content_tag(:span, (field.label.presence || field.name) + (field.required ? " *" : (field.required_if ? " * (when #{field.required_if})" : "")), class: "we-fp-h")
     hint = mapped_value.nil? ? "".html_safe : content_tag(:div, "mapped: #{mapped_value.is_a?(String) ? mapped_value : mapped_value.to_json}", class: "we-fp-hint we-fp-mono")
     case field.type
     when "object"
@@ -83,6 +83,26 @@
       <%= button_to "Publish", feed_publish_admin_software_path(software), params: { feed: feed.key }, class: "we-fp-btn we-fp-btn-primary", disabled: row.reason.present?, form: { style: "display:inline" } %>
     <% end %>
   </div>
+
+  <div class="we-fp-h">Deliveries</div>
+  <% if deliveries.empty? %>
+    <p class="we-fp-hint">Nothing sent yet.</p>
+  <% else %>
+    <table class="we-fp-table">
+      <thead><tr><th>When</th><th>What</th><th>Status</th><th>Answer</th></tr></thead>
+      <tbody>
+        <% deliveries.each do |line| %>
+          <tr>
+            <td class="we-fp-mono"><%= line.created_at&.strftime("%Y-%m-%d %H:%M:%S") %></td>
+            <td class="we-fp-mono"><%= [ line.event, line.subject ].compact.join(" · ") %></td>
+            <td><span class="we-fp-state we-fp-state-<%= { "succeeded" => "published", "failed" => "outdated", "queued" => "pending", "pending" => "pending" }[line.status] || "refused" %>"><%= line.status %></span><% if line.http_status %> <span class="we-fp-mono"><%= line.http_status %></span><% end %></td>
+            <td class="we-fp-mono"><%= line.message.presence || "-" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if deliveries.any? { |line| line.status == "queued" } %><p class="we-fp-hint">A queued delivery is being sent in the background: reload the page to see its answer.</p><% end %>
+  <% end %>
 
   <% if result %>
     <div class="we-fp-h">Metadata</div>
