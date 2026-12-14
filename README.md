@@ -2257,7 +2257,7 @@ them: a field is `string` (default), `text`, `boolean`, `integer`, `enum:`, `arr
 nested `object` (a block), with `required:`, `default:` and `limit:`. `map` fills a field
 from the software: an attribute (`:title`), `"tag:KEY"`, `"catalog_url"`, `"notes"`, with an
 optional block that converts the value. The rest is the feed's own metadata, kept per
-software and feed; it is edited on the *Feed Metadata* admin page, set by
+software and feed; it is edited in the feed's panel on the software's admin page, set by
 `PUT /api/admin/v2/feeds/KEY/softwares/NAME/metadata`, or sent with a publish
 (`"feeds": { "indie2go": { "genre": "puzzle" } }`). Saved values win over mapped ones, mapped
 ones over defaults.
@@ -2297,11 +2297,15 @@ feed :indie2go, type: :partner_store,
 - Only a stable release of a ready platform, with a ZIP and complete metadata, goes out; a
   removal of the software takes the store link away.
 - `publish: :auto` sends on every publish. `:manual` keeps the publish *pending* (only the
-  newest per software; an older pending one is skipped) until an admin sends it. The
-  *Feed Publish* admin page lists every selected title with its state (published, outdated,
-  not published, pending, refused), sends one or the pending ones, drops pending ones and
-  switches the mode, which is saved over the configured one. The Admin API has
-  `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
+  newest per software; an older pending one is skipped) until an admin sends it.
+- Every publishing feed has a panel on the software's admin page: the title's state
+  (published, outdated, not published, pending, refused, with the reason), the version up
+  there with a link, *Publish* (the newest stable release now, whatever the mode), *Send
+  pending* / *Drop pending*, and the metadata form with a preview of what it sends. The
+  *Feeds* admin page switches the publish mode, which is saved over the configured one. The
+  Admin API has `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
+- A title the feed's `allowed_tags` / `denied_tags` keep out is never sent nor held, in
+  either mode.
 - Every send is a line of the feed delivery log; a failed one keeps the store's HTTP status
   and message and can be sent again.
 
@@ -3110,6 +3114,14 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.3
+
+Nothing to migrate. The *Feed Publish* and *Feed Metadata* admin pages are gone: a
+publishing feed's state, *Publish*, the pending deliveries and the metadata form are a
+panel on the software's admin page, and the publish mode is switched on the new *Feeds*
+page. A `partner_store` feed now refuses a title its tag rule keeps out (12.2 sent it in
+`auto` mode and held it in `manual` mode).
 
 ## Upgrading to 12.2
 

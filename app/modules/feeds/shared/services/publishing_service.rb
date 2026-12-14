@@ -56,6 +56,15 @@ module WarpEngine
         softwares.to_a.map { |software| row(feed, software, publications[software.id], pending[software.id]) }
       end
 
+      # Returns the Row of +software+ on the feed, whether or not the feed's
+      # tag rule lets it through (then the Row's +reason+ says so). Raises
+      # NotPublishing.
+      def software_status(feed:, software:)
+        check!(feed)
+        row(feed, software, FeedPublicationRepository.find_for(feed.key, software.id),
+            FeedDeliveryRepository.pending_by_software(feed.key)[software.id])
+      end
+
       # Sends the newest stable release of each software in +names+ through
       # the feed now, whatever its publish mode; the pending lines of those
       # softwares become +skipped+. Returns an Outcome per name. Raises NotPublishing.

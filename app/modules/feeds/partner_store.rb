@@ -85,7 +85,8 @@ module WarpEngine
         self
       end
 
-      # Returns why +event+ does not go out: a publish of a platform that is
+      # Returns why +event+ does not go out: a publish of a title the feed's
+      # tag rule keeps out, of a platform that is
       # not ready, of a release that is not stable or without the web build,
       # or with incomplete metadata; a removal or an image change of a title
       # that is not up. +nil+ when it goes.
@@ -128,6 +129,8 @@ module WarpEngine
       def publish_refusal(event)
         software = event.software
         release = event.release
+        selection = tag_rule&.reason(software)
+        return "#{software.name} is not selected by #{key}: #{selection}" if selection
         return "#{software.platform} is not a ready platform of #{key}" if bundle_of(software).nil?
         return "only a stable release goes to #{key}" unless Catalog::ReleaseChannel.of(release.version) == Catalog::ReleaseChannel::STABLE
         return "#{software.name} #{release.version} has no web build" unless Artifact.new(self, release).available?

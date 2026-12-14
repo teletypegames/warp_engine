@@ -241,6 +241,41 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
       f.actions
     end
+
+    WarpEngine::Feeds.publishing.each do |feed|
+      panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
+        render "warp_engine/admin/software_feed", feed: feed, software: resource,
+                                                  row: WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: resource),
+                                                  result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
+      end
+    end
+  end
+
+  member_action :feed_metadata, method: :post do
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: publishing_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
+    redirect_to admin_software_path(resource), notice: "#{params[:feed]} metadata saved."
+  rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema, WarpEngine::Feeds::PublishingService::NotPublishing => e
+    redirect_to admin_software_path(resource), alert: e.message
+  end
+
+  member_action :feed_publish, method: :post do
+    outcome = WarpEngine::Feeds::PublishingService.new.publish(feed: publishing_feed, names: [ resource.name ]).first
+    feed_outcome(outcome)
+  rescue WarpEngine::Feeds::PublishingService::NotPublishing => e
+    redirect_to admin_software_path(resource), alert: e.message
+  end
+
+  member_action :feed_send_pending, method: :post do
+    feed_outcome(WarpEngine::Feeds::PublishingService.new.release_pending(feed: publishing_feed, id: params[:id]))
+  rescue WarpEngine::Feeds::PublishingService::NotPublishing, ActiveRecord::RecordNotFound => e
+    redirect_to admin_software_path(resource), alert: e.message
+  end
+
+  member_action :feed_drop_pending, method: :post do
+    WarpEngine::Feeds::PublishingService.new.drop_pending(feed: publishing_feed, id: params[:id])
+    redirect_to admin_software_path(resource), notice: "Pending #{params[:feed]} delivery dropped."
+  rescue WarpEngine::Feeds::PublishingService::NotPublishing, ActiveRecord::RecordNotFound => e
+    redirect_to admin_software_path(resource), alert: e.message
   end
 
   batch_action :destroy, confirm: "Delete the selected records?" do |ids|
@@ -265,6 +300,18 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     def destroy
       resource.soft_delete!
       redirect_to collection_path, notice: "Deleted."
+    end
+
+    private
+
+    def publishing_feed = WarpEngine::Feeds.publishing_feed(params[:feed])
+
+    def feed_outcome(outcome)
+      if outcome.queued
+        redirect_to admin_software_path(resource), notice: "Queued for #{params[:feed]}."
+      else
+        redirect_to admin_software_path(resource), alert: "#{params[:feed]}: #{outcome.reason}"
+      end
     end
   end
 end

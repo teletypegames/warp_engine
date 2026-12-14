@@ -1,6 +1,6 @@
 <%
-  own = result.own
-  mapped = result.mapped
+  own = result&.own || {}
+  mapped = result&.mapped || {}
   render_field = nil
   render_field = lambda do |field, prefix, own_value, mapped_value|
     name = "#{prefix}[#{field.name}]"
@@ -58,31 +58,50 @@
     .we-fp-state-published{border-color:var(--we-accent);color:var(--we-accent)}
     .we-fp-state-outdated,.we-fp-state-pending{border-color:var(--we-warn);color:var(--we-warn)}
     .we-fp-state-refused{color:var(--we-subtle)}
-    .we-fp-row-actions{display:flex;gap:6px;flex-wrap:wrap}
-    .we-fp-tabs{display:flex;gap:8px;flex-wrap:wrap}
-    .we-fp pre{background:var(--we-raised);border:1px solid var(--we-line);border-radius:8px;padding:12px;font-family:var(--we-mono);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+    .we-fp-status{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+        .we-fp pre{background:var(--we-raised);border:1px solid var(--we-line);border-radius:8px;padding:12px;font-family:var(--we-mono);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
     .we-fp fieldset fieldset{border:1px solid var(--we-line);border-radius:6px;padding:8px 10px;margin:0}
     .we-fp select,.we-fp textarea{padding:6px 10px;border:1px solid var(--we-line-strong);border-radius:6px;background:var(--we-page);color:var(--we-fg);font-size:13px;max-width:100%}
     .we-fp textarea{width:100%;min-height:70px}
   </style>
 
-  <p class="we-fp-intro">The <span class="we-fp-mono"><%= feed.key %></span> metadata of <strong><%= software.title.presence || software.name %></strong>. A field with a mapping takes its value from the catalog; fill it in here only to override it. A field without a mapping comes only from here. <%= link_to "Back to Feed Publish", admin_feed_publish_path(feed: feed.key) %></p>
+  <% unless feed.enabled? %><p class="we-fp-note">The <span class="we-fp-mono"><%= feed.key %></span> feed is off: it needs its base URL and API key. Nothing is sent until then.</p><% end %>
 
-  <% result.problems.each do |problem| %><p class="we-fp-note"><%= problem %></p><% end %>
-
-  <%= form_tag admin_feed_metadata_save_path, method: :post, class: "we-fp-stack" do %>
-    <%= hidden_field_tag :feed, feed.key, id: nil %>
-    <%= hidden_field_tag :software, software.name, id: nil %>
-    <div class="we-fp-grid">
-      <% schema.fields.each do |field| %>
-        <div class="we-fp-card"><%= render_field.call(field, "data", own[field.name], mapped[field.name]) %></div>
-      <% end %>
-    </div>
-    <div class="we-fp-actions"><button type="submit" class="we-fp-btn we-fp-btn-primary">Save</button></div>
-  <% end %>
-
-  <div class="we-fp-card">
-    <div class="we-fp-h">What it sends</div>
-    <pre><%= JSON.pretty_generate(result.data) %></pre>
+  <div class="we-fp-status">
+    <span class="we-fp-state we-fp-state-<%= row.state %>"><%= row.state.tr("_", " ") %><%= " (#{row.pending.event.tr('_', ' ')})" if row.pending %></span>
+    <span>Ours: <span class="we-fp-mono"><%= row.release&.version || "-" %></span></span>
+    <span>Up there: <% if row.publication %><span class="we-fp-mono"><%= row.publication.version %></span><% if row.publication.remote_url.present? %> · <%= link_to "open", row.publication.remote_url, target: "_blank", rel: "noopener" %><% end %><% else %>-<% end %></span>
+    <span class="we-fp-hint">Publish mode: <span class="we-fp-mono"><%= feed.publish_mode %></span></span>
   </div>
+  <% if row.reason %><p class="we-fp-hint"><%= row.reason %></p><% end %>
+
+  <div class="we-fp-actions">
+    <% if row.pending %>
+      <%= button_to "Send pending", feed_send_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn we-fp-btn-primary", form: { style: "display:inline" } %>
+      <%= button_to "Drop pending", feed_drop_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn", form: { style: "display:inline" } %>
+    <% else %>
+      <%= button_to "Publish", feed_publish_admin_software_path(software), params: { feed: feed.key }, class: "we-fp-btn we-fp-btn-primary", disabled: row.reason.present?, form: { style: "display:inline" } %>
+    <% end %>
+  </div>
+
+  <% if result %>
+    <div class="we-fp-h">Metadata</div>
+    <p class="we-fp-hint">A field with a mapping takes its value from the catalog; fill it in here only to override it. A field without a mapping comes only from here.</p>
+    <% result.problems.each do |problem| %><p class="we-fp-note"><%= problem %></p><% end %>
+
+    <%= form_tag feed_metadata_admin_software_path(software), method: :post, class: "we-fp-stack" do %>
+      <%= hidden_field_tag :feed, feed.key, id: nil %>
+      <div class="we-fp-grid">
+        <% feed.metadata_schema.fields.each do |field| %>
+          <div class="we-fp-card"><%= render_field.call(field, "data", own[field.name], mapped[field.name]) %></div>
+        <% end %>
+      </div>
+      <div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save metadata</button></div>
+    <% end %>
+
+    <details>
+      <summary>What it sends</summary>
+      <pre><%= JSON.pretty_generate(result.data) %></pre>
+    </details>
+  <% end %>
 </div>

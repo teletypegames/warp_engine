@@ -119,6 +119,31 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     expect(WarpEngine::Feeds::PublishingService.new.status(feed: feed).first).to have_attributes(state: "published")
   end
 
+  it "sends nothing and holds nothing for a title its tags keep out" do
+    stub_partner
+    fill_metadata
+    software.update!(tags: { "publish_partner" => nil })
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+    expect(WebMock).not_to have_requested(:post, "#{base}/warp-engine/metadata")
+
+    allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(publish: :manual) ])
+    WarpEngine::Feeds.dispatch(publish_event)
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.pending("partner")).to be_empty
+
+    row = WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: software)
+    expect(row).to have_attributes(state: "refused", reason: "impostor is not selected by partner: publish_partner:none is not allowed")
+    expect(WarpEngine::Feeds::PublishingService.new.publish(feed: feed, names: %w[impostor]).first).to have_attributes(queued: false)
+  end
+
+  it "answers the state of one software" do
+    fill_metadata
+    release
+
+    expect(WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: software))
+      .to have_attributes(state: "not_published", reason: nil, release: release)
+  end
+
   it "lets the admin switch the publish mode" do
     WarpEngine::Feeds::PublishingService.new.set_mode(feed: feed, mode: "manual")
 
