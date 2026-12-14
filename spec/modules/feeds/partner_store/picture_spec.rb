@@ -26,6 +26,22 @@ RSpec.describe WarpEngine::Feeds::PartnerStore::Picture do
     end
   end
 
+  it "scales a picture below the smallest size up by a whole number, pixel for pixel" do
+    original = ChunkyPNG::Image.from_file(fixtures.join("interlaced.png").to_s)
+    described_class.open(fixtures.join("interlaced.png").to_s, min_size: [ 320, 180 ]) do |path, type|
+      scaled = ChunkyPNG::Image.from_file(path)
+      expect(type).to eq("image/png")
+      expect([ scaled.width, scaled.height ]).to eq([ 24 * 14, 18 * 14 ])
+      expect(scaled[14 * 5 + 13, 14 * 7]).to eq(original[5, 7])
+    end
+    described_class.open(fixtures.join("interlaced.gif").to_s, min_size: [ 48, 10 ]) do |path, _type|
+      expect(ChunkyPNG::Image.from_file(path).width).to eq(48)
+    end
+    described_class.open(fixtures.join("interlaced.png").to_s, min_size: [ 10, 10 ]) do |path, _type|
+      expect(path).to eq(fixtures.join("interlaced.png").to_s)
+    end
+  end
+
   it "refuses a type the store does not take and bytes that are no GIF" do
     Tempfile.create([ "picture", ".bmp" ]) do |file|
       expect { described_class.open(file.path) { nil } }.to raise_error(WarpEngine::Feeds::PartnerStore::Client::Failure, /image\/bmp is not taken/)

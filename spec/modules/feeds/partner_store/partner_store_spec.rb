@@ -68,6 +68,12 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     expect(feed).to be_enabled
   end
 
+  it "refuses a picture_min_size that is not two sizes in pixels" do
+    expect { WarpEngine::Feeds::PartnerStore.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320 ])).validate! }
+      .to raise_error(WarpEngine::ConfigurationError, /picture_min_size/)
+    expect(WarpEngine::Feeds::PartnerStore.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320, 180 ])).picture_min_size).to eq([ 320, 180 ])
+  end
+
   it "refuses an unknown storefront, schema, bundle or publish mode" do
     [ { storefront: "nope" }, { schema: "nope" }, { ready_platforms: { phaser: :zip } }, { publish: :later } ].each do |change|
       allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(change) ])
@@ -170,6 +176,29 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
 
     expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last)
       .to have_attributes(status: "failed", http_status: 422, message: "/warp-engine/metadata: content_incomplete (content)")
+  end
+
+  it "logs every partner call and the finished delivery as JSON lines, without the API key" do
+    stub_partner
+    fill_metadata
+    stub_request(:post, %r{\A#{base}/warp-engine/artifact}).to_return(status: 422, body: { ok: false, error: "sha256_mismatch" }.to_json)
+    lines = []
+    allow(Rails.logger).to receive(:info).and_wrap_original do |original, message = nil, &block|
+      lines << message if message.to_s.start_with?(WarpEngine::Feeds::PartnerStore::CallLog::MARK)
+      original.call(message, &block)
+    end
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    entries = lines.map { |line| JSON.parse(line.delete_prefix(WarpEngine::Feeds::PartnerStore::CallLog::MARK)) }
+    calls = entries.select { |entry| entry["event"] == "partner_call" }
+    expect(calls.map { |call| [ call["endpoint"], call["status"], call["ok"] ] })
+      .to eq([ [ "/warp-engine/metadata", 200, true ], [ "/warp-engine/artifact", 422, false ] ])
+    expect(calls.first).to include("feed" => "partner", "external_id" => "impostor", "version" => "1.0", "remote_id" => "1234")
+    expect(calls.last).to include("error" => "sha256_mismatch", "answer" => { ok: false, error: "sha256_mismatch" }.to_json, "content_type" => "application/zip")
+    expect(calls.map { |call| call["transaction_id"] }.uniq.size).to eq(1)
+    expect(entries.last).to include("event" => "partner_delivery", "status" => "failed", "http_status" => 422, "transaction_id" => calls.first["transaction_id"])
+    expect(lines.join).not_to include("i2g_test")
   end
 
   it "takes the store link away on a removal" do

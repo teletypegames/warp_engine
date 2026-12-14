@@ -30,6 +30,7 @@ module WarpEngine
     #     schema:          :indie2go,
     #     allowed_tags:    %w[publish_indie2go:true],
     #     ready_platforms: { tic80: :runtime_bundle, phaser: :html },
+    #     picture_min_size: [ 320, 180 ],
     #     publish:         :manual
     class PartnerStore < Base
       include Pushing
@@ -41,7 +42,7 @@ module WarpEngine
       BUNDLES = %w[html runtime_bundle].freeze
 
       # The options a partner store takes.
-      OPTIONS = %i[base_url api_key storefront schema ready_platforms allowed_tags denied_tags publish origins catalog_url].freeze
+      OPTIONS = %i[base_url api_key storefront schema ready_platforms allowed_tags denied_tags publish origins catalog_url picture_min_size].freeze
 
       class << self
         # Returns +partner_store+.
@@ -59,6 +60,11 @@ module WarpEngine
 
       # Returns the storefront key of the store links it writes, or +nil+.
       def storefront = options[:storefront]&.to_s
+
+      # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
+      # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
+      # whole number, pixel for pixel (WarpEngine::Feeds::PartnerStore::Picture).
+      def picture_min_size = options[:picture_min_size]&.map(&:to_i)
 
       # Returns the ready platforms as a Hash of platform name to bundle form (BUNDLES).
       def ready_platforms = options[:ready_platforms].to_h.to_h { |platform, bundle| [ platform.to_s, bundle.to_s ] }
@@ -78,6 +84,10 @@ module WarpEngine
         bad = ready_platforms.values - BUNDLES
         raise ConfigurationError, "#{key}: a ready platform is sent as #{BUNDLES.join(' or ')}, not #{bad.first}" if bad.any?
         raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if storefront && !Catalog::Storefronts.exists?(storefront)
+        size = options[:picture_min_size]
+        unless size.nil? || (size.is_a?(Array) && size.size == 2 && size.all? { |side| side.is_a?(Integer) && side.positive? })
+          raise ConfigurationError, "#{key}: picture_min_size is [width, height] in pixels"
+        end
 
         check_publishing!
         check_tag_rule!

@@ -3,24 +3,51 @@ module WarpEngine
     class PartnerStore
       # A picture of the catalog as a partner store takes it: PNG, JPEG or
       # WebP go as they are, a GIF goes as a PNG of its first frame
-      # (transparency and interlacing kept), anything else is refused.
+      # (transparency and interlacing kept), anything else is refused. A PNG
+      # or GIF smaller than the store's +min_size+ is scaled up by the
+      # smallest whole number that fits, pixel for pixel (pixel art stays sharp).
       #
-      #   Picture.open(path) { |file, content_type| client.image(params, file, content_type) }
+      #   Picture.open(path, min_size: [ 320, 180 ]) { |file, content_type| client.image(params, file, content_type) }
       class Picture
         # The content types a partner store takes.
         TYPES = %w[image/png image/jpeg image/webp].freeze
 
         # Yields the path of the picture to send and its content type: +path+
-        # itself when its type is one of TYPES, else a PNG made from a GIF in
-        # a temporary file (removed afterwards). Returns what the block
-        # returns. Raises Client::Failure for another type or a broken GIF.
-        def self.open(path)
+        # itself when it is one of TYPES and large enough (+min_size+,
+        # <tt>[width, height]</tt> or +nil+), else a PNG made from it (a GIF's
+        # first frame, scaled up when small) in a temporary file removed
+        # afterwards. Returns what the block returns. Raises Client::Failure
+        # for another type, a broken GIF or a JPEG or WebP below +min_size+.
+        def self.open(path, min_size: nil, &block)
           type = Storage.mime_for(path).to_s
-          return yield(path, type) if TYPES.include?(type)
-          raise Client::Failure, "#{File.basename(path)}: #{type} is not taken (only #{TYPES.join(', ')})" unless type == "image/gif"
+          case type
+          when "image/gif" then return write(new(File.binread(path)).png, min_size, &block)
+          when "image/png"
+            image = ChunkyPNG::Image.from_file(path)
+            return yield(path, type) if factor(image, min_size) == 1
 
+            return write(image, min_size, &block)
+          when *TYPES then return yield(path, type)
+          end
+          raise Client::Failure, "#{File.basename(path)}: #{type} is not taken (only #{TYPES.join(', ')})"
+        end
+
+        # Returns the smallest whole number that scales +image+ (a
+        # ChunkyPNG::Image) to at least +min_size+ (<tt>[width, height]</tt>,
+        # or +nil+ for 1).
+        def self.factor(image, min_size)
+          return 1 if min_size.nil?
+
+          [ 1, (min_size[0].to_f / image.width).ceil, (min_size[1].to_f / image.height).ceil ].max
+        end
+
+        # Writes +image+ scaled by #factor to a temporary PNG and yields its
+        # path and <tt>image/png</tt>. Returns what the block returns.
+        def self.write(image, min_size)
+          scale = factor(image, min_size)
+          image = image.resample_nearest_neighbor(image.width * scale, image.height * scale) if scale > 1
           Tempfile.create([ "partner-picture", ".png" ], binmode: true) do |file|
-            new(File.binread(path)).png.write(file)
+            image.write(file)
             file.flush
             yield(file.path, "image/png")
           end

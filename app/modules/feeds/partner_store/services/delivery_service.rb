@@ -23,13 +23,20 @@ module WarpEngine
           when "remove_release", "remove_software" then unpublish(feed, line)
           else publish(feed, line)
           end
-          line
+          log_delivery(feed, line)
         rescue Client::Failure => e
           line.update!(status: "failed", http_status: e.status, message: e.message.to_s[0, 512])
-          line
+          log_delivery(feed, line)
         end
 
         private
+
+        def log_delivery(feed, line)
+          CallLog.write("partner_delivery", feed: feed.key, delivery_id: line.id, delivery_event: line.event, subject: line.subject,
+                                            software_id: line.software_id, status: line.status, http_status: line.http_status,
+                                            message: line.message, attempts: line.attempts, transaction_id: @transaction)
+          line
+        end
 
         def publish(feed, line)
           software = Catalog::SoftwareRepository.find_kept(line.software_id)
@@ -49,7 +56,7 @@ module WarpEngine
           composed = MetadataComposer.new(feed).compose(software, release)
           raise Client::Failure, "the metadata is incomplete: #{composed.problems.join('; ')}" unless composed.complete?
 
-          transaction = SecureRandom.uuid
+          transaction = @transaction = SecureRandom.uuid
           client = Client.new(feed)
           Artifact.new(feed, release).open do |zip|
             answer = client.metadata(metadata_body(feed, software, release, composed.data, transaction, zip))
@@ -79,7 +86,7 @@ module WarpEngine
           return if path.nil?
 
           params = { external_id: software.name, kind: kind, position: position, transaction_id: transaction }.compact
-          Picture.open(path) { |file, content_type| client.image(params, file, content_type) }
+          Picture.open(path, min_size: feed.picture_min_size) { |file, content_type| client.image(params, file, content_type) }
         end
 
         def remember(feed, software, release, body)

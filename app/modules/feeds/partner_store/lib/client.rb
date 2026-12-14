@@ -43,7 +43,8 @@ module WarpEngine
         # Sends the metadata +body+ (a Hash) to <tt>POST /warp-engine/metadata</tt>.
         # Returns the Answer. Raises Failure.
         def metadata(body)
-          post("/warp-engine/metadata", {}, JSON.generate(body), "application/json")
+          post("/warp-engine/metadata", {}, JSON.generate(body), "application/json",
+               ids: { external_id: body["external_id"], transaction_id: body["transaction_id"], version: body.dig("release", "version") })
         end
 
         # Sends the image file +path+ of +content_type+ to <tt>POST /warp-engine/image</tt>
@@ -62,7 +63,9 @@ module WarpEngine
 
         private
 
-        def post(path, params, body, content_type, size: nil)
+        def post(path, params, body, content_type, size: nil, ids: {})
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          response = nil
           uri = URI("#{@feed.base_url}#{path}")
           uri.query = URI.encode_www_form(params) if params.any?
           request = Net::HTTP::Post.new(uri)
@@ -70,7 +73,24 @@ module WarpEngine
           request["Content-Type"] = content_type
           request["Accept"] = "application/json"
           attach(request, body, size)
-          answer(http(uri).request(request), path)
+          response = http(uri).request(request)
+          answer(response, path)
+        rescue StandardError => e
+          failure = e
+          raise
+        ensure
+          log_call(path, params.merge(ids), content_type, size || body.try(:bytesize), started, response, failure)
+        end
+
+        def log_call(path, params, content_type, bytes, started, response, failure)
+          body = response && parse(response.body)
+          CallLog.write("partner_call", feed: @feed.key, endpoint: path, external_id: params[:external_id], transaction_id: params[:transaction_id],
+                                        version: params[:version], kind: params[:kind], position: params[:position],
+                                        content_type: content_type, bytes: bytes, status: response&.code&.to_i, ok: failure.nil?,
+                                        error: body&.dig("error") || (failure && !failure.is_a?(Failure) ? "#{failure.class}: #{failure.message}" : nil),
+                                        field: body&.dig("field"), remote_id: body&.dig("id")&.to_s,
+                                        ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round,
+                                        answer: failure ? CallLog.excerpt(response&.body) : nil)
         end
 
         def attach(request, body, size)

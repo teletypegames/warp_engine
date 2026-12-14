@@ -2281,7 +2281,9 @@ under one `transaction_id`: `/warp-engine/metadata` (the composed metadata, the 
 and the release with its version, changelog from the release notes, the ZIP's size and
 SHA-256), `/warp-engine/image` (the cover, then up to 8 screenshots) and
 `/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF is sent as a
-PNG of its first frame, another type fails the send. Every call overwrites what the store had; the API key
+PNG of its first frame, another type fails the send. `picture_min_size: [ 320, 180 ]` scales a
+smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. `picture_min_size: [ 320, 180 ]` scales a
+smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. Every call overwrites what the store had; the API key
 goes in a Bearer header.
 
 ```ruby
@@ -2308,6 +2310,11 @@ feed :indie2go, type: :partner_store,
   Admin API has `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
 - A title the feed's `allowed_tags` / `denied_tags` keep out is never sent nor held, in
   either mode.
+- Every partner call and every finished send is a JSON line of the Rails log after
+  `[warp_engine.partner_store]` (`event` `partner_call`: endpoint, ids, HTTP status, the
+  partner's error and field, time, bytes, the refused answer; `partner_delivery`: the
+  line's state and message, the transaction). The API key is never written. A log
+  collector can parse it: `|= "[warp_engine.partner_store]" | pattern "<_>[warp_engine.partner_store] <payload>" | line_format "{{.payload}}" | json`.
 - Every send is a line of the feed delivery log; a failed one keeps the store's HTTP status
   and message and can be sent again.
 
@@ -3116,6 +3123,15 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.5
+
+Nothing to migrate. A `partner_store` feed takes `picture_min_size: [ width, height ]`.
+
+## Upgrading to 12.5
+
+Nothing to migrate. A `partner_store` feed takes `picture_min_size: [ width, height ]` and
+logs its calls and sends as `[warp_engine.partner_store]` JSON lines (see *Partner stores*).
 
 ## Upgrading to 12.4
 
