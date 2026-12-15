@@ -18,6 +18,8 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   config.sort_order = "title_asc"
 
+  tab_pages = %i[show images links releases feeds update]
+
   index do
     selectable_column
     id_column
@@ -54,7 +56,14 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
                               if: proc { WarpEngine::Catalog::Tags.all.any? }
   filter :highlighted
 
-  sidebar "Quick Links", only: :show, priority: 0 do
+  sidebar "Publish to", only: tab_pages, priority: 0, if: -> { WarpEngine::Feeds.publishing.any? } do
+    WarpEngine::Feeds.publishing.each do |feed|
+      render "warp_engine/admin/software_publish", feed: feed, software: resource,
+                                                   row: WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: resource)
+    end
+  end
+
+  sidebar "Quick Links", only: tab_pages, priority: 1 do
     if WarpEngine.config.site_url.present?
       catalog_url = "#{WarpEngine.config.site_url.chomp('/')}/catalog/#{resource.name}"
 
@@ -113,7 +122,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     para link_to("All announced forks", admin_software_forks_path(q: { software_id_eq: resource.id })) if resource.forks.exists?
   end
 
-  sidebar "Download Statistics", only: :show do
+  sidebar "Download Statistics", only: :releases do
     sw = resource
     stats = WarpEngine::Catalog::DownloadStatsService.new.for_software(sw)
 
@@ -142,7 +151,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   end
 
   show title: proc { |sw| sw.title } do
-    active_admin_form_for [ :admin, resource ], url: admin_software_path(resource), html: { method: :put, multipart: true } do |f|
+    render "warp_engine/admin/software_tabs", software: resource, current: "show"
+
+    active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "show"), html: { method: :put, multipart: true } do |f|
       f.inputs "Details" do
         f.input :name
         f.input :title
@@ -177,28 +188,6 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         end
       end
 
-      f.inputs "Images" do
-        f.has_many :software_images, allow_destroy: true, new_record: true do |si|
-          img_hint = if si.object.image_id.present?
-            si.template.image_tag(WarpEngine::Catalog::Images.url_for(si.object.image_id), style: "max-height:80px;max-width:160px;object-fit:contain;margin-top:6px;").html_safe
-          end
-          si.input :image_id, as: :select, label: "Image",
-                   collection: WarpEngine::Catalog::Images.select_options,
-                   include_blank: "— select —",
-                   hint: img_hint
-          si.input :file_upload, as: :file, label: "Upload new image"
-          si.input :is_default, as: :boolean
-          si.input :position, as: :number, input_html: { min: 0 }
-        end
-      end
-
-      f.inputs "Links" do
-        f.has_many :links, allow_destroy: true, new_record: true do |link|
-          link.input :label
-          link.input :url
-        end
-      end
-
       f.inputs "Source", for: [ :source, f.object.source || f.object.build_source ] do |source|
         state = { true => "public", false => "private or unreachable", nil => "not checked yet" }[source.object.public]
         source.input :url, label: "Repository URL",
@@ -213,16 +202,6 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :fork_of_name, label: "Fork of: name"
         f.input :fork_of_version, label: "Fork of: version"
         f.input :fork_of_repo, label: "Fork of: repository"
-      end
-
-      f.inputs "Releases" do
-        f.has_many :releases, allow_destroy: true, new_record: true do |r|
-          r.input :version
-          r.has_many :release_assets, allow_destroy: true, new_record: true do |ra|
-            ra.input :kind, as: :select, collection: WarpEngine::Catalog::ReleaseAsset::KINDS, include_blank: false
-            ra.input :path
-          end
-        end
       end
 
       WarpEngine::Feeds::AdditionalResource.for(:software).each do |extra|
@@ -241,42 +220,39 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
       f.actions
     end
+  end
 
-    WarpEngine::Feeds.publishing.each do |feed|
-      panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
-        render "warp_engine/admin/software_feed", feed: feed, software: resource,
-                                                  row: WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: resource),
-                                                  deliveries: WarpEngine::Feeds::PublishingService.new.software_deliveries(feed: feed, software: resource),
-                                                  result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
-      end
+  %i[images links releases feeds].each do |tab|
+    member_action tab do
+      @page_title = resource.title
     end
   end
 
   member_action :feed_metadata, method: :post do
     WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: publishing_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
-    redirect_to admin_software_path(resource), notice: "#{params[:feed]} metadata saved."
+    redirect_to feeds_admin_software_path(resource), notice: "#{params[:feed]} metadata saved."
   rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema, WarpEngine::Feeds::PublishingService::NotPublishing => e
-    redirect_to admin_software_path(resource), alert: e.message
+    redirect_to feeds_admin_software_path(resource), alert: e.message
   end
 
   member_action :feed_publish, method: :post do
     outcome = WarpEngine::Feeds::PublishingService.new.publish(feed: publishing_feed, names: [ resource.name ]).first
     feed_outcome(outcome)
   rescue WarpEngine::Feeds::PublishingService::NotPublishing => e
-    redirect_to admin_software_path(resource), alert: e.message
+    back_to_tab alert: e.message
   end
 
   member_action :feed_send_pending, method: :post do
     feed_outcome(WarpEngine::Feeds::PublishingService.new.release_pending(feed: publishing_feed, id: params[:id]))
   rescue WarpEngine::Feeds::PublishingService::NotPublishing, ActiveRecord::RecordNotFound => e
-    redirect_to admin_software_path(resource), alert: e.message
+    back_to_tab alert: e.message
   end
 
   member_action :feed_drop_pending, method: :post do
     WarpEngine::Feeds::PublishingService.new.drop_pending(feed: publishing_feed, id: params[:id])
-    redirect_to admin_software_path(resource), notice: "Pending #{params[:feed]} delivery dropped."
+    back_to_tab notice: "Pending #{params[:feed]} delivery dropped."
   rescue WarpEngine::Feeds::PublishingService::NotPublishing, ActiveRecord::RecordNotFound => e
-    redirect_to admin_software_path(resource), alert: e.message
+    back_to_tab alert: e.message
   end
 
   batch_action :destroy, confirm: "Delete the selected records?" do |ids|
@@ -298,6 +274,13 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       WarpEngine::Catalog::SoftwareRepository.revive_by_name(attributes[:name]).tap { |software| software.assign_attributes(attributes) }
     end
 
+    def update
+      super do |success, failure|
+        success.html { redirect_to tab_path(params[:tab]) }
+        failure.html { render tab_template(params[:tab]) }
+      end
+    end
+
     def destroy
       resource.soft_delete!
       redirect_to collection_path, notice: "Deleted."
@@ -305,13 +288,27 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
     private
 
+    def tab_path(tab)
+      case tab
+      when "images"   then images_admin_software_path(resource)
+      when "links"    then links_admin_software_path(resource)
+      when "releases" then releases_admin_software_path(resource)
+      when "feeds"    then feeds_admin_software_path(resource)
+      else admin_software_path(resource)
+      end
+    end
+
+    def tab_template(tab) = %w[images links releases feeds].include?(tab) ? tab.to_sym : :show
+
+    def back_to_tab(**flash) = redirect_back(fallback_location: admin_software_path(resource), **flash)
+
     def publishing_feed = WarpEngine::Feeds.publishing_feed(params[:feed])
 
     def feed_outcome(outcome)
       if outcome.queued
-        redirect_to admin_software_path(resource), notice: "Queued for #{params[:feed]}."
+        back_to_tab notice: "Queued for #{params[:feed]}."
       else
-        redirect_to admin_software_path(resource), alert: "#{params[:feed]}: #{outcome.reason}"
+        back_to_tab alert: "#{params[:feed]}: #{outcome.reason}"
       end
     end
   end

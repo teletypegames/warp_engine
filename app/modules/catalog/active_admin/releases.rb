@@ -3,8 +3,6 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
 
   menu false
 
-  belongs_to :software, optional: true
-
   index do
     selectable_column
     id_column

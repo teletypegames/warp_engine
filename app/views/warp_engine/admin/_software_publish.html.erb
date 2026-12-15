@@ -1,0 +1,22 @@
+<div class="we-pub">
+  <div class="we-pub-head">
+    <strong><%= feed.key %></strong>
+    <span class="we-fp-state we-fp-state-<%= row.state %>"><%= row.state.tr("_", " ") %><%= " (#{row.pending.event.tr('_', ' ')})" if row.pending %></span>
+  </div>
+  <% unless feed.enabled? %><p class="we-fp-note">The feed is off: it needs its base URL and API key. Nothing is sent until then.</p><% end %>
+  <dl class="we-pub-facts">
+    <dt>Ours</dt><dd class="we-fp-mono"><%= row.release&.version || "-" %></dd>
+    <dt>Up there</dt>
+    <dd><% if row.publication %><span class="we-fp-mono"><%= row.publication.version %></span><% if row.publication.remote_url.present? %> · <%= link_to "open", row.publication.remote_url, target: "_blank", rel: "noopener" %><% end %><% else %>-<% end %></dd>
+    <dt>Mode</dt><dd class="we-fp-mono"><%= feed.publish_mode %></dd>
+  </dl>
+  <% if row.reason %><p class="we-fp-hint"><%= row.reason %></p><% end %>
+  <div class="we-fp-actions">
+    <% if row.pending %>
+      <%= button_to "Send pending", feed_send_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn we-fp-btn-primary", form: { class: "we-pub-form" } %>
+      <%= button_to "Drop pending", feed_drop_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn", form: { class: "we-pub-form" } %>
+    <% else %>
+      <%= button_to "Publish", feed_publish_admin_software_path(software), params: { feed: feed.key }, class: "we-fp-btn we-fp-btn-primary", disabled: row.reason.present?, form: { class: "we-pub-form" } %>
+    <% end %>
+  </div>
+</div>

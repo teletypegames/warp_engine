@@ -3,8 +3,6 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
 
   menu false
 
-  belongs_to :software
-
   batch_action :destroy, confirm: "Delete the selected records?" do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
     redirect_to collection_path, notice: "Deleted."
