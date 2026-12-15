@@ -1,0 +1,13 @@
+render "warp_engine/admin/software_tabs", software: resource, current: "feeds"
+
+feeds = WarpEngine::Feeds.publishing
+para "No feed publishes to a store.", class: "we-muted we-empty" if feeds.empty?
+
+feeds.each do |feed|
+  publishing = WarpEngine::Feeds::PublishingService.new
+  panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
+    render "warp_engine/admin/software_feed", feed: feed, software: resource,
+                                              deliveries: publishing.software_deliveries(feed: feed, software: resource),
+                                              result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
+  end
+end

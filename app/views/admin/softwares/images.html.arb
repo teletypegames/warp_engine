@@ -1,0 +1,19 @@
+render "warp_engine/admin/software_tabs", software: resource, current: "images"
+
+active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "images"), html: { method: :put, multipart: true } do |f|
+  f.inputs "Images" do
+    f.has_many :software_images, allow_destroy: true, new_record: true do |si|
+      img_hint = if si.object.image_id.present?
+        si.template.image_tag(WarpEngine::Catalog::Images.url_for(si.object.image_id), style: "max-height:80px;max-width:160px;object-fit:contain;margin-top:6px;").html_safe
+      end
+      si.input :image_id, as: :select, label: "Image",
+               collection: WarpEngine::Catalog::Images.select_options,
+               include_blank: "— select —",
+               hint: img_hint
+      si.input :file_upload, as: :file, label: "Upload new image"
+      si.input :is_default, as: :boolean
+      si.input :position, as: :number, input_html: { min: 0 }
+    end
+  end
+  f.actions
+end
