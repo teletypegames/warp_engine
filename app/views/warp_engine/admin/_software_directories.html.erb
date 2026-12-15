@@ -1,5 +1,5 @@
 <div class="we-fp">
-  <%= form_with model: software, scope: :software, url: admin_software_path(software, tab: "feeds"), method: :put, class: "we-fp-stack" do |f| %>
+  <%= form_with model: software, scope: :software, url: admin_software_path(software, tab: "feeds", feed: "directories"), method: :put, class: "we-fp-stack" do |f| %>
     <label class="we-fp-stack">
       <span class="we-fp-h">Directory name</span>
       <%= f.text_field :directory_name, id: nil, placeholder: software.name.upcase %>

@@ -1,19 +1,29 @@
 render "warp_engine/admin/software_tabs", software: resource, current: "feeds"
 
-directories = WarpEngine::Admin::SoftwareTabs.directories(resource.platform)
-if directories.any?
-  panel "Directories" do
-    render "warp_engine/admin/software_directories", software: resource, directories: directories
+sections = WarpEngine::Admin::SoftwareTabs.feed_sections(resource)
+current = sections.find { |section| section.key == params[:feed].to_s } || sections.first
+
+if current.nil?
+  para "No feed has metadata of its own for a software.", class: "we-muted we-empty"
+else
+  nav class: "we-tabs we-subtabs" do
+    sections.each do |section|
+      attributes = { href: feeds_admin_software_path(resource, feed: section.key), class: "we-tab" }
+      attributes.merge!(class: "we-tab we-tab-active", "aria-current": "page") if section == current
+      a section.label, **attributes
+    end
   end
-end
 
-feeds = WarpEngine::Admin::SoftwareTabs.feeds
-para "No feed has metadata of its own for a software.", class: "we-muted we-empty" if feeds.empty? && directories.empty?
-
-feeds.each do |feed|
-  panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
-    render "warp_engine/admin/software_feed", feed: feed, software: resource,
-                                              deliveries: (WarpEngine::Feeds::PublishingService.new.software_deliveries(feed: feed, software: resource) if feed.class.publishing?),
-                                              result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
+  if current.key == WarpEngine::Admin::SoftwareTabs::DIRECTORIES
+    panel "Directories" do
+      render "warp_engine/admin/software_directories", software: resource, directories: WarpEngine::Admin::SoftwareTabs.directories(resource.platform)
+    end
+  else
+    feed = WarpEngine::Admin::SoftwareTabs.feeds.find { |candidate| candidate.key == current.key }
+    panel feed.key do
+      render "warp_engine/admin/software_feed", feed: feed, software: resource,
+                                                deliveries: (WarpEngine::Feeds::PublishingService.new.software_deliveries(feed: feed, software: resource) if feed.class.publishing?),
+                                                result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
+    end
   end
 end

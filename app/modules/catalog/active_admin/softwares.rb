@@ -223,9 +223,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   member_action :feed_metadata, method: :post do
     WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: metadata_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
-    redirect_to feeds_admin_software_path(resource), notice: "#{params[:feed]} metadata saved."
+    redirect_to feeds_admin_software_path(resource, feed: params[:feed]), notice: "#{params[:feed]} metadata saved."
   rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
-    redirect_to feeds_admin_software_path(resource), alert: e.message
+    redirect_to feeds_admin_software_path(resource, feed: params[:feed]), alert: e.message
   end
 
   member_action :feed_publish, method: :post do
@@ -282,7 +282,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     private
 
     def tab_path(tab)
-      WarpEngine::Admin::SoftwareTabs.member?(tab) ? url_for(action: tab, id: resource.id, only_path: true) : admin_software_path(resource)
+      return admin_software_path(resource) unless WarpEngine::Admin::SoftwareTabs.member?(tab)
+
+      url_for(action: tab, id: resource.id, feed: params[:feed].presence, only_path: true)
     end
 
     def tab_template(tab)

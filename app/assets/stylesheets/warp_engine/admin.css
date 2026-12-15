@@ -114,3 +114,5 @@
 .we-fp-state-published { border-color: var(--we-accent); color: var(--we-accent); }
 .we-fp-state-outdated, .we-fp-state-pending { border-color: var(--we-warn); color: var(--we-warn); }
 .we-fp-state-refused { color: var(--we-subtle); }
+.we-subtabs { margin-top: -8px; }
+.we-subtabs .we-tab { padding: 5px 12px; font-size: 13px; font-family: var(--we-mono); }

@@ -18,6 +18,9 @@ module WarpEngine
       # The key of the Feed metadata tab.
       FEEDS = "feeds".freeze
 
+      # The key of the Directories section of the Feed metadata tab.
+      DIRECTORIES = "directories".freeze
+
       module_function
 
       # Returns the additional resources of the softwares, each with a tab.
@@ -47,6 +50,15 @@ module WarpEngine
         Feeds.all.select { |feed| feed.is_a?(Feeds::Directory) && (platform.nil? || feed.platform == platform.to_s) }
       rescue ConfigurationError
         []
+      end
+
+      # Returns the sections of +software+'s Feed metadata tab as a Tab list,
+      # each on its own address (<tt>/admin/softwares/:id/feeds?feed=KEY</tt>):
+      # Directories when a directory takes the software's platform, then one
+      # a feed (#feeds), named by its key.
+      def feed_sections(software)
+        sections = directories(software.platform).any? ? [ Tab.new(key: DIRECTORIES, label: "Directories") ] : []
+        sections + feeds.map { |feed| Tab.new(key: feed.key, label: feed.key) }
       end
 
       # Returns the Tab list of +software+'s page, in order.
