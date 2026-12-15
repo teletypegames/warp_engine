@@ -1,8 +1,8 @@
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # Background job that carries out one line of a partner store's delivery
-      # log (WarpEngine::Feeds::PartnerStore::DeliveryService); retried on
+      # log (WarpEngine::Feeds::Indie2go::DeliveryService); retried on
       # network errors.
       class DeliveryJob < ApplicationJob
         queue_as :default
@@ -15,7 +15,7 @@ module WarpEngine
         def perform(feed_key, line_id)
           feed = Feeds[feed_key]
           line = FeedDeliveryRepository.find_by(id: line_id)
-          return unless feed.is_a?(PartnerStore) && line
+          return unless feed.is_a?(Indie2go) && line
 
           DeliveryService.new.deliver(feed: feed, line: line)
         end

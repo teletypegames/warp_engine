@@ -3,7 +3,7 @@ require "digest"
 
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # The web build of a release as a partner store takes it: one ZIP with
       # an +index.html+ at its root. A platform the feed sends as +html+ has
       # it already (the release's <tt>.html.zip</tt>); one sent as
@@ -14,7 +14,7 @@ module WarpEngine
       # and a bare <tt>runtime/x.js</tt> is not a path to the browser
       # (WarpEngine::Platform::Runtime::Template).
       class Artifact
-        # The feed (WarpEngine::Feeds::PartnerStore) and the
+        # The feed (WarpEngine::Feeds::Indie2go) and the
         # WarpEngine::Catalog::Release the artifact is of.
         attr_reader :feed, :release
 

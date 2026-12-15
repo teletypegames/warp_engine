@@ -128,13 +128,6 @@ module WarpEngine
       #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
       def storefront(key, **options) = @config.storefront(key, **options)
 
-      # Declares a feed metadata schema; see WarpEngine::Configuration#feed_schema.
-      #
-      #   feed_schema :indie2go do
-      #     field :genre, enum: %w[puzzle rpg], required: true
-      #   end
-      def feed_schema(key, &) = @config.feed_schema(key, &)
-
       # Declares the rule of an audience; see WarpEngine::Configuration#audience.
       #
       #   audience :public, deny: %w[status:demo]

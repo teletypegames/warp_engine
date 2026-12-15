@@ -2,11 +2,11 @@ require "securerandom"
 
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # Carries out one line of a partner store's delivery log
       # (WarpEngine::Feeds::FeedDelivery): a publish or an image change sends
       # the release in three calls under one +transaction_id+
-      # (WarpEngine::Feeds::PartnerStore::Client), then keeps what is up
+      # (WarpEngine::Feeds::Indie2go::Client), then keeps what is up
       # (WarpEngine::Feeds::FeedPublication) and the store link
       # (WarpEngine::Catalog::SoftwareLink of the feed's storefront); a removal
       # takes the link and the publication away.

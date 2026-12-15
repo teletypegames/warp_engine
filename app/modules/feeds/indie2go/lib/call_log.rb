@@ -2,7 +2,7 @@ require "json"
 
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # Writes what a partner store feed does to the Rails log, one JSON
       # object per line after the MARK, for a log collector (Loki) and a
       # dashboard: +partner_call+ for every HTTP call of the partner API (the
@@ -10,10 +10,10 @@ module WarpEngine
       # +partner_delivery+ for every finished line of the delivery log. The
       # API key is never written.
       #
-      #   [warp_engine.partner_store] {"event":"partner_call","feed":"indie2go","endpoint":"/warp-engine/image","status":422,...}
+      #   [warp_engine.indie2go] {"event":"partner_call","feed":"indie2go","endpoint":"/warp-engine/image","status":422,...}
       module CallLog
         # What every line starts with; a log query filters on it.
-        MARK = "[warp_engine.partner_store]".freeze
+        MARK = "[warp_engine.indie2go]".freeze
 
         # The longest piece of a partner's answer it writes, in characters.
         ANSWER_LENGTH = 500

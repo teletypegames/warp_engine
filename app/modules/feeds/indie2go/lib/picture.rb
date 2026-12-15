@@ -1,6 +1,6 @@
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # A picture of the catalog as a partner store takes it: PNG, JPEG or
       # WebP go as they are, a GIF goes as a PNG of its first frame
       # (transparency and interlacing kept), anything else is refused. A PNG

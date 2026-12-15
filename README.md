@@ -1657,7 +1657,7 @@ from its capabilities, and one type may have several:
 | `sync` | | | ✓ | ✓ | trusted |
 | `forks` | | ✓ | ✓ | ✓ | public |
 | `activity_pub` | | ✓ | ✓ | ✓ | public |
-| `partner_store` | | | ✓ | | trusted |
+| `indie2go` | | | ✓ | | trusted |
 
 - *Static* writes files when the catalog changes (`Feeds::Static#sync!`); *dynamic* answers on
   routes it draws (`Feeds::Dynamic`); *pushing* delivers catalog events to recipients
@@ -2243,7 +2243,8 @@ its own account of who fetched what without reaching into `DownloadService`.
 ## Partner stores
 
 A partner store is a store somewhere else that takes our titles through its own upload API.
-Three things work together, and none of them knows a particular store.
+Store links and feed metadata know no particular store; the one store feed the engine has is
+`indie2go`.
 
 **Store links.** A software link is a plain `link` or a `store` link naming a declared
 storefront. The catalog API gives every link its `kind` and `storefront`, and the vocabulary
@@ -2254,50 +2255,46 @@ storefront :tic80,    label: "TIC-80.com", url: "https://tic80.com"
 storefront :indie2go, label: "Indie 2 Go", url: "https://indie2go.com"
 ```
 
-A publish may name them (`"storefronts": { "tic80": "https://tic80.com/play?cart=1" }`); a
-partner store feed writes its own after a successful send.
+A publish may name them (`"storefronts": { "tic80": "https://tic80.com/play?cart=1" }`); the
+`indie2go` feed writes its own after a successful send.
 
-**Feed metadata.** A store asks for fields the catalog does not have. `feed_schema` declares
-them: a field is `string` (default), `text`, `boolean`, `integer`, `enum:`, `array:` or a
-nested `object` (a block), with `required:`, `required_if:` (required when the boolean field
-named there is `true`), `default:` and `limit:`. `map` fills a field
-from the software: an attribute (`:title`), `"tag:KEY"`, `"catalog_url"`, `"notes"`, with an
-optional block that converts the value. The rest is the feed's own metadata, kept per
-software and feed; it is edited on the *Feed metadata* tab of the software's admin page, set by
+**Feed metadata.** A feed may ask for fields the catalog does not have; its type decides
+which, not the host. A field is `string`, `text`, `boolean`, `integer`, an enum, an array of
+values or a nested object, `required` or `requiredIf` a boolean field beside it, with a
+`default` and a `limit`. Some fields are mapped from the software (an attribute or a tag);
+the rest is the feed's own metadata, kept per software and feed; it is edited on the *Feed
+metadata* tab of the software's admin page, set by
 `PUT /api/admin/v2/feeds/KEY/softwares/NAME/metadata`, or sent with a publish
 (`"feeds": { "indie2go": { "genre": "puzzle" } }`). Saved values win over mapped ones, mapped
-ones over defaults. A feed type may bring its own schema: `assembly64` (`name`, `group`,
-`category`, `year`) and `activity_pub` (`hashtags`, extra words for the software's posts;
-`summary`, its `%{summary}` instead of the release notes or the description) have one, and a
-`schema:` option names another instead.
+ones over defaults. `GET` on the same path gives the schema with the mapped fields. The types
+with a schema:
 
-```ruby
-feed_schema :indie2go do
-  field :genre, enum: %w[action puzzle platform], required: true
-  field :genai, type: :boolean, required: true
-  field :content, required: true do
-    field :violence, enum: %w[none mild], default: "none"
-  end
-  map :genai, from: "tag:content" do |content|
-    %w[ai_generated ai_assisted].include?(content)
-  end
-end
-```
+- `assembly64`: `name`, `group`, `category`, `year`.
+- `activity_pub`: `hashtags` (extra words for the software's posts) and `summary` (its
+  `%{summary}` instead of the release notes or the description).
+- `indie2go`: the fields Indie 2 Go's `/warp-engine/metadata` takes — `title` (mapped
+  from the title), `short_hu`, `short_en` (mapped from the description), `genre`, `genai`
+  (mapped from the host's `content` tag when it has one: `ai_generated` and `ai_assisted`
+  are `true`) and `genai_note`, `cloud_save`, `release_mode`, `demo` (mapped from the
+  `status` tag), `platforms`, `mobile`, `orientation`, `controls` and the `content` ratings
+  (`violence`, `blood`, `sex`, `language`, `fear`, `drugs`, `gambling`, `hate`, `extremism`,
+  `purchases`, `limited`, `lootbox`, `crypto`, `daily`, `chat`, `location`, `data`, `links`,
+  `ai_runtime`; each defaults to its mildest value).
 
-**The `partner_store` feed.** A pushing, trusted feed that sends a title in three POST calls
+**The `indie2go` feed.** Sends a title to [Indie 2 Go](https://indie2go.com) (`base_url`,
+default `https://indie2go.com`), a pushing, trusted feed that sends a title in three POST calls
 under one `transaction_id`: `/warp-engine/metadata` (the composed metadata, the catalog URL
 and the release with its version, changelog from the release notes, the ZIP's size and
 SHA-256), `/warp-engine/image` (the cover, then up to 8 screenshots) and
 `/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF is sent as a
 PNG of its first frame, another type fails the send. `picture_min_size: [ 320, 180 ]` scales a
-smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. `picture_min_size: [ 320, 180 ]` scales a
 smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. Every call overwrites what the store had; the API key
 goes in a Bearer header.
 
 ```ruby
-feed :indie2go, type: :partner_store,
-                base_url: "https://indie2go.com", api_key: Rails.configuration.x.indie2go.api_key,
-                storefront: :indie2go, schema: :indie2go,
+feed :indie2go, type: :indie2go,
+                api_key: Rails.configuration.x.indie2go.api_key,
+                storefront: :indie2go,
                 allowed_tags: %w[publish_indie2go:true],
                 ready_platforms: { tic80: :runtime_bundle, phaser: :html },
                 publish: :manual
@@ -2318,11 +2315,11 @@ feed :indie2go, type: :partner_store,
   Admin API has `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
 - A title the feed's `allowed_tags` / `denied_tags` keep out is never sent nor held, in
   either mode.
-- Every partner call and every finished send is a JSON line of the Rails log after
-  `[warp_engine.partner_store]` (`event` `partner_call`: endpoint, ids, HTTP status, the
+- Every call to the store and every finished send is a JSON line of the Rails log after
+  `[warp_engine.indie2go]` (`event` `partner_call`: endpoint, ids, HTTP status, the
   partner's error and field, time, bytes, the refused answer; `partner_delivery`: the
   line's state and message, the transaction). The API key is never written. A log
-  collector can parse it: `|= "[warp_engine.partner_store]" | pattern "<_>[warp_engine.partner_store] <payload>" | line_format "{{.payload}}" | json`.
+  collector can parse it: `|= "[warp_engine.indie2go]" | pattern "<_>[warp_engine.indie2go] <payload>" | line_format "{{.payload}}" | json`.
 - Every send is a line of the feed delivery log; a failed one keeps the store's HTTP status
   and message and can be sent again.
 
@@ -3131,6 +3128,20 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 13.0
+
+The `partner_store` feed type is `indie2go` now (`WarpEngine::Feeds::Indie2go`): it is Indie
+2 Go's, and the fields it asks for are the engine's, not the host's. In the initializer:
+
+- `feed :indie2go, type: :partner_store` becomes `feed :indie2go, type: :indie2go`; the
+  `base_url` may go (default `https://indie2go.com`), and an API key alone switches it on.
+- Delete the `feed_schema` block and the feed's `schema:` option: `feed_schema` is gone from
+  the configuration, and an unknown option fails the boot. Saved metadata stays (it is kept
+  by feed key).
+- The log lines are `[warp_engine.indie2go]` instead of `[warp_engine.partner_store]`; the
+  events (`partner_call`, `partner_delivery`) stay. Update the log queries.
+- The feed's descriptor has no `schema` key.
 
 ## Upgrading to 12.7
 

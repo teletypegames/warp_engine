@@ -1,14 +1,13 @@
 module WarpEngine
   module Feeds
-    # The metadata a partner asks for, declared by the host
-    # (WarpEngine::Configuration#feed_schema) and named by a feed's +schema+
-    # option: its fields (Field) and how each is mapped from the catalog
+    # The metadata a feed type asks for (Base.builtin_metadata_schema): its
+    # fields (Field) and how each is mapped from the catalog
     # (Mapping). What a field has no mapping for comes from the feed's own
     # metadata of the software (WarpEngine::Feeds::SoftwareMetadata); an own
     # value also wins over a mapped one. WarpEngine::Feeds::MetadataComposer
     # puts the two together and checks the result against the schema.
     #
-    #   feed_schema :indie2go do
+    #   MetadataSchema.build(:indie2go) do
     #     field :title, required: true, limit: 60
     #     field :genre, enum: %w[puzzle rpg], required: true
     #     field :controls, array: %w[keyboard mouse touch gamepad], required: true
@@ -109,9 +108,6 @@ module WarpEngine
           builder.instance_eval(&block) if block
           new(key.to_s, builder.fields.freeze, builder.mappings.freeze)
         end
-
-        # Returns the schema named +key+, or +nil+.
-        def find(key) = key.nil? ? nil : WarpEngine.config.feed_schemas[key.to_s]
       end
 
       # The schema key, its fields (Field) and mappings (Mapping).

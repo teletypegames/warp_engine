@@ -12,7 +12,7 @@ module WarpEngine
   # [+sync+]         pushing, receiving; trusted (WarpEngine::Feeds::Sync)
   # [+forks+]        dynamic, pushing, receiving; public (WarpEngine::Feeds::Forks)
   # [+activity_pub+] dynamic, pushing, receiving; public (WarpEngine::Feeds::ActivityPub)
-  # [+partner_store+] pushing, publishing; trusted (WarpEngine::Feeds::PartnerStore)
+  # [+indie2go+]     pushing, publishing; trusted (WarpEngine::Feeds::Indie2go)
   #
   # The format feeds take three layers on the way out:
   #
@@ -28,7 +28,7 @@ module WarpEngine
   # [+directory+]  WarpEngine::Feeds::Directory, a folder with an INDEX.TXT (static)
   # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
   #                C64 Ultimate browses (dynamic)
-  # [+partner_store+] WarpEngine::Feeds::PartnerStore, a partner store that takes
+  # [+indie2go+]   WarpEngine::Feeds::Indie2go, the Indie 2 Go store that takes
   #                titles through its three-endpoint API (pushing, publishing)
   # [+rss+]        WarpEngine::Feeds::Rss, Atom feeds of the releases and the
   #                new software (dynamic)
@@ -60,7 +60,7 @@ module WarpEngine
       "directory"     => "WarpEngine::Feeds::Directory",
       "assembly64"    => "WarpEngine::Feeds::Assembly64",
       "rss"           => "WarpEngine::Feeds::Rss",
-      "partner_store" => "WarpEngine::Feeds::PartnerStore"
+      "indie2go"      => "WarpEngine::Feeds::Indie2go"
     }.freeze
 
     # The feed types that exist once per host, by type name: their settings

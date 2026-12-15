@@ -4,7 +4,7 @@ require "digest"
 
 module WarpEngine
   module Feeds
-    class PartnerStore
+    class Indie2go
       # The HTTP side of the partner API: the three calls of one send, with
       # the feed's API key as a bearer token and no +Origin+ header.
       #
@@ -36,7 +36,7 @@ module WarpEngine
         # The answer of a call: its HTTP +status+ and its JSON +body+ (a Hash).
         Answer = ::Data.define(:status, :body)
 
-        # [feed] the WarpEngine::Feeds::PartnerStore whose +base_url+ and +api_key+ it uses
+        # [feed] the WarpEngine::Feeds::Indie2go whose +base_url+ and +api_key+ it uses
         def initialize(feed)
           @feed = feed
         end

@@ -4,7 +4,7 @@ module WarpEngine
     # titles up at a partner store and keeps track of them: what is up
     # (WarpEngine::Feeds::FeedPublication), a Publish page in the admin and the
     # Admin API to send titles by hand (WarpEngine::Feeds::PublishingService),
-    # the metadata the partner asks for (+schema+, WarpEngine::Feeds::MetadataSchema)
+    # the metadata the partner asks for (Base#metadata_schema)
     # and whether a publish goes out by itself or waits for the admin.
     #
     # Options it reads:
@@ -13,7 +13,6 @@ module WarpEngine
     #               +manual+ (it waits as a +pending+ line of the delivery
     #               log until the admin sends it); the admin may override it
     #               (WarpEngine::Feeds::FeedSetting)
-    # [schema]      the key of a WarpEngine::Configuration#feed_schema
     # [catalog_url] the address of a software's page here, with
     #               <tt>%{name}</tt>; default the site URL's <tt>/catalog/%{name}</tt>
     module Publishing
@@ -58,9 +57,6 @@ module WarpEngine
       def check_publishing!
         mode = configured_publish_mode
         raise ConfigurationError, "#{key}: publish must be auto or manual, not #{mode}" unless FeedSetting::PUBLISH_MODES.include?(mode)
-        return if options[:schema].nil? || MetadataSchema.find(options[:schema])
-
-        raise ConfigurationError, "#{key}: unknown feed schema #{options[:schema]}"
       end
     end
   end

@@ -1,14 +1,14 @@
 module WarpEngine
   module Feeds
-    # A partner store that takes titles through the WarpEngine partner API: a
-    # store elsewhere implements three endpoints under its +base_url+ and this
-    # feed sends a release to it in three calls grouped by one
-    # +transaction_id+ (WarpEngine::Feeds::PartnerStore::Client):
+    # The Indie 2 Go store (https://indie2go.com), which takes titles through
+    # its partner API: three endpoints under +base_url+ (default
+    # DEFAULT_BASE_URL), and this feed sends a release to it in three calls grouped by one
+    # +transaction_id+ (WarpEngine::Feeds::Indie2go::Client):
     #
     # [<tt>POST /warp-engine/metadata</tt>] the game and its release, a JSON object:
     #                                       +external_id+ (the software name),
-    #                                       +transaction_id+, the schema's fields
-    #                                       (WarpEngine::Feeds::MetadataSchema),
+    #                                       +transaction_id+, the fields Indie 2 Go
+    #                                       asks for (Indie2go.builtin_metadata_schema),
     #                                       +catalog_url+ and +release+
     # [<tt>POST /warp-engine/image</tt>]    the cover and the screenshots, one per call
     # [<tt>POST /warp-engine/artifact</tt>] the web build as a ZIP with an +index.html+
@@ -19,43 +19,91 @@ module WarpEngine
     # (WarpEngine::Catalog::SoftwareLink). A removal takes the link and the
     # publication away; the partner API has no removal of its own.
     #
-    # A partner store is pushing and publishing (WarpEngine::Feeds::Publishing):
+    # The feed is pushing and publishing (WarpEngine::Feeds::Publishing):
     # +publish: :manual+ makes every send wait for the admin. It is for a
     # partner the host set up, so its audience is +trusted+.
     #
-    #   feed :indie2go, type: :partner_store,
-    #     base_url:        "https://indie2go.com",
+    #   feed :indie2go, type: :indie2go,
     #     api_key:         ENV["INDIE2GO_API_KEY"],
     #     storefront:      :indie2go,
-    #     schema:          :indie2go,
     #     allowed_tags:    %w[publish_indie2go:true],
     #     ready_platforms: { tic80: :runtime_bundle, phaser: :html },
     #     picture_min_size: [ 320, 180 ],
     #     publish:         :manual
-    class PartnerStore < Base
+    class Indie2go < Base
       include Pushing
       include Publishing
 
       # The forms a ready platform's web build is sent in: +html+ (its
       # <tt>.html.zip</tt> as it is) or +runtime_bundle+ (the web runtime, the
-      # payload and a filled-in page, WarpEngine::Feeds::PartnerStore::Artifact).
+      # payload and a filled-in page, WarpEngine::Feeds::Indie2go::Artifact).
       BUNDLES = %w[html runtime_bundle].freeze
 
-      # The options a partner store takes.
-      OPTIONS = %i[base_url api_key storefront schema ready_platforms allowed_tags denied_tags publish origins catalog_url picture_min_size].freeze
+      # The address of the store when the +base_url+ option is not given.
+      DEFAULT_BASE_URL = "https://indie2go.com".freeze
+
+      # The genres of the +genre+ field.
+      GENRES = %w[akcio horror kaland strategia puzzle platform roguelike scifi nyugodt verseny rpg tuleles szimulator ritmus].freeze
+
+      # The content ratings of the +content+ field: rating to its
+      # values, the first one the default.
+      CONTENT_RATINGS = {
+        violence: %w[none mild fantasy realistic brutal], blood: %w[none cartoon realistic gore],
+        sex: %w[none nudity suggestive erotic explicit sexual_violence], language: %w[none mild strong],
+        fear: %w[none scary horror intense], drugs: %w[none shown glorified reward], gambling: %w[none theme casino real_money],
+        hate: %w[none incite], extremism: %w[none historic glorify], purchases: %w[none yes], limited: %w[no yes],
+        lootbox: %w[none paid tradable social_casino], crypto: %w[no yes], daily: %w[none reward lost],
+        chat: %w[none preset moderated open], location: %w[no yes], data: %w[no yes], links: %w[no yes],
+        ai_runtime: %w[no yes]
+      }.freeze
+
+      # The options the feed takes.
+      OPTIONS = %i[base_url api_key storefront ready_platforms allowed_tags denied_tags publish origins catalog_url picture_min_size].freeze
 
       class << self
-        # Returns +partner_store+.
-        def type_name = "partner_store"
+        # Returns +indie2go+.
+        def type_name = "indie2go"
 
         # Returns +:trusted+: a partner the host set up.
         def audience = :trusted
+
+        # Returns the schema of the metadata Indie 2 Go takes: the
+        # title and the short descriptions, the +genre+ (GENRES), whether
+        # generative AI was used (+genai+, mapped from the +content+ tag when
+        # the host has one) and its note, the release mode, +demo+ (mapped
+        # from the +status+ tag), the platforms, mobile, orientation and
+        # controls, and the +content+ ratings (CONTENT_RATINGS).
+        def builtin_metadata_schema
+          @builtin_metadata_schema ||= MetadataSchema.build(type_name) do
+            field :title,        required: true, limit: 60
+            field :short_hu,     type: :text, required: true, limit: 300
+            field :short_en,     type: :text, limit: 300
+            field :genre,        enum: GENRES, required: true
+            field :genai,        type: :boolean, required: true
+            field :genai_note,   type: :text, limit: 500, required_if: :genai
+            field :cloud_save,   type: :boolean, default: false
+            field :release_mode, enum: %w[free supportable], default: "free", required: true
+            field :demo,         type: :boolean, default: false
+            field :platforms,    array: %w[web], default: %w[web], required: true
+            field :mobile,       enum: %w[yes no], default: "no"
+            field :orientation,  enum: %w[landscape portrait any]
+            field :controls,     array: %w[keyboard mouse touch gamepad], required: true
+            field :content, required: true do
+              CONTENT_RATINGS.each { |name, values| field name, enum: values, default: values.first, required: true }
+            end
+            map :title, from: :title
+            map(:short_en, from: :desc) { |desc| desc.to_s.truncate(300) }
+            map(:genai, from: "tag:content") { |content| %w[ai_generated ai_assisted].include?(content) }
+            map(:demo, from: "tag:status") { |status| status == "demo" }
+          end
+        end
       end
 
-      # Returns the partner's base URL without a trailing slash.
-      def base_url = options[:base_url].to_s.chomp("/")
+      # Returns the store's base URL without a trailing slash: the +base_url+
+      # option, else DEFAULT_BASE_URL.
+      def base_url = (options[:base_url].presence || DEFAULT_BASE_URL).to_s.chomp("/")
 
-      # Returns the partner API key.
+      # Returns the Indie 2 Go API key.
       def api_key = options[:api_key].to_s
 
       # Returns the storefront key of the store links it writes, or +nil+.
@@ -63,7 +111,7 @@ module WarpEngine
 
       # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
       # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
-      # whole number, pixel for pixel (WarpEngine::Feeds::PartnerStore::Picture).
+      # whole number, pixel for pixel (WarpEngine::Feeds::Indie2go::Picture).
       def picture_min_size = options[:picture_min_size]&.map(&:to_i)
 
       # Returns the ready platforms as a Hash of platform name to bundle form (BUNDLES).
@@ -72,11 +120,11 @@ module WarpEngine
       # Returns the names of the ready platforms.
       def platforms = ready_platforms.keys
 
-      # Returns +true+ when a base URL and an API key are set.
-      def enabled? = base_url.present? && api_key.present?
+      # Returns +true+ when an API key is set.
+      def enabled? = api_key.present?
 
       # Checks the options. Raises ConfigurationError on an unknown option,
-      # platform, bundle, storefront, schema, publish mode, tag or origin.
+      # platform, bundle, storefront, publish mode, tag or origin.
       # Returns +self+.
       def validate!
         check_keys!(OPTIONS)
@@ -108,7 +156,7 @@ module WarpEngine
       end
 
       # Queues the delivery of +event+: a +queued+ line of the general
-      # delivery log and a WarpEngine::Feeds::PartnerStore::DeliveryJob.
+      # delivery log and a WarpEngine::Feeds::Indie2go::DeliveryJob.
       # Returns the line.
       def dispatch(event)
         line = FeedDeliveryRepository.create!(feed_key: key, direction: "outbound", recipient: base_url, status: "queued",
@@ -119,16 +167,16 @@ module WarpEngine
       end
 
       # Sends the line +record+ again: back to +queued+ and a new
-      # WarpEngine::Feeds::PartnerStore::DeliveryJob. Returns the line.
+      # WarpEngine::Feeds::Indie2go::DeliveryJob. Returns the line.
       def redeliver(record)
         record.update!(status: "queued", http_status: nil, message: nil)
         DeliveryJob.perform_later(key, record.id)
         record
       end
 
-      # Returns the Base#descriptor with +baseUrl+, +storefront+, +schema+ and the +publish+ mode.
+      # Returns the Base#descriptor with +baseUrl+, +storefront+ and the +publish+ mode.
       def descriptor
-        super.merge(baseUrl: base_url, storefront: storefront, schema: options[:schema]&.to_s, publish: publish_mode)
+        super.merge(baseUrl: base_url, storefront: storefront, publish: publish_mode)
       end
 
       # Returns the bundle form of +software+'s platform (BUNDLES), or +nil+ when it is not ready.

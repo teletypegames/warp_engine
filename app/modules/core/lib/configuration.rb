@@ -160,10 +160,6 @@ module WarpEngine
     # in declaration order, set by #storefront (default empty).
     attr_reader :storefronts
 
-    # The feed metadata schemas: a Hash of key to
-    # WarpEngine::Feeds::MetadataSchema, set by #feed_schema (default empty).
-    attr_reader :feed_schemas
-
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -210,7 +206,6 @@ module WarpEngine
       @tags                          = {}
       @audiences                     = {}
       @storefronts                   = {}
-      @feed_schemas                  = {}
       declare_builtin_tags
     end
 
@@ -400,22 +395,6 @@ module WarpEngine
       key = Catalog::Tags.checked_key(key, "storefront")
       position = @storefronts.key?(key) ? @storefronts[key].position : @storefronts.size + 1
       @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position)
-    end
-
-    # Declares (or replaces) the feed metadata schema +key+: the fields a
-    # partner asks for and how they are mapped from the catalog
-    # (WarpEngine::Feeds::MetadataSchema). A feed names it with its +schema+
-    # option.
-    #
-    #   config.feed_schema :indie2go do
-    #     field :genre, enum: %w[puzzle rpg], required: true
-    #     map :title, from: :title
-    #   end
-    #
-    # Returns the schema. Raises ArgumentError for a malformed key or field.
-    def feed_schema(key, &block)
-      key = Catalog::Tags.checked_key(key, "feed schema")
-      @feed_schemas[key] = Feeds::MetadataSchema.build(key, &block)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.

@@ -1,9 +1,9 @@
 require "rails_helper"
 require "zip"
 
-RSpec.describe WarpEngine::Feeds::PartnerStore::Artifact do
+RSpec.describe WarpEngine::Feeds::Indie2go::Artifact do
   let(:feed) do
-    WarpEngine::Feeds::PartnerStore.new(:partner, base_url: "https://partner.example", api_key: "k", ready_platforms: { tic80: :runtime_bundle })
+    WarpEngine::Feeds::Indie2go.new(:partner, base_url: "https://partner.example", api_key: "k", ready_platforms: { tic80: :runtime_bundle })
   end
   let(:software) { create(:software, name: "impostor", title: "Impostor", platform: "tic80") }
   let(:release) { create(:release, software: software, version: "1.0") }

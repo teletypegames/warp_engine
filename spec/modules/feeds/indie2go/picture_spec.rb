@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe WarpEngine::Feeds::PartnerStore::Picture do
+RSpec.describe WarpEngine::Feeds::Indie2go::Picture do
   let(:fixtures) { Rails.root.join("../fixtures/files/pictures").expand_path }
 
   it "turns an interlaced GIF with a transparent colour into the same PNG" do
@@ -44,8 +44,8 @@ RSpec.describe WarpEngine::Feeds::PartnerStore::Picture do
 
   it "refuses a type the store does not take and bytes that are no GIF" do
     Tempfile.create([ "picture", ".bmp" ]) do |file|
-      expect { described_class.open(file.path) { nil } }.to raise_error(WarpEngine::Feeds::PartnerStore::Client::Failure, /image\/bmp is not taken/)
+      expect { described_class.open(file.path) { nil } }.to raise_error(WarpEngine::Feeds::Indie2go::Client::Failure, /image\/bmp is not taken/)
     end
-    expect { described_class.new("not a gif").png }.to raise_error(WarpEngine::Feeds::PartnerStore::Client::Failure, "not a GIF")
+    expect { described_class.new("not a gif").png }.to raise_error(WarpEngine::Feeds::Indie2go::Client::Failure, "not a GIF")
   end
 end

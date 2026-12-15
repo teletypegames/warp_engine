@@ -2,13 +2,13 @@ require "rails_helper"
 require_relative "../../../support/tag_helpers"
 require "webmock/rspec"
 
-RSpec.describe WarpEngine::Feeds::PartnerStore do
+RSpec.describe WarpEngine::Feeds::Indie2go do
   include TagHelpers
   include ActiveJob::TestHelper
 
   let(:base) { "https://partner.example" }
   let(:definition) do
-    { key: "partner", type: "partner_store", base_url: base, api_key: "i2g_test", storefront: "partner", schema: "partner",
+    { key: "partner", type: "indie2go", base_url: base, api_key: "i2g_test", storefront: "partner",
       allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html }, picture_min_size: [ 320, 180 ], catalog_url: "https://we.example/catalog/%{name}" }
   end
   let(:html_dir) { Dir.mktmpdir }
@@ -18,19 +18,6 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
   before do
     WarpEngine.config.tag(:publish_partner, label: "Publish to partner", internal: true) { value "true", label: "Yes" }
     WarpEngine.config.storefront(:partner, label: "Partner", url: base)
-    WarpEngine.config.feed_schema(:partner) do
-      field :title, required: true, limit: 60
-      field :genre, enum: %w[puzzle szimulator], required: true
-      field :controls, array: %w[keyboard gamepad], required: true
-      field :genai, type: :boolean
-      field :content, required: true do
-        field :violence, enum: %w[none mild], default: "none"
-      end
-      map :title, from: :title
-      map :genai, from: "tag:content" do |value|
-        %w[ai_generated ai_assisted].include?(value)
-      end
-    end
     allow(WarpEngine.config).to receive_messages(feeds: [ definition ])
     File.write(File.join(html_dir, "index.html"), "<html></html>")
     WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: html_dir)
@@ -38,7 +25,6 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
 
   after do
     WarpEngine.config.storefronts.clear
-    WarpEngine.config.feed_schemas.clear
     FileUtils.rm_rf(html_dir)
   end
 
@@ -57,7 +43,7 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
 
   def fill_metadata
     WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software,
-                                                       data: { "genre" => "szimulator", "controls" => %w[keyboard gamepad], "content" => { "violence" => "none" } })
+                                                       data: { "short_hu" => "Nem egy impostor", "genre" => "szimulator", "controls" => %w[keyboard gamepad] })
   end
 
   it "validates and describes itself as a trusted, pushing, publishing feed" do
@@ -68,13 +54,18 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     expect(feed).to be_enabled
   end
 
-  it "refuses a picture_min_size that is not two sizes in pixels" do
-    expect { WarpEngine::Feeds::PartnerStore.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320 ])).validate! }
-      .to raise_error(WarpEngine::ConfigurationError, /picture_min_size/)
-    expect(WarpEngine::Feeds::PartnerStore.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320, 180 ])).picture_min_size).to eq([ 320, 180 ])
+  it "goes to indie2go.com without a base_url and is off without an API key" do
+    expect(described_class.new(:i2g, api_key: "k").base_url).to eq("https://indie2go.com")
+    expect(described_class.new(:i2g, {})).not_to be_enabled
   end
 
-  it "refuses an unknown storefront, schema, bundle or publish mode" do
+  it "refuses a picture_min_size that is not two sizes in pixels" do
+    expect { WarpEngine::Feeds::Indie2go.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320 ])).validate! }
+      .to raise_error(WarpEngine::ConfigurationError, /picture_min_size/)
+    expect(WarpEngine::Feeds::Indie2go.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320, 180 ])).picture_min_size).to eq([ 320, 180 ])
+  end
+
+  it "refuses an unknown storefront, option, bundle or publish mode" do
     [ { storefront: "nope" }, { schema: "nope" }, { ready_platforms: { phaser: :zip } }, { publish: :later } ].each do |change|
       allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(change) ])
       expect { WarpEngine::Feeds.validate! }.to raise_error(WarpEngine::ConfigurationError)
@@ -92,11 +83,21 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     expect(schema.problems({ "genai" => true, "genai_note" => "AI drew the sprites" })).to be_empty
   end
 
+  it "brings the partner API's schema" do
+    schema = feed.metadata_schema
+
+    expect(schema).to equal(described_class.builtin_metadata_schema)
+    expect(schema.mapped_names).to eq(%w[title short_en genai demo])
+    expect(schema.field(:genre).values).to eq(described_class::GENRES)
+    expect(schema.field(:content).fields.map(&:name)).to eq(described_class::CONTENT_RATINGS.keys.map(&:to_s))
+  end
+
   it "maps what it can and asks for the rest" do
     result = WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: software)
 
-    expect(result.data).to include("title" => "Definitely not an Impostor", "genai" => false, "content" => { "violence" => "none" })
-    expect(result.problems).to contain_exactly("genre is missing", "controls is missing")
+    expect(result.data).to include("title" => "Definitely not an Impostor", "genai" => false, "demo" => false, "platforms" => %w[web])
+    expect(result.data["content"]).to include("violence" => "none", "chat" => "none", "ai_runtime" => "no")
+    expect(result.problems).to contain_exactly("short_hu is missing", "genre is missing", "controls is missing")
     expect(feed.refusal(publish_event)).to include("genre is missing")
   end
 
@@ -188,13 +189,13 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     stub_request(:post, %r{\A#{base}/warp-engine/artifact}).to_return(status: 422, body: { ok: false, error: "sha256_mismatch" }.to_json)
     lines = []
     allow(Rails.logger).to receive(:info).and_wrap_original do |original, message = nil, &block|
-      lines << message if message.to_s.start_with?(WarpEngine::Feeds::PartnerStore::CallLog::MARK)
+      lines << message if message.to_s.start_with?(WarpEngine::Feeds::Indie2go::CallLog::MARK)
       original.call(message, &block)
     end
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
-    entries = lines.map { |line| JSON.parse(line.delete_prefix(WarpEngine::Feeds::PartnerStore::CallLog::MARK)) }
+    entries = lines.map { |line| JSON.parse(line.delete_prefix(WarpEngine::Feeds::Indie2go::CallLog::MARK)) }
     calls = entries.select { |entry| entry["event"] == "partner_call" }
     expect(calls.map { |call| [ call["endpoint"], call["status"], call["ok"] ] })
       .to eq([ [ "/warp-engine/metadata", 200, true ], [ "/warp-engine/artifact", 422, false ] ])
@@ -230,7 +231,7 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
   it "fails the line, not the job, when the send breaks on our side" do
     stub_partner
     fill_metadata
-    allow(WarpEngine::Feeds::PartnerStore::Client).to receive(:new).and_raise(NoMethodError, "boom")
+    allow(WarpEngine::Feeds::Indie2go::Client).to receive(:new).and_raise(NoMethodError, "boom")
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
