@@ -30,7 +30,7 @@ module WarpEngine
           line.update!(status: "failed", http_status: e.status, message: e.message.to_s[0, 512])
           log_delivery(feed, line)
         rescue StandardError => e
-          Rails.logger.error("#{CallLog::MARK} #{e.class}: #{e.message}\n#{Array(e.backtrace).first(10).join("\n")}")
+          Rails.logger.error("#{FeedLog.mark(Indie2go.type_name)} #{e.class}: #{e.message}\n#{Array(e.backtrace).first(10).join("\n")}")
           line.update!(status: "failed", message: "#{e.class}: #{e.message}"[0, 512])
           log_delivery(feed, line)
         end
@@ -38,9 +38,7 @@ module WarpEngine
         private
 
         def log_delivery(feed, line)
-          CallLog.write("partner_delivery", feed: feed.key, delivery_id: line.id, delivery_event: line.event, subject: line.subject,
-                                            software_id: line.software_id, status: line.status, http_status: line.http_status,
-                                            message: line.message, attempts: line.attempts, transaction_id: @transaction)
+          FeedLog.delivery(Indie2go.type_name, line, attempts: line.attempts, transaction_id: @transaction)
           line
         end
 

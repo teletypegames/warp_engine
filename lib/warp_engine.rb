@@ -126,7 +126,7 @@ module WarpEngine
       loader.tag = "warp_engine"
       loader.inflector.inflect(
         "dsl" => "DSL", "activity_pub_dsl" => "ActivityPubDSL", "additional_resource_dsl" => "AdditionalResourceDSL",
-        "admin_api_dsl" => "AdminApiDSL", "ci_dsl" => "CIDSL", "forks_dsl" => "ForksDSL", "local_dsl" => "LocalDSL",
+        "admin_api_dsl" => "AdminApiDSL", "ci_dsl" => "CIDSL", "forks_dsl" => "ForksDSL", "indie2go_dsl" => "Indie2goDSL", "local_dsl" => "LocalDSL",
         "schema_dsl" => "SchemaDSL", "sync_dsl" => "SyncDSL"
       )
       loader.push_dir(MODULES_DIR, namespace: WarpEngine)

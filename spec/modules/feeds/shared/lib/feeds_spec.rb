@@ -14,12 +14,12 @@ RSpec.describe WarpEngine::Feeds do
     feeds = described_class.validate!
 
     expect(feeds.map { |feed| [ feed.key, feed.type ] })
-      .to eq([ %w[wecp wecp], %w[sync sync], %w[forks forks], %w[activity_pub activity_pub], %w[c64 directory],
+      .to eq([ %w[wecp wecp], %w[sync sync], %w[forks forks], %w[activity_pub activity_pub], %w[indie2go indie2go], %w[c64 directory],
                %w[assembly64 assembly64] ])
     expect(feeds.map { |feed| feed.class.capabilities }).to eq([
-      %w[dynamic], %w[pushing receiving], %w[dynamic pushing receiving], %w[dynamic pushing receiving], %w[static], %w[dynamic]
+      %w[dynamic], %w[pushing receiving], %w[dynamic pushing receiving], %w[dynamic pushing receiving], %w[pushing publishing], %w[static], %w[dynamic]
     ])
-    expect(feeds.map(&:audience)).to eq(%i[public trusted public public public public])
+    expect(feeds.map(&:audience)).to eq(%i[public trusted public public trusted public public])
     expect(described_class["assembly64"].hosts).to eq(%w[a64.example.org])
   end
 
@@ -45,7 +45,7 @@ RSpec.describe WarpEngine::Feeds do
     configure
 
     expect(described_class).not_to be_any
-    expect(described_class.validate!.map(&:key)).to eq(%w[wecp sync forks activity_pub])
+    expect(described_class.validate!.map(&:key)).to eq(%w[wecp sync forks activity_pub indie2go])
   end
 
   {

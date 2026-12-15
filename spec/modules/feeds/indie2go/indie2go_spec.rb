@@ -7,9 +7,9 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
   include ActiveJob::TestHelper
 
   let(:base) { "https://partner.example" }
-  let(:definition) do
-    { key: "partner", type: "indie2go", base_url: base, api_key: "i2g_test", storefront: "partner",
-      allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html }, picture_min_size: [ 320, 180 ], catalog_url: "https://we.example/catalog/%{name}" }
+  let(:settings) do
+    { base_url: base, api_key: "i2g_test", allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html },
+      picture_min_size: [ 320, 180 ], catalog_url: "https://we.example/catalog/%{name}" }
   end
   let(:html_dir) { Dir.mktmpdir }
   let(:software) { create(:software, name: "impostor", title: "Definitely not an Impostor", platform: "phaser", tags: { "publish_partner" => "true" }) }
@@ -17,18 +17,26 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
   before do
     WarpEngine.config.tag(:publish_partner, label: "Publish to partner", internal: true) { value "true", label: "Yes" }
-    WarpEngine.config.storefront(:partner, label: "Partner", url: base)
-    allow(WarpEngine.config).to receive_messages(feeds: [ definition ])
+    WarpEngine::Feeds::Indie2go.declare_storefront(WarpEngine.config)
+    configure
     File.write(File.join(html_dir, "index.html"), "<html></html>")
     WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: html_dir)
   end
 
   after do
     WarpEngine.config.storefronts.clear
+    WarpEngine.config.indie2go = nil
     FileUtils.rm_rf(html_dir)
   end
 
-  def feed = WarpEngine::Feeds["partner"]
+  def configure(line_options = {}, **changes)
+    WarpEngine.config.indie2go = WarpEngine::Feeds::Indie2go::Configuration.new.tap do |config|
+      settings.merge(changes).each { |name, value| config.public_send(:"#{name}=", value) }
+    end
+    allow(WarpEngine.config).to receive_messages(feeds: [], singleton_feeds: { "indie2go" => { key: "indie2go", options: line_options } })
+  end
+
+  def feed = WarpEngine::Feeds["indie2go"]
 
   def publish_event = WarpEngine::Catalog::Event.publish(release: release, software: software, platform: "phaser")
 
@@ -47,29 +55,55 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
   end
 
   it "validates and describes itself as a trusted, pushing, publishing feed" do
-    expect(WarpEngine::Feeds.validate!.map(&:key)).to include("partner")
-    expect(feed.class.capabilities).to eq(%w[pushing])
+    expect(WarpEngine::Feeds.validate!.map(&:key)).to include("indie2go")
+    expect(feed.class.capabilities).to eq(%w[pushing publishing])
     expect(feed.class).to be_publishing
     expect(feed.audience).to eq(:trusted)
     expect(feed).to be_enabled
   end
 
   it "goes to indie2go.com without a base_url and is off without an API key" do
-    expect(described_class.new(:i2g, api_key: "k").base_url).to eq("https://indie2go.com")
-    expect(described_class.new(:i2g, {})).not_to be_enabled
+    configure(base_url: nil)
+    expect(feed.base_url).to eq("https://indie2go.com")
+    configure(api_key: nil)
+    expect(feed).not_to be_enabled
   end
 
   it "refuses a picture_min_size that is not two sizes in pixels" do
-    expect { WarpEngine::Feeds::Indie2go.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320 ])).validate! }
-      .to raise_error(WarpEngine::ConfigurationError, /picture_min_size/)
-    expect(WarpEngine::Feeds::Indie2go.new(:p, definition.except(:key, :type).merge(picture_min_size: [ 320, 180 ])).picture_min_size).to eq([ 320, 180 ])
+    configure(picture_min_size: [ 320 ])
+    expect { feed.validate! }.to raise_error(WarpEngine::ConfigurationError, /picture_min_size/)
+    configure(picture_min_size: [ 320, 180 ])
+    expect(feed.picture_min_size).to eq([ 320, 180 ])
   end
 
-  it "refuses an unknown storefront, option, bundle or publish mode" do
-    [ { storefront: "nope" }, { schema: "nope" }, { ready_platforms: { phaser: :zip } }, { publish: :later } ].each do |change|
-      allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(change) ])
+  it "refuses a setting on its feed line, an unknown bundle or publish mode" do
+    [ [ { api_key: "x" }, {} ], [ {}, { ready_platforms: { phaser: :zip } } ], [ {}, { publish: :later } ] ].each do |line_options, changes|
+      configure(line_options, **changes)
       expect { WarpEngine::Feeds.validate! }.to raise_error(WarpEngine::ConfigurationError)
     end
+  end
+
+  it "refuses to run without its storefront, and is off without an API key" do
+    WarpEngine.config.storefronts.clear
+    expect { feed.validate! }.to raise_error(WarpEngine::ConfigurationError, /storefront indie2go/)
+    configure(api_key: nil)
+    expect(feed).not_to be_enabled
+    expect(feed.validate!).to be_a(described_class)
+  end
+
+  it "takes its settings from the feed line's block and declares its storefront" do
+    WarpEngine.config.storefronts.clear
+    WarpEngine::Configuration::DSL.new(WarpEngine.config).feed(:indie2go, type: :indie2go) do
+      api_key "k"
+      ready_platforms tic80: :runtime_bundle
+      picture_min_size 320, 180
+      publish :manual
+    end
+
+    expect(WarpEngine.config.indie2go.to_options).to include(api_key: "k", ready_platforms: { tic80: :runtime_bundle }, picture_min_size: [ 320, 180 ], publish: :manual)
+    expect(WarpEngine::Catalog::Storefronts.find(:indie2go)).to have_attributes(label: "Indie 2 Go", url: "https://indie2go.com")
+  ensure
+    WarpEngine.config.singleton_feeds = {}
   end
 
   it "requires a field when the boolean beside it is true" do
@@ -119,17 +153,17 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     expect(WebMock).to have_requested(:post, "#{base}/warp-engine/artifact")
       .with(query: hash_including("external_id" => "impostor", "version" => "1.0"),
             headers: { "Content-Type" => "application/zip", "X-Content-SHA256" => sha256 })
-    publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("partner", software.id)
+    publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("indie2go", software.id)
     expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor")
     link = software.links.reload.find(&:store?)
-    expect(link).to have_attributes(storefront: "partner", url: "#{base}/game/impostor", label: "Partner")
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "succeeded", http_status: 200)
+    expect(link).to have_attributes(storefront: "indie2go", url: "#{base}/game/impostor", label: "Indie 2 Go")
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last).to have_attributes(status: "succeeded", http_status: 200)
   end
 
   it "holds a publish on a manual feed until the admin sends it" do
     stub_partner
     fill_metadata
-    allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(publish: :manual) ])
+    configure(publish: :manual)
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
     expect(WebMock).not_to have_requested(:post, "#{base}/warp-engine/metadata")
@@ -149,12 +183,12 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
     expect(WebMock).not_to have_requested(:post, "#{base}/warp-engine/metadata")
 
-    allow(WarpEngine.config).to receive_messages(feeds: [ definition.merge(publish: :manual) ])
+    configure(publish: :manual)
     WarpEngine::Feeds.dispatch(publish_event)
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.pending("partner")).to be_empty
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.pending("indie2go")).to be_empty
 
     row = WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: software)
-    expect(row).to have_attributes(state: "refused", reason: "impostor is not selected by partner: publish_partner:none is not allowed")
+    expect(row).to have_attributes(state: "refused", reason: "impostor is not selected by indie2go: publish_partner:none is not allowed")
     expect(WarpEngine::Feeds::PublishingService.new.publish(feed: feed, names: %w[impostor]).first).to have_attributes(queued: false)
   end
 
@@ -179,7 +213,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last)
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last)
       .to have_attributes(status: "failed", http_status: 422, message: "/warp-engine/metadata: content_incomplete (content)")
   end
 
@@ -189,20 +223,20 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     stub_request(:post, %r{\A#{base}/warp-engine/artifact}).to_return(status: 422, body: { ok: false, error: "sha256_mismatch" }.to_json)
     lines = []
     allow(Rails.logger).to receive(:info).and_wrap_original do |original, message = nil, &block|
-      lines << message if message.to_s.start_with?(WarpEngine::Feeds::Indie2go::CallLog::MARK)
+      lines << message if message.to_s.start_with?(WarpEngine::Feeds::FeedLog.mark("indie2go"))
       original.call(message, &block)
     end
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
-    entries = lines.map { |line| JSON.parse(line.delete_prefix(WarpEngine::Feeds::Indie2go::CallLog::MARK)) }
-    calls = entries.select { |entry| entry["event"] == "partner_call" }
+    entries = lines.map { |line| JSON.parse(line.delete_prefix(WarpEngine::Feeds::FeedLog.mark("indie2go"))) }
+    calls = entries.select { |entry| entry["event"] == "call" }
     expect(calls.map { |call| [ call["endpoint"], call["status"], call["ok"] ] })
       .to eq([ [ "/warp-engine/metadata", 200, true ], [ "/warp-engine/artifact", 422, false ] ])
-    expect(calls.first).to include("feed" => "partner", "external_id" => "impostor", "version" => "1.0", "remote_id" => "1234")
+    expect(calls.first).to include("feed" => "indie2go", "external_id" => "impostor", "version" => "1.0", "remote_id" => "1234")
     expect(calls.last).to include("error" => "sha256_mismatch", "answer" => { ok: false, error: "sha256_mismatch" }.to_json, "content_type" => "application/zip")
     expect(calls.map { |call| call["transaction_id"] }.uniq.size).to eq(1)
-    expect(entries.last).to include("event" => "partner_delivery", "status" => "failed", "http_status" => 422, "transaction_id" => calls.first["transaction_id"])
+    expect(entries.last).to include("event" => "delivery", "status" => "failed", "http_status" => 422, "transaction_id" => calls.first["transaction_id"])
     expect(lines.join).not_to include("i2g_test")
   end
 
@@ -221,7 +255,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "succeeded")
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last).to have_attributes(status: "succeeded")
     expect(sizes).to eq([ [ "image/png", true ] ])
     expect(a_request(:post, %r{/warp-engine/image\?.*kind=cover})).to have_been_made.once
   ensure
@@ -235,7 +269,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
 
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "failed", message: "NoMethodError: boom")
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last).to have_attributes(status: "failed", message: "NoMethodError: boom")
   end
 
   it "takes the store link away on a removal" do
@@ -246,7 +280,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     perform_enqueued_jobs { WarpEngine::Feeds.dispatch(WarpEngine::Catalog::Event.removal(software)) }
 
     expect(software.links.reload.select(&:store?)).to be_empty
-    expect(WarpEngine::Feeds::FeedPublicationRepository.find_for("partner", software.id)).to be_nil
+    expect(WarpEngine::Feeds::FeedPublicationRepository.find_for("indie2go", software.id)).to be_nil
   end
 
   it "keeps the internal tag out of the public catalog but lets the feed select on it" do
@@ -258,8 +292,8 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
   end
 
   it "takes the feed metadata of a publish" do
-    WarpEngine::Feeds::SoftwareMetadataService.new.record_publish(software: software, feeds: { "partner" => { "genre" => "puzzle", "bogus" => 1 }, "nope" => {} })
+    WarpEngine::Feeds::SoftwareMetadataService.new.record_publish(software: software, feeds: { "indie2go" => { "genre" => "puzzle", "bogus" => 1 }, "nope" => {} })
 
-    expect(WarpEngine::Feeds::SoftwareMetadataRepository.find_for("partner", software.id).values).to eq("genre" => "puzzle")
+    expect(WarpEngine::Feeds::SoftwareMetadataRepository.find_for("indie2go", software.id).values).to eq("genre" => "puzzle")
   end
 end

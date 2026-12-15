@@ -23,13 +23,18 @@ module WarpEngine
     # +publish: :manual+ makes every send wait for the admin. It is for a
     # partner the host set up, so its audience is +trusted+.
     #
-    #   feed :indie2go, type: :indie2go,
-    #     api_key:         ENV["INDIE2GO_API_KEY"],
-    #     storefront:      :indie2go,
-    #     allowed_tags:    %w[publish_indie2go:true],
-    #     ready_platforms: { tic80: :runtime_bundle, phaser: :html },
-    #     picture_min_size: [ 320, 180 ],
-    #     publish:         :manual
+    # One per host. Its settings are the +indie2go+ settings
+    # (WarpEngine::Feeds::Indie2go::Configuration), set in the block of its
+    # +feed+ line; the line also declares the +indie2go+ storefront unless
+    # the host did (STOREFRONT).
+    #
+    #   feed :indie2go, type: :indie2go do
+    #     api_key ENV["INDIE2GO_API_KEY"]
+    #     allowed_tags %w[publish_indie2go:true]
+    #     ready_platforms tic80: :runtime_bundle, phaser: :html
+    #     picture_min_size 320, 180
+    #     publish :manual
+    #   end
     class Indie2go < Base
       include Pushing
       include Publishing
@@ -39,8 +44,14 @@ module WarpEngine
       # payload and a filled-in page, WarpEngine::Feeds::Indie2go::Artifact).
       BUNDLES = %w[html runtime_bundle].freeze
 
-      # The address of the store when the +base_url+ option is not given.
+      # The address of the store when the +base_url+ setting is not given.
       DEFAULT_BASE_URL = "https://indie2go.com".freeze
+
+      # The storefront of the store links it writes.
+      STOREFRONT = "indie2go".freeze
+
+      # The label of STOREFRONT when the feed declares it.
+      STOREFRONT_LABEL = "Indie 2 Go".freeze
 
       # The genres of the +genre+ field.
       GENRES = %w[akcio horror kaland strategia puzzle platform roguelike scifi nyugodt verseny rpg tuleles szimulator ritmus].freeze
@@ -57,8 +68,8 @@ module WarpEngine
         ai_runtime: %w[no yes]
       }.freeze
 
-      # The options the feed takes.
-      OPTIONS = %i[base_url api_key storefront ready_platforms allowed_tags denied_tags publish origins catalog_url picture_min_size].freeze
+      # The options its +feed+ line takes; the rest is in its settings block.
+      OPTIONS = %i[origins].freeze
 
       class << self
         # Returns +indie2go+.
@@ -66,6 +77,15 @@ module WarpEngine
 
         # Returns +:trusted+: a partner the host set up.
         def audience = :trusted
+
+        # Returns the host's WarpEngine::Feeds::Indie2go::Configuration.
+        def config = WarpEngine.config.indie2go
+
+        # Declares STOREFRONT in the WarpEngine::Configuration +config+ unless
+        # the host declared it. Returns the storefront.
+        def declare_storefront(config)
+          config.storefronts[STOREFRONT] || config.storefront(STOREFRONT, label: STOREFRONT_LABEL, url: DEFAULT_BASE_URL)
+        end
 
         # Returns the schema of the metadata Indie 2 Go takes: the
         # title and the short descriptions, the +genre+ (GENRES), whether
@@ -99,15 +119,23 @@ module WarpEngine
         end
       end
 
+      # [key]     the feed key, +indie2go+ unless the +feed+ line names another
+      # [options] the options of the +feed+ line (OPTIONS); the settings
+      #           (Indie2go.config) come with them
+      def initialize(key = self.class.type_name, options = {})
+        @line_options = options.to_h.symbolize_keys
+        super(key, self.class.config.to_options.merge(@line_options))
+      end
+
       # Returns the store's base URL without a trailing slash: the +base_url+
-      # option, else DEFAULT_BASE_URL.
+      # setting, else DEFAULT_BASE_URL.
       def base_url = (options[:base_url].presence || DEFAULT_BASE_URL).to_s.chomp("/")
 
       # Returns the Indie 2 Go API key.
       def api_key = options[:api_key].to_s
 
-      # Returns the storefront key of the store links it writes, or +nil+.
-      def storefront = options[:storefront]&.to_s
+      # Returns the storefront key of the store links it writes (STOREFRONT).
+      def storefront = STOREFRONT
 
       # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
       # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
@@ -123,15 +151,16 @@ module WarpEngine
       # Returns +true+ when an API key is set.
       def enabled? = api_key.present?
 
-      # Checks the options. Raises ConfigurationError on an unknown option,
-      # platform, bundle, storefront, publish mode, tag or origin.
-      # Returns +self+.
+      # Checks the options and the settings. Raises ConfigurationError on an
+      # unknown option, platform, bundle, storefront, publish mode, tag or
+      # origin. Returns +self+.
       def validate!
-        check_keys!(OPTIONS)
+        unknown = @line_options.keys - OPTIONS
+        raise ConfigurationError, "#{key}: unknown option #{unknown.first}; the settings go in the feed's block" if unknown.any?
         check_platforms!(platforms)
         bad = ready_platforms.values - BUNDLES
         raise ConfigurationError, "#{key}: a ready platform is sent as #{BUNDLES.join(' or ')}, not #{bad.first}" if bad.any?
-        raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if storefront && !Catalog::Storefronts.exists?(storefront)
+        raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if enabled? && !Catalog::Storefronts.exists?(storefront)
         size = options[:picture_min_size]
         unless size.nil? || (size.is_a?(Array) && size.size == 2 && size.all? { |side| side.is_a?(Integer) && side.positive? })
           raise ConfigurationError, "#{key}: picture_min_size is [width, height] in pixels"

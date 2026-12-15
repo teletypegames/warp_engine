@@ -119,6 +119,9 @@ module WarpEngine
     # Replaces the WarpEngine::Feeds::ActivityPub::Configuration returned by #activity_pub.
     attr_writer :activity_pub
 
+    # Replaces the WarpEngine::Feeds::Indie2go::Configuration returned by #indie2go.
+    attr_writer :indie2go
+
     # The registered non-builtin platforms: a Hash of name to
     # WarpEngine::Platform::Registration, filled by #register_platform.
     attr_reader :platforms
@@ -436,6 +439,12 @@ module WarpEngine
     # defaults on first use.
     def activity_pub
       @activity_pub ||= Feeds::ActivityPub::Configuration.new
+    end
+
+    # Returns the WarpEngine::Feeds::Indie2go::Configuration, creating it with its
+    # defaults on first use.
+    def indie2go
+      @indie2go ||= Feeds::Indie2go::Configuration.new
     end
 
     # Returns +true+ when the user agent string +ua+ matches one of

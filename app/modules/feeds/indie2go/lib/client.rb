@@ -88,13 +88,13 @@ module WarpEngine
 
         def log_call(path, params, content_type, bytes, started, response, failure)
           body = response && parse(response.body)
-          CallLog.write("partner_call", feed: @feed.key, endpoint: path, external_id: params[:external_id], transaction_id: params[:transaction_id],
+          FeedLog.write(Indie2go.type_name, "call", feed: @feed.key, endpoint: path, external_id: params[:external_id], transaction_id: params[:transaction_id],
                                         version: params[:version], kind: params[:kind], position: params[:position],
                                         content_type: content_type, bytes: bytes, status: response&.code&.to_i, ok: failure.nil?,
                                         error: body&.dig("error") || (failure && !failure.is_a?(Failure) ? "#{failure.class}: #{failure.message}" : nil),
                                         field: body&.dig("field"), remote_id: body&.dig("id")&.to_s,
                                         ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round,
-                                        answer: failure ? CallLog.excerpt(response&.body) : nil)
+                                        answer: failure ? FeedLog.excerpt(response&.body) : nil)
         end
 
         def attach(request, body, size)

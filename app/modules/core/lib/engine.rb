@@ -76,6 +76,7 @@ module WarpEngine
       Feeds::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       Feeds::Forks.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       Feeds::ActivityPub.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
+      Feeds::Indie2go.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }
       Array(WarpEngine.config.deprecations).each { |warning| Rails.logger.warn("[WarpEngine] DEPRECATION: #{warning}") }
     end
 

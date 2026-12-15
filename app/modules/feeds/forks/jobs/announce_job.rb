@@ -17,17 +17,21 @@ module WarpEngine
           delivery&.update!(attempts: delivery.attempts + 1)
           software = Catalog::SoftwareRepository.find_kept_by_id(software_id)
           status = software && ForkService.new.announce(software)
-          record(delivery, status)
-          Rails.logger.info("[WarpEngine::Feeds::Forks] announced #{software.name} to #{software.fork_of_engine}: HTTP #{status}") if status
+          outcome = record(delivery, status)
+          FeedLog.write(Forks.type_name, "delivery", feed: delivery&.feed_key || FeedLog.singleton_key(Forks.type_name), delivery_id: delivery&.id,
+                                                     delivery_event: "publish", recipient: software&.fork_of_engine, subject: software&.name,
+                                                     software_id: software_id, status: outcome, http_status: status)
         end
 
         private
 
         def record(delivery, status)
-          return if delivery.nil?
-          return delivery.update!(status: "skipped", message: "nothing was sent") if status.nil?
-
-          delivery.update!(status: status.to_i.between?(200, 299) ? "succeeded" : "failed", http_status: status)
+          outcome = if status.nil? then "skipped"
+          elsif status.to_i.between?(200, 299) then "succeeded"
+          else "failed"
+          end
+          delivery&.update!(status: outcome, http_status: status, message: status.nil? ? "nothing was sent" : nil)
+          outcome
         end
       end
     end

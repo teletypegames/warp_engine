@@ -188,6 +188,9 @@ module WarpEngine
                          duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started) * 1000).round)
           peer.synced! if status == "succeeded"
           peer.failed!("#{@step}: #{message}") if status == "failed"
+          FeedLog.write(Sync.type_name, "delivery", feed: FeedLog.singleton_key(Sync.type_name), delivery_id: event&.id, recipient: peer.label,
+                                                    subject: [ event&.software_name, event&.version ].compact.join(" ").presence,
+                                                    software_id: event&.software_id, status: status, http_status: code, message: message, step: @step)
           Result.new(status: status, message: message)
         end
       end

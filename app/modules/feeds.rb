@@ -2,8 +2,9 @@ module WarpEngine
   # Feeds: the ways the catalog leaves the engine or comes into it. What a
   # feed can do comes from its capabilities (WarpEngine::Feeds::CAPABILITIES):
   # Static (writes files), Dynamic (answers requests), Pushing (delivers
-  # catalog events, WarpEngine::Catalog::Event) and Receiving (takes requests
-  # from outside). Who it is for is its audience: +public+ or +trusted+.
+  # catalog events, WarpEngine::Catalog::Event), Receiving (takes requests
+  # from outside) and Publishing (puts titles up at a store). Who it is for
+  # is its audience: +public+ or +trusted+.
   #
   # [+wecp+]         dynamic; public, per caller
   # [+directory+]    static; public
@@ -28,8 +29,6 @@ module WarpEngine
   # [+directory+]  WarpEngine::Feeds::Directory, a folder with an INDEX.TXT (static)
   # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
   #                C64 Ultimate browses (dynamic)
-  # [+indie2go+]   WarpEngine::Feeds::Indie2go, the Indie 2 Go store that takes
-  #                titles through its three-endpoint API (pushing, publishing)
   # [+rss+]        WarpEngine::Feeds::Rss, Atom feeds of the releases and the
   #                new software (dynamic)
   #
@@ -50,7 +49,7 @@ module WarpEngine
   #   end
   #   register_feed_type :acme, "Acme::CustomFeed"
   #
-  # The +sync+, +forks+ and +activity_pub+ feeds exist once per host whether
+  # The +sync+, +forks+, +activity_pub+ and +indie2go+ feeds exist once per host whether
   # configured or not (SINGLETONS); a +feed+ line only names their key, sets
   # their +origins+ and evaluates their settings block.
   module Feeds
@@ -59,16 +58,16 @@ module WarpEngine
     TYPES = {
       "directory"     => "WarpEngine::Feeds::Directory",
       "assembly64"    => "WarpEngine::Feeds::Assembly64",
-      "rss"           => "WarpEngine::Feeds::Rss",
-      "indie2go"      => "WarpEngine::Feeds::Indie2go"
+      "rss"           => "WarpEngine::Feeds::Rss"
     }.freeze
 
     # The feed types that exist once per host, by type name: their settings
-    # are the host's +sync+, +forks+ and +activity_pub+ settings.
+    # are the host's +sync+, +forks+, +activity_pub+ and +indie2go+ settings.
     SINGLETONS = {
       "sync"         => "WarpEngine::Feeds::Sync",
       "forks"        => "WarpEngine::Feeds::Forks",
-      "activity_pub" => "WarpEngine::Feeds::ActivityPub"
+      "activity_pub" => "WarpEngine::Feeds::ActivityPub",
+      "indie2go"     => "WarpEngine::Feeds::Indie2go"
     }.freeze
 
     # The form a feed key must have.

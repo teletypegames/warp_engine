@@ -1648,21 +1648,29 @@ admin has a *Runtimes* page and the Admin API a `runtimes` resource.
 A feed is a way the catalog leaves the engine or comes into it. What a feed can do comes
 from its capabilities, and one type may have several:
 
-| Type | Static | Dynamic | Pushing | Receiving | Audience |
-|---|:-:|:-:|:-:|:-:|---|
-| `wecp` | | ✓ | | | public, per caller |
-| `directory` | ✓ | | | | public |
-| `assembly64` | | ✓ | | | public |
-| `rss` | | ✓ | | | public |
-| `sync` | | | ✓ | ✓ | trusted |
-| `forks` | | ✓ | ✓ | ✓ | public |
-| `activity_pub` | | ✓ | ✓ | ✓ | public |
-| `indie2go` | | | ✓ | | trusted |
+| Type | Static | Dynamic | Pushing | Receiving | Publishing | Audience | Once per host |
+|---|:-:|:-:|:-:|:-:|:-:|---|:-:|
+| `wecp` | | ✓ | | | | public, per caller | ✓ |
+| `directory` | ✓ | | | | | public | |
+| `assembly64` | | ✓ | | | | public | |
+| `rss` | | ✓ | | | | public | |
+| `sync` | | | ✓ | ✓ | | trusted | ✓ |
+| `forks` | | ✓ | ✓ | ✓ | | public | ✓ |
+| `activity_pub` | | ✓ | ✓ | ✓ | | public | ✓ |
+| `indie2go` | | | ✓ | | ✓ | trusted | ✓ |
 
 - *Static* writes files when the catalog changes (`Feeds::Static#sync!`); *dynamic* answers on
   routes it draws (`Feeds::Dynamic`); *pushing* delivers catalog events to recipients
   (`Feeds::Pushing`: `#reacts_to?`, `#refusal`, `#dispatch`); *receiving* takes requests from
-  outside (`Feeds::Receiving`).
+  outside (`Feeds::Receiving`); *publishing* puts titles up at a store and keeps track of
+  them (`Feeds::Publishing`).
+- A feed that exists once per host is set in the block of its `feed` line, which takes only
+  `origins` besides; the others take their settings as options of the line.
+- Every pushing feed writes a JSON line to the Rails log for every finished delivery, after
+  `[warp_engine.TYPE]` (`event` `delivery`: `feed`, `delivery_id`, `delivery_event`,
+  `recipient`, `subject`, `software_id`, `status`, `http_status`, `message`); `indie2go`
+  also one per HTTP call (`event` `call`). No key is written. A log collector parses it with
+  `|~ "\\[warp_engine\\.TYPE\\]" | regexp "\\[warp_engine\\.TYPE\\] (?P<payload>.*)" | line_format "{{.payload}}" | json`.
 - Every `warp_engine.publish`, `warp_engine.remove` and `warp_engine.software_images`
   notification becomes a `WarpEngine::Catalog::Event` and goes to `WarpEngine::Feeds.dispatch`:
   the static feeds of the platform are refreshed, and each enabled pushing feed whose
@@ -2240,11 +2248,11 @@ Downloads emit one too — `warp_engine.download`, with `path`, `asset`,
 `release`, `software`, `subject` and the `Download` record — so a host can keep
 its own account of who fetched what without reaching into `DownloadService`.
 
-## Partner stores
+## Stores elsewhere
 
-A partner store is a store somewhere else that takes our titles through its own upload API.
-Store links and feed metadata know no particular store; the one store feed the engine has is
-`indie2go`.
+A store somewhere else may carry our titles too. Store links and feed metadata know no
+particular store; the one store the engine sends titles to is Indie 2 Go (the `indie2go`
+feed).
 
 **Store links.** A software link is a plain `link` or a `store` link naming a declared
 storefront. The catalog API gives every link its `kind` and `storefront`, and the vocabulary
@@ -2281,31 +2289,35 @@ with a schema:
   `purchases`, `limited`, `lootbox`, `crypto`, `daily`, `chat`, `location`, `data`, `links`,
   `ai_runtime`; each defaults to its mildest value).
 
-**The `indie2go` feed.** Sends a title to [Indie 2 Go](https://indie2go.com) (`base_url`,
-default `https://indie2go.com`), a pushing, trusted feed that sends a title in three POST calls
-under one `transaction_id`: `/warp-engine/metadata` (the composed metadata, the catalog URL
-and the release with its version, changelog from the release notes, the ZIP's size and
-SHA-256), `/warp-engine/image` (the cover, then up to 8 screenshots) and
-`/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF is sent as a
-PNG of its first frame, another type fails the send. `picture_min_size: [ 320, 180 ]` scales a
-smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. Every call overwrites what the store had; the API key
-goes in a Bearer header.
+**The `indie2go` feed.** Sends titles to [Indie 2 Go](https://indie2go.com). It exists once per
+host, pushing, publishing and trusted; its settings go in the block of its `feed` line, which
+also declares the `indie2go` storefront (*Indie 2 Go*, `https://indie2go.com`) unless the
+host did. A title goes in three POST calls under one `transaction_id`: `/warp-engine/metadata`
+(the composed metadata, the catalog URL and the release with its version, changelog from the
+release notes, the ZIP's size and SHA-256), `/warp-engine/image` (the cover, then up to 8
+screenshots) and `/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF
+is sent as a PNG of its first frame, another type fails the send. `picture_min_size 320, 180`
+scales a smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. Every
+call overwrites what the store had; the API key goes in a Bearer header.
 
 ```ruby
-feed :indie2go, type: :indie2go,
-                api_key: Rails.configuration.x.indie2go.api_key,
-                storefront: :indie2go,
-                allowed_tags: %w[publish_indie2go:true],
-                ready_platforms: { tic80: :runtime_bundle, phaser: :html },
-                publish: :manual
+feed :indie2go, type: :indie2go do
+  api_key          Rails.configuration.x.indie2go.api_key
+  allowed_tags     %w[publish_indie2go:true]
+  ready_platforms  tic80: :runtime_bundle, phaser: :html
+  picture_min_size 320, 180
+  publish          :manual
+end
 ```
 
+- Without `api_key` the feed is off. `base_url` sets another address of the store, and
+  `catalog_url` (with `%{name}`) another page of a software here.
 - `ready_platforms` names the platforms the store may take and how their ZIP is made:
   `html` (the release's `.html.zip`, or its web folder packed) or `runtime_bundle` (the web
   runtime, the cartridge under `game/` and an `index.html` with relative paths).
 - Only a stable release of a ready platform, with a ZIP and complete metadata, goes out; a
   removal of the software takes the store link away.
-- `publish: :auto` sends on every publish. `:manual` keeps the publish *pending* (only the
+- `publish :auto` sends on every publish. `:manual` keeps the publish *pending* (only the
   newest per software; an older pending one is skipped) until an admin sends it.
 - Every publishing feed has a panel on the software's admin page: the title's state
   (published, outdated, not published, pending, refused, with the reason), the version up
@@ -2315,11 +2327,9 @@ feed :indie2go, type: :indie2go,
   Admin API has `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
 - A title the feed's `allowed_tags` / `denied_tags` keep out is never sent nor held, in
   either mode.
-- Every call to the store and every finished send is a JSON line of the Rails log after
-  `[warp_engine.indie2go]` (`event` `partner_call`: endpoint, ids, HTTP status, the
-  partner's error and field, time, bytes, the refused answer; `partner_delivery`: the
-  line's state and message, the transaction). The API key is never written. A log
-  collector can parse it: `|= "[warp_engine.indie2go]" | pattern "<_>[warp_engine.indie2go] <payload>" | line_format "{{.payload}}" | json`.
+- Every call to the store is a `[warp_engine.indie2go]` JSON line of the Rails log (`event`
+  `call`: endpoint, ids, HTTP status, the store's error and field, time, bytes, the refused
+  answer), and every finished send a `delivery` line with the transaction (see *Feeds*).
 - Every send is a line of the feed delivery log; a failed one keeps the store's HTTP status
   and message and can be sent again.
 
@@ -3129,6 +3139,29 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 14.0
+
+The `indie2go` feed exists once per host, like `sync`, `forks` and `activity_pub`: its
+settings move into the block of its `feed` line, which takes only `origins` besides (another
+option fails the boot), and it declares its storefront itself:
+
+```ruby
+feed :indie2go, type: :indie2go do
+  api_key          ENV["INDIE2GO_API_KEY"]
+  allowed_tags     %w[publish_indie2go:true]
+  ready_platforms  tic80: :runtime_bundle, phaser: :html
+  picture_min_size 320, 180
+  publish          :manual
+end
+```
+
+- Delete `storefront:` (always `indie2go`) and the host's `storefront :indie2go` line, unless
+  it should have another label or address.
+- The JSON log lines of every pushing feed are `[warp_engine.TYPE]` with the events `call`
+  and `delivery`: `indie2go`'s `partner_call` is `call`, `partner_delivery` is `delivery`.
+  `sync`, `forks` and `activity_pub` write `delivery` lines too. Update the log queries.
+- A feed's `capabilities` may hold `publishing` (`indie2go`'s are `pushing`, `publishing`).
+
 ## Upgrading to 13.0
 
 The `partner_store` feed type is `indie2go` now (`WarpEngine::Feeds::Indie2go`): it is Indie
@@ -3139,8 +3172,7 @@ The `partner_store` feed type is `indie2go` now (`WarpEngine::Feeds::Indie2go`):
 - Delete the `feed_schema` block and the feed's `schema:` option: `feed_schema` is gone from
   the configuration, and an unknown option fails the boot. Saved metadata stays (it is kept
   by feed key).
-- The log lines are `[warp_engine.indie2go]` instead of `[warp_engine.partner_store]`; the
-  events (`partner_call`, `partner_delivery`) stay. Update the log queries.
+- The log lines are `[warp_engine.indie2go]` instead of `[warp_engine.partner_store]`.
 - The feed's descriptor has no `schema` key.
 
 ## Upgrading to 12.7
@@ -3161,7 +3193,7 @@ Nothing to migrate. A `partner_store` feed takes `picture_min_size: [ width, hei
 ## Upgrading to 12.5
 
 Nothing to migrate. A `partner_store` feed takes `picture_min_size: [ width, height ]` and
-logs its calls and sends as `[warp_engine.partner_store]` JSON lines (see *Partner stores*).
+logs its calls and sends as `[warp_engine.partner_store]` JSON lines (see *Stores elsewhere*).
 
 ## Upgrading to 12.4
 
@@ -3181,7 +3213,7 @@ page. A `partner_store` feed now refuses a title its tag rule keeps out (12.2 se
 Run the migrations: `software_links` gets `kind` and `storefront`, `feed_deliveries` an
 `event`, and `feed_settings`, `feed_publications`, `feed_software_metadata` are new.
 Nothing changes until the host declares a storefront, a feed schema or a `partner_store`
-feed (see *Partner stores*).
+feed (see *Stores elsewhere*).
 
 - WECP `api` 13, additive: a software link has `kind` (`link` or `store`) and `storefront`;
   the vocabulary has `storefronts`.

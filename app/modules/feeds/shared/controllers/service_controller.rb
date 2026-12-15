@@ -26,8 +26,8 @@ module WarpEngine
         (`wecp`), each directory (`directory`), the dynamic feeds such as `assembly64`, the fork
         links (`forks`) and, while it is on, the fediverse (`activity_pub`). Each has its `key`,
         `type`, `audience` (always `public` here; the trusted sync feed is listed only in the Admin
-        API), `capabilities` (a subset of `static`, `dynamic`, `pushing`, `receiving`, in that
-        order), `version` (the version of the feed's own contract: the API version for `wecp`, the
+        API), `capabilities` (a subset of `static`, `dynamic`, `pushing`, `receiving`, `publishing`,
+        in that order), `version` (the version of the feed's own contract: the API version for `wecp`, the
         index format for a directory, 1 for the others) and `platforms`, and what its type adds (a
         directory its `kinds`, `layout`, `index` file and the `urls` it is served at; an
         Assembly64 feed its `hosts`, `path` and `repo`; `forks` whether it `announce`s and
@@ -71,7 +71,7 @@ module WarpEngine
           property :key, String, desc: "The feed key"
           property :type, String, desc: "wecp, directory, assembly64, forks, activity_pub or a type the host registered"
           property :audience, String, desc: "Always public here"
-          property :capabilities, Array, desc: "A subset of static, dynamic, pushing, receiving, in that order"
+          property :capabilities, Array, desc: "A subset of static, dynamic, pushing, receiving, publishing, in that order"
           property :version, Integer, desc: "The version of the feed's own contract"
           property :platforms, Array, desc: "The platforms it carries; empty for all"
         end

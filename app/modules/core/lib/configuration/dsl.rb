@@ -229,11 +229,12 @@ module WarpEngine
       private
 
       SINGLETON_DSLS = { "sync" => [ :sync, "SyncDSL" ], "forks" => [ :forks, "ForksDSL" ],
-                         "activity_pub" => [ :activity_pub, "ActivityPubDSL" ] }.freeze
+                         "activity_pub" => [ :activity_pub, "ActivityPubDSL" ], "indie2go" => [ :indie2go, "Indie2goDSL" ] }.freeze
       private_constant :SINGLETON_DSLS
 
       def singleton_feed(key, type_name, options, &block)
         @config.singleton_feeds = @config.singleton_feeds.merge(type_name => { key: key.to_s, options: options })
+        Feeds::Indie2go.declare_storefront(@config) if type_name == Feeds::Indie2go.type_name
         return if block.nil?
 
         settings, dsl = SINGLETON_DSLS.fetch(type_name)

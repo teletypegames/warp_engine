@@ -1,8 +1,8 @@
 module WarpEngine
   module Feeds
     # The capability names a feed descriptor lists, in their order: Static,
-    # Dynamic, Pushing, Receiving.
-    CAPABILITIES = %w[static dynamic pushing receiving].freeze
+    # Dynamic, Pushing, Receiving, Publishing.
+    CAPABILITIES = %w[static dynamic pushing receiving publishing].freeze
 
     # A format the catalog leaves the engine in. Every feed type subclasses
     # Base and names itself with +type_name+; what it can do comes from the
