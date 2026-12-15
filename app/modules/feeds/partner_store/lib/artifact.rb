@@ -9,7 +9,9 @@ module WarpEngine
       # it already (the release's <tt>.html.zip</tt>); one sent as
       # +runtime_bundle+ (a TIC-80 cart, say) gets it put together here: the
       # runtime's files under +runtime/+, the payload under +game/+ and the
-      # runtime's page filled in with those relative paths
+      # runtime's page filled in with those relative paths, written with a
+      # leading <tt>./</tt> because the page imports the runtime as a module
+      # and a bare <tt>runtime/x.js</tt> is not a path to the browser
       # (WarpEngine::Platform::Runtime::Template).
       class Artifact
         # The feed (WarpEngine::Feeds::PartnerStore) and the
@@ -87,7 +89,7 @@ module WarpEngine
 
         def index_html(page, payload_name)
           values = { "title" => page.software.title.presence || page.software.name, "name" => page.software.name,
-                     "version" => page.release.version, "payload_url" => "game/#{payload_name}", "runtime_url" => "runtime/",
+                     "version" => page.release.version, "payload_url" => "./game/#{payload_name}", "runtime_url" => "./runtime/",
                      "isolated" => page.isolated?, "params" => page.params,
                      "start" => page.release.web_options.to_h["start"], "category" => page.software.category }
           Platform::Runtime::Template.render(page.template, values)
