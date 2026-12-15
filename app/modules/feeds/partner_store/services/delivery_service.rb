@@ -16,7 +16,9 @@ module WarpEngine
 
         # Carries out the line +line+ of +feed+ and finishes it: +succeeded+
         # with the partner's status, +skipped+ for a removal (the partner API
-        # has none), +failed+ with the partner's answer. Returns the line.
+        # has none), +failed+ with the partner's answer, or with the error's
+        # class and message when the send broke on our side (the line never
+        # stays +queued+). Returns the line.
         def deliver(feed:, line:)
           line.update!(attempts: line.attempts + 1)
           case line.event
@@ -26,6 +28,10 @@ module WarpEngine
           log_delivery(feed, line)
         rescue Client::Failure => e
           line.update!(status: "failed", http_status: e.status, message: e.message.to_s[0, 512])
+          log_delivery(feed, line)
+        rescue StandardError => e
+          Rails.logger.error("#{CallLog::MARK} #{e.class}: #{e.message}\n#{Array(e.backtrace).first(10).join("\n")}")
+          line.update!(status: "failed", message: "#{e.class}: #{e.message}"[0, 512])
           log_delivery(feed, line)
         end
 
@@ -60,7 +66,7 @@ module WarpEngine
           client = Client.new(feed)
           Artifact.new(feed, release).open do |zip|
             answer = client.metadata(metadata_body(feed, software, release, composed.data, transaction, zip))
-            send_images(client, software, transaction)
+            send_images(feed, client, software, transaction)
             client.artifact({ external_id: software.name, version: release.version, transaction_id: transaction }, zip)
             answer
           end
@@ -72,16 +78,16 @@ module WarpEngine
                                     "size" => File.size(zip), "sha256" => Digest::SHA256.file(zip).hexdigest }.compact)
         end
 
-        def send_images(client, software, transaction)
+        def send_images(feed, client, software, transaction)
           images = software.software_images.to_a
           cover = images.find(&:is_default?) || images.first
-          send_image(client, software, transaction, cover, kind: "cover") if cover
+          send_image(feed, client, software, transaction, cover, kind: "cover") if cover
           (images - [ cover ]).first(MAX_SCREENSHOTS).each_with_index do |image, index|
-            send_image(client, software, transaction, image, kind: "screenshot", position: index + 1)
+            send_image(feed, client, software, transaction, image, kind: "screenshot", position: index + 1)
           end
         end
 
-        def send_image(client, software, transaction, image, kind:, position: nil)
+        def send_image(feed, client, software, transaction, image, kind:, position: nil)
           path = Catalog::Images.file_path_for(image.image_id)
           return if path.nil?
 

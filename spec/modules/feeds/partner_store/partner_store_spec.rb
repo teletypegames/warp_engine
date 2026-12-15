@@ -9,7 +9,7 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
   let(:base) { "https://partner.example" }
   let(:definition) do
     { key: "partner", type: "partner_store", base_url: base, api_key: "i2g_test", storefront: "partner", schema: "partner",
-      allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html }, catalog_url: "https://we.example/catalog/%{name}" }
+      allowed_tags: %w[publish_partner:true], ready_platforms: { phaser: :html }, picture_min_size: [ 320, 180 ], catalog_url: "https://we.example/catalog/%{name}" }
   end
   let(:html_dir) { Dir.mktmpdir }
   let(:software) { create(:software, name: "impostor", title: "Definitely not an Impostor", platform: "phaser", tags: { "publish_partner" => "true" }) }
@@ -199,6 +199,38 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
     expect(calls.map { |call| call["transaction_id"] }.uniq.size).to eq(1)
     expect(entries.last).to include("event" => "partner_delivery", "status" => "failed", "http_status" => 422, "transaction_id" => calls.first["transaction_id"])
     expect(lines.join).not_to include("i2g_test")
+  end
+
+  it "sends the cover as a PNG, scaled up to the feed's smallest picture size" do
+    stub_partner
+    fill_metadata
+    FileUtils.mkdir_p(Image.upload_path)
+    image = create(:image, filename: "cover-#{SecureRandom.hex(4)}.gif", content_type: "image/gif")
+    FileUtils.cp(file_fixture("pictures/interlaced.gif"), image.file_path)
+    WarpEngine::Catalog::SoftwareImage.create!(software: software, image_id: image.id, is_default: true, position: 1)
+    sizes = []
+    stub_request(:post, %r{\A#{base}/warp-engine/image}).with { |request|
+      picture = ChunkyPNG::Image.from_blob(request.body)
+      sizes << [ request.headers["Content-Type"], picture.width >= 320 && picture.height >= 180 ]
+    }.to_return(status: 200, body: { ok: true }.to_json)
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "succeeded")
+    expect(sizes).to eq([ [ "image/png", true ] ])
+    expect(a_request(:post, %r{/warp-engine/image\?.*kind=cover})).to have_been_made.once
+  ensure
+    FileUtils.rm_f(image.file_path) if image
+  end
+
+  it "fails the line, not the job, when the send breaks on our side" do
+    stub_partner
+    fill_metadata
+    allow(WarpEngine::Feeds::PartnerStore::Client).to receive(:new).and_raise(NoMethodError, "boom")
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("partner").last).to have_attributes(status: "failed", message: "NoMethodError: boom")
   end
 
   it "takes the store link away on a removal" do
