@@ -17,6 +17,9 @@ module WarpEngine
         scope.find_or_create_by!(key: klass.key) { |record| record.role = klass.role.to_s }
       end
 
+      # Returns the record of +key+, or +nil+ when the provider never started.
+      def find_by_key(key) = scope.find_by(key: key.to_s)
+
       # Returns every record as a Hash by +key+.
       def by_key = scope.index_by(&:key)
 

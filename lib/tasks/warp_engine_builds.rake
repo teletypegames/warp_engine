@@ -14,8 +14,8 @@ namespace :warp_engine do
       )
       puts checklist
 
-      if ENV["STRICT"] == "1" && coverage.totals[:missing].positive?
-        abort "\nSTRICT: #{coverage.totals[:missing]} expected assets are missing."
+      if WarpEngine::Tasks.flag?("STRICT") && coverage.totals[:missing].positive?
+        WarpEngine::Tasks.fail!("STRICT: #{coverage.totals[:missing]} expected assets are missing.")
       end
     end
   end

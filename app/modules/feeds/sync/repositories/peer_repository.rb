@@ -25,6 +25,10 @@ module WarpEngine
         # Returns the kept peer +id+, or +nil+.
         def find_kept_by_id(id) = scope.kept.find_by(id: id)
 
+        # Returns the kept peer whose label is +key+, else the one whose id
+        # is +key+, or +nil+.
+        def find_kept_by_label_or_id(key) = scope.kept.find_by(label: key.to_s) || find_kept_by_id(key)
+
         # Returns the relation of the kept peers that take outbound pushes,
         # narrowed to the peers +ids+ when any are given.
         def outbound(ids: nil)

@@ -15,8 +15,15 @@ RSpec.describe WarpEngine::LayerCheck do
     expect(check.problems.select { |problem| problem.rule == :modules }.map(&:to_s)).to eq([])
   end
 
-  it "reports a model query in a service, a stray folder and a forbidden module reference" do
+  it "reports a model query in a service or a rake task, a stray folder and a forbidden module reference" do
     Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "lib/tasks"))
+      File.write(File.join(dir, "lib/tasks/forks.rake"), <<~RUBY)
+        task :forks do
+          WarpEngine::Forks::Fork.where(open: true).each { |fork| puts WarpEngine::Local::Task.model_name }
+          WarpEngine::Forks::Fork.new
+        end
+      RUBY
       FileUtils.mkdir_p(File.join(dir, "app/modules/forks/services"))
       FileUtils.mkdir_p(File.join(dir, "app/modules/forks/models"))
       FileUtils.mkdir_p(File.join(dir, "app/modules/forks/presenters"))
@@ -39,7 +46,8 @@ RSpec.describe WarpEngine::LayerCheck do
       expect(messages).to contain_exactly(
         "app/modules/forks/presenters: [layers] presenters is no layer",
         "app/modules/forks/services/fork_service.rb: [queries] Forks::Fork.where outside a repository",
-        "app/modules/forks/services/fork_service.rb: [modules] forks refers to local"
+        "app/modules/forks/services/fork_service.rb: [modules] forks refers to local",
+        "lib/tasks/forks.rake: [queries] Forks::Fork.where outside a repository"
       )
     end
   end

@@ -6,7 +6,7 @@ namespace :warp_engine do
       problems = WarpEngine::LayerCheck.new.problems
       problems = problems.select { |problem| problem.rule.to_s == ENV["RULE"] } if ENV["RULE"]
       problems.each { |problem| puts problem }
-      abort "#{problems.size} problems" if problems.any?
+      WarpEngine::Tasks.fail!("#{problems.size} problems") if problems.any?
       puts "The modules keep to their layers."
     end
   end

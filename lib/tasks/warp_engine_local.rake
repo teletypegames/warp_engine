@@ -4,23 +4,10 @@ namespace :warp_engine do
 
     run_task = lambda do |kind, target|
       quiet.call
-      abort WarpEngine::Local.unavailable_reason unless WarpEngine::Local.available?
-      abort "No local provider #{target.inspect} (#{WarpEngine::Local::Providers.classes.map(&:key).join(', ')})" if WarpEngine::Local::Providers.find(target).nil?
-
-      local_task = WarpEngine::Local::Task.create!(kind: kind, target: target)
-      worker = Thread.new { WarpEngine::Local::ProviderService.new.run(local_task) }
-      shown = 0
-      loop do
-        finished = !worker.alive?
-        steps = Array(local_task.reload.steps)
-        steps.drop(shown).each { |step| puts "  #{step['text']}" }
-        shown = steps.size
-        break if finished
-
-        sleep 1
-      end
-      worker.join
-      abort "#{target}: #{local_task.reload.error}" if local_task.state == "failed"
+      task = WarpEngine::Local::ProviderService.new.run_now(kind, target) { |text| puts "  #{text}" }
+      WarpEngine::Tasks.fail!("#{target}: #{task.error}") if task.state == "failed"
+    rescue WarpEngine::Local::Error, ArgumentError => e
+      WarpEngine::Tasks.fail!(e.message)
     end
 
     desc "List the local providers (git server, CI) and their state"
@@ -43,14 +30,14 @@ namespace :warp_engine do
 
     desc "Remove a local provider's containers (and what needs it); PURGE=1 removes its data and sign-ins too"
     task :remove, %i[key] => :environment do |_task, args|
-      run_task.call(ENV["PURGE"] == "1" ? "purge" : "remove", args[:key].to_s)
+      run_task.call(WarpEngine::Tasks.flag?("PURGE") ? "purge" : "remove", args[:key].to_s)
     end
 
     desc "Print a local provider's generated sign-in as KEY=value lines (URL, USER, PASSWORD)"
     task :credentials, %i[key] => :environment do |_task, args|
       quiet.call
-      record = WarpEngine::Local::ProviderState.find_by(key: args[:key].to_s)
-      abort "#{args[:key]} was never started" if record.nil?
+      record = WarpEngine::Local::ProviderStateRepository.find_by_key(args[:key])
+      WarpEngine::Tasks.fail!("#{args[:key]} was never started") if record.nil?
 
       record.provider.credentials.each { |key, value| puts "#{key.to_s.upcase}=#{value}" }
     end

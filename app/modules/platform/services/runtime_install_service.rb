@@ -103,6 +103,40 @@ module WarpEngine
         runtime_version
       end
 
+      # Returns the components a <tt>COMPONENTS=core:vice_x64,core:puae</tt>
+      # value asks for, as a Hash of kind to keys; empty for a blank +text+.
+      def self.parse_components(text)
+        text.to_s.split(",").each_with_object({}) do |pair, all|
+          kind, key = pair.split(":", 2).map { |part| part.to_s.strip }
+          (all[kind] ||= []) << key if kind.present? && key.present?
+        end
+      end
+
+      # Installs the downloaded runtimes, or only +names+ (see #install);
+      # +components+ (kind to keys, #parse_components) are added to what each
+      # runtime requires. Without +names+ and outside a dry run it then
+      # writes the licence notice of every installed version (#notice!).
+      # Returns a Result per runtime. Raises as #install does.
+      def install_all(names: nil, version: nil, components: {}, dry_run: false)
+        every = names.nil?
+        names ||= Runtime.all.select(&:download?).map(&:name)
+        results = names.map do |name|
+          runtime = Runtime.find!(name)
+          wanted = components.presence && runtime.required_components.merge(components) { |_kind, required, extra| required | extra }
+          install(name: name, version: version, components: wanted, dry_run: dry_run)
+        end
+        RuntimeVersionRepository.installed.each { |runtime_version| notice!(runtime_version) } if every && !dry_run
+        results
+      end
+
+      # Returns the files of every installed version that are missing or
+      # whose SHA-256 differs (#verify), as paths under the file container.
+      def verify_all
+        RuntimeVersionRepository.installed.flat_map do |runtime_version|
+          verify(runtime_version).map { |file| "#{runtime_version.path}/#{file}" }
+        end
+      end
+
       # Returns the files of the WarpEngine::Platform::RuntimeVersion +runtime_version+
       # that are missing or whose SHA-256 differs from the recorded one, as an
       # Array of relative paths; empty when every file is intact. Reads every

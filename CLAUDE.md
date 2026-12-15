@@ -75,7 +75,8 @@ in a host) checks it, and `spec/modules/core/lib/layer_check_spec.rb` runs it:
 
 - **layers**: a module folder holds only the layers above.
 - **queries**: only `models` and `repositories` call a model class
-  (`Software.where`, `Peer.create!`); everything else asks a repository.
+  (`Software.where`, `Peer.create!`); everything else asks a repository,
+  the rake tasks in `lib/tasks` too.
 - **modules**: a module refers only to the modules
   `WarpEngine::LayerCheck::DEPENDENCIES` allows (a feed type is
   `feeds/TYPE`, the shared part `feeds`). A new edge is a deliberate change
@@ -119,6 +120,15 @@ Per layer:
   endpoints stay in `config/routes.rb`.
 - No compatibility aliases for renamed constants: rename, note it under
   *Upgrading* in the README, and bump the major version.
+
+## Rake tasks
+
+`lib/tasks/*.rake` stay thin: read the environment through
+`WarpEngine::Tasks` (`dry_run?`, `flag?`, `list`, `integer`, `env!`), call
+one service or repository, print. A missing or wrong variable stops the task
+with `WarpEngine::Tasks.fail!` (a message on stderr, exit status 1), never
+with a stack trace; a secret goes to a file through `Tasks.write_private`,
+never to the screen. `spec/modules/core/lib/tasks_spec.rb` runs them.
 
 ## Releases
 

@@ -9,8 +9,9 @@ module WarpEngine
   #            (WarpEngine::RELOADABLE_LAYERS, +lib+, +active_admin+)
   # [queries]  only the +repositories+ and +models+ layers call a model class
   #            (WarpEngine::Catalog::Software.where, Feeds::Sync::Peer.find, a scope);
-  #            the rest asks a repository. Building a record (+new+) and
-  #            reading the model's metadata (QUERY_FREE) are not queries.
+  #            the rest asks a repository, the rake tasks (<tt>lib/tasks/*.rake</tt>)
+  #            too. Building a record (+new+) and reading the model's metadata
+  #            (QUERY_FREE) are not queries.
   # [modules]  a module refers only to the modules DEPENDENCIES allows it
   #
   # Run it with <tt>rake warp_engine:layers:check</tt>; the engine's own specs
@@ -76,6 +77,7 @@ module WarpEngine
       @dependencies = {}
       check_layers
       files.each { |file| check_file(file) }
+      task_files.each { |file| check_task(file) }
       @problems.sort_by { |problem| [ problem.file, problem.rule.to_s, problem.message ] }
     end
 
@@ -110,7 +112,11 @@ module WarpEngine
 
     def files = Dir.glob(File.join(root, "**", "*.rb")).sort
 
-    def relative(file) = file.delete_prefix("#{File.dirname(File.dirname(root))}/")
+    def gem_root = File.dirname(File.dirname(root))
+
+    def task_files = Dir.glob(File.join(gem_root, "lib", "tasks", "*.rake")).sort
+
+    def relative(file) = file.delete_prefix("#{gem_root}/")
 
     def check_layers
       allowed = WarpEngine::RELOADABLE_LAYERS + OTHER_LAYERS
@@ -138,6 +144,11 @@ module WarpEngine
       Walker.new(self, mod, layer, relative(file)).walk(sexp, [])
     end
 
+    def check_task(file)
+      sexp = Ripper.sexp(File.read(file)) or return
+      Walker.new(self, nil, "tasks", relative(file)).walk(sexp, [])
+    end
+
     # Records a call of +method+ on the model +model+ made in +file+.
     def query(file, model, method)
       @problems << Problem.new(rule: :queries, file: file, message: "#{model}.#{method} outside a repository")
@@ -145,7 +156,7 @@ module WarpEngine
 
     # Records a reference from module +from+ to module +to+ made in +file+.
     def reference(file, from, to)
-      return if to == from || to == "core"
+      return if from.nil? || to == from || to == "core"
 
       (@dependencies[from] ||= Set.new) << to
       return if DEPENDENCIES.fetch(from, []).include?(to)

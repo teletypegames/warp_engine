@@ -37,8 +37,8 @@ module WarpEngine
       end
 
       # Returns the kept versions of the runtime +name+ with their components,
-      # newest first, as a relation.
-      def newest_first(name) = scope.kept.where(name: name).includes(:runtime_components).order(created_at: :desc)
+      # newest first (the later id first within one moment), as a relation.
+      def newest_first(name) = scope.kept.where(name: name).includes(:runtime_components).order(created_at: :desc, id: :desc)
 
       # Returns the kept versions, other than those with the ids +keep_ids+,
       # that no kept release is bound to, as an Array.

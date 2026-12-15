@@ -3133,7 +3133,7 @@ Inside a module the folders are its layers, each loaded into the module's namesp
 | `active_admin` | the ActiveAdmin pages | ActiveAdmin's `load_paths` |
 
 Only `models` and `repositories` call a model class (`Software.where`, `Peer.create!`); everything
-else asks a repository. A repository is an instance over an optional narrower scope
+else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an instance over an optional narrower scope
 (`Catalog::ReleaseRepository.new(software.releases)`), and its class answers for a default
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)

@@ -38,6 +38,31 @@ module WarpEngine
         task
       end
 
+      # Runs the task +kind+ on +target+ here and now (not in a job), the way
+      # <tt>rake warp_engine:local:*</tt> does: yields the text of every step
+      # as it is logged, checking every +interval+ seconds. Returns the
+      # finished task (see #run). Raises WarpEngine::Local::Error while the
+      # providers are unavailable, ArgumentError for an unknown provider.
+      def run_now(kind, target, interval: 1)
+        raise Error, Local.unavailable_reason unless Local.available?
+        raise ArgumentError, "No local provider #{target.inspect} (#{Providers.classes.map(&:key).join(', ')})" if Providers.find(target).nil?
+
+        task = TaskRepository.create!(kind: kind, target: target.to_s)
+        worker = Thread.new { run(task) }
+        shown = 0
+        loop do
+          finished = !worker.alive?
+          steps = Array(task.reload.steps)
+          steps.drop(shown).each { |step| yield step["text"] } if block_given?
+          shown = steps.size
+          break if finished
+
+          sleep interval
+        end
+        worker.join
+        task.reload
+      end
+
       # Runs +task+: marks it running, does its work, then succeeded with
       # its result, or failed with the error. Returns the task.
       def run(task)

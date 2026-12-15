@@ -15,6 +15,26 @@ module WarpEngine
       # record, and +count+, the records it changed (would change).
       Report = ::Data.define(:lines, :count)
 
+      # Returns the runtimes as lines to print: per runtime its name, label,
+      # whether it is downloaded or uploaded, the chosen version and the
+      # platforms bound to it, then per installed version (oldest first) its
+      # size, how many releases play in it and its components; the current
+      # version is marked with <tt>*</tt>.
+      def listing
+        Runtime.all.flat_map do |runtime|
+          current = runtime.current_version
+          head = "#{runtime.name} (#{runtime.label}, #{runtime.download? ? 'downloaded' : 'uploaded'}) " \
+                 "chosen: #{runtime.chosen_version || '-'} · platforms: #{runtime.platforms.join(', ').presence || '-'}"
+          versions = RuntimeVersionRepository.newest_first(runtime.name).reverse.map do |version|
+            components = version.runtime_components.map { |component| "#{component.kind} #{component.key}" }
+            "  #{version.version}#{' *' if version == current} " \
+              "#{ActiveSupport::NumberHelper.number_to_human_size(version.size_bytes)} · #{version.releases.count} releases" \
+              "#{" · #{components.join(', ')}" if components.any?}"
+          end
+          [ head, *versions ]
+        end
+      end
+
       # Moves the releases bound to the version +from+ of the runtime +name+ to
       # its version +to+, which must be installed. Returns a Report. Raises
       # ArgumentError when a version is not installed.

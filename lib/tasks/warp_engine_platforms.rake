@@ -1,9 +1,9 @@
 namespace :warp_engine do
   namespace :platforms do
     desc "Check that every platform agrees with its CI template, runtimes, store engines, directories, the CI settings " \
-         "and the catalog (PLATFORMS=c64,tic80 limits it; DATA=0 leaves the database alone; FORMAT=json; exits 1 on an error)"
+         "and the catalog (PLATFORMS=c64,tic80 limits it; DATA=0 leaves the database alone; FORMAT=json; fails on an error)"
     task check: :environment do
-      names = ENV["PLATFORMS"].presence&.split(/[\s,]+/)
+      names = WarpEngine::Tasks.list("PLATFORMS")
       report = WarpEngine::Platform::IntegrityService.new.check(names: names, data: ENV["DATA"] != "0")
 
       if ENV["FORMAT"] == "json"
@@ -16,7 +16,7 @@ namespace :warp_engine do
         end
         puts "#{report.platforms.size} platforms, #{report.errors.size} errors, #{report.warnings.size} warnings"
       end
-      exit 1 unless report.ok?
+      WarpEngine::Tasks.fail!("#{report.errors.size} platform error(s)") unless report.ok?
     end
   end
 end

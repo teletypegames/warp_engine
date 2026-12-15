@@ -11,12 +11,12 @@ namespace :warp_engine do
         lines.each { |line| puts line }
       end
 
-      abort "\nSTRICT: #{skipped_total} software(s) left out." if ENV["STRICT"] == "1" && skipped_total.positive?
+      WarpEngine::Tasks.fail!("STRICT: #{skipped_total} software(s) left out.") if WarpEngine::Tasks.flag?("STRICT") && skipped_total.positive?
     end
 
     desc "Bring every static feed in line with the catalog (DRY_RUN=1 only prints what would change)"
     task sync: :environment do
-      dry_run = ENV["DRY_RUN"] == "1"
+      dry_run = WarpEngine::Tasks.dry_run?
       feeds = WarpEngine::Feeds.validate!.select { |feed| feed.class.static? }
       puts "No static feeds configured." if feeds.empty?
 
