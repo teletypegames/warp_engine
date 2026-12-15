@@ -112,8 +112,12 @@ RSpec.describe WarpEngine::Feeds::PartnerStore do
         body["catalog_url"] == "https://we.example/catalog/impostor" && body["transaction_id"].present? &&
         request.headers["Authorization"] == "Bearer i2g_test"
     end)
+    sha256 = nil
+    expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with { |request| sha256 = JSON.parse(request.body).dig("release", "sha256") })
+    expect(sha256).to match(/\A\h{64}\z/)
     expect(WebMock).to have_requested(:post, "#{base}/warp-engine/artifact")
-      .with(query: hash_including("external_id" => "impostor", "version" => "1.0"), headers: { "Content-Type" => "application/zip" })
+      .with(query: hash_including("external_id" => "impostor", "version" => "1.0"),
+            headers: { "Content-Type" => "application/zip", "X-Content-SHA256" => sha256 })
     publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("partner", software.id)
     expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor")
     link = software.links.reload.find(&:store?)

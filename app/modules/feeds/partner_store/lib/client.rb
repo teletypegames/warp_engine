@@ -1,5 +1,6 @@
 require "net/http"
 require "json"
+require "digest"
 
 module WarpEngine
   module Feeds
@@ -55,15 +56,17 @@ module WarpEngine
         end
 
         # Sends the ZIP file +path+ to <tt>POST /warp-engine/artifact</tt> with
-        # the query +params+ (+external_id+, +version+, +transaction_id+), streamed.
-        # Returns the Answer. Raises Failure.
+        # the query +params+ (+external_id+, +version+, +transaction_id+), streamed,
+        # with its SHA-256 in the +X-Content-SHA256+ header. Returns the Answer.
+        # Raises Failure.
         def artifact(params, path)
-          File.open(path, "rb") { |file| post("/warp-engine/artifact", params, file, "application/zip", size: File.size(path)) }
+          headers = { "X-Content-SHA256" => Digest::SHA256.file(path).hexdigest }
+          File.open(path, "rb") { |file| post("/warp-engine/artifact", params, file, "application/zip", size: File.size(path), headers: headers) }
         end
 
         private
 
-        def post(path, params, body, content_type, size: nil, ids: {})
+        def post(path, params, body, content_type, size: nil, ids: {}, headers: {})
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           response = nil
           uri = URI("#{@feed.base_url}#{path}")
@@ -72,6 +75,7 @@ module WarpEngine
           request["Authorization"] = "Bearer #{@feed.api_key}"
           request["Content-Type"] = content_type
           request["Accept"] = "application/json"
+          headers.each { |name, value| request[name] = value }
           attach(request, body, size)
           response = http(uri).request(request)
           answer(response, path)
