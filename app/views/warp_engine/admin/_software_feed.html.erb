@@ -50,6 +50,7 @@
     </details>
   <% end %>
 
+  <% if deliveries %>
   <div class="we-fp-h">Deliveries</div>
   <% if deliveries.empty? %>
     <p class="we-fp-hint">Nothing sent yet.</p>
@@ -68,5 +69,6 @@
       </tbody>
     </table>
     <% if deliveries.any? { |line| line.status == "queued" } %><p class="we-fp-hint">A queued delivery is being sent in the background: reload the page to see its answer.</p><% end %>
+  <% end %>
   <% end %>
 </div>

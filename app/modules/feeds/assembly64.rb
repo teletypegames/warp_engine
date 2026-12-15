@@ -45,6 +45,10 @@ module WarpEngine
     # searches everything, a result carries +released+ and +rating+, the
     # metadata carries +released+.
     #
+    # A software's own metadata on the feed (Assembly64.builtin_metadata_schema,
+    # set on the admin's Feed metadata tab) overrides what a title shows: its
+    # +name+, +group+, +category+ and +year+.
+    #
     # Only anonymous, ungated titles are in the selection (WarpEngine::Catalog::Selection);
     # a file goes out through WarpEngine::Catalog::DownloadService, so the access policy
     # sees it and it is counted. The feed reads its options and draws the
@@ -103,6 +107,24 @@ module WarpEngine
       class << self
         # Returns +assembly64+.
         def type_name = "assembly64"
+
+        # Returns the schema of a software's own metadata on the feed: the
+        # +name+ and +group+ a title shows (else its cleaned title and
+        # author), its +category+ (a key of CATEGORY_IDS; else
+        # Assembly64#aql_category of its catalog category) and its +year+
+        # (else the year of its release).
+        def builtin_metadata_schema
+          @builtin_metadata_schema ||= MetadataSchema.build(type_name) do
+            field :name, label: "Name"
+            field :group, label: "Group"
+            field :category, enum: CATEGORY_IDS.keys, label: "Category"
+            field :year, type: :integer, label: "Year"
+            map(:name) { |context| Names.clean(context.software.title) }
+            map(:group) { |context| Names.clean(context.software.author) }
+            map(:category) { |context| context.feed.aql_category(context.software.category) }
+            map(:year) { |context| context.release&.created_at&.year }
+          end
+        end
 
         # Draws the endpoints into the engine's routes (+mapper+), behind a
         # constraint that lets a request through only when a configured

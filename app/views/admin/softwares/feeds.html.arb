@@ -1,13 +1,19 @@
 render "warp_engine/admin/software_tabs", software: resource, current: "feeds"
 
-feeds = WarpEngine::Feeds.publishing
-para "No feed publishes to a store.", class: "we-muted we-empty" if feeds.empty?
+directories = WarpEngine::Admin::SoftwareTabs.directories(resource.platform)
+if directories.any?
+  panel "Directories" do
+    render "warp_engine/admin/software_directories", software: resource, directories: directories
+  end
+end
+
+feeds = WarpEngine::Admin::SoftwareTabs.feeds
+para "No feed has metadata of its own for a software.", class: "we-muted we-empty" if feeds.empty? && directories.empty?
 
 feeds.each do |feed|
-  publishing = WarpEngine::Feeds::PublishingService.new
   panel "#{feed.key} (#{feed.type.tr('_', ' ')})" do
     render "warp_engine/admin/software_feed", feed: feed, software: resource,
-                                              deliveries: publishing.software_deliveries(feed: feed, software: resource),
+                                              deliveries: (WarpEngine::Feeds::PublishingService.new.software_deliveries(feed: feed, software: resource) if feed.class.publishing?),
                                               result: feed.metadata_schema && WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: resource)
   end
 end

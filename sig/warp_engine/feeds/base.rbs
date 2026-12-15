@@ -14,6 +14,8 @@ module WarpEngine
       def self.capabilities: () -> Array[String]
       def self.audience: () -> Symbol
       def self.validate_all!: (Array[Base] feeds) -> Array[Base]
+      # A WarpEngine::Feeds::MetadataSchema, or +nil+.
+      def self.builtin_metadata_schema: () -> untyped
 
       attr_reader key: String
       attr_reader options: Hash[Symbol, untyped]
@@ -28,6 +30,10 @@ module WarpEngine
       # A WarpEngine::Catalog::Selection, or +nil+ for a feed that decides per caller.
       def tag_rule: () -> untyped
       def selection: () -> untyped
+      # A WarpEngine::Feeds::MetadataSchema, or +nil+.
+      def metadata_schema: () -> untyped
+      # +software+ is a WarpEngine::Catalog::Software; returns a WarpEngine::Catalog::Release, or +nil+.
+      def metadata_release: (untyped software) -> untyped
       def validate!: () -> self
       def descriptor: () -> Hash[Symbol, untyped]
       def describe: () -> String
@@ -86,8 +92,6 @@ module WarpEngine
       def configured_publish_mode: () -> String
       def publish_mode: () -> String
       def manual?: () -> bool
-      # A WarpEngine::Feeds::MetadataSchema, or +nil+.
-      def metadata_schema: () -> untyped
       # +software+ is a WarpEngine::Catalog::Software.
       def catalog_url: (untyped software) -> String?
       # Returns a WarpEngine::Catalog::Release, or +nil+.

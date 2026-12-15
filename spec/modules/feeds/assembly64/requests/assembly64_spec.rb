@@ -253,4 +253,19 @@ RSpec.describe "Assembly64 feed", type: :request do
     get "/leet/search/bin/#{software.id}/0/ALPHA.PRG", headers: firmware_headers
     expect(response).to have_http_status(:not_found)
   end
+
+  it "shows a title's own Assembly64 metadata instead of the catalog's" do
+    ariadne = publish("ariadne", "1.1.0", title: "Thread of Ariadne", author: "Teletype Games", category: "game")
+    feed = WarpEngine::Feeds["assembly64"]
+
+    expect(WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: ariadne).mapped)
+      .to include("name" => "Thread of Ariadne", "group" => "Teletype Games", "category" => "games", "year" => 2026)
+
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: ariadne,
+                                                        data: { "name" => "Ariadne", "group" => "TTG", "category" => "demos", "year" => "1989" })
+
+    expect(search('(group:"ttg") & (category:demos) & (year:1989)'))
+      .to match([ a_hash_including("id" => ariadne.id.to_s, "name" => "Ariadne", "group" => "TTG", "year" => 1989, "category" => 1) ])
+    expect(get_json("/leet/search/metadata/#{ariadne.id}/1")).to include("name" => "Ariadne", "group" => "TTG")
+  end
 end

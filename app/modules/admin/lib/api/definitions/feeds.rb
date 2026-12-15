@@ -39,6 +39,7 @@ module WarpEngine
               end
 
               publishing(r)
+              metadata_actions(r)
 
               r.action :post, "/feeds/:key/deliveries/:id/retry", name: :retry_delivery, item: X.feed_delivery,
                        path_params: { key: -> { S.string("The key of a pushing feed") } },
@@ -71,8 +72,7 @@ module WarpEngine
           end
 
           # Declares the actions of the publishing feeds on the resource +r+:
-          # the title states, a manual publish, the publish mode and a
-          # feed's own metadata of a software.
+          # the title states, a manual publish and the publish mode.
           def publishing(r)
             key = { key: -> { S.string("The key of a publishing feed") } }
             r.action :get, "/feeds/:key/publish", name: :publish_status, many: true, item: X.feed_publish_row, path_params: key,
@@ -99,21 +99,20 @@ module WarpEngine
             rescue ActiveRecord::RecordInvalid => e
               raise Error.invalid(e.record)
             end
-
-            metadata_actions(r)
           end
 
-          # Declares the metadata actions of the publishing feeds on +r+.
+          # Declares the metadata actions of the feeds with a metadata schema
+          # (a publishing feed's +schema+, Assembly64, ActivityPub) on +r+.
           def metadata_actions(r)
-            params = { key: -> { S.string("The key of a publishing feed") }, name: -> { S.string("The software name") } }
+            params = { key: -> { S.string("The key of a feed with a metadata schema") }, name: -> { S.string("The software name") } }
             r.action :get, "/feeds/:key/softwares/:name/metadata", name: :metadata, item: X.feed_metadata, path_params: params,
-                     summary: "What a publishing feed sends for a software: its own values, the mapped ones and the problems" do |ctx|
+                     summary: "What a feed sends or serves for a software: its own values, the mapped ones and the problems" do |ctx|
               feed, software = metadata_target(ctx)
               ctx.ok(metadata_payload(feed, software))
             end
 
             r.action :put, "/feeds/:key/softwares/:name/metadata", name: :update_metadata, item: X.feed_metadata, path_params: params,
-                     body: X.feed_metadata_body, required: %i[data], summary: "Replace a publishing feed's own metadata of a software" do |ctx|
+                     body: X.feed_metadata_body, required: %i[data], summary: "Replace a feed's own metadata of a software" do |ctx|
               feed, software = metadata_target(ctx)
               WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software, data: ctx[:data].to_h)
               ctx.ok(metadata_payload(feed, software))
@@ -131,10 +130,11 @@ module WarpEngine
             feed
           end
 
-          # The publishing feed and the kept software of +ctx+. Raises a 404
-          # Error when either is missing, a 409 when the feed has no schema.
+          # The feed and the kept software of +ctx+. Raises a 404 Error when
+          # either is missing, a 409 when the feed has no metadata schema.
           def metadata_target(ctx)
-            feed = publishing_feed(ctx[:key])
+            feed = feeds.find { |candidate| candidate.key == ctx[:key].to_s }
+            raise Error.not_found if feed.nil?
             raise Error.conflict("The #{feed.key} feed has no metadata schema") if feed.metadata_schema.nil?
 
             software = WarpEngine::Catalog::SoftwareRepository.find_kept_by_name(ctx[:name].to_s)

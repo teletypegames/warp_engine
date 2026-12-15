@@ -75,10 +75,8 @@ module WarpEngine
           row = row_of(id)
           return nil if row.nil?
 
-          software = row[:software]
           stamp = row[:release].created_at&.utc&.strftime("%Y-%m-%d %H:%M:%S")
-          { name: Names.clean(software.title), group: Names.clean(software.author), rating: 0,
-            released: stamp, updated: stamp }.compact_blank
+          { name: row[:name], group: row[:group], rating: 0, released: stamp, updated: stamp }.compact_blank
         end
 
         # Returns the default image of the title +id+ (its default gallery
@@ -142,12 +140,18 @@ module WarpEngine
         def offered_categories(rows) = rows.map { |row| row[:aql_category] }.uniq.sort_by { |aql| CATEGORY_IDS.fetch(aql) }
 
         def all_rows
-          selection.items.group_by(&:software).map do |software, items|
+          groups = selection.items.group_by(&:software)
+          own = SoftwareMetadataRepository.values_for(feed.key, groups.keys.map(&:id))
+          groups.map do |software, items|
             release = items.map(&:release).max_by { |candidate| [ candidate.created_at || Time.at(0), candidate.id ] }
-            aql = aql_category(software.category)
+            values = own.fetch(software.id, {})
             {
-              software: software, items: items, release: release, year: (release.created_at || Time.current).year,
-              aql_category: aql, types: items.map(&:extension).reject(&:empty?).uniq
+              software: software, items: items, release: release,
+              name: values["name"].presence || Names.clean(software.title),
+              group: values["group"].presence || Names.clean(software.author),
+              year: values["year"].presence&.to_i || (release.created_at || Time.current).year,
+              aql_category: CATEGORY_IDS.key?(values["category"].to_s) ? values["category"] : aql_category(software.category),
+              types: items.map(&:extension).reject(&:empty?).uniq
             }
           end
         end
@@ -157,8 +161,8 @@ module WarpEngine
           created = (row[:release].created_at || Time.current).utc
           {
             id: software.id.to_s,
-            name: Names.clean(software.title),
-            group: Names.clean(software.author),
+            name: row[:name],
+            group: row[:group],
             year: row[:year],
             released: created.strftime("%Y-%m-%d"),
             category: CATEGORY_IDS.fetch(row[:aql_category]),
@@ -180,8 +184,8 @@ module WarpEngine
         def matches?(row, name, value)
           software = row[:software]
           case name
-          when "name"              then value == NAME_WILDCARD || [ software.title, software.name, software.directory_name ].compact.any? { |text| text.downcase.include?(value) }
-          when "group"             then software.author.to_s.downcase.include?(value)
+          when "name"              then value == NAME_WILDCARD || [ row[:name], software.title, software.name, software.directory_name ].compact.any? { |text| text.downcase.include?(value) }
+          when "group"             then row[:group].to_s.downcase.include?(value)
           when "repo"              then value == repo
           when "category", "subcat" then value == row[:aql_category]
           when "type"              then row[:types].include?(value)
@@ -199,10 +203,10 @@ module WarpEngine
 
         def order(rows, query)
           sorted = case query["sort"]
-          when "group" then rows.sort_by { |row| [ row[:software].author.to_s.downcase, row[:software].title.downcase ] }
-          when "year"  then rows.sort_by { |row| [ row[:year], row[:software].title.downcase ] }
+          when "group" then rows.sort_by { |row| [ row[:group].to_s.downcase, row[:name].to_s.downcase ] }
+          when "year"  then rows.sort_by { |row| [ row[:year], row[:name].to_s.downcase ] }
           when "updated" then rows.sort_by { |row| [ row[:release].created_at || Time.at(0), row[:software].id ] }
-          else rows.sort_by { |row| [ row[:software].title.downcase, row[:software].id ] }
+          else rows.sort_by { |row| [ row[:name].to_s.downcase, row[:software].id ] }
           end
           query["order"].to_s.downcase == "desc" ? sorted.reverse : sorted
         end

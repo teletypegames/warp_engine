@@ -48,6 +48,11 @@ module WarpEngine
         # keeps track of them (see Publishing).
         def publishing? = false
 
+        # Returns the WarpEngine::Feeds::MetadataSchema the feed type brings
+        # for the softwares' own metadata on it, or +nil+ (the default): a
+        # feed's +schema+ option wins over it (#metadata_schema).
+        def builtin_metadata_schema = nil
+
         # Returns the capability names of the feed class, a subset of
         # WarpEngine::Feeds::CAPABILITIES in that order.
         def capabilities = CAPABILITIES.select { |name| public_send(:"#{name}?") }
@@ -106,6 +111,19 @@ module WarpEngine
         return nil if options[:allowed_tags].blank? && options[:denied_tags].blank?
 
         @tag_rule ||= Catalog::TagRule.build(allow: options[:allowed_tags] || [], deny: options[:denied_tags] || [])
+      end
+
+      # Returns the feed's WarpEngine::Feeds::MetadataSchema: the one its
+      # +schema+ option names (WarpEngine::Configuration#feed_schema), else the
+      # type's own (Base.builtin_metadata_schema), else +nil+ when the
+      # softwares have no metadata of their own on it.
+      def metadata_schema = MetadataSchema.find(options[:schema]) || self.class.builtin_metadata_schema
+
+      # Returns the release of +software+ the feed's metadata is composed for
+      # (WarpEngine::Feeds::MetadataComposer): its newest kept stable
+      # WarpEngine::Catalog::Release, or +nil+.
+      def metadata_release(software)
+        Catalog::ReleaseRepository.newest(channels: [ Catalog::ReleaseChannel::STABLE ], name: software.name, limit: 1).first
       end
 
       # Returns the WarpEngine::Catalog::Selection the feed serves, or +nil+ for

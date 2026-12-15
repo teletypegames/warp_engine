@@ -18,7 +18,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   config.sort_order = "title_asc"
 
-  tab_pages = %i[show images links releases feeds update]
+  tab_pages = [ :show, :update, *WarpEngine::Admin::SoftwareTabs.member_keys.map(&:to_sym) ]
 
   index do
     selectable_column
@@ -160,7 +160,6 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :author
         f.input :platform, as: :select, collection: WarpEngine::Platform.names
         f.input :highlighted
-        f.input :directory_name, hint: "File name on a directory (A-Z, 0-9, -); empty uses the name"
         f.input :disabled_kinds, as: :check_boxes, label: "Disabled kinds",
                 collection: WarpEngine::Platform.find(resource.platform, app: resource.app)&.disableable_kinds || [],
                 hint: "Not built, not uploaded, left out of the catalog; web: no web play. The CI marker's disable: key sets them on publish."
@@ -204,34 +203,28 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         f.input :fork_of_repo, label: "Fork of: repository"
       end
 
-      WarpEngine::Feeds::AdditionalResource.for(:software).each do |extra|
-        f.inputs extra.label do
-          if extra.multiple
-            f.has_many extra.association, allow_destroy: true, new_record: true do |nested|
-              extra.render(nested)
-            end
-          else
-            f.semantic_fields_for extra.association do |nested|
-              extra.render(nested)
-            end
-          end
-        end
-      end
-
       f.actions
     end
   end
 
-  %i[images links releases feeds].each do |tab|
-    member_action tab do
+  (WarpEngine::Admin::SoftwareTabs::FIXED + [ WarpEngine::Admin::SoftwareTabs::FEEDS ]).each do |tab|
+    member_action tab.to_sym do
       @page_title = resource.title
     end
   end
 
+  WarpEngine::Admin::SoftwareTabs.additional_resources.each do |extra|
+    member_action extra.association do
+      @page_title = resource.title
+      @extra = extra
+      render :additional_resource
+    end
+  end
+
   member_action :feed_metadata, method: :post do
-    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: publishing_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: metadata_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
     redirect_to feeds_admin_software_path(resource), notice: "#{params[:feed]} metadata saved."
-  rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema, WarpEngine::Feeds::PublishingService::NotPublishing => e
+  rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
     redirect_to feeds_admin_software_path(resource), alert: e.message
   end
 
@@ -289,20 +282,22 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     private
 
     def tab_path(tab)
-      case tab
-      when "images"   then images_admin_software_path(resource)
-      when "links"    then links_admin_software_path(resource)
-      when "releases" then releases_admin_software_path(resource)
-      when "feeds"    then feeds_admin_software_path(resource)
-      else admin_software_path(resource)
-      end
+      WarpEngine::Admin::SoftwareTabs.member?(tab) ? url_for(action: tab, id: resource.id, only_path: true) : admin_software_path(resource)
     end
 
-    def tab_template(tab) = %w[images links releases feeds].include?(tab) ? tab.to_sym : :show
+    def tab_template(tab)
+      @extra = WarpEngine::Admin::SoftwareTabs.additional_resource(tab)
+      return :additional_resource if @extra
+      return tab.to_sym if WarpEngine::Admin::SoftwareTabs.member?(tab)
+
+      :show
+    end
 
     def back_to_tab(**flash) = redirect_back(fallback_location: admin_software_path(resource), **flash)
 
     def publishing_feed = WarpEngine::Feeds.publishing_feed(params[:feed])
+
+    def metadata_feed = WarpEngine::Feeds.metadata_feed(params[:feed])
 
     def feed_outcome(outcome)
       if outcome.queued

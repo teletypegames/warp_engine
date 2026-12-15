@@ -65,6 +65,29 @@ module WarpEngine
         # Returns +activity_pub+.
         def type_name = "activity_pub"
 
+        # Returns the schema of a software's own metadata on the feed:
+        # +hashtags+ (words split by spaces, posted besides the platform's,
+        # the category's and the configured ones) and +summary+ (the
+        # <tt>%{summary}</tt> of its posts instead of the release notes or the
+        # description).
+        def builtin_metadata_schema
+          @builtin_metadata_schema ||= MetadataSchema.build(type_name) do
+            field :hashtags, label: "Extra hashtags (space separated)"
+            field :summary, type: :text, limit: Content::SUMMARY_LENGTH, label: "Summary"
+            map(:summary) { |context| Content.summary(context.notes.presence || context.software.desc) }
+          end
+        end
+
+        # Returns the own metadata of +software+ on the configured ActivityPub
+        # feed (a Hash with String keys), empty when it has none or no such
+        # feed is configured.
+        def own_metadata(software)
+          feed = Feeds.all.find { |candidate| candidate.is_a?(self) }
+          feed ? SoftwareMetadataRepository.find_for(feed.key, software.id)&.values || {} : {}
+        rescue ConfigurationError
+          {}
+        end
+
         # Returns <tt>%w[ci sync]</tt>: a release that came by sync is posted too.
         def default_origins = %w[ci sync]
 

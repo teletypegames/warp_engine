@@ -32,9 +32,6 @@ module WarpEngine
       # Returns +true+ when a publish waits for the admin.
       def manual? = publish_mode == "manual"
 
-      # Returns the feed's WarpEngine::Feeds::MetadataSchema, or +nil+.
-      def metadata_schema = MetadataSchema.find(options[:schema])
-
       # Returns the address of +software+'s page in this catalog, or +nil+
       # when neither the +catalog_url+ option nor the site URL is set.
       def catalog_url(software)
@@ -46,10 +43,8 @@ module WarpEngine
       end
 
       # Returns the newest kept stable WarpEngine::Catalog::Release of
-      # +software+, the one a publish sends, or +nil+.
-      def publishable_release(software)
-        Catalog::ReleaseRepository.newest(channels: [ Catalog::ReleaseChannel::STABLE ], name: software.name, limit: 1).first
-      end
+      # +software+, the one a publish sends, or +nil+ (Base#metadata_release).
+      def publishable_release(software) = metadata_release(software)
 
       # Returns why +software+ and +release+ cannot go out for their
       # metadata (the schema's problems in one sentence), or +nil+.
@@ -63,7 +58,7 @@ module WarpEngine
       def check_publishing!
         mode = configured_publish_mode
         raise ConfigurationError, "#{key}: publish must be auto or manual, not #{mode}" unless FeedSetting::PUBLISH_MODES.include?(mode)
-        return if options[:schema].nil? || metadata_schema
+        return if options[:schema].nil? || MetadataSchema.find(options[:schema])
 
         raise ConfigurationError, "#{key}: unknown feed schema #{options[:schema]}"
       end

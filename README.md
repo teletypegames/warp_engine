@@ -1798,6 +1798,11 @@ feed :assembly64, type: :assembly64,
        categories: { utility: "tools" }
 ```
 
+A title shows its cleaned title and author as name and group, the Assembly64 category of
+its catalog category and the year of its release. Its own metadata on the feed (the
+*Feed metadata* tab of the software's admin page, or the Admin API) overrides any of the
+four: `name`, `group`, `category` (an Assembly64 category) and `year`.
+
 | Option | |
 |---|---|
 | `platforms` | the platforms in the selection (default `["c64"]`) |
@@ -2258,10 +2263,13 @@ nested `object` (a block), with `required:`, `required_if:` (required when the b
 named there is `true`), `default:` and `limit:`. `map` fills a field
 from the software: an attribute (`:title`), `"tag:KEY"`, `"catalog_url"`, `"notes"`, with an
 optional block that converts the value. The rest is the feed's own metadata, kept per
-software and feed; it is edited in the feed's panel on the software's admin page, set by
+software and feed; it is edited on the *Feed metadata* tab of the software's admin page, set by
 `PUT /api/admin/v2/feeds/KEY/softwares/NAME/metadata`, or sent with a publish
 (`"feeds": { "indie2go": { "genre": "puzzle" } }`). Saved values win over mapped ones, mapped
-ones over defaults.
+ones over defaults. A feed type may bring its own schema: `assembly64` (`name`, `group`,
+`category`, `year`) and `activity_pub` (`hashtags`, extra words for the software's posts;
+`summary`, its `%{summary}` instead of the release notes or the description) have one, and a
+`schema:` option names another instead.
 
 ```ruby
 feed_schema :indie2go do
@@ -2614,7 +2622,7 @@ WarpEngine.configure do
     # base_url / domain        default: the host's site_url and its host
     # channels %w[stable beta] what gets posted (dev never)
     # note_template "..."      the post: %{title} %{version} %{platform} %{beta} %{summary} %{notes} %{desc} %{url} %{play_url} %{hashtags}; a line whose placeholder is empty is left out
-    # hashtags %w[retrogaming] added to every post
+    # hashtags %w[retrogaming] added to every post (a software adds its own: see below)
     # blocked_domains %w[spam.example]
     # inbox_requests_per_minute 120, delivery_retention_days 30, timeout 10
     # follow_engines true      take the posts of the engines the catalog follows
@@ -3123,6 +3131,17 @@ else asks a repository. A repository is an instance over an optional narrower sc
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 12.7
+
+Nothing to migrate. The software's admin page is in tabs on their own routes (Details,
+Images, Links, Releases, one tab a host's `additional_resource` at
+`/admin/softwares/:id/ASSOCIATION`, Feed metadata); the publish state and *Publish* are in
+the *Publish To* sidebar. The `assembly64` and `activity_pub` feeds have a metadata schema of
+their own, so their metadata is on the Feed metadata tab and the Admin API's
+`/feeds/KEY/softwares/NAME/metadata` takes them; the directory name moved to that tab too.
+The nested admin routes of releases and links (`/admin/softwares/:id/releases`, `/links`) are
+the tabs now; the lists stay at `/admin/releases` and `/admin/links`.
 
 ## Upgrading to 12.5
 

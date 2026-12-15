@@ -1,14 +1,6 @@
-<%
-  tabs = [
-    [ "Details", admin_software_path(software), "show" ],
-    [ "Images (#{software.software_images.size})", images_admin_software_path(software), "images" ],
-    [ "Links (#{software.links.size})", links_admin_software_path(software), "links" ],
-    [ "Releases (#{software.releases.size})", releases_admin_software_path(software), "releases" ]
-  ]
-  tabs << [ "Feed metadata", feeds_admin_software_path(software), "feeds" ] if WarpEngine::Feeds.publishing.any?
-%>
 <nav class="we-tabs">
-  <% tabs.each do |label, path, key| %>
-    <%= link_to label, path, class: [ "we-tab", ("we-tab-active" if key == current) ], "aria-current": (key == current ? "page" : nil) %>
+  <% WarpEngine::Admin::SoftwareTabs.all(software).each do |tab| %>
+    <% path = tab.key == "show" ? admin_software_path(software) : url_for(controller: "admin/softwares", action: tab.key, id: software.id, only_path: true) %>
+    <%= link_to tab.label, path, class: [ "we-tab", ("we-tab-active" if tab.key == current) ], "aria-current": (tab.key == current ? "page" : nil) %>
   <% end %>
 </nav>

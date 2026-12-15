@@ -127,6 +127,18 @@ module WarpEngine
       # Returns the publishing feed under +key+, or +nil+.
       def publishing_feed(key) = publishing.find { |feed| feed.key == key.to_s }
 
+      # Returns the feeds whose softwares have metadata of their own
+      # (Base#metadata_schema), enabled or not; empty when the configuration
+      # is invalid.
+      def with_metadata
+        all.select(&:metadata_schema)
+      rescue ConfigurationError
+        []
+      end
+
+      # Returns the feed with a metadata schema under +key+, or +nil+.
+      def metadata_feed(key) = with_metadata.find { |feed| feed.key == key.to_s }
+
       # Returns the enabled feeds that deliver catalog events (Pushing).
       def pushing = all.select { |feed| feed.class.pushing? && feed.enabled? }
 

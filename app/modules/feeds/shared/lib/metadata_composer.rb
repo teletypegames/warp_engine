@@ -1,6 +1,6 @@
 module WarpEngine
   module Feeds
-    # Puts together the metadata a publishing feed sends for one software:
+    # Puts together the metadata a feed sends or serves for one software:
     # the schema's defaults (WarpEngine::Feeds::MetadataSchema), over them the
     # mapped values, over those the feed's own values
     # (WarpEngine::Feeds::SoftwareMetadata), objects merged key by key; then
@@ -22,8 +22,15 @@ module WarpEngine
         # Returns the value key of the software's tag +key+ (builtin ones too), or +nil+.
         def tag(key) = software.tags(builtin: true)[key.to_s]
 
-        # Returns the address of the software's page in this catalog (Publishing#catalog_url).
-        def catalog_url = feed.catalog_url(software)
+        # Returns the address of the software's page in this catalog: the
+        # feed's (Publishing#catalog_url), else the site URL's
+        # <tt>/catalog/NAME</tt>, or +nil+ without a site URL.
+        def catalog_url
+          return feed.catalog_url(software) if feed.respond_to?(:catalog_url)
+
+          site = WarpEngine.config.site_url.to_s.chomp("/")
+          site.empty? ? nil : "#{site}/catalog/#{software.name}"
+        end
 
         # Returns the software's platform name.
         def platform = software.platform
@@ -32,10 +39,10 @@ module WarpEngine
         def notes = release&.notes
       end
 
-      # The publishing feed (WarpEngine::Feeds::Publishing) whose schema holds.
+      # The feed (WarpEngine::Feeds::Base#metadata_schema) whose schema holds.
       attr_reader :feed
 
-      # [feed] the publishing feed
+      # [feed] the feed
       def initialize(feed)
         @feed = feed
       end

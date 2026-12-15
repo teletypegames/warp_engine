@@ -19,4 +19,19 @@ RSpec.describe WarpEngine::Feeds::ActivityPub::Documents do
     expect(document[:tag].map { |tag| tag[:name] }).not_to include("#adaptation")
     expect(described_class.context["@context"]["tags"]).to eq("@id" => "we:tags", "@type" => "@json")
   end
+
+  it "posts a software's own extra hashtags and summary from its ActivityPub metadata" do
+    configure_activity_pub
+    software = visible_software
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: WarpEngine::Feeds["activity_pub"], software: software,
+                                                        data: { "hashtags" => "retrogaming #C64", "summary" => "A maze game in a cave." })
+    release = create(:release, software: software, version: "1.0.0", notes: "Fixed the jump.")
+    note = WarpEngine::Feeds::ActivityPub::CatalogService.new.publish(release)
+
+    document = described_class.note(note)
+
+    expect(document[:tag].map { |tag| tag[:name] }).to include("#retrogaming", "#c64")
+    expect(document[:content]).to include("A maze game in a cave.")
+    expect(document[:content]).not_to include("Fixed the jump.")
+  end
 end

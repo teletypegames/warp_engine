@@ -244,11 +244,12 @@ module WarpEngine
         # +release+ of +software+ with the hashtags +tags+.
         def text_values(software, release, tags)
           notes = release.try(:notes).to_s
+          own_summary = ActivityPub.own_metadata(software)["summary"].presence
           {
             title: software.title.presence || software.name, version: release.version,
             platform: Platform.find(software.platform)&.label || software.platform,
             beta: release.channel == Catalog::ReleaseChannel::BETA ? Content::BETA_LINE : "",
-            summary: Content.summary(notes.presence || software.desc), notes: notes, desc: software.desc.to_s,
+            summary: own_summary || Content.summary(notes.presence || software.desc), notes: notes, desc: software.desc.to_s,
             url: ActivityPub.software_page(software.name) || "", play_url: ActivityPub.absolute(Catalog::ReleaseSerializer.play_url(release)) || "",
             hashtags: tags.keys.map { |name| "##{name}" }.join(" ")
           }
@@ -256,11 +257,13 @@ module WarpEngine
 
         # Returns the hashtags of +software+ as a Hash of name to the address
         # they link to (the host's site): the platform, the category,
-        # the badge labels of the named tags Configuration#hashtag_tags names and
-        # Configuration#hashtags.
+        # the badge labels of the named tags Configuration#hashtag_tags names,
+        # Configuration#hashtags and the software's own extra hashtags
+        # (ActivityPub.own_metadata).
         def hashtags(software)
           tagged = Catalog::Tags.values_of(software.tags.slice(*Array(ActivityPub.config.hashtag_tags).map(&:to_s))).map(&:badge_label)
-          names = [ software.platform, software.category, *tagged, *Array(ActivityPub.config.hashtags) ].filter_map { |name| Content.hashtag(name) }
+          own = ActivityPub.own_metadata(software)["hashtags"].to_s.split
+          names = [ software.platform, software.category, *tagged, *Array(ActivityPub.config.hashtags), *own ].filter_map { |name| Content.hashtag(name) }
           href = Forks.normalize_url(WarpEngine.config.site_url) || ActivityPub.base_url
           names.uniq(&:downcase).to_h { |name| [ name.downcase, href ] }
         end
