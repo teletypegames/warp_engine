@@ -5,7 +5,13 @@ module WarpEngine
       class FollowersController < BaseController
         api :GET, "/ap/actors/:id/followers", "How many follow an actor"
         desc "Public: the size of the followers collection; its members are not listed."
-        param :id, :number, required: true, desc: "Actor id"
+        param :id, :number, required: true, desc: "The number in the actor's address (/ap/actors/:id)"
+        returns code: 200, desc: "OrderedCollection (application/activity+json)" do
+          property :id, String, desc: "Its address"
+          property :type, String, desc: "OrderedCollection"
+          property :totalItems, Integer, desc: "How many follow the actor"
+        end
+        error code: 404, desc: "ActivityPub is off, or no enabled actor at this address"
         # <tt>GET /ap/actors/:id/followers</tt>: renders an +OrderedCollection+
         # with +totalItems+ only. 404 for an unknown actor.
         def show

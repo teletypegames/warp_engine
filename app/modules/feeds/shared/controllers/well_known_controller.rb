@@ -15,6 +15,7 @@ module WarpEngine
       SIGN_IN = { server: %w[tool-sign-in], local: %w[token-file] }.freeze
 
       api :GET, "/.well-known/warp-engine", "What this engine is"
+      desc "Public: a developer tool asks it before it signs in, and an engine asks it before it follows this one over ActivityPub."
       returns code: 200, desc: %(JSON: {"engine": "warp-engine", "version": ..., "profile": "server" | "local", ...})
       # <tt>GET /.well-known/warp-engine</tt>.
       #
