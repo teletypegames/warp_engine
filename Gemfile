@@ -2,6 +2,8 @@ source "https://rubygems.org"
 
 gemspec
 
+gem "hailing_frequencies", path: "../hailing_frequencies"
+
 gem "mysql2", "~> 0.5"
 gem "json", "< 3"
 

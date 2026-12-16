@@ -3139,6 +3139,14 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 14.1
+
+The engine now depends on the `hailing_frequencies` gem (`~> 0.2`): the HTTP Signatures and
+the signed requests of the `activity_pub` feed come from it, unchanged. It is published in the
+same registry as `warp_engine`, so a host that takes the engine from there needs no change;
+only its `Gemfile.lock` gains the gem. Nothing is mounted or migrated: the engine loads only
+`hailing_frequencies/signature` and `hailing_frequencies/http`.
+
 ## Upgrading to 14.0
 
 The `indie2go` feed exists once per host, like `sync`, `forks` and `activity_pub`: its
