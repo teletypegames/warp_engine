@@ -1,56 +1,69 @@
 module WarpEngine
   module Feeds
     class ActivityPub
-      # An ActivityPub actor of this server (table +ap_actors+): a software's
-      # (+kind+ +software+, posting as a +Service+) or the catalog's own (+kind+
-      # +instance+, an +Application+ that boosts every post and follows other
-      # engines). It has a unique +handle+ (WarpEngine::Feeds::ActivityPub::Handle), an
-      # +enabled+ switch, an RSA key pair (the private key sealed with
-      # WarpEngine::Feeds::Sync::SecretBox), its +followers+ and +notes+. Soft-deletable.
-      class Actor < ApplicationRecord
-        self.table_name = "ap_actors"
-
+      # An ActivityPub actor of the catalog, kept by HailingFrequencies (table
+      # +hf_actors+): a software's (+kind+ +software+, posting as a +Service+)
+      # or the catalog's own (+kind+ +instance+, an +Application+ that boosts
+      # every post and follows other engines). Its +owner_ref+ says which
+      # (<tt>warp_engine:software:ID</tt>, <tt>warp_engine:instance</tt>); its
+      # address is its own (<tt>BASE/ap/actors/N</tt>, see
+      # HailingFrequencies::Actor), so the engine serves its documents. It has a
+      # unique +handle+ (WarpEngine::Feeds::ActivityPub::Handle), an +enabled+
+      # switch, an RSA key pair, its +followers+ and +notes+. Soft-deletable.
+      class Actor < HailingFrequencies::Actor
         include SoftDeletable
+        include OwnAddress
+
+        self.address_kind = "actors"
 
         # The kinds of actor.
         KINDS = %w[software instance].freeze
 
-        # The size of the RSA keys.
-        KEY_BITS = 2048
+        # The prefix of the +owner_ref+ of the engine's actors.
+        OWNER = "warp_engine:".freeze
 
-        belongs_to :software, optional: true, class_name: "WarpEngine::Catalog::Software"
-        has_many :followers, class_name: "WarpEngine::Feeds::ActivityPub::Follower", dependent: :delete_all, inverse_of: :ap_actor, foreign_key: :ap_actor_id
-        has_many :notes, -> { kept }, class_name: "WarpEngine::Feeds::ActivityPub::Note", inverse_of: :ap_actor, foreign_key: :ap_actor_id
+        # The +owner_ref+ of the catalog's own actor.
+        INSTANCE_OWNER = "#{OWNER}instance".freeze
 
-        validates :kind, inclusion: { in: KINDS }
-        validates :handle, presence: true, uniqueness: true, length: { maximum: Handle::MAX_LENGTH }
-        validates :software, presence: true, if: -> { kind == "software" }
+        has_many :notes, -> { kept }, class_name: "WarpEngine::Feeds::ActivityPub::Note", foreign_key: :actor_id, inverse_of: :actor
+
         validate :handle_is_valid
 
-        before_validation { self.handle = handle.to_s.downcase.presence }
-        before_create :generate_keys
+        scope :of_engine, -> { where(arel_table[:owner_ref].matches("#{OWNER}%")) }
+        scope :enabled, -> { of_engine.kept.where(enabled: true) }
+        scope :for_software, -> { where(arel_table[:owner_ref].matches("#{OWNER}software:%")) }
+        scope :instances, -> { where(owner_ref: INSTANCE_OWNER) }
 
-        scope :enabled, -> { kept.where(enabled: true) }
-        scope :for_software, -> { where(kind: "software") }
+        # Returns the +owner_ref+ of the actor of the software +software_id+.
+        def self.owner_of(software_id) = "#{OWNER}software:#{software_id}"
 
-        # Returns the PEM of the private key, or +nil+ when it does not open.
-        def private_key_pem = Sync::SecretBox.decrypt(private_key)
+        # Returns a new actor of the software +software_id+ under +handle+
+        # (not saved).
+        def self.for_software_id(software_id, handle) = new(owner_ref: owner_of(software_id), actor_type: "Service", handle: handle, domain: ActivityPub.domain)
+
+        # Returns a new catalog actor under +handle+ (not saved).
+        def self.new_instance(handle) = new(owner_ref: INSTANCE_OWNER, actor_type: "Application", handle: handle, domain: ActivityPub.domain)
+
+        # Returns +software+ or +instance+.
+        def kind = owner_ref == INSTANCE_OWNER ? "instance" : "software"
 
         # Whether this is the catalog's own actor.
         def instance? = kind == "instance"
 
-        # Allows the plain columns in Ransack searches, without the keys.
-        def self.ransackable_attributes(auth_object = nil) = %w[id kind software_id handle enabled created_at updated_at]
+        # Returns the id of its WarpEngine::Catalog::Software, or +nil+.
+        def software_id = owner_ref.to_s[/\A#{OWNER}software:(\d+)\z/o, 1]&.to_i
+
+        # Returns its WarpEngine::Catalog::Software (deleted ones too), or +nil+.
+        def software
+          return @software if defined?(@software) && @software&.id == software_id
+
+          @software = software_id && Catalog::Software.includes(:software_images).find_by(id: software_id)
+        end
+
+        # Sets its WarpEngine::Catalog::Software (a preloaded one).
+        attr_writer :software
 
         private
-
-        def generate_keys
-          return if public_key.present? && private_key.present?
-
-          key = OpenSSL::PKey::RSA.generate(KEY_BITS)
-          self.public_key = key.public_key.to_pem
-          self.private_key = Sync::SecretBox.encrypt(key.to_pem)
-        end
 
         def handle_is_valid
           return if handle.blank?

@@ -12,7 +12,7 @@ module WarpEngine
         def show
           return head(:not_found) if served_actor.nil?
 
-          url = "#{ActivityPub.actor_url(served_actor.id)}/featured"
+          url = "#{served_actor.uri}/featured"
           render_document(Documents.featured(url, service.featured(served_actor)))
         end
       end

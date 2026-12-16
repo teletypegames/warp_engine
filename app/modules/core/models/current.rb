@@ -34,7 +34,7 @@ module WarpEngine
     def fediverse_actor(software)
       return nil unless Feeds::ActivityPub.enabled?
 
-      self.fediverse_actors ||= Feeds::ActivityPub::Actor.enabled.for_software.index_by(&:software_id)
+      self.fediverse_actors ||= Feeds::ActivityPub::ActorRepository.enabled_software_actors.index_by(&:software_id)
       fediverse_actors[software.id]
     end
 

@@ -14,7 +14,7 @@ module WarpEngine
         def show
           return head(:not_found) if served_actor.nil?
 
-          url = "#{ActivityPub.actor_url(served_actor.id)}/outbox"
+          url = "#{served_actor.uri}/outbox"
           return render_document(Documents.collection(url, service.outbox_size(served_actor))) if page_param.nil?
 
           items, more = service.outbox(served_actor, page: page_param)

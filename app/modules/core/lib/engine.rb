@@ -70,7 +70,24 @@ module WarpEngine
       end
     end
 
+    initializer "warp_engine.hailing_frequencies_migrations" do |app|
+      host_migrations = app.config.paths["db/migrate"].expanded
+      copied = host_migrations.any? { |path| Dir.glob(File.join(path, "*.hailing_frequencies.rb")).any? }
+      unless copied
+        HailingFrequencies::Engine.paths["db/migrate"].expanded.each do |path|
+          app.config.paths["db/migrate"] << path unless host_migrations.include?(path)
+        end
+      end
+    end
+
+    initializer "warp_engine.activity_pub_deliveries" do
+      ActiveSupport::Notifications.subscribe("deliver.hailing_frequencies") do |*, payload|
+        Feeds::ActivityPub.log_delivery(payload[:delivery])
+      end
+    end
+
     config.after_initialize do
+      Feeds::ActivityPub.register_domain
       Admin::Api::Mcp.ensure_available! if WarpEngine.config.admin_api.mcp?
       Feeds.validate!
       Feeds::Sync.config.validate!.each { |warning| Rails.logger.warn("[WarpEngine] #{warning}") }

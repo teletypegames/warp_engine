@@ -5,8 +5,8 @@ module WarpEngine
       # remote account, its inboxes and domain, and timestamps.
       class FollowerAdminSerializer < Blueprinter::Base
         identifier :id
-        field :ap_actor_id, name: :actorId
-        field :actor_uri, name: :actorUri
+        field :actor_id, name: :actorId
+        field :uri, name: :actorUri
         field :inbox
         field :shared_inbox, name: :sharedInbox
         field :domain

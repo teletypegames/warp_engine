@@ -10,135 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_190002) do
-  create_table "ap_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "created_at", precision: 3
-    t.datetime "deleted_at", precision: 3
-    t.boolean "enabled", default: true, null: false
-    t.string "handle", limit: 64, null: false
-    t.string "kind", limit: 16, default: "software", null: false
-    t.text "private_key"
-    t.text "public_key"
-    t.bigint "software_id", unsigned: true
-    t.datetime "updated_at", precision: 3
-    t.index ["handle"], name: "idx_ap_actors_handle", unique: true
-    t.index ["software_id"], name: "idx_ap_actors_software", unique: true
-  end
-
-  create_table "ap_blocked_domains", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "created_at", precision: 3
-    t.string "domain", null: false
-    t.string "reason"
-    t.datetime "updated_at", precision: 3
-    t.index ["domain"], name: "idx_ap_blocked_domains_domain", unique: true
-  end
-
-  create_table "ap_deliveries", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "activity_type", limit: 32, null: false
-    t.string "activity_uri", limit: 512
-    t.bigint "ap_actor_id", unsigned: true
-    t.integer "attempts", default: 0, null: false
-    t.datetime "created_at", precision: 3
-    t.datetime "delivered_at", precision: 3
-    t.integer "http_status"
-    t.string "inbox", limit: 512, null: false
-    t.string "message", limit: 512
-    t.text "payload", null: false
-    t.string "status", limit: 16, default: "queued", null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["created_at"], name: "idx_ap_deliveries_created"
-    t.index ["status"], name: "idx_ap_deliveries_status"
-  end
-
-  create_table "ap_followers", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "actor_uri", limit: 512, null: false
-    t.bigint "ap_actor_id", null: false, unsigned: true
-    t.datetime "created_at", precision: 3
-    t.string "domain", null: false
-    t.string "inbox", limit: 512, null: false
-    t.string "shared_inbox", limit: 512
-    t.datetime "updated_at", precision: 3
-    t.index ["ap_actor_id", "actor_uri"], name: "idx_ap_followers_actor_uri", unique: true
-    t.index ["domain"], name: "idx_ap_followers_domain"
-  end
-
-  create_table "ap_notes", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.integer "announces_count", default: 0, null: false
-    t.bigint "ap_actor_id", null: false, unsigned: true
-    t.datetime "created_at", precision: 3
-    t.datetime "deleted_at", precision: 3
-    t.boolean "delivered", default: false, null: false
-    t.integer "likes_count", default: 0, null: false
-    t.datetime "published_at", precision: 3, null: false
-    t.bigint "release_id", null: false, unsigned: true
-    t.datetime "updated_at", precision: 3
-    t.index ["ap_actor_id", "published_at"], name: "idx_ap_notes_actor_published"
-    t.index ["ap_actor_id", "release_id"], name: "idx_ap_notes_actor_release", unique: true
-    t.index ["release_id"], name: "idx_ap_notes_release"
-  end
-
-  create_table "ap_reactions", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "activity_uri", limit: 512
-    t.string "actor_uri", limit: 512, null: false
-    t.bigint "ap_note_id", null: false, unsigned: true
-    t.datetime "created_at", precision: 3
-    t.string "kind", limit: 16, null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["actor_uri"], name: "idx_ap_reactions_actor"
-    t.index ["ap_note_id", "kind", "actor_uri"], name: "idx_ap_reactions_unique", unique: true
-  end
-
-  create_table "ap_remote_actors", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "created_at", precision: 3
-    t.datetime "fetched_at", precision: 3
-    t.string "handle"
-    t.string "inbox", limit: 512
-    t.string "key_id", limit: 512
-    t.text "public_key"
-    t.string "shared_inbox", limit: 512
-    t.datetime "updated_at", precision: 3
-    t.string "uri", limit: 512, null: false
-    t.index ["key_id"], name: "idx_ap_remote_actors_key"
-    t.index ["uri"], name: "idx_ap_remote_actors_uri", unique: true
-  end
-
-  create_table "ap_remote_follows", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "actor_uri", limit: 512, null: false
-    t.datetime "created_at", precision: 3
-    t.datetime "deleted_at", precision: 3
-    t.string "engine_url"
-    t.string "follow_uri", limit: 512
-    t.string "handle"
-    t.string "inbox", limit: 512
-    t.string "last_error", limit: 512
-    t.string "status", limit: 16, default: "pending", null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["actor_uri"], name: "idx_ap_remote_follows_actor", unique: true
-  end
-
-  create_table "ap_remote_releases", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.string "actor_uri", limit: 512
-    t.bigint "ap_remote_follow_id", null: false, unsigned: true
-    t.json "assets"
-    t.string "channel", limit: 16
-    t.datetime "created_at", precision: 3
-    t.datetime "deleted_at", precision: 3
-    t.boolean "hidden", default: false, null: false
-    t.string "image_url", limit: 512
-    t.text "notes"
-    t.string "object_uri", limit: 512, null: false
-    t.string "page_url", limit: 512
-    t.string "platform", limit: 128
-    t.string "play_url", limit: 512
-    t.datetime "published_at", precision: 3
-    t.string "software_name", limit: 128, null: false
-    t.string "title"
-    t.datetime "updated_at", precision: 3
-    t.string "version", limit: 64, null: false
-    t.index ["ap_remote_follow_id", "published_at"], name: "idx_ap_remote_releases_follow"
-    t.index ["object_uri"], name: "idx_ap_remote_releases_object", unique: true
-  end
-
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_230000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -283,6 +155,178 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_190002) do
     t.bigint "software_id", null: false, unsigned: true
     t.datetime "updated_at", precision: 3
     t.index ["feed_key", "software_id"], name: "idx_feed_software_metadata_feed_software", unique: true
+  end
+
+  create_table "hf_actors", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "actor_type", default: "Service", null: false
+    t.string "attributed_to", limit: 512
+    t.datetime "created_at", null: false
+    t.datetime "deleted_at"
+    t.boolean "discoverable", default: true, null: false
+    t.string "domain", null: false
+    t.boolean "enabled", default: true, null: false
+    t.string "handle", null: false
+    t.string "icon_url", limit: 512
+    t.string "image_url", limit: 512
+    t.string "name"
+    t.string "owner_ref"
+    t.text "private_key", null: false
+    t.text "public_key", null: false
+    t.text "summary"
+    t.datetime "updated_at", null: false
+    t.string "uri", limit: 512
+    t.string "url", limit: 512
+    t.index ["domain", "handle"], name: "index_hf_actors_on_domain_and_handle", unique: true
+    t.index ["owner_ref"], name: "index_hf_actors_on_owner_ref", unique: true
+    t.index ["uri"], name: "index_hf_actors_on_uri", unique: true, length: 255
+  end
+
+  create_table "hf_blocks", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "reason"
+    t.string "scope", null: false
+    t.datetime "updated_at", null: false
+    t.string "value", limit: 512, null: false
+    t.index ["scope", "value"], name: "index_hf_blocks_on_scope_and_value", unique: true, length: { value: 255 }
+  end
+
+  create_table "hf_deliveries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "activity_type", limit: 64
+    t.string "activity_uri", limit: 512
+    t.bigint "actor_id", null: false
+    t.integer "attempts", default: 0, null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.integer "http_status"
+    t.string "inbox", limit: 512, null: false
+    t.string "last_error", limit: 512
+    t.datetime "next_attempt_at"
+    t.datetime "sent_at"
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_hf_deliveries_on_actor_id"
+    t.index ["created_at"], name: "index_hf_deliveries_on_created_at"
+    t.index ["status", "next_attempt_at"], name: "index_hf_deliveries_on_status_and_next_attempt_at"
+  end
+
+  create_table "hf_followers", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.datetime "created_at", null: false
+    t.string "domain", null: false
+    t.string "inbox", limit: 512, null: false
+    t.string "shared_inbox", limit: 512
+    t.datetime "updated_at", null: false
+    t.string "uri", limit: 512, null: false
+    t.index ["actor_id", "uri"], name: "index_hf_followers_on_actor_id_and_uri", unique: true, length: { uri: 255 }
+    t.index ["actor_id"], name: "index_hf_followers_on_actor_id"
+    t.index ["uri"], name: "index_hf_followers_on_uri", length: 255
+  end
+
+  create_table "hf_followings", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.datetime "created_at", null: false
+    t.string "handle"
+    t.string "inbox", limit: 512, null: false
+    t.string "last_error", limit: 512
+    t.string "state", default: "pending", null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.string "uri", limit: 512, null: false
+    t.index ["actor_id", "uri"], name: "index_hf_followings_on_actor_id_and_uri", unique: true, length: { uri: 255 }
+    t.index ["actor_id"], name: "index_hf_followings_on_actor_id"
+  end
+
+  create_table "hf_inbounds", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.json "attachments"
+    t.string "author_handle"
+    t.string "author_icon_url", limit: 512
+    t.string "author_name"
+    t.string "author_uri", limit: 512, null: false
+    t.string "author_url", limit: 512
+    t.text "content"
+    t.datetime "created_at", null: false
+    t.json "data"
+    t.datetime "deleted_at"
+    t.datetime "hidden_at"
+    t.string "in_reply_to", limit: 512
+    t.bigint "item_id"
+    t.string "key"
+    t.string "kind", null: false
+    t.string "object_uri", limit: 512, null: false
+    t.datetime "published_at"
+    t.text "summary"
+    t.text "text"
+    t.datetime "updated_at", null: false
+    t.string "url", limit: 512
+    t.string "visibility", default: "public", null: false
+    t.index ["actor_id", "kind", "key"], name: "index_hf_inbounds_on_actor_id_and_kind_and_key"
+    t.index ["actor_id", "object_uri"], name: "index_hf_inbounds_on_actor_id_and_object_uri", unique: true, length: { object_uri: 255 }
+    t.index ["actor_id"], name: "index_hf_inbounds_on_actor_id"
+    t.index ["author_uri", "created_at"], name: "index_hf_inbounds_on_author_uri_and_created_at", length: { author_uri: 255 }
+    t.index ["item_id"], name: "index_hf_inbounds_on_item_id"
+    t.index ["object_uri"], name: "index_hf_inbounds_on_object_uri", length: 255
+  end
+
+  create_table "hf_items", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.integer "announces_count", default: 0, null: false
+    t.json "attachments"
+    t.text "content"
+    t.datetime "created_at", null: false
+    t.datetime "deleted_at"
+    t.boolean "delivered", default: true, null: false
+    t.string "in_reply_to", limit: 512
+    t.string "key", null: false
+    t.integer "likes_count", default: 0, null: false
+    t.string "name"
+    t.string "object_type", default: "Note", null: false
+    t.string "object_uri", limit: 512
+    t.datetime "published_at", null: false
+    t.json "recipients"
+    t.integer "replies_count", default: 0, null: false
+    t.text "summary"
+    t.json "tags"
+    t.datetime "updated_at", null: false
+    t.string "uri", limit: 512
+    t.string "url", limit: 512
+    t.string "visibility", default: "public", null: false
+    t.index ["actor_id", "key"], name: "index_hf_items_on_actor_id_and_key", unique: true
+    t.index ["actor_id", "published_at"], name: "index_hf_items_on_actor_id_and_published_at"
+    t.index ["actor_id"], name: "index_hf_items_on_actor_id"
+    t.index ["uri"], name: "index_hf_items_on_uri", unique: true, length: 255
+    t.index ["url"], name: "index_hf_items_on_url", length: 255
+  end
+
+  create_table "hf_reactions", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "activity_uri", limit: 512
+    t.string "actor_uri", limit: 512, null: false
+    t.datetime "created_at", null: false
+    t.bigint "item_id", null: false
+    t.string "kind", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_uri"], name: "index_hf_reactions_on_activity_uri", length: 255
+    t.index ["item_id", "kind", "actor_uri"], name: "index_hf_reactions_on_item_id_and_kind_and_actor_uri", unique: true, length: { actor_uri: 255 }
+    t.index ["item_id"], name: "index_hf_reactions_on_item_id"
+  end
+
+  create_table "hf_remote_actors", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "actor_type"
+    t.datetime "created_at", null: false
+    t.datetime "fetched_at", null: false
+    t.string "handle"
+    t.string "icon_url", limit: 512
+    t.string "inbox", limit: 512, null: false
+    t.string "key_id", limit: 512, null: false
+    t.string "name"
+    t.text "public_key", null: false
+    t.string "shared_inbox", limit: 512
+    t.datetime "updated_at", null: false
+    t.string "uri", limit: 512, null: false
+    t.string "url", limit: 512
+    t.index ["handle"], name: "index_hf_remote_actors_on_handle"
+    t.index ["key_id"], name: "index_hf_remote_actors_on_key_id", unique: true, length: 255
+    t.index ["uri"], name: "index_hf_remote_actors_on_uri", unique: true, length: 255
   end
 
   create_table "images", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -535,13 +579,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_190002) do
     t.datetime "updated_at", precision: 3
   end
 
-  add_foreign_key "ap_actors", "softwares", name: "fk_softwares_ap_actors", on_delete: :cascade
-  add_foreign_key "ap_followers", "ap_actors", name: "fk_ap_actors_ap_followers", on_delete: :cascade
-  add_foreign_key "ap_notes", "ap_actors", name: "fk_ap_actors_ap_notes", on_delete: :cascade
-  add_foreign_key "ap_reactions", "ap_notes", name: "fk_ap_notes_ap_reactions", on_delete: :cascade
-  add_foreign_key "ap_remote_releases", "ap_remote_follows", name: "fk_ap_remote_follows_ap_remote_releases", on_delete: :cascade
   add_foreign_key "ci_repositories", "softwares", name: "fk_ci_repositories_software", on_delete: :nullify
   add_foreign_key "downloads", "releases", name: "fk_downloads_release", on_delete: :nullify
+  add_foreign_key "hf_deliveries", "hf_actors", column: "actor_id"
+  add_foreign_key "hf_followers", "hf_actors", column: "actor_id"
+  add_foreign_key "hf_followings", "hf_actors", column: "actor_id"
+  add_foreign_key "hf_inbounds", "hf_actors", column: "actor_id"
+  add_foreign_key "hf_inbounds", "hf_items", column: "item_id"
+  add_foreign_key "hf_items", "hf_actors", column: "actor_id"
+  add_foreign_key "hf_reactions", "hf_items", column: "item_id"
   add_foreign_key "release_assets", "releases", name: "fk_releases_release_assets", on_delete: :cascade
   add_foreign_key "releases", "runtime_versions", name: "fk_runtime_versions_releases", on_delete: :nullify
   add_foreign_key "releases", "softwares", name: "fk_softwares_releases", on_delete: :cascade

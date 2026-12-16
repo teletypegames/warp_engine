@@ -13,9 +13,6 @@ module WarpEngine
         # Raised when the address to follow is not another WarpEngine's catalog actor.
         class NotAnEngine < Error; end
 
-        # An inbox to send to: the +delivery_inbox+ the delivery takes.
-        Recipient = ::Data.define(:delivery_inbox)
-
         # Starts following the catalog actor +target+ of another engine: a
         # handle (<tt>catalog@games.example</tt>) or the actor's address. Sends
         # a +Follow+ and returns the WarpEngine::Feeds::ActivityPub::RemoteFollow, +pending+ until
@@ -26,27 +23,23 @@ module WarpEngine
           actor_uri = resolve(target)
           raise NotAnEngine, "#{target} is this server" if ActivityPub.host_of(actor_uri) == ActivityPub.host_of(ActivityPub.base_url)
 
-          remote = remote_actors.find(actor_uri, refresh: true)
-          engine_url = engine_of!(actor_uri)
+          remote = remote_actor(actor_uri)
+          engine_of!(actor_uri)
           instance = service.instance_actor
-          record = RemoteFollowRepository.find_kept_by_actor(remote.uri) || RemoteFollowRepository.revive_for_actor(remote.uri)
-          record.assign_attributes(handle: remote.handle, inbox: remote.inbox, engine_url: engine_url, status: "pending",
-                                   follow_uri: "#{ActivityPub.actor_url(instance.id)}#follows/#{SecureRandom.hex(8)}", last_error: nil)
+          record = RemoteFollowRepository.find_or_initialize_for(instance, remote.uri)
+          record.assign_attributes(handle: remote.handle, inbox: remote.inbox, state: "pending", last_error: nil, token: SecureRandom.hex(12))
           record.save!
-          service.deliver(instance, Documents.follow(instance, remote.uri, id: record.follow_uri), [ Recipient.new(remote.inbox) ])
+          service.deliver(instance, Documents.follow(instance, remote.uri, id: record.follow_uri), [ remote.inbox ])
           record
         end
 
-        # Stops following: sends the +Undo+ of the +Follow+, soft-deletes +follow+
-        # and its releases. Returns the follow.
+        # Stops following: sends the +Undo+ of the +Follow+, deletes +follow+
+        # and soft-deletes its releases. Returns the follow.
         def unfollow(follow)
           instance = service.instance_actor
-          if follow.follow_uri.present? && follow.inbox.present?
-            service.deliver(instance, Documents.unfollow(instance, follow.actor_uri, id: follow.follow_uri),
-                            [ Recipient.new(follow.inbox) ])
-          end
+          service.deliver(instance, Documents.unfollow(instance, follow.actor_uri, id: follow.follow_uri), [ follow.inbox ]) if follow.inbox.present?
           follow.remote_releases.each(&:soft_delete!)
-          follow.soft_delete!
+          follow.destroy!
           follow
         end
 
@@ -55,13 +48,13 @@ module WarpEngine
         # its outbox (WarpEngine::Feeds::ActivityPub::RemoteBackfillJob). Returns the
         # follow, or +nil+ when it answers none of ours.
         def answered(activity, sender, accepted:)
-          follow = RemoteFollowRepository.find_kept_by_actor(sender.uri)
+          follow = RemoteFollowRepository.find_by_actor(sender.uri)
           return nil if follow.nil?
 
           inner = ActivityPub.id_of(activity["object"])
-          return nil if inner.present? && follow.follow_uri.present? && inner != follow.follow_uri
+          return nil if inner.present? && inner != follow.follow_uri && follow.state != "pending"
 
-          follow.update!(status: accepted ? "accepted" : "rejected", last_error: accepted ? nil : "the engine rejected the follow")
+          follow.update!(state: accepted ? "accepted" : "rejected", last_error: accepted ? nil : "the engine rejected the follow")
           RemoteBackfillJob.perform_later(follow.id) if accepted
           follow
         end
@@ -95,7 +88,7 @@ module WarpEngine
 
           host = ActivityPub.host_of(sender.uri)
           RemoteReleaseRepository.kept_by_object_uri(object_uri).select { |release| ActivityPub.host_of(release.object_uri) == host }
-                                     .each(&:soft_delete!).size
+                                 .each(&:soft_delete!).size
         end
 
         # Reads the first outbox page of the followed engine of +follow+ and
@@ -126,20 +119,21 @@ module WarpEngine
           terms = we_terms(object)
           return nil if terms["software"].blank? || terms["version"].blank?
 
-          record = RemoteReleaseRepository.find_or_initialize_by_object_uri(object["id"])
+          record = RemoteReleaseRepository.find_or_initialize_for(follow.actor, object["id"])
           record.assign_attributes(release_attributes(follow, object, terms).merge(deleted_at: nil))
           record.save!
           record
         rescue ActiveRecord::RecordNotUnique
-          RemoteReleaseRepository.find_by(object_uri: object["id"])
+          RemoteReleaseRepository.find_by_object_uri(object["id"])
         end
 
         # Returns the listed WarpEngine::Feeds::ActivityPub::RemoteRelease records (of accepted
         # follows, not hidden), newest first, at most +limit+, as the Hashes of
         # <tt>GET /api/remote_releases</tt>.
         def listed(limit:)
-          RemoteReleaseRepository.listed(limit: limit).map do |release|
-            { engine: release.ap_remote_follow.engine_url, software: release.software_name, title: release.title,
+          follows = RemoteFollowRepository.accepted.to_a
+          RemoteReleaseRepository.listed(follows, limit: limit).map do |release|
+            { engine: follows.find { |follow| release.actor_uri.to_s.start_with?("#{follow.engine_url}/") }&.engine_url, software: release.software_name, title: release.title,
               version: release.version, channel: release.channel, platform: release.platform, pageUrl: release.page_url,
               playUrl: release.play_url, imageUrl: release.image_url, notes: release.notes, assets: release.assets || {},
               publishedAt: release.published_at&.utc&.iso8601 }
@@ -193,7 +187,7 @@ module WarpEngine
 
         def release_attributes(follow, object, terms)
           {
-            ap_remote_follow_id: follow.id, actor_uri: ActivityPub.id_of(object["attributedTo"]),
+            actor_uri: ActivityPub.id_of(object["attributedTo"]).presence || follow.actor_uri, visibility: "public",
             software_name: terms["software"].to_s.truncate(128), title: terms["title"].to_s.truncate(255).presence,
             version: terms["version"].to_s.truncate(64), channel: terms["channel"].to_s.truncate(16).presence,
             platform: terms["platform"].to_s.truncate(128).presence, page_url: url(object["url"]), play_url: url(terms["playUrl"]),
@@ -214,8 +208,13 @@ module WarpEngine
           Time.current
         end
 
+        def remote_actor(uri)
+          HailingFrequencies::RemoteActors.new(signer: service.instance_actor).find(uri, refresh: true)
+        rescue HailingFrequencies::Http::Failed => e
+          raise Http::Failed, e.message
+        end
+
         def service = @service ||= CatalogService.new
-        def remote_actors = @remote_actors ||= RemoteActorService.new
       end
     end
   end

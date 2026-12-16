@@ -1,37 +1,39 @@
 module WarpEngine
   module Feeds
     class ActivityPub
-      # Reads and writes the follows of other engines
-      # (WarpEngine::Feeds::ActivityPub::RemoteFollow).
+      # Reads and writes the engines the catalog follows
+      # (WarpEngine::Feeds::ActivityPub::RemoteFollow, the catalog actor's rows
+      # of HailingFrequencies' +hf_followings+).
       class RemoteFollowRepository < ApplicationRepository
         # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::RemoteFollow.
         def self.model = RemoteFollow
 
-        # Returns the kept follow of the remote actor +actor_uri+, or +nil+.
-        def find_kept_by_actor(actor_uri) = scope.kept.find_by(actor_uri: actor_uri)
+        # A repository over +scope+, by default the follows of the catalog's actor.
+        def initialize(scope = nil)
+          super(scope || RemoteFollow.of_engine)
+        end
 
-        # Returns the soft-deleted follow of +actor_uri+, restored in memory and
-        # not yet saved, or a new one (WarpEngine::SoftDeletable.revive).
-        def revive_for_actor(actor_uri) = self.class.model.revive(actor_uri: actor_uri)
+        # Returns the follow of the remote actor +actor_uri+, or +nil+.
+        def find_by_actor(actor_uri) = scope.find_by(uri: actor_uri)
 
-        # Returns the accepted, kept follow with the id +id+, or +nil+.
+        # Returns the follow of the remote actor +actor_uri+ by +instance+, or
+        # a new, unsaved one.
+        def find_or_initialize_for(instance, actor_uri) = scope.find_or_initialize_by(actor_id: instance.id, uri: actor_uri)
+
+        # Returns the accepted follow with the id +id+, or +nil+.
         def find_accepted(id) = scope.accepted.find_by(id: id)
 
-        # Returns the accepted, kept follows, as a relation.
+        # Returns the accepted follows.
         def accepted = scope.accepted
 
-        # Returns the kept follow with the id +id+. Raises
-        # ActiveRecord::RecordNotFound.
-        def find_kept!(id) = scope.kept.find(id)
+        # Returns the follow with the id +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept!(id) = scope.find(id)
 
-        # Returns the kept follows, narrowed by the given +filters+ (a Hash,
-        # string or symbol keys):
-        #
-        # [status] only follows of this status, when present
+        # Returns the follows, narrowed by +filters+: +status+.
         def listing(filters = {})
           filters = filters.to_h.symbolize_keys
-          relation = scope.kept
-          relation = relation.where(status: filters[:status]) if filters[:status].present?
+          relation = scope
+          relation = relation.where(state: filters[:status]) if filters[:status].present?
           relation
         end
       end

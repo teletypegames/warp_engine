@@ -6,7 +6,7 @@ RSpec.describe WarpEngine::Feeds::Inbound do
   it "joins the host's list, the ActivityPub list and the blocked records, subdomains included" do
     allow(WarpEngine.config).to receive(:blocked_domains).and_return(%w[Spam.Example])
     allow(WarpEngine.config.activity_pub).to receive(:blocked_domains).and_return(%w[bad.example])
-    WarpEngine::Feeds::ActivityPub::BlockedDomain.create!(domain: "worse.example")
+    WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.block!(domain: "worse.example")
 
     expect(described_class.blocked_domains).to contain_exactly("spam.example", "bad.example", "worse.example")
     expect(described_class.blocked?("games.spam.example")).to be(true)

@@ -6,11 +6,11 @@ module WarpEngine
       # whether it was delivered, the like and boost counts, and timestamps.
       class NoteAdminSerializer < Blueprinter::Base
         identifier :id
-        field :ap_actor_id, name: :actorId
-        field :release_id, name: :releaseId
+        field :actor_id, name: :actorId
+        field(:releaseId, &:release_id)
         field(:softwareName) { |note| note.release&.software&.name }
         field(:version) { |note| note.release&.version }
-        field(:url) { |note| ActivityPub.note_url(note.id) }
+        field :uri, name: :url
         field :published_at, name: :publishedAt
         field :delivered
         field :likes_count, name: :likesCount

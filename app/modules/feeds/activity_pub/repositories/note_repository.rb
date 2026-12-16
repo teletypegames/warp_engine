@@ -1,52 +1,73 @@
 module WarpEngine
   module Feeds
     class ActivityPub
-      # Reads and writes the posts of the actors (WarpEngine::Feeds::ActivityPub::Note).
+      # Reads and writes the posts of the releases
+      # (WarpEngine::Feeds::ActivityPub::Note, the engine's rows of
+      # HailingFrequencies' +hf_items+).
       class NoteRepository < ApplicationRepository
         # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::Note.
         def self.model = Note
 
-        # Returns the note (deleted or not) of +actor+ (a
-        # WarpEngine::Feeds::ActivityPub::Actor) for +release+ (a
-        # WarpEngine::Catalog::Release), or +nil+.
-        def find_for(actor, release) = scope.find_by(ap_actor_id: actor.id, release_id: release.id)
-
-        # Returns +true+ when +actor+ has a note (deleted or not) for +release+.
-        def posted?(actor, release) = scope.exists?(ap_actor_id: actor.id, release_id: release.id)
-
-        # Returns the kept note with the id +id+, or +nil+.
-        def find_kept(id) = scope.kept.find_by(id: id)
-
-        # Returns the note with the id +id+, its release, software and images
-        # loaded: a kept one, or with +deleted+ a soft-deleted one too. Returns
-        # +nil+ when there is none.
-        def find_with_release(id, deleted: false)
-          (deleted ? scope : scope.kept).includes(release: { software: :software_images }).find_by(id: id)
+        # A repository over +scope+, by default the posts of the releases.
+        def initialize(scope = nil)
+          super(scope || Note.of_releases.where(actor_id: Actor.of_engine.select(:id)))
         end
 
-        # Returns the kept notes of the enabled actors, as a relation (the posts
-        # the catalog's actor announces).
-        def of_enabled_actors = scope.kept.joins(:ap_actor).merge(Actor.enabled)
+        # Writes the post of +release+ by +actor+ with +attributes+
+        # (+published_at+, +delivered+). Returns it. Raises
+        # ActiveRecord::RecordInvalid or ActiveRecord::RecordNotUnique.
+        def create_for!(actor, release, **attributes)
+          scope.create!(actor: actor, key: Note.key_of(release.id), object_type: "Note", visibility: "public", **attributes)
+        end
 
-        # Returns how many likes and boosts the kept notes of each actor got,
-        # as a Hash of actor id to <tt>[likes, boosts]</tt>.
+        # Returns the post of +release+ by +actor+ (deleted too), or +nil+.
+        def find_for(actor, release) = scope.find_by(actor_id: actor.id, key: Note.key_of(release.id))
+
+        # Whether +actor+ has a post of +release+ (deleted too).
+        def posted?(actor, release) = scope.exists?(actor_id: actor.id, key: Note.key_of(release.id))
+
+        # Returns the kept post at the address +uri+, or +nil+.
+        def find_kept_by_uri(uri) = scope.kept.find_by(uri: uri.to_s.sub(/[#?].*\z/, "").delete_suffix("/activity"))
+
+        # Returns the post at the address +uri+ (+deleted+ ones too), with its
+        # release, or +nil+.
+        def find_by_uri(uri, deleted: false)
+          note = (deleted ? scope : scope.kept).find_by(uri: uri.to_s)
+          note && Note.preload_releases([ note ]).first
+        end
+
+        # Returns the kept posts of +actor+.
+        def kept_of(actor) = scope.kept.where(actor_id: actor.id)
+
+        # Returns the kept posts of the enabled actors.
+        def of_enabled_actors = scope.kept.where(actor_id: Actor.enabled.select(:id))
+
+        # Returns page +page+ (from 1) of +relation+ (posts), newest first,
+        # +size+ of them and one more to tell whether there is a next page,
+        # with their releases.
+        def page(relation, page:, size:)
+          Note.preload_releases(relation.includes(:actor).newest_first.offset((page - 1) * size).limit(size + 1).to_a)
+        end
+
+        # Returns the newest kept post of +actor+ in an Array (empty when it has none).
+        def newest_of(actor) = Note.preload_releases(kept_of(actor).newest_first.limit(1).to_a)
+
+        # Returns the likes and boosts of the kept posts per actor, as a Hash
+        # of actor id to <tt>[likes, boosts]</tt>.
         def reaction_totals_by_actor
-          scope.kept.group(:ap_actor_id).pluck(:ap_actor_id, Arel.sql("SUM(likes_count)"), Arel.sql("SUM(announces_count)"))
+          scope.kept.group(:actor_id).pluck(:actor_id, Arel.sql("SUM(likes_count)"), Arel.sql("SUM(announces_count)"))
                .to_h { |actor_id, likes, boosts| [ actor_id, [ likes.to_i, boosts.to_i ] ] }
         end
 
-        # Returns the kept notes of +release+ with their actors, as a relation.
-        def kept_for_release(release) = scope.kept.where(release_id: release.id).includes(:ap_actor)
+        # Returns the kept posts of +release+, with their actors.
+        def kept_for_release(release) = scope.kept.where(key: Note.key_of(release.id)).includes(:actor)
 
-        # Returns the kept notes with their release and software, narrowed by
-        # the given +filters+ (a Hash, string or symbol keys):
-        #
-        # [actor_id]  only notes of this actor, when present
-        # [delivered] only notes with this +delivered+ value, when the key is given
+        # Returns the kept posts, narrowed by +filters+: +actor_id+ and
+        # +delivered+.
         def listing(filters = {})
           filters = filters.to_h.symbolize_keys
-          relation = scope.kept.includes(release: :software)
-          relation = relation.where(ap_actor_id: filters[:actor_id]) if filters[:actor_id].present?
+          relation = scope.kept
+          relation = relation.where(actor_id: filters[:actor_id]) if filters[:actor_id].present?
           relation = relation.where(delivered: filters[:delivered]) if filters.key?(:delivered)
           relation
         end

@@ -20,7 +20,13 @@ module WarpEngine
     # +Application+) boosts every post and can follow other engines, whose
     # posts land in WarpEngine::Feeds::ActivityPub::RemoteRelease. The documents are built by
     # Documents, signed with Signature (draft-cavage HTTP Signatures), and sent
-    # by WarpEngine::Feeds::ActivityPub::DeliveryService.
+    # by HailingFrequencies::DeliveryJob.
+    #
+    # Everything is kept in the tables of HailingFrequencies (the +hf_+
+    # tables, a dependency of the engine): the actors, their followers and
+    # posts, the reactions, the deliveries, the blocked domains, the engines
+    # followed and their releases. The actors and posts keep addresses of
+    # their own under <tt>/ap/</tt>, served by this feed.
     #
     #   WarpEngine.configure do
     #     activity_pub do
@@ -139,15 +145,6 @@ module WarpEngine
           template && format(template, name: ERB::Util.url_encode(name.to_s))
         end
 
-        # Returns the id of the local record the address +uri+ names, or +nil+:
-        # with +kind+ +:actors+ an actor (<tt>/ap/actors/ID</tt>), with +:notes+
-        # a post (<tt>/ap/notes/ID</tt>), on this server's #base_url.
-        def local_id(uri, kind)
-          text = uri.to_s.sub(/#.*\z/, "")
-          match = text.match(%r{\A#{Regexp.escape(base_url.to_s)}/ap/#{kind}/(\d+)\z})
-          match && match[1].to_i
-        end
-
         # Returns the address of +value+, an ActivityPub reference: the String
         # itself, or the +id+ of an embedded object; +nil+ otherwise.
         def id_of(value)
@@ -167,8 +164,29 @@ module WarpEngine
         # Whether the domain +domain+ (or a parent domain of it) is blocked: on
         # the shared list of the public receiving feeds
         # (WarpEngine::Feeds::Inbound.blocked?: the host's +blocked_domains+,
-        # Configuration#blocked_domains and the WarpEngine::Feeds::ActivityPub::BlockedDomain records).
+        # Configuration#blocked_domains and the domain blocks of HailingFrequencies).
         def blocked?(domain) = Feeds::Inbound.blocked?(domain)
+
+        # Adds the actors' #domain with its #base_url to the domains of
+        # HailingFrequencies (HailingFrequencies::Configuration#domains) when
+        # ActivityPub is on and the host did not list it, so the actors kept
+        # there validate. Returns the domains.
+        def register_domain
+          return HailingFrequencies.config.domains unless enabled? && domain
+
+          HailingFrequencies.config.domains = HailingFrequencies.config.domains.merge(domain => base_url) { |_key, own, _ours| own }
+        end
+
+        # Writes the delivery log line (WarpEngine::Feeds::FeedLog) of a try of
+        # +delivery+ (a HailingFrequencies::Delivery) when one of the engine's
+        # actors sent it. Returns +nil+.
+        def log_delivery(delivery)
+          return nil unless delivery&.actor&.owner_ref.to_s.start_with?(Actor::OWNER)
+
+          FeedLog.write(type_name, "delivery", feed: FeedLog.singleton_key(type_name), delivery_id: delivery.id, delivery_event: delivery.activity_type,
+                                               recipient: delivery.inbox, status: DeliveryStatus.of(delivery.status), http_status: delivery.http_status,
+                                               message: delivery.last_error, attempts: delivery.attempts)
+        end
 
         # Draws the ActivityPub routes into the engine's routes (+mapper+). They
         # are always drawn; the controllers answer 404 while ActivityPub is off.

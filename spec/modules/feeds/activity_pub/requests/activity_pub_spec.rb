@@ -97,10 +97,10 @@ RSpec.describe "ActivityPub", type: :request do
       signed_inbox_post("/ap/actors/#{actor.id}/inbox", { id: "#{alice}#f1", type: "Follow", actor: alice, object: "https://games.example/ap/actors/#{actor.id}" })
 
       expect(response).to have_http_status(:accepted)
-      expect(actor.followers.pluck(:actor_uri, :shared_inbox)).to eq([ [ alice, "https://social.example/inbox" ] ])
-      answer = WarpEngine::Feeds::ActivityPub::Delivery.last
-      expect(answer).to have_attributes(activity_type: "Accept", inbox: "https://social.example/inbox", ap_actor_id: actor.id)
-      expect(JSON.parse(answer.payload).dig("object", "id")).to eq("#{alice}#f1")
+      expect(actor.followers.pluck(:uri, :shared_inbox)).to eq([ [ alice, "https://social.example/inbox" ] ])
+      answer = HailingFrequencies::Delivery.last
+      expect(answer).to have_attributes(activity_type: "Accept", inbox: "https://social.example/inbox", actor_id: actor.id)
+      expect(JSON.parse(answer.body).dig("object", "id")).to eq("#{alice}#f1")
     end
 
     it "rejects a follow of a disabled actor" do
@@ -108,13 +108,13 @@ RSpec.describe "ActivityPub", type: :request do
       signed_inbox_post("/ap/inbox", { id: "#{alice}#f1", type: "Follow", actor: alice, object: "https://games.example/ap/actors/#{actor.id}" })
 
       expect(actor.followers.count).to eq(0)
-      expect(WarpEngine::Feeds::ActivityPub::Delivery.last.activity_type).to eq("Reject")
+      expect(HailingFrequencies::Delivery.last.activity_type).to eq("Reject")
     end
 
     it "undoes a follow, counts likes and boosts once and takes them back" do
       note = service.publish(create(:release, software: software, version: "1.0.0"))
       note_url = "https://games.example/ap/notes/#{note.id}"
-      WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: alice, inbox: "#{alice}/inbox", domain: "social.example")
+      ap_follower(actor, alice)
 
       2.times { signed_inbox_post("/ap/inbox", { id: "#{alice}#l1", type: "Like", actor: alice, object: note_url }) }
       signed_inbox_post("/ap/inbox", { id: "#{alice}#a1", type: "Announce", actor: alice, object: note_url })
@@ -134,7 +134,7 @@ RSpec.describe "ActivityPub", type: :request do
       signed_inbox_post("/ap/inbox", { type: "Follow", actor: alice, object: "x" }, key: OpenSSL::PKey::RSA.generate(2048))
       expect(response).to have_http_status(:unauthorized)
 
-      WarpEngine::Feeds::ActivityPub::BlockedDomain.create!(domain: "social.example")
+      WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.block!(domain: "social.example")
       signed_inbox_post("/ap/inbox", { type: "Follow", actor: alice, object: "x" })
       expect(response).to have_http_status(:forbidden)
 
@@ -174,14 +174,14 @@ RSpec.describe "ActivityPub", type: :request do
     end
 
     it "forgets an account that deleted itself, even when it is gone" do
-      WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: "https://gone.example/users/x", inbox: "https://gone.example/inbox", domain: "gone.example")
+      ap_follower(actor, "https://gone.example/users/x")
       stub_request(:get, "https://gone.example/users/x").to_return(status: 410)
 
       signed_inbox_post("/ap/inbox", { id: "https://gone.example/users/x#delete", type: "Delete", actor: "https://gone.example/users/x",
                                        object: "https://gone.example/users/x" }, key_id: "https://gone.example/users/x#main-key")
 
       expect(response).to have_http_status(:accepted)
-      expect(WarpEngine::Feeds::ActivityPub::Follower.count).to eq(0)
+      expect(HailingFrequencies::Follower.count).to eq(0)
     end
   end
 
@@ -199,7 +199,7 @@ RSpec.describe "ActivityPub", type: :request do
 
     it "counts the followers of the actor and the likes and boosts of its posts" do
       note = service.publish(create(:release, software: software, version: "1.0.0"))
-      2.times { |i| WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: "https://social.example/users/f#{i}", inbox: "x", domain: "social.example") }
+      2.times { |i| ap_follower(actor, "https://social.example/users/f#{i}") }
       note.update_columns(likes_count: 3, announces_count: 1)
       get "/api/software"
 
@@ -225,11 +225,14 @@ RSpec.describe "ActivityPub", type: :request do
 
   describe "remote releases" do
     it "lists the releases of the followed engines" do
-      follow = WarpEngine::Feeds::ActivityPub::RemoteFollow.create!(actor_uri: "https://other.example/ap/actors/1", engine_url: "https://other.example", status: "accepted")
-      WarpEngine::Feeds::ActivityPub::RemoteRelease.create!(ap_remote_follow: follow, object_uri: "https://other.example/ap/notes/1", software_name: "maze",
-                                          version: "2.0.0", published_at: Time.current)
-      WarpEngine::Feeds::ActivityPub::RemoteRelease.create!(ap_remote_follow: follow, object_uri: "https://other.example/ap/notes/2", software_name: "gone",
-                                          version: "1.0.0", hidden: true, published_at: Time.current)
+      instance = service.instance_actor
+      WarpEngine::Feeds::ActivityPub::RemoteFollowRepository.find_or_initialize_for(instance, "https://other.example/ap/actors/1")
+                                                            .update!(inbox: "https://other.example/ap/inbox", state: "accepted")
+      { 1 => [ "maze", "2.0.0", false ], 2 => [ "gone", "1.0.0", true ] }.each do |number, (name, version, hidden)|
+        WarpEngine::Feeds::ActivityPub::RemoteReleaseRepository.find_or_initialize_for(instance, "https://other.example/ap/notes/#{number}")
+                                                               .update!(actor_uri: "https://other.example/ap/actors/2", software_name: name, version: version,
+                                                                        hidden: hidden, published_at: Time.current)
+      end
 
       get "/api/remote_releases"
 

@@ -26,5 +26,5 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rubyzip", "~> 2.3"
   spec.add_dependency "chunky_png", "~> 1.4"
   spec.add_dependency "apipie-rails"
-  spec.add_dependency "hailing_frequencies", "~> 0.2"
+  spec.add_dependency "hailing_frequencies", "~> 0.3"
 end

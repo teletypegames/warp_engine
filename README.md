@@ -2649,18 +2649,30 @@ is visible; publishing the same version again sends an `Update`; a removed relea
 the engine's own terms (`we:software`, `we:version`, `we:channel`, `we:platform`, `we:playUrl`,
 `we:imageUrl`, `we:assets`, `we:notes`; context at `/ap/context.jsonld`), the cover as an
 attachment, and the newest post is pinned (`featured`). Requests are signed with draft-cavage HTTP
-Signatures (rsa-sha256); each actor's key pair is kept encrypted (`Sync::SecretBox`). Delivery is a
-job per inbox (`ActivityPubDeliveryJob`, retried on network errors, 429 and 5xx), logged in
-`ApDelivery`; `ActivityPubPruneJob` removes the log older than `delivery_retention_days` (schedule it).
+Signatures (rsa-sha256). Delivery is a job per inbox (`HailingFrequencies::DeliveryJob`, retried
+on network errors, 429 and 5xx), logged in `HailingFrequencies::Delivery` and the feed log;
+`Feeds::ActivityPub::PruneJob` removes the log older than `delivery_retention_days` (schedule it).
+
+**Where it is kept.** The engine keeps no fediverse table of its own: actors, followers, posts,
+reactions, deliveries, blocked domains and the follows of other engines live in the tables of the
+`hailing_frequencies` gem (`hf_*`, see its README), which the engine depends on. Its actors carry an
+`owner_ref` of `warp_engine:software:<id>` or `warp_engine:instance` and their own address (`uri`,
+`/ap/actors/:n`), so the gem's own paths do not serve them and the host's actors (`/fedi`) sit beside
+them in the same tables; a handle is unique on the domain across both. Each actor's key is sealed by
+the gem (`HailingFrequencies::Configuration#key_sealer`). The engine adds its `domain` to the gem's
+`domains` when the host did not, and deliveries follow the gem's HTTP settings (`user_agent`,
+`allow_private_hosts`).
 
 **What is taken.** Signed `Follow` (answered with `Accept`, `Reject` for an actor turned off),
 `Undo`, `Like` and `Announce` of our posts (only counted), `Delete` of an account (its follows and
-reactions go). Replies and anything else are dropped. A blocked domain (configured or
-`ApBlockedDomain`, subdomains too) gets 403, and a domain over the inbox limit 429.
+reactions go). Replies and anything else are dropped. A blocked domain (configured, or a
+`domain` block of the gem, `HailingFrequencies::Block`; subdomains too) gets 403, and a domain over
+the inbox limit 429.
 
 **Following other engines.** The catalog actor follows another engine's catalog actor
 (`bin/rails "warp_engine:activity_pub:follow[catalog@other.example]"` or the Admin API); the other
-side must answer `/.well-known/warp-engine`. Its posts become `ApRemoteRelease` records — links only,
+side must answer `/.well-known/warp-engine`. Its posts become `RemoteRelease` records (inbound
+posts of kind `feed` in the gem's `hf_inbounds`) — links only,
 the files stay there — listed at `GET /api/remote_releases` unless an administrator hides them.
 
 **Existing catalog.** `bin/rails warp_engine:activity_pub:backfill` (`DRY_RUN=1` to list) writes the
@@ -3138,6 +3150,33 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 15.0
+
+The fediverse tables come from the `hailing_frequencies` gem (`~> 0.3`): the engine's own `ap_*`
+tables, their models (`Follower`, `Reaction`, `RemoteActor`, `Delivery`, `BlockedDomain`) and its
+`DeliveryJob` and `DeliveryService` are gone. `Feeds::ActivityPub::Actor`, `Note`, `RemoteFollow`
+and `RemoteRelease` are now subclasses of the gem's `Actor`, `Item`, `Following` and `Inbound`, and
+the rest are the gem's models, reached through the same repositories. On upgrade:
+
+    bin/rails hailing_frequencies:install:migrations
+    bin/rails db:migrate
+
+A host that has not copied the gem's migrations gets them from the engine's migration paths. The
+engine's migration `MoveActivityPubToHailingFrequencies` then moves every row of `ap_*` into `hf_*`
+and drops the old tables: each actor and post keeps its address (`/ap/actors/:id`, `/ap/notes/:id`,
+stored in `uri`), each key is opened with `Sync::SecretBox` and sealed again by the gem, delivery
+statuses keep their words in the Admin API (`queued`, `succeeded`, `failed`, `skipped`), a delivery
+still queued is kept as failed (send it again from the Admin API), the cached remote actors are
+fetched again when needed. It stops before changing anything when a handle of the engine is already
+taken on the same domain by an actor of the gem, or when the gem's 0.3 tables are missing; rename
+one and run it again. It cannot be rolled back.
+
+Deliveries and remote actor fetches now follow the gem's HTTP settings (`HailingFrequencies.configure
+{ |c| c.user_agent = ...; c.allow_private_hosts = ... }`); the feed's `timeout` and
+`allow_private_hosts` still apply to looking up another engine to follow.
+The Admin API keeps its paths and fields; `ApplicationRecord::MODEL_NAMES` no longer lists the
+ActivityPub models.
 
 ## Upgrading to 14.1
 

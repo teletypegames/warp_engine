@@ -7,7 +7,7 @@ module WarpEngine
     #
     # 1. blocked domains, on the public feeds (forks, ActivityPub): the
     #    host's +blocked_domains+, the ActivityPub settings' list and the
-    #    WarpEngine::Feeds::ActivityPub::BlockedDomain records, one list for all of them;
+    #    domain blocks of HailingFrequencies (HailingFrequencies::Block), one list for all of them;
     # 2. a rate limit per sender (Guard#over_limit?);
     # 3. moderation, which stays with the type (a fork starts +pending+).
     #
@@ -18,7 +18,7 @@ module WarpEngine
 
       # Returns the blocked domains: WarpEngine::Configuration#blocked_domains,
       # the ActivityPub settings' +blocked_domains+ and the
-      # WarpEngine::Feeds::ActivityPub::BlockedDomain records, downcased, without repeats.
+      # domain blocks of HailingFrequencies (HailingFrequencies::Block), downcased, without repeats.
       def blocked_domains
         (Array(WarpEngine.config.blocked_domains) + Array(WarpEngine.config.activity_pub.blocked_domains) +
           WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.domains).map { |name| name.to_s.downcase }.reject(&:empty?).uniq

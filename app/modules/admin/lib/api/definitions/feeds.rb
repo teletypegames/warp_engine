@@ -52,7 +52,7 @@ module WarpEngine
 
             api.resource(:blocked_domains, label: "Blocked domains") do |r|
               r.list "/blocked_domains", summary: "The domains the public receiving feeds refuse (besides the configured ones)",
-                                         item: X.ap_blocked_domain, sort: { domain: :domain, createdAt: :created_at } do |ctx|
+                                         item: X.ap_blocked_domain, sort: { domain: :value, createdAt: :created_at } do |ctx|
                 ctx.list(WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.listing, WarpEngine::Feeds::ActivityPub::BlockedDomainAdminSerializer)
               end
 

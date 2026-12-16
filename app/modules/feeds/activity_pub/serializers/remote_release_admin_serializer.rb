@@ -7,7 +7,7 @@ module WarpEngine
       # hidden, and timestamps.
       class RemoteReleaseAdminSerializer < Blueprinter::Base
         identifier :id
-        field :ap_remote_follow_id, name: :followId
+        field(:followId) { |release| release.remote_follow&.id }
         field :object_uri, name: :objectUri
         field :software_name, name: :softwareName
         field :title

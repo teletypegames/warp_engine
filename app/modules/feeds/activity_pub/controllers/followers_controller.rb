@@ -11,7 +11,7 @@ module WarpEngine
         def show
           return head(:not_found) if served_actor.nil?
 
-          url = "#{ActivityPub.actor_url(served_actor.id)}/followers"
+          url = "#{served_actor.uri}/followers"
           render_document(Documents.collection(url, served_actor.followers.count).except(:first))
         end
       end

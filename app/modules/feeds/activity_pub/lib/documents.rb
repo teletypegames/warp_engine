@@ -68,7 +68,7 @@ module WarpEngine
 
         # Returns the WebFinger answer for the WarpEngine::Feeds::ActivityPub::Actor +actor+.
         def webfinger(actor)
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           {
             subject: "acct:#{actor.handle}@#{ActivityPub.domain}",
             aliases: [ url, page_of(actor) ].compact.uniq,
@@ -82,7 +82,7 @@ module WarpEngine
         # Returns the actor document of the WarpEngine::Feeds::ActivityPub::Actor +actor+: its
         # name, summary, icon, inboxes, collections and public key.
         def actor(actor)
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           software = actor.software
           {
             "@context" => CONTEXT,
@@ -100,7 +100,7 @@ module WarpEngine
         end
 
         # Returns the address of the public key of +actor+.
-        def key_id(actor) = "#{ActivityPub.actor_url(actor.id)}#main-key"
+        def key_id(actor) = "#{actor.uri}#main-key"
 
         # Returns the post of the WarpEngine::Feeds::ActivityPub::Note +note+: a +Note+ with the
         # text (ActivityPub::Content), the default image, the hashtags and the
@@ -111,13 +111,13 @@ module WarpEngine
           software = release&.software
           return tombstone(note, context: context) if note.deleted_at || release.nil? || release.deleted_at || software.nil?
 
-          actor_url = ActivityPub.actor_url(note.ap_actor_id)
+          actor_url = note.actor.uri
           tags = hashtags(software)
           content = Content.render(ActivityPub.config.note_template, text_values(software, release, tags), tags: tags)
           body = {
-            id: ActivityPub.note_url(note.id), type: "Note", attributedTo: actor_url,
+            id: note.uri, type: "Note", attributedTo: actor_url,
             to: [ PUBLIC ], cc: [ "#{actor_url}/followers" ],
-            published: note.published_at.utc.iso8601, url: page_of(note.ap_actor) || ActivityPub.note_url(note.id),
+            published: note.published_at.utc.iso8601, url: page_of(note.actor) || note.uri,
             content: content, contentMap: { "en" => content }, sensitive: false,
             attachment: [ image(image_url(software), alt: "#{software.title.presence || software.name} — cover") ].compact,
             tag: tags.map { |name, href| { type: "Hashtag", href: href, name: "##{name}" } }
@@ -145,15 +145,15 @@ module WarpEngine
 
         # Returns a +Tombstone+ in place of the post +note+.
         def tombstone(note, context: true)
-          body = { id: ActivityPub.note_url(note.id), type: "Tombstone" }
+          body = { id: note.uri, type: "Tombstone" }
           context ? { "@context" => CONTEXT }.merge(body) : body
         end
 
         # Returns the +Create+ of the post +note+.
         def create(note)
-          actor_url = ActivityPub.actor_url(note.ap_actor_id)
+          actor_url = note.actor.uri
           {
-            "@context" => CONTEXT, id: "#{ActivityPub.note_url(note.id)}/activity", type: "Create", actor: actor_url,
+            "@context" => CONTEXT, id: "#{note.uri}/activity", type: "Create", actor: actor_url,
             published: note.published_at.utc.iso8601, to: [ PUBLIC ], cc: [ "#{actor_url}/followers" ],
             object: note(note, context: false)
           }
@@ -161,61 +161,61 @@ module WarpEngine
 
         # Returns the +Update+ of the post +note+, its id made unique by the update time.
         def update(note)
-          actor_url = ActivityPub.actor_url(note.ap_actor_id)
+          actor_url = note.actor.uri
           {
-            "@context" => CONTEXT, id: "#{ActivityPub.note_url(note.id)}#updates/#{note.updated_at.to_i}", type: "Update",
+            "@context" => CONTEXT, id: "#{note.uri}#updates/#{note.updated_at.to_i}", type: "Update",
             actor: actor_url, to: [ PUBLIC ], cc: [ "#{actor_url}/followers" ], object: note(note, context: false)
           }
         end
 
         # Returns the +Delete+ of the post +note+.
         def delete(note)
-          actor_url = ActivityPub.actor_url(note.ap_actor_id)
+          actor_url = note.actor.uri
           {
-            "@context" => CONTEXT, id: "#{ActivityPub.note_url(note.id)}#delete", type: "Delete", actor: actor_url,
+            "@context" => CONTEXT, id: "#{note.uri}#delete", type: "Delete", actor: actor_url,
             to: [ PUBLIC ], object: tombstone(note, context: false)
           }
         end
 
         # Returns the +Announce+ (boost) of the post +note+ by the catalog's actor +instance+.
         def announce(instance, note)
-          instance_url = ActivityPub.actor_url(instance.id)
+          instance_url = instance.uri
           {
-            "@context" => CONTEXT, id: "#{ActivityPub.note_url(note.id)}/announce", type: "Announce", actor: instance_url,
-            published: note.published_at.utc.iso8601, to: [ PUBLIC ], cc: [ "#{instance_url}/followers", ActivityPub.actor_url(note.ap_actor_id) ],
-            object: ActivityPub.note_url(note.id)
+            "@context" => CONTEXT, id: "#{note.uri}/announce", type: "Announce", actor: instance_url,
+            published: note.published_at.utc.iso8601, to: [ PUBLIC ], cc: [ "#{instance_url}/followers", note.actor.uri ],
+            object: note.uri
           }
         end
 
         # Returns the +Update+ of the actor document of +actor+.
         def update_actor(actor)
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           { "@context" => CONTEXT, id: "#{url}#updates/#{actor.updated_at.to_i}", type: "Update", actor: url,
             to: [ PUBLIC ], object: actor(actor).except("@context") }
         end
 
         # Returns the +Delete+ of the actor +actor+ (its software is gone).
         def delete_actor(actor)
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           { "@context" => CONTEXT, id: "#{url}#delete", type: "Delete", actor: url, to: [ PUBLIC ], object: url }
         end
 
         # Returns the +Accept+ (or with +type+ <tt>"Reject"</tt> the +Reject+) of
         # the activity +follow+ (a Hash) sent to +actor+.
         def answer(actor, follow, type: "Accept")
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           { "@context" => CONTEXT, id: "#{url}##{type.downcase}s/#{SecureRandom.hex(8)}", type: type, actor: url,
             object: follow.slice("id", "type", "actor", "object") }
         end
 
         # Returns the +Follow+ of the remote actor +target+ (its address) by +actor+, with the id +id+.
         def follow(actor, target, id:)
-          { "@context" => CONTEXT, id: id, type: "Follow", actor: ActivityPub.actor_url(actor.id), object: target }
+          { "@context" => CONTEXT, id: id, type: "Follow", actor: actor.uri, object: target }
         end
 
         # Returns the +Undo+ of the +Follow+ +id+ of +target+ by +actor+.
         def unfollow(actor, target, id:)
-          url = ActivityPub.actor_url(actor.id)
+          url = actor.uri
           { "@context" => CONTEXT, id: "#{id}#undo", type: "Undo", actor: url,
             object: { id: id, type: "Follow", actor: url, object: target } }
         end

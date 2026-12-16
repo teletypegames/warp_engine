@@ -68,7 +68,7 @@ module WarpEngine
           verify(remote, parsed, body: body, headers: headers, method: method, path: path)
         rescue Signature::Invalid => e
           e.message
-        rescue Http::Failed => e
+        rescue HailingFrequencies::Http::Failed => e
           self_delete?(activity, actor_uri) ? purge(actor_uri) && :gone : "the key could not be read: #{e.message}"
         end
 
@@ -100,16 +100,15 @@ module WarpEngine
         end
 
         def follow(activity, sender)
-          actor_id = ActivityPub.local_id(ActivityPub.id_of(activity["object"]), :actors)
-          target = actor_id && ActorRepository.find_kept(actor_id)
+          target = ActorRepository.find_kept_by_uri(ActivityPub.id_of(activity["object"]))
           return if target.nil?
 
           unless target.enabled
-            return service.deliver(target, Documents.answer(target, activity, type: "Reject"), [ sender ])
+            return service.deliver(target, Documents.answer(target, activity, type: "Reject"), [ sender.delivery_inbox ])
           end
 
           record_follower(target, sender)
-          service.deliver(target, Documents.answer(target, activity), [ sender ])
+          service.deliver(target, Documents.answer(target, activity), [ sender.delivery_inbox ])
         end
 
         def record_follower(target, sender)
@@ -124,8 +123,8 @@ module WarpEngine
           inner_type = inner.is_a?(Hash) ? inner["type"] : nil
           case inner_type
           when "Follow"
-            actor_id = ActivityPub.local_id(ActivityPub.id_of(inner["object"]), :actors)
-            FollowerRepository.remove(actor_id: actor_id, actor_uri: sender.uri) if actor_id
+            target = ActorRepository.find_kept_by_uri(ActivityPub.id_of(inner["object"]))
+            FollowerRepository.remove(actor_id: target.id, actor_uri: sender.uri) if target
           when "Like", "Announce"
             unreact(inner, sender, inner_type.downcase)
           else
@@ -135,7 +134,7 @@ module WarpEngine
 
         def announce(activity, sender)
           object_uri = ActivityPub.id_of(activity["object"])
-          return react(activity, sender, "announce") if ActivityPub.local_id(object_uri, :notes)
+          return react(activity, sender, "announce") if NoteRepository.find_kept_by_uri(object_uri.to_s)
 
           remote.announced(object_uri, sender)
         end
@@ -144,7 +143,7 @@ module WarpEngine
           note = local_note(activity["object"])
           return if note.nil?
 
-          ReactionRepository.create!(ap_note: note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
+          ReactionRepository.create_for!(note, kind: kind, actor_uri: sender.uri, activity_uri: activity["id"].to_s.truncate(512))
           note.recount!
         rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
           nil
@@ -154,7 +153,7 @@ module WarpEngine
           note = local_note(inner["object"])
           return unreact_by_uri(inner["id"], sender) if note.nil?
 
-          note.reactions.where(kind: kind, actor_uri: sender.uri).delete_all
+          ReactionRepository.of_note(note, kind: kind, actor_uri: sender.uri).delete_all
           note.recount!
         end
 
@@ -163,7 +162,7 @@ module WarpEngine
 
           ReactionRepository.for_activity(uri, actor_uri: sender.uri).find_each do |reaction|
             reaction.delete
-            reaction.ap_note.recount!
+            reaction.item.recount!
           end
         end
 
@@ -178,7 +177,7 @@ module WarpEngine
           FollowerRepository.remove_actor(actor_uri)
           ReactionRepository.by_actor(actor_uri).find_each do |reaction|
             reaction.delete
-            reaction.ap_note.recount!
+            reaction.item.recount!
           end
           remote_actors.forget(actor_uri)
           true
@@ -196,7 +195,7 @@ module WarpEngine
 
         def reply_of(object, note, sender)
           software = note.release.software
-          Reply.new(software: software.name, title: software.title.presence || software.name, note_url: ActivityPub.note_url(note.id),
+          Reply.new(software: software.name, title: software.title.presence || software.name, note_url: note.uri,
                     url: (object["url"].is_a?(String) ? object["url"] : object["id"]).to_s, author: sender.handle.presence || sender.uri,
                     author_url: sender.uri, text: Reply.plain_text(object["content"]), published_at: published_of(object))
         end
@@ -208,13 +207,13 @@ module WarpEngine
         end
 
         def local_note(reference)
-          note_id = ActivityPub.local_id(ActivityPub.id_of(reference), :notes)
-          note_id && NoteRepository.find_kept(note_id)
+          uri = ActivityPub.id_of(reference)
+          uri && NoteRepository.find_kept_by_uri(uri)
         end
 
         def service = @service ||= CatalogService.new
         def remote = @remote ||= RemoteService.new
-        def remote_actors = @remote_actors ||= RemoteActorService.new
+        def remote_actors = @remote_actors ||= HailingFrequencies::RemoteActors.new(signer: service.instance_actor)
       end
     end
   end

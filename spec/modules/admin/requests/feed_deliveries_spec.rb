@@ -1,9 +1,11 @@
 require "rails_helper"
+require_relative "../../../support/activity_pub_helpers"
 require_relative "../../../support/admin_api_helpers"
 
 RSpec.describe "Admin API feed deliveries", type: :request do
   include AdminApiHelpers
   include ActiveJob::TestHelper
+  include ActivityPubHelpers
 
   let(:software) { create(:software, name: "child", status: "released", fork_of_engine: "https://parent.example", fork_of_name: "parent") }
 
@@ -37,8 +39,9 @@ RSpec.describe "Admin API feed deliveries", type: :request do
     peer = WarpEngine::Feeds::Sync::Peer.create!(label: "Mirror", outbound_enabled: false)
     WarpEngine::Feeds::Sync::Event.create!(direction: "outbound", status: "running", sync_peer: peer, software_name: "child",
                                   version: "1.0", attempt: 1)
-    WarpEngine::Feeds::ActivityPub::Delivery.create!(activity_type: "Create", inbox: "https://social.example/inbox", payload: "{}", status: "succeeded",
-                                   http_status: 202, attempts: 1)
+    configure_activity_pub
+    HailingFrequencies::Delivery.create!(actor: WarpEngine::Feeds::ActivityPub::CatalogService.new.instance_actor, activity_type: "Create",
+                                         inbox: "https://social.example/inbox", body: "{}", status: "sent", http_status: 202, attempts: 1)
 
     api_get "/feeds/sync/deliveries"
     expect(json["data"].first).to include("recipient" => "Mirror", "subject" => "child 1.0", "status" => "queued")

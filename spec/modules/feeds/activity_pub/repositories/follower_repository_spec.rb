@@ -1,33 +1,42 @@
 require "rails_helper"
+require_relative "../../../../support/activity_pub_helpers"
 
 RSpec.describe WarpEngine::Feeds::ActivityPub::FollowerRepository do
-  let(:actor) { WarpEngine::Feeds::ActivityPub::Actor.create!(kind: "instance", handle: "catalog", public_key: "pub", private_key: "priv") }
+  include ActivityPubHelpers
 
-  def follower(uri, domain)
-    WarpEngine::Feeds::ActivityPub::Follower.create!(ap_actor: actor, actor_uri: uri, inbox: "#{uri}/inbox", domain: domain)
-  end
+  before { configure_activity_pub }
+
+  let(:actor) { ap_actor }
 
   it "finds a follower or builds a new one" do
-    record = follower("https://social.example/users/bob", "social.example")
+    record = ap_follower(actor, "https://social.example/users/bob")
 
-    expect(described_class.find_or_initialize(actor_id: actor.id, actor_uri: record.actor_uri)).to eq(record)
+    expect(described_class.find_or_initialize(actor_id: actor.id, actor_uri: record.uri)).to eq(record)
     expect(described_class.find_or_initialize(actor_id: actor.id, actor_uri: "https://x.example/u")).to be_new_record
   end
 
   it "removes one follow and every follow of an actor" do
-    follower("https://social.example/users/bob", "social.example")
+    ap_follower(actor, "https://social.example/users/bob")
 
     expect(described_class.remove(actor_id: actor.id, actor_uri: "https://social.example/users/bob")).to eq(1)
-    follower("https://social.example/users/bob", "social.example")
+    ap_follower(actor, "https://social.example/users/bob")
     expect(described_class.remove_actor("https://social.example/users/bob")).to eq(1)
   end
 
   it "removes the followers of a domain and its subdomains" do
-    follower("https://social.example/users/a", "social.example")
-    follower("https://eu.social.example/users/b", "eu.social.example")
-    kept = follower("https://notsocial.example/users/c", "notsocial.example")
+    ap_follower(actor, "https://social.example/users/a")
+    ap_follower(actor, "https://eu.social.example/users/b")
+    kept = ap_follower(actor, "https://notsocial.example/users/c")
 
     expect(described_class.remove_domain("social.example")).to eq(2)
-    expect(WarpEngine::Feeds::ActivityPub::Follower.all).to contain_exactly(kept)
+    expect(HailingFrequencies::Follower.all).to contain_exactly(kept)
+  end
+
+  it "counts the followers of the engine's actors" do
+    ap_follower(actor, "https://social.example/users/a")
+    news = HailingFrequencies::Actor.create!(domain: "games.example", handle: "news")
+    ap_follower(news, "https://social.example/users/b")
+
+    expect(described_class.counts_by_actor).to eq(actor.id => 1)
   end
 end

@@ -540,7 +540,7 @@ module WarpEngine
           # The +ApDelivery+ schema: one activity sent to one inbox.
           def ap_delivery
             named("ApDelivery", { id: S.id, actorId: S.nullable(S.integer), activityType: S.string, activityUri: text,
-                                  inbox: S.string, status: S.enum(WarpEngine::Feeds::ActivityPub::Delivery::STATUSES), httpStatus: S.nullable(S.integer),
+                                  inbox: S.string, status: S.enum(WarpEngine::Feeds::ActivityPub::DeliveryStatus::STATUSES), httpStatus: S.nullable(S.integer),
                                   message: text, attempts: S.integer, deliveredAt: S.nullable(S.datetime), **timestamps })
           end
 

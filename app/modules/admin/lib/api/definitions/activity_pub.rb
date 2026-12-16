@@ -56,7 +56,7 @@ module WarpEngine
               r.action :get, "/ap_actors/:id/followers", name: :followers, many: true,
                        summary: "The followers of an actor (newest 500)", item: X.ap_follower do |ctx|
                 actor = WarpEngine::Feeds::ActivityPub::ActorRepository.find_kept!(ctx.id)
-                ctx.ok(WarpEngine::Feeds::ActivityPub::FollowerAdminSerializer.render_as_hash(actor.followers.order(created_at: :desc).limit(500).to_a))
+                ctx.ok(WarpEngine::Feeds::ActivityPub::FollowerAdminSerializer.render_as_hash(WarpEngine::Feeds::ActivityPub::FollowerRepository.newest_of(actor, limit: 500)))
               end
 
               r.action :delete, "/ap_followers/:id", name: :remove_follower,
@@ -95,7 +95,7 @@ module WarpEngine
           def deliveries(api)
             api.resource(:ap_deliveries, label: "Fediverse deliveries", **OPTIONS) do |r|
               r.list "/ap_deliveries", summary: "The delivery log, newest first", item: X.ap_delivery,
-                     filters: { status: S.enum(WarpEngine::Feeds::ActivityPub::Delivery::STATUSES), actorId: S.integer, activityType: S.string },
+                     filters: { status: S.enum(WarpEngine::Feeds::ActivityPub::DeliveryStatus::STATUSES), actorId: S.integer, activityType: S.string },
                      sort: { createdAt: :created_at }, default_sort: "-createdAt" do |ctx|
                 ctx.list(WarpEngine::Feeds::ActivityPub::DeliveryRepository.listing(ctx.attributes(:status, :actorId, :activityType)),
                          WarpEngine::Feeds::ActivityPub::DeliveryAdminSerializer)
@@ -107,7 +107,7 @@ module WarpEngine
 
               r.action :post, "/ap_deliveries/:id/retry", name: :retry, item: X.ap_delivery,
                        summary: "Send a delivery again" do |ctx|
-                delivery = WarpEngine::Feeds::ActivityPub::DeliveryService.new.retry(WarpEngine::Feeds::ActivityPub::DeliveryRepository.find(ctx.id))
+                delivery = WarpEngine::Feeds::ActivityPub::CatalogService.new.retry_delivery(WarpEngine::Feeds::ActivityPub::DeliveryRepository.find(ctx.id))
                 ctx.ok(WarpEngine::Feeds::ActivityPub::DeliveryAdminSerializer.render_as_hash(delivery))
               end
             end
@@ -118,7 +118,7 @@ module WarpEngine
           def blocked_domains(api)
             api.resource(:ap_blocked_domains, label: "Blocked fediverse domains", **OPTIONS) do |r|
               r.list "/ap_blocked_domains", summary: "The blocked domains (besides the configured ones)", item: X.ap_blocked_domain,
-                     sort: { domain: :domain, createdAt: :created_at } do |ctx|
+                     sort: { domain: :value, createdAt: :created_at } do |ctx|
                 ctx.list(WarpEngine::Feeds::ActivityPub::BlockedDomainRepository.listing, WarpEngine::Feeds::ActivityPub::BlockedDomainAdminSerializer)
               end
 

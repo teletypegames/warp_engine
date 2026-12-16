@@ -13,8 +13,7 @@ module WarpEngine
     # Has its gallery (+software_images+, +images+), kept +releases+ and their
     # +downloads+, kept +links+ (WarpEngine::Catalog::SoftwareLink), its kept +source+
     # (WarpEngine::Catalog::SoftwareSource), its +ci_repository+, the +forks+ other
-    # engines announced (WarpEngine::Feeds::Forks::SoftwareFork), its +sync_events+ and its
-    # fediverse actor (+ap_actor+, WarpEngine::Feeds::ActivityPub::Actor);
+    # engines announced (WarpEngine::Feeds::Forks::SoftwareFork) and its +sync_events+;
     # images, links, the source and releases are editable as nested attributes. Filter scopes:
     # +with_statuses+, +with_platform+, +with_category+, +with_tags+, +with_owner+ (each a
     # no-op for a blank value) and +search+ (title or name contains the text).
@@ -39,7 +38,6 @@ module WarpEngine
       has_many :sync_events, -> { order(created_at: :desc, id: :desc) }, foreign_key: :software_id, inverse_of: :software, class_name: "WarpEngine::Feeds::Sync::Event"
       has_many :taggings, class_name: "WarpEngine::Catalog::SoftwareTagging", foreign_key: :software_id, inverse_of: :software,
                           autosave: true, dependent: :delete_all
-      has_one :ap_actor, -> { kept }, class_name: "WarpEngine::Feeds::ActivityPub::Actor", foreign_key: :software_id, inverse_of: :software
 
       accepts_nested_attributes_for :software_images, allow_destroy: true
       accepts_nested_attributes_for :links, allow_destroy: true

@@ -1,10 +1,10 @@
 module WarpEngine
   module Feeds
     class ActivityPub
-      # Admin API view of a WarpEngine::Feeds::ActivityPub::BlockedDomain: id, domain, reason and timestamps.
+      # Admin API view of a blocked domain (a HailingFrequencies::Block): id, domain, reason and timestamps.
       class BlockedDomainAdminSerializer < Blueprinter::Base
         identifier :id
-        field :domain
+        field :value, name: :domain
         field :reason
         include Admin::Timestamps
       end
