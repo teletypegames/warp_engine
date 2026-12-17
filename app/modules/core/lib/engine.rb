@@ -115,7 +115,8 @@ module WarpEngine
           Ci::PreviewCommentJob.perform_later(release.id)
         end
         software = payload[:software]
-        Catalog::SourceVerifyJob.perform_later(software.source.id) if software.is_a?(Catalog::Software) && software.source&.public.nil?
+        source = software.source if software.is_a?(Catalog::Software)
+        Catalog::SourceVerifyJob.perform_later(source.id) if source && source.public.nil?
       rescue StandardError => e
         Rails.logger.error("[WarpEngine] after publish: #{e.class}: #{e.message}")
       end

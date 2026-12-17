@@ -4,6 +4,7 @@ require_relative "dummy/config/environment"
 
 abort("The Rails environment is running in production mode!") if Rails.env.production?
 require "rspec/rails"
+require_relative "support/tag_helpers"
 
 begin
   ActiveRecord::Migration.maintain_test_schema!

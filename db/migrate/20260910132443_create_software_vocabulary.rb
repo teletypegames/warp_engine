@@ -1,4 +1,11 @@
 class CreateSoftwareVocabulary < ActiveRecord::Migration[8.1]
+  STATUSES = [
+    { key: "released",    label: "Released",       position: 1, default_visible: true,  badge: "released" },
+    { key: "demo",        label: "Demo",           position: 2, default_visible: true,  badge: "demo" },
+    { key: "development", label: "In development", position: 3, default_visible: false, badge: "development" },
+    { key: "archived",    label: "Archived",       position: 4, default_visible: true,  badge: nil }
+  ].freeze
+
   def up
     create_table :software_statuses, id: { type: :bigint, unsigned: true },
                                      charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci" do |t|
@@ -22,7 +29,7 @@ class CreateSoftwareVocabulary < ActiveRecord::Migration[8.1]
     end
 
     statuses = Class.new(ActiveRecord::Base) { self.table_name = "software_statuses" }
-    WarpEngine::Catalog::SoftwareStatus::DEFAULTS.each { |attributes| statuses.create!(attributes) }
+    STATUSES.each { |attributes| statuses.create!(attributes) }
 
     categories = Class.new(ActiveRecord::Base) { self.table_name = "software_categories" }
     keys = select_values("SELECT DISTINCT category FROM softwares WHERE category IS NOT NULL AND category <> ''")
