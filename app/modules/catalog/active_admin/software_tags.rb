@@ -7,18 +7,40 @@ ActiveAdmin.register_page "Tags" do
          class: "we-muted"
 
     softwares = WarpEngine::Catalog::SoftwareRepository.kept
-    WarpEngine::Catalog::Tags.all.each do |tag|
-      counts = WarpEngine::Catalog::SoftwareTaggingRepository.value_counts(tag.key, softwares)
-      flags = [ ("required" if tag.required), ("default: #{tag.default}" if tag.default), ("builtin" if tag.builtin?) ].compact
-      panel "#{tag.label} (#{tag.key})#{" — #{flags.join(', ')}" if flags.any?}" do
-        para tag.description if tag.description.present?
-        table_for tag.values do
-          column("Key", &:key)
-          column("Label", &:label)
-          column("Badge", &:badge_label)
-          column("Abbr", &:abbr)
-          column("Softwares") do |value|
-            link_to counts.fetch(value.key, 0), admin_softwares_path(q: { taggings_value_key_eq: value.key })
+    panel "Tags" do
+      table class: "index_table we-tags-table" do
+        thead do
+          tr do
+            %w[Tag Key Label Badge Abbr Softwares].each { |heading| th heading }
+          end
+        end
+        WarpEngine::Catalog::Tags.all.each do |tag|
+          counts = WarpEngine::Catalog::SoftwareTaggingRepository.value_counts(tag.key, softwares)
+          flags = [ ("required" if tag.required), ("default: #{tag.default}" if tag.default), ("builtin" if tag.builtin?), ("internal" if tag.internal) ].compact
+          filter = WarpEngine::Catalog::Tags.scope_name(tag.key)
+          rows = tag.values.presence || [ nil ]
+          tbody class: "we-tag-group" do
+            rows.each_with_index do |value, index|
+              tr do
+                if index.zero?
+                  td rowspan: rows.size, class: "we-tag-cell" do
+                    strong tag.label
+                    div tag.key, class: "we-tag-key"
+                    div flags.join(", "), class: "we-tag-flags" if flags.any?
+                    div tag.description, class: "we-tag-description" if tag.description.present?
+                  end
+                end
+                if value
+                  td value.key, class: "we-tag-key"
+                  td value.label
+                  td value.badge_label
+                  td value.abbr
+                  td { link_to counts.fetch(value.key, 0), admin_softwares_path(q: { filter => value.key }) }
+                else
+                  td "No values declared.", colspan: 5, class: "we-muted"
+                end
+              end
+            end
           end
         end
       end

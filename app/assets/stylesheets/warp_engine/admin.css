@@ -116,3 +116,11 @@
 .we-fp-state-refused { color: var(--we-subtle); }
 .we-subtabs { margin-top: -8px; }
 .we-subtabs .we-tab { padding: 5px 12px; font-size: 13px; font-family: var(--we-mono); }
+
+.we-tags-table { width: 100%; }
+.we-tags-table tbody.we-tag-group { border-top: 2px solid var(--we-line-strong); }
+.we-tags-table td.we-tag-cell { vertical-align: top; min-width: 180px; background: var(--we-raised); border-right: 1px solid var(--we-line); }
+.we-tags-table .we-tag-key { font-family: var(--we-mono); font-size: 12px; color: var(--we-muted); }
+.we-tags-table .we-tag-flags { margin-top: 4px; font-size: 12px; color: var(--we-subtle); }
+.we-tags-table .we-tag-description { margin-top: 6px; font-size: 12px; color: var(--we-muted); max-width: 260px; }
+.we-tag-chip { display: inline-block; margin: 0 4px 3px 0; padding: 1px 7px; border-radius: 10px; background: var(--we-raised); border: 1px solid var(--we-line); font-size: 12px; white-space: nowrap; }

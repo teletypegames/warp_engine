@@ -176,6 +176,10 @@ module WarpEngine
         (builtin ? all : own).filter_map { |tag| [ tag.key, tags[tag.key] ] if tag.value?(tags[tag.key]) }.to_h
       end
 
+      # Returns the name of the ransack scope of WarpEngine::Catalog::Software that
+      # filters on the tag +key+ (the admin's filter of that tag): <tt>tagged_KEY</tt>.
+      def scope_name(key) = "tagged_#{key}"
+
       # Returns the Value list of +tags+ (tag key to value key) in the declared
       # order; the BUILTIN tags only when +builtin+.
       def values_of(tags, builtin: false)
@@ -193,10 +197,11 @@ module WarpEngine
       # of value keys (NONE among them for "no value"), from +input+ (a Hash or
       # ActionController::Parameters of tag key to comma-separated values, or to
       # a list). Unknown tags are dropped; an unknown value matches nothing.
-      # The BUILTIN tags filter too (<tt>tag[status]=released</tt>).
-      def filter(input)
+      # The BUILTIN tags filter too (<tt>tag[status]=released</tt>); the
+      # internal ones only when +internal+ (the admin's filters).
+      def filter(input, internal = false)
         hash_of(input).each_with_object({}) do |(tag, values), result|
-          next if find(tag).nil? || find(tag).internal
+          next if find(tag).nil? || (find(tag).internal && !internal)
 
           list = Array(values).flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:empty?)
           result[tag.to_s] = list.uniq if list.any?

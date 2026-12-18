@@ -8,6 +8,9 @@ module WarpEngine
     class SoftwareImageRepository < ApplicationRepository
       # Returns WarpEngine::Catalog::SoftwareImage.
       def self.model = SoftwareImage
+
+      # Returns how many softwares show the library image +image_id+.
+      def self.count_for_image(image_id) = model.where(image_id: image_id).count
     end
   end
 end

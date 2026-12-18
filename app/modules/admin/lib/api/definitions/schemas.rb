@@ -161,6 +161,22 @@ module WarpEngine
                        position: S.integer(minimum: 0) })
           end
 
+          # The +Image+ schema: an image of the host's library.
+          def image
+            named("Image", { id: S.id, name: text, contentType: text, url: text, available: S.boolean,
+                             softwares: S.integer("How many softwares show it"), **timestamps })
+          end
+
+          # The body of renaming an image.
+          def image_body
+            S.object({ name: S.string("The new name (the file on disk keeps its own)") })
+          end
+
+          # The multipart body of uploading an image into the library.
+          def image_upload_body
+            S.object({ file: S.string("The image file", format: "binary"), name: S.string("Its name; default: the file's name") })
+          end
+
           # The +PlatformLink+ schema.
           def platform_link
             named("PlatformLink", { id: S.id, platform: S.string, name: S.string, url: S.string,
@@ -573,7 +589,7 @@ module WarpEngine
 
           # Every Named component schema.
           def all
-            [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, audience,
+            [ software, release, release_asset, software_link, software_source, software_fork, software_image, image, platform_link, client_config, audience,
               download, download_summary, file_downloads, software_downloads,
               software_download_stats, feed, feed_check, feed_delivery, feed_publish_row, feed_publish_outcome, feed_metadata, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
               runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,

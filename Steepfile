@@ -22,7 +22,7 @@ target :seams do
         "app/modules/local/lib/provider.rb",
         "app/modules/local/lib/providers.rb"
 
-  library "uri", "pathname"
+  library "uri", "pathname", "fileutils"
 
   configure_code_diagnostics(D::Ruby.default)
 end

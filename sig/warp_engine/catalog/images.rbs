@@ -13,6 +13,15 @@ module WarpEngine
         def select_options: () -> Array[[String?, untyped]]
       end
 
+      # Optional on an adapter: a library the Admin API manages (list, rename, delete).
+      interface _Library
+        def library: (?untyped search) -> untyped
+        def rename: (untyped record, String name) -> untyped
+        def delete: (untyped record) -> bool
+      end
+
+      LIBRARY_METHODS: Array[Symbol]
+
       # Optional on an adapter: the local file of an image.
       interface _FilePaths
         def file_path_for: (untyped image_id) -> String?
@@ -30,6 +39,9 @@ module WarpEngine
         def available?: (untyped record) -> bool
         def file_path_for: (untyped image_id) -> String?
         def select_options: () -> Array[[String?, untyped]]
+        def library: (?untyped search) -> untyped
+        def rename: (untyped record, String name) -> untyped
+        def delete: (untyped record) -> bool
       end
 
       def self.adapter: () -> (Object & _Adapter)
@@ -44,6 +56,10 @@ module WarpEngine
       def self.available?: (untyped record) -> bool
       def self.file_path_for: (untyped image_id) -> String?
       def self.select_options: () -> Array[[String?, untyped]]
+      def self.library?: () -> bool
+      def self.library: (?untyped search) -> untyped
+      def self.rename: (untyped record, String name) -> untyped
+      def self.delete: (untyped record) -> bool
 
       self.@host_model_adapter: HostModel?
     end

@@ -65,8 +65,8 @@ module WarpEngine
       scope :with_statuses, ->(keys) { keys.blank? ? all : with_tags(Tags::STATUS => Array(keys)) }
       scope :with_platform, ->(name) { name.blank? ? all : where(platform: name) }
       scope :with_category, ->(key) { key.blank? ? all : with_tags(Tags::CATEGORY => Array(key)) }
-      scope :with_tags, lambda { |filter|
-        Tags.filter(filter).reduce(all) do |scope, (tag, values)|
+      scope :with_tags, lambda { |filter, internal = false|
+        Tags.filter(filter, internal).reduce(all) do |scope, (tag, values)|
           table = arel_table
           taggings = SoftwareTagging.arel_table
           valued = taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag).and(taggings[:value_key].in(values - [ Tags::NONE ])))
@@ -96,6 +96,25 @@ module WarpEngine
         pattern = "%#{sanitize_sql_like(text.to_s.strip)}%"
         where("softwares.title LIKE :q OR softwares.name LIKE :q", q: pattern)
       }
+
+      class << self
+        # Returns the ransack scopes the admin may filter on: one per declared
+        # tag (Tags.scope_name), internal ones too, each defined on first use
+        # as a call of +with_tags+ with that tag's value (Tags::NONE for none).
+        def ransackable_scopes(_auth_object = nil) = Tags.all.map { |tag| define_tag_scope(tag.key) }
+
+        # Returns the tag scopes, whose value ransack passes on as it came
+        # (a value key such as +true+ stays a String).
+        def ransackable_scopes_skip_sanitize_args = Tags.all.map { |tag| Tags.scope_name(tag.key) }
+
+        private
+
+        def define_tag_scope(key)
+          name = Tags.scope_name(key)
+          singleton_class.define_method(name) { |value| with_tags({ key => Array(value) }, true) } unless respond_to?(name)
+          name
+        end
+      end
 
       # Whether the developer tools may offer a fork: the author allows it and
       # the source repository is known to be readable without a sign-in.

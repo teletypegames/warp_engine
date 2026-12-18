@@ -28,12 +28,15 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     end
     column :title
     column :platform
-    if WarpEngine::Catalog::Tags.find(WarpEngine::Catalog::Tags::STATUS)
-      column(:status, sortable: false) { |sw| status_tag sw.status }
-    end
-    column(:category, sortable: false) { |sw| sw.category } if WarpEngine::Catalog::Tags.find(WarpEngine::Catalog::Tags::CATEGORY)
     if WarpEngine::Catalog::Tags.any?
-      column(:tags) { |sw| WarpEngine::Catalog::Tags.values_of(sw.tags).map(&:badge_label).join(", ") }
+      column(:tags, sortable: false) do |sw|
+        tags = sw.tags(builtin: true)
+        chips = WarpEngine::Catalog::Tags.all.filter_map do |tag|
+          value = tag.value(tags[tag.key])
+          content_tag(:span, "#{tag.label}: #{value.badge_label}", class: "we-tag-chip", title: "#{tag.key}=#{value.key}") if value
+        end
+        safe_join(chips)
+      end
     end
     column :highlighted
     column(:releases) { |sw| sw.releases.size }
@@ -51,9 +54,10 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   filter :title
   filter :author
   filter :platform, as: :select, collection: WarpEngine::Platform.names
-  filter :taggings_value_key, as: :select, label: "Tag value",
-                              collection: -> { WarpEngine::Catalog::Tags.all.flat_map { |tag| tag.values.map { |value| [ "#{tag.label}: #{value.label}", value.key ] } } },
-                              if: proc { WarpEngine::Catalog::Tags.all.any? }
+  WarpEngine::Catalog::Tags.all.each do |tag|
+    filter WarpEngine::Catalog::Tags.scope_name(tag.key).to_sym, as: :select, label: tag.label,
+           collection: -> { tag.values.map { |value| [ value.label, value.key ] } + [ [ "(none)", WarpEngine::Catalog::Tags::NONE ] ] }
+  end
   filter :highlighted
 
   sidebar "Publish to", only: tab_pages, priority: 0, if: -> { WarpEngine::Feeds.publishing.any? } do
@@ -255,7 +259,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   controller do
     def scoped_collection
-      super.kept.includes({ releases: :release_assets }, software_images: :image)
+      super.kept.includes(:taggings, { releases: :release_assets }, software_images: :image)
     end
 
     def find_resource

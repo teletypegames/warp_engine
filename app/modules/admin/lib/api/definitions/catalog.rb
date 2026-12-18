@@ -3,7 +3,8 @@ module WarpEngine
     module Api
       module Definitions
         # The catalog resources: softwares, releases, release assets, links,
-        # sources, forks, software images and the host-defined additional resources (extras).
+        # sources, forks, software images, the image library and the host-defined additional
+        # resources (extras).
         module Catalog
           # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema
@@ -24,6 +25,7 @@ module WarpEngine
             sources(api)
             forks(api)
             software_images(api)
+            images(api)
             extras(api)
           end
 
@@ -309,6 +311,55 @@ module WarpEngine
                 ctx.no_content
               end
             end
+          end
+
+          # Declares the +images+ resource on +api+: the host's image library
+          # (WarpEngine::Catalog::Images): list, get, upload, rename, delete. Available
+          # when the image adapter manages its library (Images.library?).
+          def images(api)
+            api.resource(:images, label: "Image library", condition: -> { WarpEngine::Catalog::Images.library? }) do |r|
+              r.list "/images", summary: "The images of the library, by name", item: X.image,
+                                filters: { q: S.string("Name contains") } do |ctx|
+                ctx.list(WarpEngine::Catalog::Images.library(ctx[:q]), WarpEngine::Catalog::ImageAdminSerializer)
+              end
+
+              r.get "/images/:id", summary: "One image of the library", item: X.image do |ctx|
+                ctx.ok(WarpEngine::Catalog::ImageAdminSerializer.render_as_hash(library_image(ctx.id)))
+              end
+
+              r.create "/images", summary: "Upload an image into the library", body: X.image_upload_body,
+                                  required: %i[file], item: X.image, multipart: true do |ctx|
+                upload = ctx[:file]
+                raise Error.bad_request("file must be an uploaded file") unless upload.respond_to?(:original_filename)
+
+                image = ctx.save!(WarpEngine::Catalog::Images.build_from_upload(upload))
+                image = ctx.save!(WarpEngine::Catalog::Images.rename(image, ctx[:name].to_s.strip)) if ctx[:name].present?
+                ctx.created(WarpEngine::Catalog::ImageAdminSerializer.render_as_hash(image))
+              end
+
+              r.update "/images/:id", summary: "Rename an image (its file keeps its name)", body: X.image_body,
+                                      required: %i[name], item: X.image do |ctx|
+                name = ctx[:name].to_s.strip
+                raise Error.new(422, "Validation failed", details: { name: [ "can't be blank" ] }) if name.empty?
+
+                image = WarpEngine::Catalog::Images.rename(library_image(ctx.id), name)
+                ctx.ok(WarpEngine::Catalog::ImageAdminSerializer.render_as_hash(ctx.save!(image)))
+              end
+
+              r.delete "/images/:id", summary: "Delete an image and its file (409 while it is in use)" do |ctx|
+                image = library_image(ctx.id)
+                unless WarpEngine::Catalog::Images.delete(image)
+                  raise Error.conflict(image.errors.full_messages.to_sentence.presence || "The image is in use")
+                end
+
+                ctx.no_content
+              end
+            end
+          end
+
+          # The image +id+ of the library, or Error.not_found.
+          def library_image(id)
+            WarpEngine::Catalog::Images.model.find_by(id: id) || raise(Error.not_found)
           end
 
           # Declares the +extras+ resource on +api+: read or replace (nested attributes)

@@ -1,9 +1,14 @@
+require "fileutils"
+
 module WarpEngine
   module Catalog
     # The image library adapter. Software images live in a host model; the
     # adapter tells the engine how to find, list, upload and link them. The
     # default is HostModel; a host sets its own object with +image_adapter+.
     module Images
+      # The optional adapter methods of a library the Admin API can manage.
+      LIBRARY_METHODS = %i[library rename delete].freeze
+
       # The default image adapter: the host model named by +image_class_name+
       # (<tt>Image</tt>), served by the host at <tt>/api/image/:id</tt>.
       class HostModel
@@ -55,6 +60,30 @@ module WarpEngine
         def select_options
           model.order(:original_filename).map { |record| [ label_for(record), record.id ] }
         end
+
+        # Returns the images of the library by file name, those whose name
+        # contains +search+ when it is given (the Admin API's +images+ list).
+        def library(search = nil)
+          scope = model.order(:original_filename)
+          search.present? ? scope.where("original_filename LIKE ?", "%#{model.sanitize_sql_like(search.to_s.strip)}%") : scope
+        end
+
+        # Gives +record+ the label +name+ (its original file name); the file
+        # on disk keeps its name. Does not save.
+        def rename(record, name)
+          record.original_filename = name
+          record
+        end
+
+        # Deletes +record+ and its file. Returns +false+ when the host model
+        # refuses (the image is still in use); its +errors+ say why.
+        def delete(record)
+          path = record.respond_to?(:file_path) ? record.file_path.to_s : ""
+          return false unless record.destroy
+
+          FileUtils.rm_f(path) if path.present?
+          true
+        end
       end
 
       class << self
@@ -99,6 +128,17 @@ module WarpEngine
         def file_path_for(image_id) = adapter.respond_to?(:file_path_for) ? adapter.file_path_for(image_id) : nil # steep:ignore NoMethod
         # Delegates to the adapter's +select_options+.
         def select_options = adapter.select_options
+
+        # Whether the adapter manages its library (#library, #rename and
+        # #delete): the Admin API's +images+ resource needs it.
+        def library? = LIBRARY_METHODS.all? { |name| adapter.respond_to?(name) }
+
+        # Delegates to the adapter's +library+.
+        def library(search = nil) = adapter.library(search) # steep:ignore NoMethod
+        # Delegates to the adapter's +rename+.
+        def rename(record, name) = adapter.rename(record, name) # steep:ignore NoMethod
+        # Delegates to the adapter's +delete+.
+        def delete(record) = adapter.delete(record) # steep:ignore NoMethod
       end
     end
   end

@@ -23,5 +23,6 @@ class Image < ActiveRecord::Base
     self.content_type      = file_upload.content_type.presence || "application/octet-stream"
     self.filename          = "#{SecureRandom.uuid}#{File.extname(file_upload.original_filename)}"
     IO.copy_stream(file_upload.to_io, file_path)
+    self.file_upload = nil
   end
 end

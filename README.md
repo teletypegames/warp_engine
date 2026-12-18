@@ -2033,6 +2033,20 @@ image_adapter MyImageLibrary.new
 the admin previews; `select_options` fills the image picker on the software
 form; `build_from_upload` is what "upload a new image" on that form calls.
 
+The Admin API's `images` resource (and so its MCP tools) manages the library
+itself: `GET /images` (`q` filters on the name), `GET /images/ID`, `POST /images`
+(multipart `file`, optional `name`), `PATCH /images/ID` (`name`: renames it, the
+file keeps its own name) and `DELETE /images/ID` (409 while the host model
+refuses, such as an image still in use). It needs three more adapter methods,
+the `_Library` interface, which `HostModel` has; an adapter without them has no
+`images` resource:
+
+```ruby
+def library(search = nil) = Media::Picture.order(:title).then { |s| search ? s.where("title LIKE ?", "%#{search}%") : s }
+def rename(record, name)  = record.tap { _1.title = name }
+def delete(record)        = record.destroy.present?
+```
+
 **The `images` table stays where it is.** Moving the model out of the engine did
 not touch it: the engine no longer creates it (the install generator does, as
 host code), and `software_images.image_id` still points at the same rows.
@@ -3183,6 +3197,13 @@ and the Admin API's `GET/PUT /feeds/KEY/settings` are gone. On upgrade:
   `parent: WarpEngine::Admin::Menu.parent(:catalog)` (or `:platform`, `:feeds`, `:access`,
   `:system`). A host theme that styles only the first dropdown level needs a rule for the
   nested one.
+- The software list has one *Tags* column (status and category among the tags) and one filter
+  per tag: `q[tagged_KEY]=VALUE` (`none` for no value; the ransack scopes come from
+  `Tags.scope_name`). A link to the old `q[taggings_value_key_eq]` filter no longer filters.
+  The *Tags* page is one table.
+- The Admin API has an `images` resource (the image library). A custom `image_adapter` gets it
+  by adding `library`, `rename` and `delete` (the `_Library` interface); without them the
+  resource is left out.
 
 ## Upgrading to 15.1
 

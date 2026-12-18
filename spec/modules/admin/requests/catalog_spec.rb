@@ -213,6 +213,45 @@ RSpec.describe "Admin API catalog", type: :request do
     end
   end
 
+  describe "image library" do
+    it "lists, renames and deletes images, and keeps one in use" do
+      used = create(:image, original_filename: "cover.png")
+      spare = create(:image, original_filename: "spare.png")
+      create(:software).software_images.create!(image: used, position: 1)
+
+      api_get "/images", params: { q: "cov" }
+      expect(json["data"].map { |i| [ i["id"], i["name"], i["softwares"] ] }).to eq([ [ used.id, "cover.png", 1 ] ])
+
+      api_patch "/images/#{spare.id}", { name: "box-art.png" }
+      expect(json["data"]).to include("name" => "box-art.png", "url" => "/api/image/#{spare.id}")
+      expect(spare.reload.original_filename).to eq("box-art.png")
+
+      api_patch "/images/#{spare.id}", { name: " " }
+      expect(response).to have_http_status(:unprocessable_content)
+
+      api_delete "/images/#{used.id}"
+      expect(response).to have_http_status(:conflict)
+
+      api_delete "/images/#{spare.id}"
+      expect(response).to have_http_status(:no_content)
+      expect(Image.exists?(spare.id)).to be(false)
+    end
+
+    it "uploads an image under a given name" do
+      upload = Rack::Test::UploadedFile.new(StringIO.new("png"), "image/png", original_filename: "raw.png")
+
+      post "/api/admin/v2/images", params: { file: upload, name: "Hero.png" }, headers: auth
+
+      expect(response).to have_http_status(:created)
+      expect(json["data"]).to include("name" => "Hero.png", "softwares" => 0)
+    end
+
+    it "answers 404 for an unknown image" do
+      api_get "/images/0"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "software images" do
     let(:software) { create(:software) }
 
