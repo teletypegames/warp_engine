@@ -10,18 +10,20 @@ module WarpEngine
         # [api_key]          the upload key of the store (default +nil+: the feed is off)
         # [ready_platforms]  platform name to the form its web build is sent in,
         #                    WarpEngine::Feeds::Indie2go::BUNDLES (default empty)
+        # [targets]          the targets it sends, WarpEngine::Feeds::Indie2go::TARGETS (default empty: all)
         # [allowed_tags]     <tt>tag:value</tt> pairs a title must have to go (default empty)
         # [denied_tags]      <tt>tag:value</tt> pairs that keep a title out (default empty)
         # [publish]          +auto+ or +manual+ (default +nil+: +auto+, WarpEngine::Feeds::Publishing)
         # [catalog_url]      a software's page here, with <tt>%{name}</tt> (default +nil+: the site URL's)
         # [picture_min_size] the smallest picture the store takes, <tt>[width, height]</tt> (default +nil+)
-        attr_accessor :base_url, :api_key, :ready_platforms, :allowed_tags, :denied_tags, :publish, :catalog_url, :picture_min_size
+        attr_accessor :base_url, :api_key, :ready_platforms, :targets, :allowed_tags, :denied_tags, :publish, :catalog_url, :picture_min_size
 
         # Sets the defaults.
         def initialize
           @base_url         = nil
           @api_key          = nil
           @ready_platforms  = {}
+          @targets          = []
           @allowed_tags     = []
           @denied_tags      = []
           @publish          = nil
@@ -32,7 +34,7 @@ module WarpEngine
         # Returns the settings as the options of the feed
         # (WarpEngine::Feeds::Base#options), the unset ones left out.
         def to_options
-          { base_url: base_url, api_key: api_key, ready_platforms: ready_platforms, allowed_tags: allowed_tags, denied_tags: denied_tags,
+          { base_url: base_url, api_key: api_key, ready_platforms: ready_platforms, targets: targets, allowed_tags: allowed_tags, denied_tags: denied_tags,
             publish: publish, catalog_url: catalog_url, picture_min_size: picture_min_size }.compact
         end
 

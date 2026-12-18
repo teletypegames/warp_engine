@@ -8,6 +8,7 @@ module WarpEngine
     #     api_key ENV["INDIE2GO_API_KEY"]
     #     allowed_tags %w[publish_indie2go:true]
     #     ready_platforms tic80: :runtime_bundle, phaser: :html
+    #     targets :web, :win64, :linux64
     #     picture_min_size 320, 180
     #     publish :manual
     #   end
@@ -26,6 +27,10 @@ module WarpEngine
       # Sets the platforms the store takes and the form of their web build,
       # platform name to +:html+ or +:runtime_bundle+.
       def ready_platforms(value = nil, **platforms) = @settings.ready_platforms = (value || {}).to_h.merge(platforms)
+
+      # Sets the targets it sends (+:web+, +:win64+, +:linux64+), as arguments
+      # or one Array; +:web+ always goes.
+      def targets(*names) = @settings.targets = names.flatten.map(&:to_s)
 
       # Sets the <tt>tag:value</tt> pairs a title must have to go, as arguments or one Array.
       def allowed_tags(*pairs) = @settings.allowed_tags = pairs.flatten.map(&:to_s)

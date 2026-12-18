@@ -2292,10 +2292,18 @@ with a schema:
 **The `indie2go` feed.** Sends titles to [Indie 2 Go](https://indie2go.com). It exists once per
 host, pushing, publishing and trusted; its settings go in the block of its `feed` line, which
 also declares the `indie2go` storefront (*Indie 2 Go*, `https://indie2go.com`) unless the
-host did. A title goes in three POST calls under one `transaction_id`: `/warp-engine/metadata`
-(the composed metadata, the catalog URL and the release with its version, changelog from the
-release notes, the ZIP's size and SHA-256), `/warp-engine/image` (the cover, then up to 8
-screenshots) and `/warp-engine/artifact` (the ZIP). A picture goes as PNG, JPEG or WebP: a GIF
+host did. A title goes under one `transaction_id`: `POST /warp-engine/metadata` (the composed
+metadata, the catalog URL, `platforms` and the release with its version, changelog from the
+release notes and the size and SHA-256 of every target's ZIP), `POST /warp-engine/image` (the
+cover, then up to 8 screenshots), then every ZIP to the upload address the metadata answer gave
+its target. The targets are `web` (the web build, always), `win64` (the release's `win_x64`
+ZIP) and `linux64` (its `linux_x64` ZIP); a desktop target without a ZIP is left out. A ZIP of
+100 MB or more goes in chunks (start, chunks in order, finish), and picks up where the store
+says after a `bad_offset`. A web ZIP above 300 MB or a desktop one above 2 GB fails the send
+before any call. The store shows the release once every target is in and passed its virus
+check; the publication keeps its state (`waiting`, `in_review`, `published`). While the store
+is still checking the previous update (`update_in_review`) the send waits 10 minutes and tries
+again, four attempts in all. A picture goes as PNG, JPEG or WebP: a GIF
 is sent as a PNG of its first frame, another type fails the send. `picture_min_size 320, 180`
 scales a smaller PNG or GIF up by the smallest whole number that fits, pixel for pixel. Every
 call overwrites what the store had; the API key goes in a Bearer header.
@@ -2305,12 +2313,14 @@ feed :indie2go, type: :indie2go do
   api_key          Rails.configuration.x.indie2go.api_key
   allowed_tags     %w[publish_indie2go:true]
   ready_platforms  tic80: :runtime_bundle, phaser: :html
+  targets          :web, :win64, :linux64
   picture_min_size 320, 180
   publish          :manual
 end
 ```
 
-- Without `api_key` the feed is off. `base_url` sets another address of the store, and
+- Without `api_key` the feed is off. `targets` narrows what it sends (default all three;
+  `web` always goes). `base_url` sets another address of the store, and
   `catalog_url` (with `%{name}`) another page of a software here.
 - `ready_platforms` names the platforms the store may take and how their ZIP is made:
   `html` (the release's `.html.zip`, or its web folder packed) or `runtime_bundle` (the web
@@ -3150,6 +3160,16 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 15.1
+
+The `indie2go` feed follows the store's new upload API: a release goes with every target's ZIP
+(`web`, and the release's `win_x64` and `linux_x64` ZIPs as `win64` and `linux64`), each to the
+upload address the metadata call answers, a big one in chunks. The metadata's `release` has an
+`artifacts` list (`target`, `size`, `sha256`) instead of one `size` and `sha256`, and
+`platforms` lists the targets sent. The old `POST /warp-engine/artifact` call is gone. Nothing
+to change in the host; `targets :web` keeps the feed to the web build alone. The publication's
+`remote_status` is now the store's upload state (`waiting`, `in_review`, `published`).
 
 ## Upgrading to 15.0
 

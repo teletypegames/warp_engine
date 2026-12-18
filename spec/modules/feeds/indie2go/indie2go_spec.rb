@@ -40,14 +40,28 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
   def publish_event = WarpEngine::Catalog::Event.publish(release: release, software: software, platform: "phaser")
 
-  def stub_partner
+  def upload_entry(target)
+    { target: target, upload_url: "#{base}/warp-engine/artifact?external_id=impostor&version=1.0&target=#{target}",
+      chunked_start_url: "#{base}/warp-engine/chunked/start?external_id=impostor&version=1.0&target=#{target}" }
+  end
+
+  def stub_partner(targets: %w[web])
     stub_request(:post, "#{base}/warp-engine/metadata")
       .to_return(status: 200, headers: { "Content-Type" => "application/json" },
-                 body: { ok: true, id: 1234, slug: "impostor", page_url: "#{base}/game/impostor", status: "published",
-                         release: { version: "1.0", state: "created" } }.to_json)
+                 body: { ok: true, id: 1234, slug: "impostor", page_url: "#{base}/game/impostor", status: "draft",
+                         release: { version: "1.0", state: "created", artifacts: targets.map { |target| upload_entry(target) } } }.to_json)
     stub_request(:post, %r{\A#{base}/warp-engine/image}).to_return(status: 200, body: { ok: true }.to_json)
     stub_request(:post, %r{\A#{base}/warp-engine/artifact}).to_return(status: 202, body: { ok: true, state: "in_review" }.to_json)
   end
+
+  def desktop_zip(kind, bytes = "PK desktop")
+    path = File.join(html_dir, "impostor-1.0-#{kind.tr('_', '-')}.zip")
+    File.binwrite(path, bytes)
+    WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: kind, path: path)
+    path
+  end
+
+  def last_line = WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last
 
   def fill_metadata
     WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software,
@@ -144,20 +158,126 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with do |request|
       body = JSON.parse(request.body)
       body["external_id"] == "impostor" && body["genre"] == "szimulator" && body["release"]["version"] == "1.0" &&
+        body["platforms"] == %w[web] && body["release"]["artifacts"].map { |artifact| artifact["target"] } == %w[web] &&
         body["catalog_url"] == "https://we.example/catalog/impostor" && body["transaction_id"].present? &&
         request.headers["Authorization"] == "Bearer i2g_test"
     end)
     sha256 = nil
-    expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with { |request| sha256 = JSON.parse(request.body).dig("release", "sha256") })
+    expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with { |request| sha256 = JSON.parse(request.body).dig("release", "artifacts", 0, "sha256") })
     expect(sha256).to match(/\A\h{64}\z/)
     expect(WebMock).to have_requested(:post, "#{base}/warp-engine/artifact")
-      .with(query: hash_including("external_id" => "impostor", "version" => "1.0"),
+      .with(query: hash_including("external_id" => "impostor", "version" => "1.0", "target" => "web", "transaction_id" => /\A\h{8}-/),
             headers: { "Content-Type" => "application/zip", "X-Content-SHA256" => sha256 })
     publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("indie2go", software.id)
-    expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor")
+    expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor", remote_status: "in_review")
     link = software.links.reload.find(&:store?)
     expect(link).to have_attributes(storefront: "indie2go", url: "#{base}/game/impostor", label: "Indie 2 Go")
-    expect(WarpEngine::Feeds::FeedDeliveryRepository.for_feed("indie2go").last).to have_attributes(status: "succeeded", http_status: 200)
+    expect(last_line).to have_attributes(status: "succeeded", http_status: 200, message: "1.0 sent (web), in_review")
+  end
+
+  it "sends the release's Windows and Linux ZIPs beside the web build, each to its own upload address" do
+    stub_partner(targets: %w[web win64 linux64])
+    fill_metadata
+    win = desktop_zip("win_x64")
+    desktop_zip("linux_x64", "PK linux")
+    desktop_zip("mac_x64")
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    body = nil
+    expect(WebMock).to(have_requested(:post, "#{base}/warp-engine/metadata").with { |request| body = JSON.parse(request.body) })
+    expect(body["platforms"]).to eq(%w[web win64 linux64])
+    expect(body["release"]["artifacts"].drop(1)).to eq([ { "target" => "win64", "size" => File.size(win), "sha256" => Digest::SHA256.file(win).hexdigest },
+                                                        { "target" => "linux64", "size" => 8, "sha256" => Digest::SHA256.hexdigest("PK linux") } ])
+    %w[web win64 linux64].each do |target|
+      expect(a_request(:post, %r{/warp-engine/artifact\?.*target=#{target}})).to have_been_made.once
+    end
+    expect(a_request(:post, %r{/warp-engine/artifact\?.*target=win64}).with(body: "PK desktop")).to have_been_made
+    expect(last_line).to have_attributes(status: "succeeded", message: "1.0 sent (web, win64, linux64), in_review")
+  end
+
+  it "sends only the targets of its targets setting, always with the web build" do
+    configure(targets: %w[linux64])
+    stub_partner(targets: %w[web linux64])
+    fill_metadata
+    desktop_zip("win_x64")
+    desktop_zip("linux_x64")
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(feed.targets).to eq(%w[web linux64])
+    expect(a_request(:post, %r{target=win64})).not_to have_been_made
+    expect(last_line).to have_attributes(status: "succeeded", message: "1.0 sent (web, linux64), in_review")
+    configure(targets: %w[mac64])
+    expect { feed.validate! }.to raise_error(WarpEngine::ConfigurationError, /unknown target mac64/)
+  end
+
+  it "fails the send when the store gives no upload address for a target" do
+    stub_partner(targets: %w[web])
+    fill_metadata
+    desktop_zip("win_x64")
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(last_line).to have_attributes(status: "failed", message: "the store gave no upload address for win64")
+  end
+
+  it "fails the send before any call when a ZIP is bigger than the store takes" do
+    stub_partner
+    fill_metadata
+    stub_const("WarpEngine::Feeds::Indie2go::MAX_BYTES", { "web" => 5, "win64" => 5, "linux64" => 5 })
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(WebMock).not_to have_requested(:post, "#{base}/warp-engine/metadata")
+    expect(last_line.message).to match(/\Athe web ZIP is \d+ bytes, the store takes at most 5\z/)
+  end
+
+  it "sends a big ZIP in chunks, picking up where the store says after a bad offset" do
+    stub_const("WarpEngine::Feeds::Indie2go::Client::CHUNKED_FROM", 1000)
+    stub_partner(targets: %w[web win64])
+    fill_metadata
+    data = Array.new(1200) { |index| (65 + (index % 26)).chr }.join
+    desktop_zip("win_x64", data)
+    stub_request(:post, %r{/warp-engine/artifact\?.*target=web}).to_return(status: 202, body: { ok: true, state: "waiting", missing_targets: %w[win64] }.to_json)
+    stub_request(:post, %r{\A#{base}/warp-engine/chunked/start}).to_return(
+      status: 200, body: { upload_id: "u1", chunk_size: 512, received: 0, chunk_url: "#{base}/warp-engine/chunked/u1/chunk?a=1",
+                           finish_url: "#{base}/warp-engine/chunked/u1/finish" }.to_json)
+    chunks = []
+    stub_request(:post, %r{\A#{base}/warp-engine/chunked/u1/chunk}).to_return do |request|
+      offset = request.uri.query_values["offset"].to_i
+      if offset == 512 && chunks.none? { |seen| seen.first == 512 }
+        chunks << [ 512, nil ]
+        { status: 409, body: { ok: false, error: "bad_offset", received: 256 }.to_json }
+      else
+        chunks << [ offset, request.body ]
+        { status: 200, body: { ok: true, received: offset + request.body.bytesize }.to_json }
+      end
+    end
+    stub_request(:post, %r{\A#{base}/warp-engine/chunked/u1/finish}).to_return(status: 202, body: { ok: true, state: "in_review" }.to_json)
+
+    perform_enqueued_jobs { WarpEngine::Feeds.dispatch(publish_event) }
+
+    expect(chunks.map { |offset, body| [ offset, body&.bytesize ] }).to eq([ [ 0, 512 ], [ 512, nil ], [ 256, 512 ], [ 768, 432 ] ])
+    expect(chunks.reject { |_, body| body.nil? }).to all(satisfy { |offset, body| body == data[offset, body.bytesize] })
+    expect(a_request(:post, %r{chunked/u1/chunk\?a=1&offset=0&transaction_id=})).to have_been_made
+    expect(a_request(:post, %r{chunked/u1/finish\?transaction_id=}).with(body: "")).to have_been_made.once
+    expect(last_line).to have_attributes(status: "succeeded", message: "1.0 sent (web, win64), in_review")
+  end
+
+  it "tries again later while the store is still checking the previous update" do
+    fill_metadata
+    stub_request(:post, "#{base}/warp-engine/metadata").to_return(status: 409, body: { ok: false, error: "update_in_review" }.to_json)
+
+    WarpEngine::Feeds.dispatch(publish_event)
+    perform_enqueued_jobs
+
+    expect(last_line).to have_attributes(status: "queued", attempts: 1, message: /still checking the previous update/)
+    expect(enqueued_jobs.last).to include(job: WarpEngine::Feeds::Indie2go::DeliveryJob)
+    expect(enqueued_jobs.last[:at]).to be_within(5).of(10.minutes.from_now.to_f)
+
+    3.times { perform_enqueued_jobs }
+    expect(last_line).to have_attributes(status: "failed", attempts: 4, message: "/warp-engine/metadata: update_in_review")
   end
 
   it "holds a publish on a manual feed until the admin sends it" do

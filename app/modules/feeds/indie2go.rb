@@ -9,11 +9,16 @@ module WarpEngine
     #                                       +external_id+ (the software name),
     #                                       +transaction_id+, the fields Indie 2 Go
     #                                       asks for (Indie2go.builtin_metadata_schema),
-    #                                       +catalog_url+ and +release+
+    #                                       +catalog_url+ and +release+ with the size and
+    #                                       SHA-256 of every target's ZIP; the answer
+    #                                       gives each target its upload addresses
     # [<tt>POST /warp-engine/image</tt>]    the cover and the screenshots, one per call
-    # [<tt>POST /warp-engine/artifact</tt>] the web build as a ZIP with an +index.html+
+    # [upload addresses]                    every target's ZIP (TARGETS): the web build with
+    #                                       an +index.html+, and the release's Windows and
+    #                                       Linux ZIPs; one above CHUNKED_FROM goes in chunks
     #
-    # Every call overwrites; a new version is a new release at the partner.
+    # Every call overwrites; a new version is a new release at the partner,
+    # which shows it once every target's ZIP is in and passed its virus check.
     # After a send the feed keeps what is up (WarpEngine::Feeds::FeedPublication)
     # and puts the store link of its +storefront+ on the software
     # (WarpEngine::Catalog::SoftwareLink). A removal takes the link and the
@@ -32,6 +37,7 @@ module WarpEngine
     #     api_key ENV["INDIE2GO_API_KEY"]
     #     allowed_tags %w[publish_indie2go:true]
     #     ready_platforms tic80: :runtime_bundle, phaser: :html
+    #     targets :web, :win64, :linux64
     #     picture_min_size 320, 180
     #     publish :manual
     #   end
@@ -43,6 +49,14 @@ module WarpEngine
       # <tt>.html.zip</tt> as it is) or +runtime_bundle+ (the web runtime, the
       # payload and a filled-in page, WarpEngine::Feeds::Indie2go::Artifact).
       BUNDLES = %w[html runtime_bundle].freeze
+
+      # The targets the store takes: +web+, the web build every send carries,
+      # and the desktop ones with the release's asset kind each is made of.
+      TARGETS = { "web" => nil, "win64" => "win_x64", "linux64" => "linux_x64" }.freeze
+
+      # The largest ZIP the store takes per target, in bytes: 300 MB for the
+      # web build, 2 GB for a desktop one.
+      MAX_BYTES = { "web" => 300 * 1024 * 1024, "win64" => 2 * 1024 * 1024 * 1024, "linux64" => 2 * 1024 * 1024 * 1024 }.freeze
 
       # The address of the store when the +base_url+ setting is not given.
       DEFAULT_BASE_URL = "https://indie2go.com".freeze
@@ -104,7 +118,7 @@ module WarpEngine
             field :cloud_save,   type: :boolean, default: false
             field :release_mode, enum: %w[free supportable], default: "free", required: true
             field :demo,         type: :boolean, default: false
-            field :platforms,    array: %w[web], default: %w[web], required: true
+            field :platforms,    array: TARGETS.keys, default: %w[web], required: true
             field :mobile,       enum: %w[yes no], default: "no"
             field :orientation,  enum: %w[landscape portrait any]
             field :controls,     array: %w[keyboard mouse touch gamepad], required: true
@@ -145,6 +159,13 @@ module WarpEngine
       # Returns the ready platforms as a Hash of platform name to bundle form (BUNDLES).
       def ready_platforms = options[:ready_platforms].to_h.to_h { |platform, bundle| [ platform.to_s, bundle.to_s ] }
 
+      # Returns the targets it sends (TARGETS): the +targets+ setting, else
+      # all of them; +web+ is always among them.
+      def targets
+        named = Array(options[:targets]).map(&:to_s)
+        named.empty? ? TARGETS.keys : ([ "web" ] | named)
+      end
+
       # Returns the names of the ready platforms.
       def platforms = ready_platforms.keys
 
@@ -160,6 +181,8 @@ module WarpEngine
         check_platforms!(platforms)
         bad = ready_platforms.values - BUNDLES
         raise ConfigurationError, "#{key}: a ready platform is sent as #{BUNDLES.join(' or ')}, not #{bad.first}" if bad.any?
+        unknown_target = Array(options[:targets]).map(&:to_s) - TARGETS.keys
+        raise ConfigurationError, "#{key}: unknown target #{unknown_target.first}; the targets are #{TARGETS.keys.join(', ')}" if unknown_target.any?
         raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if enabled? && !Catalog::Storefronts.exists?(storefront)
         size = options[:picture_min_size]
         unless size.nil? || (size.is_a?(Array) && size.size == 2 && size.all? { |side| side.is_a?(Integer) && side.positive? })
@@ -170,6 +193,17 @@ module WarpEngine
         check_tag_rule!
         check_origins!
         self
+      end
+
+      # Returns the ZIP files of +release+ for the desktop targets the feed
+      # sends, a Hash of target to path; a target without a ZIP is left out.
+      def desktop_files(release)
+        assets = release.release_assets.reject(&:deleted_at)
+        targets.filter_map do |target|
+          kind = TARGETS[target] or next
+          path = assets.find { |asset| asset.kind == kind }&.path.to_s
+          [ target, path ] if path.end_with?(".zip") && File.file?(path)
+        end.to_h
       end
 
       # Returns why +event+ does not go out: a publish of a title the feed's
@@ -203,9 +237,9 @@ module WarpEngine
         record
       end
 
-      # Returns the Base#descriptor with +baseUrl+, +storefront+ and the +publish+ mode.
+      # Returns the Base#descriptor with +baseUrl+, +storefront+, the +publish+ mode and the +targets+.
       def descriptor
-        super.merge(baseUrl: base_url, storefront: storefront, publish: publish_mode)
+        super.merge(baseUrl: base_url, storefront: storefront, publish: publish_mode, targets: targets)
       end
 
       # Returns the bundle form of +software+'s platform (BUNDLES), or +nil+ when it is not ready.
