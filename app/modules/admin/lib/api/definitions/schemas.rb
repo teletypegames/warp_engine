@@ -479,16 +479,6 @@ module WarpEngine
           # The body of a manual publish.
           def feed_publish_body = S.object({ names: S.array(S.string, "Software names") })
 
-          # The +FeedSettings+ schema: the publish mode of a publishing feed.
-          def feed_settings
-            named("FeedSettings", { key: S.string, publish: S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES, "In force"),
-                                    configured: S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES),
-                                    override: S.nullable(S.enum(WarpEngine::Feeds::FeedSetting::PUBLISH_MODES, "The admin's, over the configured one")) })
-          end
-
-          # The body of setting the publish mode.
-          def feed_settings_body = S.object({ publish: S.nullable(S.string("auto, manual, or null for the configured one")) })
-
           # The +FeedMetadata+ schema: a feed's metadata of one software.
           def feed_metadata
             any = { type: "object", additionalProperties: true }
@@ -585,7 +575,7 @@ module WarpEngine
           def all
             [ software, release, release_asset, software_link, software_source, software_fork, software_image, platform_link, client_config, audience,
               download, download_summary, file_downloads, software_downloads,
-              software_download_stats, feed, feed_check, feed_delivery, feed_publish_row, feed_publish_outcome, feed_settings, feed_metadata, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
+              software_download_stats, feed, feed_check, feed_delivery, feed_publish_row, feed_publish_outcome, feed_metadata, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
               runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,
               local_provider, local_task, local_credentials, sync_peer, sync_pairing, sync_inbound_token, sync_status, sync_check, sync_push, sync_event,
               ap_actor, ap_follower, ap_note, ap_delivery, ap_blocked_domain, ap_backfill, ap_remote_follow, ap_remote_release ]

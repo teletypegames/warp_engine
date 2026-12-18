@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -138,14 +138,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_230000) do
     t.datetime "updated_at", precision: 3
     t.string "version", limit: 64
     t.index ["feed_key", "software_id"], name: "idx_feed_publications_feed_software", unique: true
-  end
-
-  create_table "feed_settings", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.datetime "created_at", precision: 3
-    t.string "feed_key", limit: 32, null: false
-    t.string "publish_mode", limit: 16
-    t.datetime "updated_at", precision: 3
-    t.index ["feed_key"], name: "idx_feed_settings_feed", unique: true
   end
 
   create_table "feed_software_metadata", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

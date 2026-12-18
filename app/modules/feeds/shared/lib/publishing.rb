@@ -11,22 +11,21 @@ module WarpEngine
     #
     # [publish]     +auto+ (default: every admitted event goes out) or
     #               +manual+ (it waits as a +pending+ line of the delivery
-    #               log until the admin sends it); the admin may override it
-    #               (WarpEngine::Feeds::FeedSetting)
+    #               log until the admin sends it); set only in the host's
+    #               configuration
     # [catalog_url] the address of a software's page here, with
     #               <tt>%{name}</tt>; default the site URL's <tt>/catalog/%{name}</tt>
     module Publishing
+      # The publish modes: every admitted event goes out, or waits for the admin.
+      PUBLISH_MODES = %w[auto manual].freeze
+
       # Marks the including class as publishing.
       def self.included(base)
         base.define_singleton_method(:publishing?) { true }
       end
 
-      # Returns the configured publish mode: +auto+ or +manual+.
-      def configured_publish_mode = (options[:publish] || :auto).to_s
-
-      # Returns the publish mode in force: the admin's
-      # (WarpEngine::Feeds::FeedSetting), else the configured one.
-      def publish_mode = FeedSettingRepository.find_for(key)&.publish_mode.presence || configured_publish_mode
+      # Returns the publish mode of the host's configuration: +auto+ or +manual+.
+      def publish_mode = (options[:publish] || :auto).to_s
 
       # Returns +true+ when a publish waits for the admin.
       def manual? = publish_mode == "manual"
@@ -55,8 +54,8 @@ module WarpEngine
       private
 
       def check_publishing!
-        mode = configured_publish_mode
-        raise ConfigurationError, "#{key}: publish must be auto or manual, not #{mode}" unless FeedSetting::PUBLISH_MODES.include?(mode)
+        mode = publish_mode
+        raise ConfigurationError, "#{key}: publish must be auto or manual, not #{mode}" unless PUBLISH_MODES.include?(mode)
       end
     end
   end

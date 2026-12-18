@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Sync Runner" do
-  menu parent: "WarpEngine", priority: 11, label: "Sync Runner"
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Sync Runner"
 
   content title: "Sync Runner" do
     form = WarpEngine::Feeds::Sync::RunnerForm.new(params)

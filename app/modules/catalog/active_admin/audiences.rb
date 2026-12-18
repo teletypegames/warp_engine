@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Audiences" do
-  menu parent: "WarpEngine", priority: 6, label: "Audiences"
+  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: "Audiences"
 
   content do
     para "Which softwares each audience gets, as tag:value entries: allow (within one tag any of them, across tags all) and deny " \

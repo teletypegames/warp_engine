@@ -3,7 +3,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
 
   permit_params :platform, :software_id
 
-  menu parent: "WarpEngine", priority: 10, label: "CI Repositories"
+  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "CI Repositories"
 
   config.sort_order = "repo_name_asc"
   config.batch_actions = false

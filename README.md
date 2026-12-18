@@ -2333,8 +2333,8 @@ end
   (published, outdated, not published, pending, refused, with the reason), the version up
   there with a link, *Publish* (the newest stable release now, whatever the mode), *Send
   pending* / *Drop pending*, and the metadata form with a preview of what it sends. The
-  *Feeds* admin page switches the publish mode, which is saved over the configured one. The
-  Admin API has `GET/POST /feeds/KEY/publish` and `GET/PUT /feeds/KEY/settings`.
+  publish mode is the initializer's alone; the admin shows it, but does not change it. The
+  Admin API has `GET/POST /feeds/KEY/publish`.
 - A title the feed's `allowed_tags` / `denied_tags` keep out is never sent nor held, in
   either mode.
 - Every call to the store is a `[warp_engine.indie2go]` JSON line of the Rails log (`event`
@@ -2878,7 +2878,14 @@ theme and the `/admin` routes. WarpEngine appends its resource files to
 `ActiveAdmin.application.load_paths` and registers its own stylesheet and script
 (`warp_engine/admin.css`, `warp_engine/admin.js`: the file manager, its picker
 for release-asset paths, the quick links), so its pages work in any host. They
-are under the menu parent `WarpEngine`, use no emoji (icons are inline SVG from
+are under the menu parent `WarpEngine`, grouped with ActiveAdmin's own nested
+menus (`WarpEngine::Admin::Menu`): *Softwares* first, then *Catalog*, *Platform*,
+*Feeds*, *Access* and *System*, each a submenu; a group with no page to show is
+left out. A host page joins a group with
+`menu parent: WarpEngine::Admin::Menu.parent(:catalog)`, or sits on the menu itself
+with `parent: WarpEngine::Admin::Menu::ROOT`. A host theme that styles only the first
+dropdown level should give the nested one (`#tabs li li.has_nested > ul`) the same
+look. They use no emoji (icons are inline SVG from
 `WarpEngine::Admin::Icons`) and take their colors from the host theme's
 `--c-*` custom properties (RGB triplets, as `--c-accent: 21 128 61`), with light
 defaults when the host defines none — a host theme that switches those for dark
@@ -3160,6 +3167,22 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 16.0
+
+The publish mode of a publishing feed (`indie2go`) is the initializer's alone: the *Feeds* admin
+page, the `feed_settings` table, `PublishingService#set_mode`, `Publishing#configured_publish_mode`
+and the Admin API's `GET/PUT /feeds/KEY/settings` are gone. On upgrade:
+
+- Run the migrations: `feed_settings` is dropped. A mode an admin saved there is lost; put it in
+  the feed's block (`publish :manual`) if it differed from the configuration.
+- Call `publish_mode` where `configured_publish_mode` was called; `Publishing::PUBLISH_MODES`
+  replaces `FeedSetting::PUBLISH_MODES`.
+- The WarpEngine menu is grouped (`WarpEngine::Admin::Menu`): a host page under
+  `parent: "WarpEngine"` stays on the menu itself; move it into a group with
+  `parent: WarpEngine::Admin::Menu.parent(:catalog)` (or `:platform`, `:feeds`, `:access`,
+  `:system`). A host theme that styles only the first dropdown level needs a rule for the
+  nested one.
 
 ## Upgrading to 15.1
 

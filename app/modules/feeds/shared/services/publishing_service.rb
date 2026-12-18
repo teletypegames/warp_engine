@@ -3,7 +3,8 @@ module WarpEngine
     # What the admin does with a publishing feed (WarpEngine::Feeds::Publishing):
     # hold an event of a manual feed as a +pending+ line of the delivery log,
     # list every title the feed lets through with its state, send titles by
-    # hand, send or drop a pending line, and set the publish mode.
+    # hand, and send or drop a pending line. The publish mode itself is only
+    # the host's configuration.
     class PublishingService
       # Raised for a feed that is not a publishing feed.
       class NotPublishing < Error; end
@@ -107,16 +108,6 @@ module WarpEngine
         line = FeedDeliveryRepository.pending(feed.key).find(id)
         line.update!(status: "skipped", message: "dropped by the admin")
         line
-      end
-
-      # Sets the admin's publish mode of the feed: +auto+, +manual+ or +nil+
-      # (back to the configured one). Returns the WarpEngine::Feeds::FeedSetting.
-      # Raises NotPublishing and ActiveRecord::RecordInvalid for another mode.
-      def set_mode(feed:, mode:)
-        check!(feed)
-        setting = FeedSettingRepository.find_or_initialize_for(feed.key)
-        setting.update!(publish_mode: mode.presence)
-        setting
       end
 
       private

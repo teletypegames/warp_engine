@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Platform::RuntimeVersion, as: "Runtime" do
   actions :index, :show
 
-  menu parent: "WarpEngine", priority: 11, label: "Runtimes"
+  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "Runtimes"
 
   config.sort_order = "name_asc"
   config.batch_actions = false

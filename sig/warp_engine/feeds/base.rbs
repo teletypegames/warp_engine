@@ -88,8 +88,8 @@ module WarpEngine
 
     # A pushing feed that puts titles up at a partner store and keeps track of them.
     module Publishing : Base
+      PUBLISH_MODES: Array[String]
       def self.included: (Class base) -> void
-      def configured_publish_mode: () -> String
       def publish_mode: () -> String
       def manual?: () -> bool
       # +software+ is a WarpEngine::Catalog::Software.

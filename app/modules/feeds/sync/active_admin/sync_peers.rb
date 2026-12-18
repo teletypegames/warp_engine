@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
   actions :index, :show, :new, :create, :edit, :update, :destroy
   permit_params :label, :transport, :secret, :outbound_enabled, :inbound_enabled, transport_options: {}, allowed_channels: []
 
-  menu parent: "WarpEngine", priority: 11, label: "Sync Peers"
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Sync Peers"
 
   config.sort_order = "label_asc"
   config.batch_actions = false

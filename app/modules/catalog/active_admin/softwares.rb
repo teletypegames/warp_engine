@@ -12,7 +12,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     ] + WarpEngine::Feeds::AdditionalResource.permitted_params_for(:software)
   end
 
-  menu parent: "WarpEngine", priority: 2, label: "Softwares"
+  menu parent: WarpEngine::Admin::Menu::ROOT, priority: 1, label: "Softwares"
 
   actions :all, except: [ :edit ]
 

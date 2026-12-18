@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Tags" do
-  menu parent: "WarpEngine", priority: 5, label: "Tags", if: proc { WarpEngine::Catalog::Tags.all.any? }
+  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: "Tags", if: proc { WarpEngine::Catalog::Tags.all.any? }
 
   content do
     para "The named tags are declared in the host's configuration (tag ... do value ... end); a software carries at most one value of a tag. " \

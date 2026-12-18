@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork" do
   actions :index, :show, :destroy
 
-  menu parent: "WarpEngine", priority: 13, label: "Forks",
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Forks",
        if: -> { WarpEngine::Feeds::Forks.accept_announcements? || WarpEngine::Feeds::Forks::SoftwareForkRepository.any_kept? }
 
   config.sort_order = "created_at_desc"

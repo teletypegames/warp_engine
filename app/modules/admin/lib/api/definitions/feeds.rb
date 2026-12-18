@@ -72,7 +72,7 @@ module WarpEngine
           end
 
           # Declares the actions of the publishing feeds on the resource +r+:
-          # the title states, a manual publish and the publish mode.
+          # the title states and a manual publish.
           def publishing(r)
             key = { key: -> { S.string("The key of a publishing feed") } }
             r.action :get, "/feeds/:key/publish", name: :publish_status, many: true, item: X.feed_publish_row, path_params: key,
@@ -84,20 +84,6 @@ module WarpEngine
                      body: X.feed_publish_body, required: %i[names],
                      summary: "Send the newest stable release of the named titles now, whatever the publish mode" do |ctx|
               ctx.ok(WarpEngine::Feeds::PublishingService.new.publish(feed: publishing_feed(ctx[:key]), names: ctx[:names]).map(&:to_payload))
-            end
-
-            r.action :get, "/feeds/:key/settings", name: :settings, item: X.feed_settings, path_params: key,
-                     summary: "The publish mode of a publishing feed" do |ctx|
-              ctx.ok(settings_payload(publishing_feed(ctx[:key])))
-            end
-
-            r.action :put, "/feeds/:key/settings", name: :update_settings, item: X.feed_settings, path_params: key,
-                     body: X.feed_settings_body, summary: "Set the publish mode (auto, manual, or null for the configured one)" do |ctx|
-              feed = publishing_feed(ctx[:key])
-              WarpEngine::Feeds::PublishingService.new.set_mode(feed: feed, mode: ctx[:publish])
-              ctx.ok(settings_payload(feed))
-            rescue ActiveRecord::RecordInvalid => e
-              raise Error.invalid(e.record)
             end
           end
 
@@ -141,12 +127,6 @@ module WarpEngine
             raise Error.not_found if software.nil?
 
             [ feed, software ]
-          end
-
-          # The +FeedSettings+ answer for +feed+.
-          def settings_payload(feed)
-            { key: feed.key, publish: feed.publish_mode, configured: feed.configured_publish_mode,
-              override: WarpEngine::Feeds::FeedSettingRepository.find_for(feed.key)&.publish_mode }
           end
 
           # The +FeedMetadata+ answer for +feed+ and +software+.

@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
   permit_params :client, :software_name, :name, :store_key, :subfolder, :logo_urls, :pinned_version, :allowed_tags, :denied_tags
 
-  menu parent: "WarpEngine", priority: 5, label: "Store Engines"
+  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "Store Engines"
 
   config.sort_order = "client_asc"
   config.filters = false

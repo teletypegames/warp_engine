@@ -137,6 +137,7 @@ module WarpEngine
         ActiveAdmin.application.register_stylesheet "warp_engine/admin.css"
         ActiveAdmin.application.register_javascript "warp_engine/admin.js"
       end
+      WarpEngine::Admin::Menu.install if defined?(ActiveAdmin)
     end
   end
 end

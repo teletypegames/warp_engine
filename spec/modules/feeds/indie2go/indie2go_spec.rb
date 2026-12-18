@@ -320,11 +320,11 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
       .to have_attributes(state: "not_published", reason: nil, release: release)
   end
 
-  it "lets the admin switch the publish mode" do
-    WarpEngine::Feeds::PublishingService.new.set_mode(feed: feed, mode: "manual")
-
+  it "takes the publish mode from its settings alone" do
+    expect(feed.publish_mode).to eq("auto")
+    configure(publish: :manual)
     expect(feed).to be_manual
-    expect(feed.configured_publish_mode).to eq("auto")
+    expect(feed.descriptor).to include(publish: "manual")
   end
 
   it "marks a failed send with the partner's answer" do

@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Feeds::Sync::Event, as: "Sync Event" do
   actions :index, :show
 
-  menu parent: "WarpEngine", priority: 12, label: "Sync Events", if: -> { WarpEngine::Feeds::Sync.config.events? }
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Sync Events", if: -> { WarpEngine::Feeds::Sync.config.events? }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
