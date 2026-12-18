@@ -159,6 +159,11 @@ module WarpEngine
     # answers the rule in force. Only the initializer sets them.
     attr_reader :audiences
 
+    # The store engines' own listing rules: a Hash of WarpEngine::Clients key to
+    # WarpEngine::Catalog::TagRule, set by #client_rule; an engine not in it lists
+    # what the +clients+ audience lets through.
+    attr_reader :client_rules
+
     # The storefronts: a Hash of key to WarpEngine::Catalog::Storefronts::Storefront
     # in declaration order, set by #storefront (default empty).
     attr_reader :storefronts
@@ -208,6 +213,7 @@ module WarpEngine
       @scm_settings                = nil
       @tags                          = {}
       @audiences                     = {}
+      @client_rules                  = {}
       @storefronts                   = {}
       declare_builtin_tags
     end
@@ -384,6 +390,22 @@ module WarpEngine
       raise ArgumentError, "audience must be one of #{Catalog::Audiences::KEYS.join(', ')}, not #{key.inspect}" unless Catalog::Audiences::KEYS.include?(key)
 
       @audiences[key] = Catalog::TagRule.build(allow: allow, deny: deny)
+    end
+
+    # Declares (or replaces) the listing rule of the store engine +key+ (a
+    # WarpEngine::Clients key): the softwares it lists, as WarpEngine::Catalog::TagRule
+    # +allow+ and +deny+ lists of <tt>tag:value</tt> entries, in place of the
+    # +clients+ audience.
+    #
+    #   config.client_rule :batocera, allow: %w[status:released status:archived]
+    #
+    # Returns the WarpEngine::Catalog::TagRule. Raises ArgumentError for a key
+    # that is no store engine or a malformed entry.
+    def client_rule(key, allow: [], deny: [])
+      key = key.to_s
+      raise ArgumentError, "client_rule takes a store engine (#{Clients.keys.join(', ')}), not #{key.inspect}" unless Clients.keys.include?(key)
+
+      @client_rules[key] = Catalog::TagRule.build(allow: allow, deny: deny)
     end
 
     # Declares (or replaces) the storefront +key+: a store somewhere else a

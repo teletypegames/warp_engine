@@ -2085,9 +2085,10 @@ What the host sets per store engine is a `WarpEngine::Clients::Config` (the *Sto
 Engines* admin page, or the Admin API's `client_configs`, which the MCP server
 offers too): the catalog software it is released as (default
 `we-batocera` / `we-retroarch`), the store's name (default `store_name`, else the
-host), its id and subfolder (default from the host name), its own `allowed_tags` /
-`denied_tags` (default: the `clients` audience), the logo (http(s) URLs ending in `.png` or `.svg`) and
-the pinned version. A blank field takes the default.
+host), its id and subfolder (default from the host name), the logo (http(s) URLs ending in
+`.png` or `.svg`) and the pinned version. A blank field takes the default. What a store engine
+lists is the initializer's: `client_rule :batocera, allow: %w[status:released status:archived]`
+(`tag:value` lists in place of the `clients` audience; without it the audience decides).
 
 ## Store registry
 
@@ -3180,6 +3181,13 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 18.0
+
+A store engine's listing rule is the initializer's alone: `client_rule :KEY, allow: [...],
+deny: [...]` replaces the `allowed_tags` and `denied_tags` of `Clients::Config` (the *Store
+Engines* page, the Admin API's `allowedTags` / `deniedTags`, `Config#rule`). Put the lists an
+admin saved into the initializer before you run the migration, which removes both columns.
 
 ## Upgrading to 17.0
 

@@ -6,11 +6,11 @@ RSpec.describe "Admin API store engines", type: :request do
 
   it "sets a store engine up, changes and drops it" do
     api_post "/client_configs", { client: "batocera", name: "Teletype Games", storeKey: "ttg",
-                                 logoUrls: %w[https://x.example/logo.png], allowedTags: %w[status:released] }
+                                 logoUrls: %w[https://x.example/logo.png] }
     expect(response).to have_http_status(:created)
     id = json["data"]["id"]
-    expect(json["data"]).to include("client" => "batocera", "storeKey" => "ttg", "logoUrls" => %w[https://x.example/logo.png],
-                                    "allowedTags" => %w[status:released], "deniedTags" => nil)
+    expect(json["data"]).to include("client" => "batocera", "storeKey" => "ttg", "logoUrls" => %w[https://x.example/logo.png])
+    expect(json["data"]).not_to have_key("allowedTags")
 
     api_patch "/client_configs/#{id}", { pinnedVersion: "4.3.0" }
     expect(json["data"]["pinnedVersion"]).to eq("4.3.0")

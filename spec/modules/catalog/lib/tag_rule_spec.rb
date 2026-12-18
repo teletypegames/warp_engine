@@ -55,6 +55,13 @@ RSpec.describe WarpEngine::Catalog::Audiences do
     expect(described_class.rule(:clients)).to be_empty
   end
 
+  it "takes a store engine's own rule in the initializer, and refuses another key" do
+    WarpEngine.config.client_rule(:batocera, allow: %w[status:released])
+
+    expect(WarpEngine.config.client_rules["batocera"].allow).to eq(%w[status:released])
+    expect { WarpEngine.config.client_rule(:pegasus, allow: %w[status:released]) }.to raise_error(ArgumentError, /store engine/)
+  end
+
   it "refuses an audience it does not know" do
     expect { WarpEngine.config.audience(:shops, deny: %w[status:demo]) }.to raise_error(ArgumentError, /audience/)
     expect { described_class.rule(:shops) }.to raise_error(ArgumentError, /audience must be one of/)

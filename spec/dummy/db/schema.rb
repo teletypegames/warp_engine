@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -48,10 +48,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
   end
 
   create_table "client_configs", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.json "allowed_tags"
     t.string "client", limit: 32, null: false
     t.datetime "created_at", precision: 3
-    t.json "denied_tags"
     t.json "logo_urls"
     t.string "name"
     t.string "pinned_version", limit: 64

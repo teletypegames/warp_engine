@@ -54,7 +54,7 @@ module WarpEngine
           config["store"]["api"]["release"] = release_path
           config["paths"]["subfolder"] = record.subfolder.presence || key
           config["emulationstation"]["folder_name"] = name if config.key?("emulationstation")
-          apply_listing(config["catalog"], record.rule)
+          apply_listing(config["catalog"], WarpEngine.config.client_rules[definition.key])
           config["platforms"].select! { |platform, _| Platform.exists?(platform) }
           apply_cores(config["platforms"])
           apply_logo(config, Array(record.logo_urls))

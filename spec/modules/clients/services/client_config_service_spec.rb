@@ -70,9 +70,10 @@ RSpec.describe WarpEngine::Clients::ConfigService do
       expect(config["platforms"].keys).to all(satisfy { |name| WarpEngine::Platform.exists?(name) })
     end
 
-    it "takes what the host set" do
+    it "takes what the host set, the listing from the initializer" do
+      WarpEngine.config.client_rule(:retroarch, allow: %w[status:released])
       WarpEngine::Clients::Config.create!(client: "retroarch", name: "Teletype Games", store_key: "ttg", subfolder: "teletypegames",
-                                      allowed_tags: %w[status:released], logo_urls: %w[https://x.example/l.svg https://x.example/l.png])
+                                      logo_urls: %w[https://x.example/l.svg https://x.example/l.png])
 
       config = service.config(client: "retroarch", base_url: "https://teletypegames.org", release_path: "/r")
 

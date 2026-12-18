@@ -133,6 +133,11 @@ module WarpEngine
       #   audience :public, deny: %w[status:demo]
       def audience(key, **options) = @config.audience(key, **options)
 
+      # Sets a store engine's own listing rule; see WarpEngine::Configuration#client_rule.
+      #
+      #   client_rule :batocera, allow: %w[status:released status:archived]
+      def client_rule(key, **options) = @config.client_rule(key, **options)
+
       # Chooses a runtime version; see WarpEngine::Configuration#runtime.
       #
       #   runtime :emulatorjs, version: "4.2.3"

@@ -13,6 +13,7 @@ module TagHelpers
       SPEC_CATEGORIES.each { |key| value key, label: key.capitalize }
     end
     WarpEngine.config.audiences.clear
+    WarpEngine.config.client_rules.clear
   end
 
   def declare_tags

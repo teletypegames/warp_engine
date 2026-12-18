@@ -192,14 +192,14 @@ module WarpEngine
           # The +ClientConfig+ schema: what a host set for one of its store engines.
           def client_config
             named("ClientConfig", { id: S.id, client: S.string, softwareName: text, name: text, storeKey: text,
-                                   subfolder: text, allowedTags: S.nullable(S.array(S.string)), deniedTags: S.nullable(S.array(S.string)),
+                                   subfolder: text,
                                    logoUrls: S.nullable(S.array(S.string)), pinnedVersion: text, **timestamps })
           end
 
           # The body of creating or changing a store engine record.
           def client_config_body
             S.object({ client: S.enum(Clients.keys), softwareName: text, name: text, storeKey: text,
-                       subfolder: text, allowedTags: S.nullable(S.array(S.string)), deniedTags: S.nullable(S.array(S.string)),
+                       subfolder: text,
                        logoUrls: S.nullable(S.array(S.string)), pinnedVersion: text })
           end
 
