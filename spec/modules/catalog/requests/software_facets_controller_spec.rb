@@ -25,7 +25,7 @@ RSpec.describe "GET /api/software/facets", type: :request do
     get "/api/software/facets", params: { allow: "category:puzzle,category:arcade", deny: "status:demo" }
     expect(JSON.parse(response.body)["total"]).to eq(1)
 
-    WarpEngine::Catalog::AudienceService.new.update(key: "clients", allow: [], deny: %w[status:demo])
+    WarpEngine.config.audience(:clients, allow: [], deny: %w[status:demo])
     get "/api/software", params: { audience: "clients" }
     expect(JSON.parse(response.body)["softwares"].map { |entry| entry["software"]["name"] }).to contain_exactly("ra", "rabbit")
   end

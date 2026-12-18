@@ -6,24 +6,19 @@ RSpec.describe "Admin API vocabulary, statistics, CI repositories and files", ty
   include AdminApiHelpers
 
   describe "audiences" do
-    it "lists the rules from the code, overrides one and resets it" do
+    it "lists the rules of the host's initializer and cannot change them" do
+      WarpEngine.config.audience(:clients, deny: %w[status:development category:tool])
+
       api_get "/audiences"
-      expect(json["data"].map { |a| a.values_at("key", "source", "deny") })
-        .to eq([ [ "public", "code", %w[status:development] ], [ "clients", "code", %w[status:development] ] ])
+      expect(json["data"].map { |a| a.values_at("key", "deny") })
+        .to eq([ [ "public", %w[status:development] ], [ "clients", %w[status:development category:tool] ] ])
 
-      api_patch "/audiences/clients", { allow: [], deny: %w[status:demo] }
-      expect(json["data"]).to include("key" => "clients", "source" => "admin", "deny" => %w[status:demo],
-                                      "codeDeny" => %w[status:development])
-      expect(WarpEngine::Catalog::Audiences.rule(:clients).deny).to eq(%w[status:demo])
+      api_get "/audiences/clients"
+      expect(json["data"]).to eq("key" => "clients", "allow" => [], "deny" => %w[status:development category:tool])
 
-      api_delete "/audiences/clients"
-      expect(json["data"]).to include("source" => "code", "deny" => %w[status:development])
-    end
-
-    it "refuses an entry the catalog does not declare" do
-      api_patch "/audiences/public", { allow: [], deny: %w[status:nope] }
-
-      expect(response).to have_http_status(:unprocessable_content)
+      patch "/api/admin/v2/audiences/clients", params: { deny: [] }.to_json,
+                                               headers: auth(admin_token).merge("CONTENT_TYPE" => "application/json")
+      expect(response).to have_http_status(:not_found)
     end
   end
 

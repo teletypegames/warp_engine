@@ -17,7 +17,7 @@ RSpec.describe "GET /api/software/vocabulary", type: :request do
   end
 
   it "follows an overridden clients rule in defaultVisible" do
-    WarpEngine::Catalog::AudienceService.new.update(key: "clients", allow: [], deny: %w[status:demo])
+    WarpEngine.config.audience(:clients, allow: [], deny: %w[status:demo])
 
     visible = vocabulary["statuses"].to_h { |s| [ s["key"], s["defaultVisible"] ] }
     expect(visible).to eq("released" => true, "demo" => false, "development" => true, "archived" => true)

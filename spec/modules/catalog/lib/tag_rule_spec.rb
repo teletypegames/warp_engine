@@ -42,19 +42,11 @@ end
 RSpec.describe WarpEngine::Catalog::Audiences do
   include TagHelpers
 
-  it "denies development by default, takes the host's rule over it and the admin's over both" do
+  it "denies development by default and takes the host's rule over it" do
     expect(described_class.rule(:public).to_h).to eq(allow: [], deny: %w[status:development])
 
-    WarpEngine.config.audience(:public, deny: %w[status:demo])
-    expect(described_class.rule(:public).deny).to eq(%w[status:demo])
-    expect(described_class.source(:public)).to eq(:code)
-
-    WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: %w[category:game], deny: [])
-    expect(described_class.rule(:public).to_h).to eq(allow: %w[category:game], deny: [])
-    expect(described_class.source(:public)).to eq(:admin)
-
-    WarpEngine::Catalog::AudienceService.new.reset(key: "public")
-    expect(described_class.rule(:public).deny).to eq(%w[status:demo])
+    WarpEngine.config.audience(:public, allow: %w[category:game], deny: %w[status:demo])
+    expect(described_class.rule(:public).to_h).to eq(allow: %w[category:game], deny: %w[status:demo])
   end
 
   it "has an empty default on a catalog without the development status" do
@@ -63,9 +55,8 @@ RSpec.describe WarpEngine::Catalog::Audiences do
     expect(described_class.rule(:clients)).to be_empty
   end
 
-  it "refuses an audience it does not know, in the code and in the admin" do
+  it "refuses an audience it does not know" do
     expect { WarpEngine.config.audience(:shops, deny: %w[status:demo]) }.to raise_error(ArgumentError, /audience/)
     expect { described_class.rule(:shops) }.to raise_error(ArgumentError, /audience must be one of/)
-    expect(WarpEngine::Catalog::AudienceRule.new(key: "public", deny: %w[status:gold])).not_to be_valid
   end
 end

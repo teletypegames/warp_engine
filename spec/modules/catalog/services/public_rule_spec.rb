@@ -20,7 +20,7 @@ RSpec.describe WarpEngine::Catalog::PublicRule do
   end
 
   it "follows the admin's override of the public audience" do
-    WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:demo])
+    WarpEngine.config.audience(:public, allow: [], deny: %w[status:demo])
 
     expect(described_class.new.software_reason(create(:software, status: "development"))).to be_nil
     expect(described_class.new.software_reason(create(:software, status: "demo"))).to include("status:demo is denied")

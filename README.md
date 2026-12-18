@@ -2860,9 +2860,8 @@ A rule is an `allow` and a `deny` list of `tag:value` entries (`Catalog::TagRule
 as the value is "no value of the tag"): within one tag the `allow` entries are
 alternatives, across tags all must hold, and one `deny` match keeps a software out. The
 engine's default denies `status:development` while the catalog has that status, and lets
-everything through on a catalog without it. The *Audiences* admin page (and the Admin
-API's `audiences`) overrides a rule (`Catalog::AudienceRule`) until it is reset to the
-code; a change refreshes the feeds.
+everything through on a catalog without it. The rules are the initializer's alone; the
+Admin API's `audiences` resource only reads them.
 
 A feed narrows itself with its own `allowed_tags` / `denied_tags` (directories, Atom,
 Assembly64), which replace the `public` rule for it; the release channel, a removed title,
@@ -3181,6 +3180,16 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 17.0
+
+The audience rules are the initializer's alone (`audience :public, deny: [...]`): the
+*Audiences* admin page, `Catalog::AudienceRule` (the `audience_rules` table),
+`Catalog::AudienceService`, `Audiences.override`, `Audiences.source`, `Audiences.code_rule`
+(`Audiences.rule` answers it) and the Admin API's `PATCH` and `DELETE /audiences/KEY` are gone;
+an `Audience` of the Admin API is `key`, `allow` and `deny`. Run the migrations:
+`audience_rules` is dropped, and a rule an admin saved there is lost; put it in the
+initializer first if it differed from the code.
 
 ## Upgrading to 16.0
 

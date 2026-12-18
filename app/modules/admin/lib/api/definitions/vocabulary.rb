@@ -19,44 +19,28 @@ module WarpEngine
             client_configs(api)
           end
 
-          # Declares the +audiences+ resource on +api+: the rule each audience
-          # (WarpEngine::Catalog::Audiences) lets softwares through with, from
-          # the host's code or overridden here (WarpEngine::Catalog::AudienceService).
+          # Declares the +audiences+ resource on +api+, read-only: the rule each
+          # audience (WarpEngine::Catalog::Audiences) lets softwares through with,
+          # as the host's initializer declares it.
           def audiences(api)
             key = { key: -> { S.enum(WarpEngine::Catalog::Audiences::KEYS) } }
             api.resource(:audiences, label: "Audiences") do |r|
               r.action :get, "/audiences", name: :list, many: true, item: X.audience,
-                       summary: "The audiences and the rule in force for each" do |ctx|
-                ctx.ok(WarpEngine::Catalog::AudienceService.new.list.map { |entry| audience(entry) })
+                       summary: "The audiences and the rule of each (set in the host's initializer)" do |ctx|
+                ctx.ok(WarpEngine::Catalog::Audiences::KEYS.map { |audience_key| audience(audience_key) })
               end
 
               r.action :get, "/audiences/:key", name: :get, item: X.audience, path_params: key,
-                       summary: "One audience and its rule in force" do |ctx|
-                ctx.ok(audience(WarpEngine::Catalog::AudienceService.new.entry(ctx[:key])))
-              end
-
-              r.action :patch, "/audiences/:key", name: :update, item: X.audience, path_params: key, body: X.audience_body,
-                                                  required: %i[allow deny],
-                       summary: "Override an audience's rule (tag:value lists)" do |ctx|
-                entry = WarpEngine::Catalog::AudienceService.new.update(key: ctx[:key], allow: Array(ctx[:allow]), deny: Array(ctx[:deny]))
-                ctx.ok(audience(entry))
-              rescue ArgumentError => e
-                raise Error.bad_request(e.message)
-              rescue ActiveRecord::RecordInvalid => e
-                raise Error.invalid(e.record)
-              end
-
-              r.action :delete, "/audiences/:key", name: :reset, item: X.audience, path_params: key,
-                       summary: "Drop the override: the host's code holds again" do |ctx|
-                ctx.ok(audience(WarpEngine::Catalog::AudienceService.new.reset(key: ctx[:key])))
+                       summary: "One audience and its rule" do |ctx|
+                ctx.ok(audience(ctx[:key]))
               end
             end
           end
 
-          # The +Audience+ answer of +entry+ (a WarpEngine::Catalog::AudienceService::Entry).
-          def audience(entry)
-            { key: entry.key, source: entry.source.to_s, allow: entry.rule.allow, deny: entry.rule.deny,
-              codeAllow: entry.code_rule.allow, codeDeny: entry.code_rule.deny }
+          # The +Audience+ answer of the audience +key+.
+          def audience(key)
+            rule = WarpEngine::Catalog::Audiences.rule(key)
+            { key: key.to_s, allow: rule.allow, deny: rule.deny }
           end
 
           # Declares the +client_configs+ resource on +api+: what the host set for each store engine it

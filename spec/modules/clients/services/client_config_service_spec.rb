@@ -83,7 +83,7 @@ RSpec.describe WarpEngine::Clients::ConfigService do
     end
 
     it "follows the clients audience, and leaves out the statuses on a catalog without the status tag" do
-      WarpEngine::Catalog::AudienceService.new.update(key: "clients", allow: [], deny: %w[status:demo])
+      WarpEngine.config.audience(:clients, allow: [], deny: %w[status:demo])
       expect(service.config(client: "batocera", base_url: "https://x.example", release_path: "/r").dig("catalog", "statuses"))
         .to eq(%w[released development archived])
 

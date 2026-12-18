@@ -203,20 +203,12 @@ module WarpEngine
                        logoUrls: S.nullable(S.array(S.string)), pinnedVersion: text })
           end
 
-          # The +Audience+ schema: an audience and the rule in force for it.
+          # The +Audience+ schema: an audience and its rule, as the host's initializer sets it.
           def audience
             entries = ->(desc) { S.array(S.string, desc) }
-            named("Audience", { key: S.enum(WarpEngine::Catalog::Audiences::KEYS), source: S.enum(%w[code admin], "Where the rule in force comes from"),
+            named("Audience", { key: S.enum(WarpEngine::Catalog::Audiences::KEYS),
                                 allow: entries.call("tag:value entries a software must match"),
-                                deny: entries.call("tag:value entries that keep a software out"),
-                                codeAllow: entries.call("The allow list of the host's code"),
-                                codeDeny: entries.call("The deny list of the host's code") })
-          end
-
-          # The body of overriding an audience's rule.
-          def audience_body
-            S.object({ allow: S.array(S.string, "tag:value entries a software must match"),
-                       deny: S.array(S.string, "tag:value entries that keep a software out") })
+                                deny: entries.call("tag:value entries that keep a software out") })
           end
 
           # The +Download+ schema, one entry of the download log.

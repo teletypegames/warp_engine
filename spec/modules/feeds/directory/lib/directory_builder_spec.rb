@@ -97,7 +97,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
       expect(Dir.children(directory_path)).to include("ARIADNE.PVW")
 
       software.update!(status: "archived")
-      WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:archived])
+      WarpEngine.config.audience(:public, allow: [], deny: %w[status:development status:archived])
       sync
 
       expect(Dir.children(directory_path)).to contain_exactly("INDEX.TXT")
@@ -120,7 +120,7 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
     publish("plusfour", "1.0.0", platform: "plus4")
     publish("hidden", "1.0.0", status: "demo")
     publish("nocart", "1.0.0", kind: "html")
-    WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:demo])
+    WarpEngine.config.audience(:public, allow: [], deny: %w[status:development status:demo])
 
     entries, skipped = described_class.new(directory).plan
 
@@ -305,11 +305,11 @@ RSpec.describe WarpEngine::Feeds::Directory::Builder do
     end
 
     it "follows a status change and a soft delete" do
+      WarpEngine.config.audience(:public, allow: [], deny: %w[status:development status:demo])
       software = publish("ariadne", "1.0.0")
       expect(index_lines.size).to eq(2)
 
       software.update!(status: "demo")
-      WarpEngine::Catalog::AudienceService.new.update(key: "public", allow: [], deny: %w[status:development status:demo])
       expect(index_lines.size).to eq(1)
 
       software.update!(status: "released")

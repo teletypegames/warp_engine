@@ -155,8 +155,8 @@ module WarpEngine
     # The audience rules declared in code: a Hash of audience key
     # (WarpEngine::Catalog::Audiences::KEYS) to WarpEngine::Catalog::TagRule,
     # set by #audience; an audience not in it has the engine's default
-    # (WarpEngine::Catalog::Audiences.default_rule). An admin override (WarpEngine::Catalog::AudienceRule)
-    # wins over it; WarpEngine::Catalog::Audiences.rule answers the rule in force.
+    # (WarpEngine::Catalog::Audiences.default_rule); WarpEngine::Catalog::Audiences.rule
+    # answers the rule in force. Only the initializer sets them.
     attr_reader :audiences
 
     # The storefronts: a Hash of key to WarpEngine::Catalog::Storefronts::Storefront

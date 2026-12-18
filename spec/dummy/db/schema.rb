@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -27,15 +27,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_080000) do
     t.index ["deleted_at"], name: "idx_application_tokens_deleted_at"
     t.index ["owner_type", "owner_id"], name: "idx_application_tokens_owner"
     t.index ["token_digest"], name: "idx_application_tokens_token_digest", unique: true
-  end
-
-  create_table "audience_rules", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.json "allow"
-    t.datetime "created_at", precision: 3
-    t.json "deny"
-    t.string "key", limit: 32, null: false
-    t.datetime "updated_at", precision: 3
-    t.index ["key"], name: "idx_audience_rules_key", unique: true
   end
 
   create_table "ci_repositories", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
