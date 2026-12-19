@@ -58,7 +58,8 @@ module WarpEngine
     TYPES = {
       "directory"     => "WarpEngine::Feeds::Directory",
       "assembly64"    => "WarpEngine::Feeds::Assembly64",
-      "rss"           => "WarpEngine::Feeds::Rss"
+      "rss"           => "WarpEngine::Feeds::Rss",
+      "llms_txt"      => "WarpEngine::Feeds::LlmsTxt"
     }.freeze
 
     # The feed types that exist once per host, by type name: their settings

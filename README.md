@@ -51,6 +51,9 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
   in, side by side — the JSON API, directories and an Assembly64 server — each built the
   same way, the last two over one shared decision of what is in the selection
   (`WarpEngine::Catalog::Selection`), with room for types of the host's own. See *Feeds*.
+- **llms.txt (optional, 18.1)**: `/llms.txt` and `/llms-full.txt` for AI agents — the
+  catalog API, the feeds and the Admin API in one Markdown index, and every public title in
+  the full one (`feed :llms, type: :llms_txt`). See *For AI agents*.
 - **Directories (optional, 1.2)**: a platform's latest public builds as a flat,
   versionless folder with a plain-text `INDEX.TXT`, kept up to date by the engine
   itself — for clients too small to speak JSON over HTTPS (a C64 reading it over
@@ -1654,6 +1657,7 @@ from its capabilities, and one type may have several:
 | `directory` | ✓ | | | | | public | |
 | `assembly64` | | ✓ | | | | public | |
 | `rss` | | ✓ | | | | public | |
+| `llms_txt` | | ✓ | | | | public | |
 | `sync` | | | ✓ | ✓ | | trusted | ✓ |
 | `forks` | | ✓ | ✓ | ✓ | | public | ✓ |
 | `activity_pub` | | ✓ | ✓ | ✓ | | public | ✓ |
@@ -1709,6 +1713,8 @@ Names and texts written for small machines
   the catalog changes.
 - **`assembly64`**: the Assembly64 search API (below). *Dynamic*: answers requests.
 - **`rss`**: Atom feeds of the releases and the new software for feed readers (below).
+  *Dynamic*: answers requests.
+- **`llms_txt`**: the catalog for AI agents as `/llms.txt` and `/llms-full.txt` (below).
   *Dynamic*: answers requests.
 
 Every feed but `wecp` offers what an anonymous caller may have without a gate: the
@@ -1771,6 +1777,34 @@ Every entry carries the catalog fields in the `we:` namespace
 
 `GET /api/service` lists the feed with its `feeds` paths. The SubspaceRelay gem reads these
 fields into its items.
+
+### For AI agents (`llms_txt`)
+
+An `llms_txt` feed answers `/llms.txt` and `/llms-full.txt` at the root of the engine's mount
+in the [llms.txt](https://llmstxt.org) format: Markdown an agent reads instead of the pages.
+Nothing in it calls a model.
+
+```ruby
+feed :llms, type: :llms_txt, title: "Acme Games", summary: "Retro games, free and open source.",
+            software_url: "https://acme.example/games/%{name}",
+            sections: [ { title: "Games", links: [ { title: "Catalog", url: "https://acme.example/games",
+                                                      description: "every game with screenshots" } ] } ]
+```
+
+| Path | What it holds |
+|---|---|
+| `/llms.txt` | the title, the summary, the host's `sections`, then the engine's own ways in: the catalog API (`/api/service`, `/api/software` and its facets, vocabulary, highlighted, download), the store registry, every public feed (directory URLs, Atom feeds, Assembly64, the fediverse, forks), the Admin API (OpenAPI, MCP, docs) when it is on, and `/build/platforms`, `/api/builds` |
+| `/llms-full.txt` | the same, then every title the public rule lets out, by name: its page, platform, author, licence, newest stable or beta release and description |
+
+Options: `title` (default `store_name`, else the host name of `site_url`), `summary`, `details`
+(paragraphs under the summary), `sections` (the host's link sections, before the engine's:
+`{ title:, links: [{ title:, url:, description: }] }`), `software_url` (`%{name}` for the name;
+default `site_url`), `platforms` (of the titles in the full document; empty for all),
+`allowed_tags` / `denied_tags` (in place of the `public` audience) and `hosts`. Of several
+`llms_txt` feeds the first that answers the request's host answers. Both documents are
+`text/markdown`, cacheable for five minutes; `GET /api/service` lists the feed with its
+`documents` paths. A host whose web server serves its own pages in front of the engine routes
+the two paths to it, as it does `/api`.
 
 The Admin API (and its MCP tools) has the same view: `GET /feeds` lists the feeds
 (the descriptor, `description`, `static`, `dynamic`), `GET /feeds/:key/check`

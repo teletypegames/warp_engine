@@ -65,6 +65,13 @@ module WarpEngine
       # Returns the relation of the kept softwares with their releases loaded.
       def with_releases = scope.kept.includes(:releases)
 
+      # Returns the kept softwares ordered by name with their releases loaded,
+      # of the platforms +platforms+ only when given.
+      def by_name_with_releases(platforms: [])
+        softwares = scope.kept.includes(:releases).order(:name)
+        platforms.empty? ? softwares : softwares.where(platform: platforms)
+      end
+
       # Returns the relation of the kept softwares the Admin API lists: on
       # +platform+, with one of +statuses+, in +category+, with the named +tags+
       # (tag key to value keys, see WarpEngine::Catalog::Tags.filter) and matching the

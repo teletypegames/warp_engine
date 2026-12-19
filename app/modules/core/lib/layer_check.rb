@@ -47,6 +47,7 @@ module WarpEngine
       "feeds/directory" => %w[catalog feeds platform],
       "feeds/forks" => %w[admin catalog feeds],
       "feeds/rss" => %w[catalog feeds platform],
+      "feeds/llms_txt" => %w[admin catalog clients feeds],
       "feeds/indie2go" => %w[catalog feeds platform],
       "feeds/sync" => %w[access admin catalog feeds platform publish],
       "feeds/wecp" => %w[clients feeds],
