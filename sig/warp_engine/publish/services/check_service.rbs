@@ -1,0 +1,65 @@
+module WarpEngine
+  module Publish
+    # Checks a publish before the CI runs it, writing nothing: what an editor
+    # extension asks while the developer works, so that the problems a publish
+    # would hit show up before the push.
+    #
+    # The metadata is the developer's JSON, so its values are untyped.
+    class CheckService
+      # One problem: the +field+ it is about (a metadata key, +version+ or
+      # +kinds+), the +message+ and its +level+ (+error+: the publish would fail
+      # or lose data; +warning+: it would succeed, but not as meant).
+      class Problem < Data
+        # The metadata key, +version+ or +kinds+.
+        attr_reader field: String
+
+        # What is wrong.
+        attr_reader message: String
+
+        # +error+ or +warning+.
+        attr_reader level: String
+
+        def self.new: (field: String, message: String, level: String) -> instance
+                    | (String field, String message, String level) -> instance
+
+        def initialize: (field: String, message: String, level: String) -> void
+
+        # Returns the problem as a Hash with String keys.
+        def to_h: () -> Hash[String, String]
+      end
+
+      # Checks a publish of the platform +platform+.
+      #
+      # [platform] the platform name
+      # [metadata] the metadata a publish would read (a Hash; +web+ included)
+      # [version]  the version the pipeline would publish, or +nil+
+      # [kinds]    the asset kinds the build would upload, or +nil+ to skip that check
+      # [owner]    the token owner publishing (a record), or +nil+
+      #
+      # Returns the Problem list, empty when the publish would go through.
+      def check: (platform: String, metadata: Hash[untyped, untyped], ?version: String?, ?kinds: Array[untyped]?, ?owner: ActiveRecord::Base?) -> Array[Problem]
+
+      private
+
+      def alias_problems: (Hash[String, untyped] metadata) -> Array[Problem]
+
+      def metadata_problems: (Platform platform, Hash[String, untyped] metadata) -> Array[Problem]
+
+      def tag_problems: (untyped tags) -> Array[Problem]
+
+      def status_problems: (untyped tags) -> Array[Problem]
+
+      def category_problems: (untyped category) -> Array[Problem]
+
+      def directory_name_problems: (Platform platform, untyped name, untyped directory_name) -> Array[Problem]
+
+      def version_problems: (untyped name, String? version) -> Array[Problem]
+
+      def ownership_problems: (untyped name, ActiveRecord::Base? owner) -> Array[Problem]
+
+      def web_problems: (Platform platform, untyped web) -> Array[Problem]
+
+      def kind_problems: (Platform platform, Array[untyped] kinds) -> Array[Problem]
+    end
+  end
+end

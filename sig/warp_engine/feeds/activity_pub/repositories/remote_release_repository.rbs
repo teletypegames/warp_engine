@@ -1,0 +1,94 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the releases of the followed engines
+      # (WarpEngine::Feeds::ActivityPub::RemoteRelease, the +feed+ posts of the
+      # catalog's actor in HailingFrequencies' +hf_inbounds+).
+      class RemoteReleaseRepository < ApplicationRepository
+        # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::RemoteRelease.
+        def self.model: () -> singleton(RemoteRelease)
+
+        # The relation of RemoteRelease the repository reads from and writes through.
+        def scope: () -> RemoteRelease::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> RemoteRelease
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> RemoteRelease
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> RemoteRelease?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> RemoteRelease?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> RemoteRelease
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> RemoteRelease
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (RemoteRelease) -> void } -> RemoteRelease
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (RemoteRelease) -> void } -> RemoteRelease
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # A repository over +scope+, by default the +feed+ posts of the catalog's actor.
+        def initialize: (?RemoteRelease::ActiveRecord_Relation? scope) -> void
+
+        # Returns the kept releases of the post +object_uri+.
+        def kept_by_object_uri: (String object_uri) -> RemoteRelease::ActiveRecord_Relation
+
+        # Calls #kept_by_object_uri on a repository over the whole table.
+        def self.kept_by_object_uri: (String object_uri) -> RemoteRelease::ActiveRecord_Relation
+
+        # Returns the release of the post +object_uri+ received by +instance+,
+        # or a new, unsaved one.
+        def find_or_initialize_for: (HailingFrequencies::Actor instance, String object_uri) -> RemoteRelease
+
+        # Calls #find_or_initialize_for on a repository over the whole table.
+        def self.find_or_initialize_for: (HailingFrequencies::Actor instance, String object_uri) -> RemoteRelease
+
+        # Returns the release of the post +object_uri+, or +nil+.
+        def find_by_object_uri: (String object_uri) -> RemoteRelease?
+
+        # Calls #find_by_object_uri on a repository over the whole table.
+        def self.find_by_object_uri: (String object_uri) -> RemoteRelease?
+
+        # Returns the listed releases: kept, not hidden, of the engines in
+        # +follows+ (accepted RemoteFollow records), newest first, at most +limit+.
+        def listed: (Array[RemoteFollow] follows, limit: Integer) -> Array[RemoteRelease]
+
+        # Calls #listed on a repository over the whole table.
+        def self.listed: (Array[RemoteFollow] follows, limit: Integer) -> Array[RemoteRelease]
+
+        # Returns the kept release with the id +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept!: (Integer id) -> RemoteRelease
+
+        # Calls #find_kept! on a repository over the whole table.
+        def self.find_kept!: (Integer id) -> RemoteRelease
+
+        # Returns the kept releases, narrowed by +filters+: +follow_id+ (the
+        # releases of that follow's engine), +hidden+ and +software+ (a name).
+        def listing: (?Hash[Symbol | String, untyped] filters) -> RemoteRelease::ActiveRecord_Relation
+
+        # Calls #listing on a repository over the whole table.
+        def self.listing: (?Hash[Symbol | String, untyped] filters) -> RemoteRelease::ActiveRecord_Relation
+      end
+    end
+  end
+end

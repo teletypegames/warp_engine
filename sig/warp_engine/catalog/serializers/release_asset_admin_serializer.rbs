@@ -1,0 +1,9 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of a WarpEngine::Catalog::ReleaseAsset: id, release id, kind, path
+    # and timestamps.
+    class ReleaseAssetAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

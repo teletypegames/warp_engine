@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Admin API view of a WarpEngine::Feeds::Sync::Peer: id, label, transport and its
+      # options, the prefix of its secret (never the secret), both direction
+      # switches, its own channels, who paired it, the prefix of its inbound
+      # token, last push time and error, and timestamps.
+      class PeerAdminSerializer < Blueprinter::Base
+        include Admin::Timestamps
+      end
+    end
+  end
+end

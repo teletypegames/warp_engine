@@ -1,0 +1,26 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Another engine's catalog actor that the catalog's own actor follows,
+      # kept by HailingFrequencies (table +hf_followings+): its +actor_uri+,
+      # +handle+ and +inbox+, the +status+ of the follow (+pending+ until it
+      # accepts), the +follow_uri+ of our +Follow+ and the +last_error+. The
+      # engine's address (+engine_url+) is the origin of the actor's. Its posts
+      # become WarpEngine::Feeds::ActivityPub::RemoteRelease records.
+      class RemoteFollow < HailingFrequencies::Following
+        # The statuses of a follow.
+        STATUSES: Array[String]
+
+        # Returns the address of the +Follow+ we sent.
+        def follow_uri: () -> String
+
+        # Returns the origin of the followed actor's address
+        # (<tt>https://games.example</tt>), the address of its engine.
+        def engine_url: () -> String?
+
+        # Returns the kept releases its engine posted.
+        def remote_releases: () -> RemoteRelease::ActiveRecord_Relation
+      end
+    end
+  end
+end

@@ -1,0 +1,23 @@
+module WarpEngine
+  module Ci
+    # Lists the tracked CI repositories and reports their latest run.
+    class RepositoriesController < BaseController
+      # <tt>GET /api/ci/repositories</tt>.
+      #
+      # Renders the active repositories as a JSON array through
+      # WarpEngine::Ci::RepositorySerializer.
+      def index: () -> void
+
+      # <tt>GET /api/ci/repositories/:id/status</tt>.
+      #
+      # Renders <tt>{ "pipeline": ..., "latestRun": ... }</tt>: the repository and
+      # its latest run as the CI reports it, +latestRun+ being +null+ when the CI
+      # call fails. Responds 404 for an unknown repository.
+      def show: () -> void
+
+      private
+
+      def latest_run: (Repository repository) -> Run?
+    end
+  end
+end

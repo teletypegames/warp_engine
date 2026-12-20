@@ -40,7 +40,10 @@ module WarpEngine
 
       # Each MOVED name raises ArgumentError pointing at the outbound block.
       MOVED.each do |name|
-        define_method(name) { |*| raise ArgumentError, "sync #{name} moved into the outbound block in WarpEngine 5.0: sync { outbound { #{name} ... } }" }
+        define_method(name) do |*|
+          # @type self: SyncDSL
+          raise ArgumentError, "sync #{name} moved into the outbound block in WarpEngine 5.0: sync { outbound { #{name} ... } }"
+        end
       end
     end
 
@@ -72,7 +75,10 @@ module WarpEngine
       # Each list setting of either direction is a method taking the values,
       # as arguments or one Array.
       Feeds::Sync::Outbound.lists.each do |list|
-        define_method(list) { |*values| write(list, values.flatten.map(&:to_s).uniq) }
+        define_method(list) do |*values|
+          # @type self: SyncDirectionDSL
+          write(list, values.flatten.map(&:to_s).uniq)
+        end
       end
 
       private

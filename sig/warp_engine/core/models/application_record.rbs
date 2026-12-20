@@ -1,0 +1,25 @@
+module WarpEngine
+  # Abstract base class of the engine's models.
+  class ApplicationRecord < ActiveRecord::Base
+    # The names before the modules of the models whose name is not simply
+    # their class name without its module: new class name => old name.
+    MODEL_NAMES: Hash[String, String]
+
+    self.@_model_name: ActiveModel::Name?
+
+    # Returns the model's ActiveModel::Name as it was before the modules
+    # (WarpEngine::Ci::Repository answers as <tt>WarpEngine::CiRepository</tt>,
+    # WarpEngine::Catalog::Software as <tt>WarpEngine::Software</tt>; see
+    # MODEL_NAMES), so param keys (+ci_repository+), route keys, form ids and
+    # i18n keys stay what hosts and forms already use.
+    def self.model_name: () -> ActiveModel::Name
+
+    # Lets Ransack (the ActiveAdmin filters) search every column. The
+    # +auth_object+ is whatever ActiveAdmin passes; it is not used.
+    def self.ransackable_attributes: (?untyped auth_object) -> Array[String]
+
+    # Lets Ransack (the ActiveAdmin filters) search through every association.
+    # The +auth_object+ is whatever ActiveAdmin passes; it is not used.
+    def self.ransackable_associations: (?untyped auth_object) -> Array[String]
+  end
+end

@@ -1,0 +1,46 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # The sync settings of the host, set in the <tt>sync</tt> block of
+      # <tt>WarpEngine.configure</tt> (WarpEngine::Configuration::SyncDSL) and read
+      # through WarpEngine::Feeds::Sync.config: the two directions, #outbound (what this
+      # engine pushes to its peers) and #inbound (what it accepts from them), both
+      # off by default, and the event log.
+      class Configuration
+        # A value of #events.
+        type event_level = bool | :verbose
+
+        # The values of #events: no events, the pushes and the incoming
+        # publishes, and those plus the releases a filter held back.
+        EVENT_LEVELS: Array[bool | Symbol]
+
+        # [events]               one of EVENT_LEVELS (default +true+)
+        # [event_retention_days] WarpEngine::Feeds::Sync::EventPruneJob removes older events (default 90)
+        attr_accessor events: event_level
+
+        # [events]               one of EVENT_LEVELS (default +true+)
+        # [event_retention_days] WarpEngine::Feeds::Sync::EventPruneJob removes older events (default 90)
+        attr_accessor event_retention_days: Integer
+
+        # The WarpEngine::Feeds::Sync::Outbound settings.
+        attr_accessor outbound: Outbound
+
+        # The WarpEngine::Feeds::Sync::Inbound settings.
+        attr_accessor inbound: Inbound
+
+        # Sets the defaults.
+        def initialize: () -> void
+
+        # Whether WarpEngine::Feeds::Sync::Event records are written.
+        def events?: () -> bool
+
+        # Whether the releases a filter held back are written as +skipped+ events too.
+        def verbose_events?: () -> bool
+
+        # Checks the settings. Raises ArgumentError for an unknown #events value
+        # or a list entry no direction may name. Returns the warnings worth logging.
+        def validate!: () -> Array[String]
+      end
+    end
+  end
+end

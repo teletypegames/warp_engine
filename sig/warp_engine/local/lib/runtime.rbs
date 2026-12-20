@@ -1,0 +1,143 @@
+module WarpEngine
+  module Local
+    # What a provider asks a container runtime for: one container, its
+    # +name+ (also its alias on the network), the +image+ with a fixed
+    # version, its +env+ (a Hash), the named +volumes+ (volume name to path
+    # inside), the +binds+ (<tt>host:container</tt> strings), the +ports+
+    # published on 127.0.0.1 (host port to container port), more network
+    # +aliases+, the +cmd+ (or +nil+) and the +user+ (or +nil+).
+    class ContainerSpec < Data
+      # The container name, also its alias on the network.
+      attr_reader name: String
+
+      # The image, with a fixed version.
+      attr_reader image: String
+
+      # The environment variables.
+      attr_reader env: Hash[String, String]
+
+      # The named volumes: volume name to path inside.
+      attr_reader volumes: Hash[String, String]
+
+      # The <tt>host:container</tt> bind strings.
+      attr_reader binds: Array[String]
+
+      # The ports published on 127.0.0.1: host port to container port.
+      attr_reader ports: Hash[Integer, Integer]
+
+      # More network aliases.
+      attr_reader aliases: Array[String]
+
+      # The command, or +nil+ for the image's.
+      attr_reader cmd: Array[String]?
+
+      # The user, or +nil+ for the image's.
+      attr_reader user: String?
+
+      def self.new: (name: String, image: String, env: Hash[String, String], volumes: Hash[String, String],
+                     binds: Array[String], ports: Hash[Integer, Integer], aliases: Array[String],
+                     cmd: Array[String]?, user: String?) -> instance
+                  | (String name, String image, Hash[String, String] env, Hash[String, String] volumes,
+                     Array[String] binds, Hash[Integer, Integer] ports, Array[String] aliases,
+                     Array[String]? cmd, String? user) -> instance
+
+      def initialize: (name: String, image: String, env: Hash[String, String], volumes: Hash[String, String],
+                       binds: Array[String], ports: Hash[Integer, Integer], aliases: Array[String],
+                       cmd: Array[String]?, user: String?) -> void
+
+      # Builds a spec with empty defaults for what is not given.
+      def self.build: (name: String, image: String, ?env: Hash[String, String], ?volumes: Hash[String, String],
+                       ?binds: Array[String], ?ports: Hash[Integer, Integer], ?aliases: Array[String],
+                       ?cmd: Array[String]?, ?user: String?) -> ContainerSpec
+    end
+
+    # What WarpEngine::Local needs of a container runtime: the methods of
+    # WarpEngine::Local::Runtime. The configuration's +runtime+ may be a
+    # host's object answering them.
+    interface _Runtime
+      # Returns +true+ when containers can be started.
+      def available?: () -> bool
+
+      # Returns why the runtime is not available, for a person, or +nil+.
+      def unavailable_reason: () -> String?
+
+      # Creates the network +name+ unless it exists.
+      def ensure_network: (String name) -> void
+
+      # Pulls +image+ unless it is here.
+      def pull: (String image) -> void
+
+      # Starts the container of +spec+ on +network+.
+      def run: (ContainerSpec spec, network: String) -> void
+
+      # Returns the state of the container +name+, or +nil+ when there is none.
+      def state: (String name) -> String?
+
+      # Stops the container +name+ when it runs.
+      def stop: (String name) -> void
+
+      # Removes the container +name+.
+      def remove: (String name) -> void
+
+      # Removes the volume +name+.
+      def remove_volume: (String name) -> void
+
+      # Runs +cmd+ in the container +name+ as +user+. Returns <tt>[exit_code, output]</tt>.
+      def exec: (String name, Array[String] cmd, ?user: String?) -> [Integer, String]
+    end
+
+    # The base of the container runtimes the local providers run on
+    # (WarpEngine::Local.runtime): WarpEngine::Local::Runtime::Docker (the
+    # Docker Engine API on its socket) and WarpEngine::Local::Runtime::Null
+    # (none). A runtime touches only containers carrying the LABEL.
+    class Runtime
+      # The runtime cannot do what was asked (no socket, an error answer).
+      class Error < WarpEngine::Error
+      end
+
+      # Returns +true+ when containers can be started.
+      def available?: () -> bool
+
+      # Returns why the runtime is not available, for a person, or +nil+.
+      def unavailable_reason: () -> String?
+
+      # Creates the network +name+ unless it exists.
+      def ensure_network: (String _name) -> void
+
+      # Pulls +image+ unless it is here.
+      def pull: (String _image) -> void
+
+      # Starts the container of +spec+ (a ContainerSpec) on +network+:
+      # creates it, or starts it when it is stopped, or replaces it when its
+      # image changed.
+      def run: (ContainerSpec _spec, network: String) -> void
+
+      # Returns the state of the container +name+ (+running+, +exited+ …), or +nil+ when there is none.
+      def state: (String _name) -> String?
+
+      # Stops the container +name+ when it runs.
+      def stop: (String _name) -> void
+
+      # Removes the container +name+.
+      def remove: (String _name) -> void
+
+      # Removes the volume +name+.
+      def remove_volume: (String _name) -> void
+
+      # Runs +cmd+ (an Array) in the container +name+ as +user+. Returns
+      # <tt>[exit_code, output]</tt>.
+      def exec: (String _name, Array[String] _cmd, ?user: String?) -> [Integer, String]
+
+      # A runtime with no containers: WarpEngine::Local is unavailable.
+      class Null < Runtime
+        @reason: String
+
+        # [reason] why there is no runtime
+        def initialize: (?String reason) -> void
+
+        # Returns the reason given.
+        def unavailable_reason: () -> String
+      end
+    end
+  end
+end

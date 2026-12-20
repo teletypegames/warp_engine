@@ -1,0 +1,95 @@
+module WarpEngine
+  module Local
+    module Providers
+      # The git server: Gitea in the container <tt><prefix>-gitea</tt>
+      # (WarpEngine::Local::Configuration#name_prefix), its web
+      # and git address published on 127.0.0.1 at the SCM port
+      # (WarpEngine::Local::Configuration#scm_port), its data in the volume
+      # <tt><prefix>-gitea-data</tt>. The bootstrap makes an administrator, the
+      # organisation (WarpEngine::Local::Configuration#owner), an API token for
+      # the engine and a push user, all with generated passwords; nobody signs
+      # in. Its adapter is a WarpEngine::Ci::Scm::Gitea on the internal address.
+      class Gitea < Provider
+        # The image, at a fixed version.
+        IMAGE: String
+
+        # The port it answers on inside the network.
+        PORT: Integer
+
+        # The administrator the engine works as.
+        ADMIN: String
+
+        # The user a developer's git pushes as.
+        PUSHER: String
+
+        # The scopes of the engine's API token.
+        TOKEN_SCOPES: Array[String]
+
+        # Returns <tt>"gitea"</tt>.
+        def self.key: () -> String
+
+        # Returns the human name.
+        def self.label: () -> String
+
+        # Returns +:scm+.
+        def self.role: () -> Symbol
+
+        # Returns what it is.
+        def self.description: () -> String
+
+        # Returns the container name, also its address on the network.
+        def container: () -> String
+
+        # Returns the volume of its data.
+        def volume: () -> String
+
+        # Returns the address inside the network.
+        def internal_url: () -> String
+
+        # Returns the address on this machine.
+        def public_url: () -> String
+
+        # Fetches the public address from the internal one.
+        def rewrites: () -> Hash[String, String]
+
+        # Returns its container.
+        def containers: () -> Array[ContainerSpec]
+
+        # Returns +true+ when it answers its health check.
+        def healthy?: () -> bool
+
+        # Makes the administrator, the organisation, the engine's token and the push user, unless there.
+        def bootstrap: (Task task) -> void
+
+        # Returns a WarpEngine::Ci::Scm::Gitea on the internal address, or +nil+ before the token.
+        def adapter: (?untyped _base) -> Ci::Scm::Gitea?
+
+        # Lets the push user write to the repository of +software+ and adds
+        # +pushUrl+ (with the push user's token) to +result+.
+        def connect: (Catalog::Software software, Task task, Hash[Symbol, untyped] result) -> void
+
+        # Returns the administrator's sign-in.
+        def credentials: () -> Hash[Symbol | String, untyped]
+
+        # Returns the administrator's basic auth.
+        def admin_auth: () -> [String, String?]
+
+        # Calls the Gitea API as the administrator. Returns <tt>[status, body]</tt>
+        # (the body is the JSON Gitea answered).
+        def api: (Http::http_method method, String path, ?Hash[Symbol | String, untyped]? body) -> [Integer, untyped]
+
+        private
+
+        def ensure_admin: (Task task) -> void
+
+        def ensure_org: (Task task) -> void
+
+        def ensure_token: (Task task) -> void
+
+        def ensure_pusher: (Task task) -> void
+
+        def pusher_token_valid?: () -> bool
+      end
+    end
+  end
+end

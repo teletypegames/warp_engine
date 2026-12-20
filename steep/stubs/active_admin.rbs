@@ -1,0 +1,239 @@
+# Minimal stand-in for ActiveAdmin (no collection signatures). The DSL blocks
+# (resource, page, index, show, form, panel, controller...) run with
+# ActiveAdmin's own DSL and Arbre view objects as self; DSLContext stands for
+# all of them, every method of it untyped.
+module ActiveAdmin
+  class DSLContext
+    def a: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def action_item: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def actions: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def active_admin_form_for: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_application_token_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_ci_repository_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_downloads_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_files_delete_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_files_mkdir_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_files_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_files_rename_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_files_upload_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_release_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_runtime_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_software_forks_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_software_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_software_release_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_softwares_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_sync_events_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_sync_runner_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_tool_sign_in_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def attributes_table: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def attributes_table_for: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def b: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def back_to_tab: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def batch_action: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def check_admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def code: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def collection_action: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def collection_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def column: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def columns: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def config: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def content: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def content_tag: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def controller: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def current_active_admin_user: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def dd: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def div: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def dl: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def dt: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def escape_javascript: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def feed_outcome: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def feeds_admin_software_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def filter: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def form: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def form_authenticity_token: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def h2: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def h4: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def id_column: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def image_tag: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def index: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def input: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def issue_inbound_token_admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def item: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def link_to: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def member_action: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def menu: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def metadata_feed: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def moderate_admin_software_fork_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def number_to_human_size: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def page_action: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def panel: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def para: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def params: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def parent_dir_of: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def permit_params: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def pre: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def private: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def publishing_feed: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def push_admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def redirect_back: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def redirect_to: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def redirect_to_files: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def render: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def request: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def resource: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def resource_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def rotate_admin_application_token_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def row: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def safe_join: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def scope: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def scoped_collection: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def selectable_column: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def session: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def show: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def sidebar: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def span: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def status_tag: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def strong: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def sync_admin_ci_repositories_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def table: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def table_for: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def tag: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def tbody: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def td: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def text_node: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def th: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def thead: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def tr: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def trigger_admin_ci_repository_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+  end
+
+  def self.register: (untyped resource, ?as: String) ?{ () [self: DSLContext] -> void } -> untyped
+
+  def self.register_page: (String name) ?{ () [self: DSLContext] -> void } -> untyped
+
+  # The ActiveAdmin application (WarpEngine::Admin::Menu.install,
+  # WarpEngine::Engine).
+  class Application
+    def namespace: (untyped name) -> Namespace
+
+    def default_namespace: () -> Symbol
+
+    def load_paths: () -> Array[String]
+
+    def register_stylesheet: (String path, *untyped) -> void
+
+    def register_javascript: (String path, *untyped) -> void
+  end
+
+  # An ActiveAdmin namespace (WarpEngine::Admin::Menu.install).
+  class Namespace
+    def build_menu: (?Symbol name) { (untyped menu) -> void } -> void
+  end
+
+  def self.application: () -> Application
+
+end
+

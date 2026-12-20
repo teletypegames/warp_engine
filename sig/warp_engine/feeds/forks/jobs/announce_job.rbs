@@ -1,0 +1,19 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # Background job that tells the parent engine about a published fork
+      # (WarpEngine::Feeds::Forks::ForkService#announce). Queued after every publish of a fork
+      # while WarpEngine::Feeds::Forks.announce? holds; retried on network errors.
+      class AnnounceJob < ApplicationJob
+        # Announces the kept WarpEngine::Catalog::Software +software_id+, logs the answer and
+        # finishes the WarpEngine::Feeds::FeedDelivery +delivery_id+ (when given): +succeeded+
+        # on a 2xx, +failed+ on another status, +skipped+ when nothing was sent.
+        def perform: (Integer software_id, ?Integer? delivery_id) -> nil
+
+        private
+
+        def record: (FeedDelivery? delivery, Integer? status) -> String
+      end
+    end
+  end
+end

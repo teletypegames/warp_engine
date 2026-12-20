@@ -1,0 +1,49 @@
+module WarpEngine
+  module Feeds
+    # The shared gate of the receiving feeds (WarpEngine::Feeds::Receiving).
+    # Every request a receiving feed takes first passes the type's own
+    # authentication (a sync token, an HTTP Signature, a fork read back
+    # through the catalog API), then this gate, then the type's service:
+    #
+    # 1. blocked domains, on the public feeds (forks, ActivityPub): the
+    #    host's +blocked_domains+, the ActivityPub settings' list and the
+    #    domain blocks of HailingFrequencies (HailingFrequencies::Block), one list for all of them;
+    # 2. a rate limit per sender (Guard#over_limit?);
+    # 3. moderation, which stays with the type (a fork starts +pending+).
+    #
+    # The trusted sync feed takes known peers with a token only, so the
+    # domain list does not apply to it.
+    module Inbound
+      # Returns the blocked domains: WarpEngine::Configuration#blocked_domains,
+      # the ActivityPub settings' +blocked_domains+ and the
+      # domain blocks of HailingFrequencies (HailingFrequencies::Block), downcased, without repeats.
+      def self?.blocked_domains: () -> Array[String]
+
+      # Returns +true+ when +domain+ or a parent domain of it is in
+      # #blocked_domains; +false+ for a blank one.
+      def self?.blocked?: (_ToS? domain) -> bool
+
+      # Returns the host of +url+, downcased, or +nil+ when it does not parse.
+      def self?.host_of: (_ToS? url) -> String?
+
+      # The gate one receiving feed's requests pass.
+      class Guard
+        @cache: ActiveSupport::Cache::Store
+
+        # The cache the rate limits count in.
+        attr_reader cache: ActiveSupport::Cache::Store
+
+        # [cache] where the counts live, by default Rails.cache
+        def initialize: (?cache: ActiveSupport::Cache::Store) -> void
+
+        # Returns +true+ when +domain+ is blocked (Inbound.blocked?).
+        def blocked?: (_ToS? domain) -> bool
+
+        # Counts one request of +sender+ under +scope+ in the current window
+        # of +period+ seconds and returns +true+ when the count passes
+        # +limit+; never for a blank sender or a +limit+ of 0 or less.
+        def over_limit?: (_ToS scope, String? sender, limit: _ToI? limit, period: _ToI period) -> bool
+      end
+    end
+  end
+end

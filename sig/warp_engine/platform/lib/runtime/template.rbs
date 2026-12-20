@@ -1,0 +1,33 @@
+module WarpEngine
+  class Platform
+    class Runtime
+      # Fills a runtime's page template. The template is plain HTML with two
+      # kinds of placeholder, each naming a value by a dotted path:
+      #
+      # [<tt>{{ title }}</tt>]           the value, HTML-escaped (text and attributes)
+      # [<tt>{{ json params.core }}</tt>] the value as JSON, safe inside a <tt><script></tt>
+      #
+      # A path that names nothing gives an empty string (JSON +null+). The
+      # template runs no code.
+      #
+      #   WarpEngine::Platform::Runtime::Template.render("<h1>{{ title }}</h1>", title: "A & B")
+      #   # => "<h1>A &amp; B</h1>"
+      module Template
+        # The placeholder pattern.
+        PLACEHOLDER: ::Regexp
+
+        # Returns +source+ with every placeholder replaced from +values+ (a Hash).
+        def self?.render: (String source, Hash[String | Symbol, untyped] values) -> String
+
+        # Returns the value at the dotted +path+ of +values+, or +nil+.
+        #
+        # The values are the page's (JSON-like, any shape), so is the answer.
+        def self?.lookup: (untyped values, String path) -> untyped
+
+        # Returns +value+ as JSON with <tt><</tt>, <tt>></tt>, <tt>&</tt> and the
+        # line separators escaped, so it cannot close a script element.
+        def self?.json: (untyped value) -> String
+      end
+    end
+  end
+end

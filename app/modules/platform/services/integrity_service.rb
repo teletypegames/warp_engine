@@ -13,7 +13,7 @@ module WarpEngine
       # One problem: the +platform+ it is about (<tt>"*"</tt> for one that is not
       # about a single platform), its +severity+ (+:error+ or +:warning+), a short
       # +code+ and a +message+ for a person.
-      Finding = ::Data.define(:platform, :severity, :code, :message) do
+      class Finding < ::Data.define(:platform, :severity, :code, :message)
         # Returns +true+ for an error.
         def error? = severity == :error
 
@@ -22,7 +22,7 @@ module WarpEngine
       end
 
       # What a check found: the +platforms+ it looked at and the +findings+.
-      Report = ::Data.define(:platforms, :findings) do
+      class Report < ::Data.define(:platforms, :findings)
         # Returns the errors.
         def errors = findings.select(&:error?)
 
@@ -104,7 +104,8 @@ module WarpEngine
           if spec.kind.suffix.nil? && spec.extensions == [ nil ]
             add(platform.name, :error, "ext_missing", "#{where(platform)}: #{spec.name} has no extension, so its upload has no name")
           end
-          Array(spec.ext).compact_blank.reject { |ext| ext.start_with?(".") }.each do |ext|
+          listed = Array(spec.ext).compact_blank #: Array[String]
+          listed.reject { |ext| ext.start_with?(".") }.each do |ext|
             add(platform.name, :warning, "ext_format", "#{where(platform)}: #{spec.name} extension #{ext.inspect} does not start with a dot")
           end
           if spec.required && !spec.built
@@ -183,7 +184,8 @@ module WarpEngine
       end
 
       def check_runtime(platform, binding)
-        version = binding.runtime_object.current_version
+        runtime = binding.runtime_object #: Runtime
+        version = runtime.current_version
         if version.nil?
           add(platform.name, :warning, "runtime_missing", "web binding #{binding.key}: runtime #{binding.runtime} has no installed version")
         elsif !Publish::WebBinder.components_installed?(version, binding)
@@ -206,6 +208,7 @@ module WarpEngine
       def cases(platform)
         apps = platform.apps.empty? ? [ nil ] : platform.apps
         apps.flat_map do |app|
+          # @type var base: Hash[String, String]
           base = app ? { "app" => app } : {}
           variant = app ? platform.for_app(app) : platform
           disabled = variant.disableable_kinds
@@ -243,8 +246,9 @@ module WarpEngine
       end
 
       def check_store_engines(names)
+        none = {} #: Hash[String, untyped]
         Clients::ALL.each_value do |client|
-          client.config_template.fetch("platforms", {}).each do |name, spec|
+          client.config_template.fetch("platforms", none).each do |name, spec|
             next if Platform.exists?(name) && !names.include?(name)
 
             check_store_platform(client, name, spec)
@@ -281,12 +285,13 @@ module WarpEngine
         feeds.each do |feed|
           next unless feed.respond_to?(:kinds)
 
-          feed.platforms.each do |name|
+          kinded = feed #: Feeds::Base & _KindedFeed
+          kinded.platforms.each do |name|
             next unless names.include?(name)
 
             platform = Platform.find!(name)
             published = variants(platform).flat_map(&:expected_kinds)
-            (feed.kinds - published).each do |kind|
+            (kinded.kinds - published).each do |kind|
               add(name, :error, "feed_kind", "feed #{feed.key} carries #{kind}, a kind the platform does not publish")
             end
           end

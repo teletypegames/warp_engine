@@ -1,0 +1,46 @@
+module WarpEngine
+  module Catalog
+    # The git repository a software is built from (table +software_sources+),
+    # one per software, cloned and forked by the developer tools: its +url+
+    # (https, http, ssh, git or the scp form) and the +ref+ (a branch or tag,
+    # blank for the default branch). Carries the result of the anonymous
+    # reachability check (WarpEngine::Catalog::SourceVerifyService): +public+ (+true+,
+    # +false+, or +nil+ until checked), +verified_at+ and +verify_error+;
+    # changing the URL or the ref clears them. Soft-deletable; a software's
+    # source is revived rather than made again.
+    class SoftwareSource < ApplicationRecord
+      include SoftDeletable
+
+      # Returns the relation of the kept sources (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted sources (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted record matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> SoftwareSource
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept sources.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted sources.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept sources.
+        def kept: () -> SoftwareSource::ActiveRecord_Relation
+      end
+
+      # The URL forms a source may take: https, http, ssh, git and the scp form
+      # <tt>user@host:path</tt>.
+      URL_FORMAT: ::Regexp
+
+      private
+
+      def clear_verification: () -> void
+    end
+  end
+end

@@ -1,0 +1,92 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the remote followers of the actors
+      # (HailingFrequencies::Follower, table +hf_followers+).
+      class FollowerRepository < ApplicationRepository
+        # Returns the model the repository works on, HailingFrequencies::Follower.
+        def self.model: () -> singleton(HailingFrequencies::Follower)
+
+        # The relation of HailingFrequencies::Follower the repository reads from and writes through.
+        def scope: () -> HailingFrequencies::Follower::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> HailingFrequencies::Follower
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> HailingFrequencies::Follower
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> HailingFrequencies::Follower?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> HailingFrequencies::Follower?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> HailingFrequencies::Follower
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> HailingFrequencies::Follower
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (HailingFrequencies::Follower) -> void } -> HailingFrequencies::Follower
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (HailingFrequencies::Follower) -> void } -> HailingFrequencies::Follower
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # Returns the follower +actor_uri+ of the actor +actor_id+, or a new,
+        # unsaved one with both set.
+        def find_or_initialize: (actor_id: Integer, actor_uri: String) -> HailingFrequencies::Follower
+
+        # Calls #find_or_initialize on a repository over the whole table.
+        def self.find_or_initialize: (actor_id: Integer, actor_uri: String) -> HailingFrequencies::Follower
+
+        # Removes the follower +actor_uri+ of the actor +actor_id+. Returns how
+        # many records went.
+        def remove: (actor_id: Integer, actor_uri: String) -> Integer
+
+        # Calls #remove on a repository over the whole table.
+        def self.remove: (actor_id: Integer, actor_uri: String) -> Integer
+
+        # Removes every follow of the remote actor +actor_uri+. Returns how many
+        # records went.
+        def remove_actor: (String? actor_uri) -> Integer
+
+        # Calls #remove_actor on a repository over the whole table.
+        def self.remove_actor: (String? actor_uri) -> Integer
+
+        # Returns how many followers each of the engine's actors has, as a Hash
+        # of actor id to count.
+        def counts_by_actor: () -> Hash[Integer, Integer]
+
+        # Calls #counts_by_actor on a repository over the whole table.
+        def self.counts_by_actor: () -> Hash[Integer, Integer]
+
+        # Returns the newest +limit+ followers of +actor+.
+        def newest_of: (Actor actor, limit: Integer) -> Array[HailingFrequencies::Follower]
+
+        # Calls #newest_of on a repository over the whole table.
+        def self.newest_of: (Actor actor, limit: Integer) -> Array[HailingFrequencies::Follower]
+
+        # Removes the followers from +domain+ and its subdomains, of every
+        # actor. Returns how many records went.
+        def remove_domain: (String domain) -> Integer
+
+        # Calls #remove_domain on a repository over the whole table.
+        def self.remove_domain: (String domain) -> Integer
+      end
+    end
+  end
+end

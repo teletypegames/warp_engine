@@ -1,0 +1,103 @@
+module WarpEngine
+  module Publish
+    # The pre-1.12 way to write a platform: a service class that includes this
+    # concern and one Builds module per asset kind, registered with
+    # <tt>register_platform "name", service: "..."</tt>. Deprecated: a platform
+    # is now a WarpEngine::Platform::Definition, declared with the
+    # WarpEngine::Platform::Builder DSL. The concern keeps old services working:
+    # their declarations become a Definition (Updatable::ClassMethods#definition)
+    # and #update publishes through WarpEngine::Publish::Publisher.
+    #
+    #   class AmigaService
+    #     include WarpEngine::Publish::Updatable
+    #     include WarpEngine::Publish::PlatformBuilds::BuildPackage
+    #
+    #     label "Amiga"
+    #     required_kinds "package"
+    #     def package_ext = ".adf"
+    #   end
+    module Updatable
+      extend ActiveSupport::Concern
+
+      # Class-level declarations of a legacy platform service.
+      module ClassMethods : Class
+        @platform: String?
+
+        @label: String?
+
+        @expected_kinds: Array[String]?
+
+        @required_kinds: Array[String]?
+
+        @optional_kinds: Array[String]?
+
+        @release_rule: String?
+
+        @prepare_steps: Array[Symbol]?
+
+        # The platform name. With +value+ sets it; without, defaults to the
+        # downcased name of the enclosing module.
+        def platform: (?String? value) -> String
+
+        # The human readable platform name. With +value+ sets it; without, the
+        # titleized #platform.
+        def label: (?String? value) -> String
+
+        # The asset kinds the platform publishes, in the order the Builds modules
+        # registered them.
+        def expected_kinds: () -> Array[String]
+
+        # Adds +kind+ to #expected_kinds unless it is there already.
+        def register_expected_kind: (String | Symbol kind) -> Array[String]?
+
+        # The kinds an upload must contain. With +kinds+ adds them.
+        def required_kinds: (*String | Symbol | Array[String | Symbol] kinds) -> Array[String]
+
+        # The kinds a release may lack without counting as missing. With +kinds+
+        # adds them.
+        def optional_kinds: (*String | Symbol | Array[String | Symbol] kinds) -> Array[String]
+
+        # The CI release rule (<tt>"tag"</tt>), or +nil+. With +value+ sets it.
+        def release_rule: (?_ToS? value) -> String?
+
+        # The folder spec of a +folders+ directory; +nil+ unless overridden.
+        def directory_folder: (untyped _metadata, String | Symbol _kind) -> Hash[Symbol, untyped]?
+
+        # The instance method names #update calls with <tt>name-version</tt>
+        # before it publishes.
+        def prepare_steps: () -> Array[Symbol]
+
+        # Adds +method_name+ to #prepare_steps unless it is there already.
+        def register_prepare_step: (Symbol method_name) -> Array[Symbol]?
+
+        # Returns the WarpEngine::Platform::Definition of the declarations: the
+        # extension of a kind without a suffix comes from the
+        # <tt><kind>_ext</tt> instance method.
+        def definition: () -> Platform::Definition
+      end
+
+      @release_directory: String?
+
+      # Runs the #prepare_steps, then publishes the upload <tt>name-version</tt>
+      # through WarpEngine::Publish::Publisher, reading the metadata with
+      # #parse_metadata. The steps' file names are in the release's folder
+      # (WarpEngine::Catalog::ReleaseLayout). Returns the WarpEngine::Catalog::Release; raises
+      # MissingAssetsError when a required kind is missing.
+      def update: (String name, String version) -> Catalog::Release
+
+      private
+
+      def parse_metadata: (String versioned) -> Hash[Symbol, untyped]
+
+      def parse_json_metadata: (String path) -> Hash[Symbol, untyped]
+
+      def parse_lua_metadata: (String path) -> Hash[Symbol, String]
+
+      def full_path: (String filename) -> String
+
+      def dir_exists?: (String dirname) -> bool
+
+      def extract_zip_to_dir: (String zip_file, String dir_name) -> void
+    end
+  end
+end

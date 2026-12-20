@@ -6,7 +6,7 @@ module WarpEngine
       # The outcome of #create: the +token+ (saved or carrying its validation
       # errors) and the +sync+ result of provisioning it to the CI, or +nil+ when
       # nothing was provisioned.
-      Result = Struct.new(:token, :sync, keyword_init: true) do
+      class Result < Struct.new(:token, :sync, keyword_init: true)
         # Whether the token was saved.
         def created? = token.persisted?
       end
@@ -35,7 +35,8 @@ module WarpEngine
         repositories = service.repositories_for_token(token)
         return nil if repositories.empty?
 
-        service.provision(token.plain_token, repositories: repositories)
+        plain = token.plain_token #: String
+        service.provision(plain, repositories: repositories)
       end
 
       # Removes the repository secrets of +token+ (when the CI is configured) and

@@ -1,0 +1,25 @@
+module WarpEngine
+  module Ci
+    module Gitlab
+      # Turns Ci::Step objects into a GitLab CI document (one stage and job a
+      # step), and a legacy GitLab template back into steps.
+      class Renderer
+        # The +rules+ condition of each Step#on value.
+        ON: Hash[Symbol, String]
+
+        # Returns the document Hash of +steps+: the +stages+ in step order, one
+        # job a step, then the top-level +extras+ of a legacy template.
+        def render: (Array[Step] steps, ?Hash[String, untyped] extras) -> Hash[String, untyped]
+
+        # Returns <tt>[steps, extras]</tt> of a legacy template +document+: its
+        # jobs (the Hash values with a +script+) as Ci::Step objects keeping
+        # their other keys raw, and its other top-level keys.
+        def parse: (Hash[String, untyped] document) -> Ci::PipelineConfig::body
+
+        private
+
+        def render_job: (Step step) -> Hash[String, untyped]
+      end
+    end
+  end
+end

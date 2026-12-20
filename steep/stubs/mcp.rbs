@@ -1,0 +1,18 @@
+# The parts of the mcp gem (https://github.com/modelcontextprotocol/ruby-sdk) the
+# Admin API uses (WarpEngine::Admin::Api::Mcp); the gem ships no signatures.
+module MCP
+  VERSION: String
+
+  class Server
+    def initialize: (name: String, ?title: String, ?version: String, ?instructions: String, ?tools: Array[singleton(Tool)]) -> void
+  end
+
+  class Tool
+    def self.define: (name: String, ?title: String, ?description: String, ?input_schema: Hash[Symbol, untyped],
+                      ?annotations: Hash[Symbol, untyped]) { (?server_context: untyped, **untyped arguments) -> Response } -> singleton(Tool)
+
+    class Response
+      def initialize: (Array[Hash[Symbol, untyped]] content, ?error: bool, ?structured_content: untyped) -> void
+    end
+  end
+end

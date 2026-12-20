@@ -1,0 +1,15 @@
+module WarpEngine
+  module Clients
+    # The store config of a store engine (WarpEngine::Clients) for
+    # this catalog: the config.json the installer sets the store up with.
+    class ConfigsController < ApiController
+      include ConfigUrls
+
+      # <tt>GET /api/stores/:client/config.json</tt>.
+      #
+      # Renders WarpEngine::Clients::ConfigService#config as JSON; 404 when
+      # +client+ is not a store engine.
+      def show: () -> void
+    end
+  end
+end

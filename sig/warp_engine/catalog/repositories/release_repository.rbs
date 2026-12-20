@@ -1,0 +1,139 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the releases (WarpEngine::Catalog::Release): the kept
+    # ones by id, the ones of a software, the development builds and the
+    # bindings to a runtime version.
+    #
+    #   ReleaseRepository.find_kept_by_id(params[:id])
+    #   ReleaseRepository.dev_builds.to_a
+    class ReleaseRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::Release.
+      def self.model: () -> singleton(Release)
+
+      # The relation of WarpEngine::Catalog::Release the repository reads from and writes through.
+      def scope: () -> Release::ActiveRecord_Relation
+
+      def initialize: (?Release::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> Release
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> Release
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> Release?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> Release?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> Release
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> Release
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (Release) -> void } -> Release
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (Release) -> void } -> Release
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the kept releases.
+      def kept: () -> Release::ActiveRecord_Relation
+
+      # Calls #kept on a repository over the whole table.
+      def self.kept: () -> Release::ActiveRecord_Relation
+
+      # Returns the relation of every release, kept or not.
+      def all: () -> Release::ActiveRecord_Relation
+
+      # Calls #all on a repository over the whole table.
+      def self.all: () -> Release::ActiveRecord_Relation
+
+      # Returns the newest kept releases of kept software, newest first, with
+      # their software loaded: those in +channels+, of software on
+      # +platforms+ (empty for all) and named +name+ (when given), at most
+      # +limit+.
+      def newest: (channels: Array[String] | String, ?platforms: Array[String], ?name: String?, ?limit: Integer) -> Release::ActiveRecord_Relation
+
+      # Calls #newest on a repository over the whole table.
+      def self.newest: (channels: Array[String] | String, ?platforms: Array[String], ?name: String?, ?limit: Integer) -> Release::ActiveRecord_Relation
+
+      # Returns the kept release +id+, or +nil+.
+      def find_kept_by_id: (untyped id) -> Release?
+
+      # Calls #find_kept_by_id on a repository over the whole table.
+      def self.find_kept_by_id: (untyped id) -> Release?
+
+      # Returns the kept release +id+ of a kept software. Raises
+      # ActiveRecord::RecordNotFound.
+      def find_kept_of_kept_software: (Integer id) -> Release
+
+      # Calls #find_kept_of_kept_software on a repository over the whole table.
+      def self.find_kept_of_kept_software: (Integer id) -> Release
+
+      # Returns the release of +software_id+ with +version+ (kept or not), or a
+      # new one (not saved).
+      def find_or_initialize_version: (software_id: Integer, version: String) -> Release
+
+      # Calls #find_or_initialize_version on a repository over the whole table.
+      def self.find_or_initialize_version: (software_id: Integer, version: String) -> Release
+
+      # Returns the relation of the releases (kept or not) of the software
+      # +software_id+.
+      def of_software: (Integer? software_id) -> Release::ActiveRecord_Relation
+
+      # Calls #of_software on a repository over the whole table.
+      def self.of_software: (Integer? software_id) -> Release::ActiveRecord_Relation
+
+      # Returns the relation of the releases (kept or not) of the softwares
+      # named +names+.
+      def of_software_named: (Array[String] names) -> Release::ActiveRecord_Relation
+
+      # Calls #of_software_named on a repository over the whole table.
+      def self.of_software_named: (Array[String] names) -> Release::ActiveRecord_Relation
+
+      # Returns the relation of the kept development builds
+      # (WarpEngine::Catalog::ReleaseChannel::DEV) with their software and
+      # assets loaded.
+      def dev_builds: () -> Release::ActiveRecord_Relation
+
+      # Calls #dev_builds on a repository over the whole table.
+      def self.dev_builds: () -> Release::ActiveRecord_Relation
+
+      # Returns the relation of the kept releases that play in a runtime
+      # version.
+      def bound_to_runtime: () -> Release::ActiveRecord_Relation
+
+      # Calls #bound_to_runtime on a repository over the whole table.
+      def self.bound_to_runtime: () -> Release::ActiveRecord_Relation
+
+      # Returns the relation of the kept releases that play in no runtime
+      # version.
+      def unbound_to_runtime: () -> Release::ActiveRecord_Relation
+
+      # Calls #unbound_to_runtime on a repository over the whole table.
+      def self.unbound_to_runtime: () -> Release::ActiveRecord_Relation
+
+      # Binds the releases +ids+ to the runtime version +runtime_version_id+
+      # without callbacks. Returns the number of rows changed.
+      def rebind_runtime: (Array[Integer] ids, Integer? runtime_version_id) -> Integer
+
+      # Calls #rebind_runtime on a repository over the whole table.
+      def self.rebind_runtime: (Array[Integer] ids, Integer? runtime_version_id) -> Integer
+    end
+  end
+end

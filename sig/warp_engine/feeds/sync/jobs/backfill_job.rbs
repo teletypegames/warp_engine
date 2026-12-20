@@ -1,0 +1,15 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Background job that queues the pushes a sync peer may be missing
+      # (WarpEngine::Feeds::Sync::SyncService#backfill), from the admin.
+      class BackfillJob < ApplicationJob
+        # Queues the pushes to the peer +sync_peer_id+: the newest allowed
+        # release of every software (or of the software named +software+), or
+        # every allowed release when +all+. Does nothing for a peer gone in the
+        # meantime or while outbound sync is off; logs the releases it skipped.
+        def perform: (Integer sync_peer_id, ?String? software, ?bool all) -> void
+      end
+    end
+  end
+end

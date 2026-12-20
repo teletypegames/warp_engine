@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   permit_params do
     [
       :name, :title, :author, :desc, :story,
-      :license, :platform, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} },
+      :license, :platform, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} }, # steep:ignore UnannotatedEmptyCollection
       :forks_allowed, :fork_of_engine, :fork_of_name, :fork_of_version, :fork_of_repo,
       { software_images_attributes: [ :id, :image_id, :is_default, :position, :file_upload, :_destroy ] },
       { links_attributes: [ :id, :label, :url, :_destroy ] },
@@ -68,8 +68,9 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   end
 
   sidebar "Quick Links", only: tab_pages, priority: 1 do
-    if WarpEngine.config.site_url.present?
-      catalog_url = "#{WarpEngine.config.site_url.chomp('/')}/catalog/#{resource.name}"
+    site_url = WarpEngine.config.site_url.to_s
+    if site_url.present?
+      catalog_url = "#{site_url.chomp('/')}/catalog/#{resource.name}"
 
       div class: "we-quick-link" do
         a href: catalog_url, target: "_blank" do
@@ -213,12 +214,14 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   (WarpEngine::Admin::SoftwareTabs::FIXED + [ WarpEngine::Admin::SoftwareTabs::FEEDS ]).each do |tab|
     member_action tab.to_sym do
+      # @type self: CatalogAdmin::Controller
       @page_title = resource.title
     end
   end
 
   WarpEngine::Admin::SoftwareTabs.additional_resources.each do |extra|
     member_action extra.association do
+      # @type self: CatalogAdmin::Controller
       @page_title = resource.title
       @extra = extra
       render :additional_resource
@@ -226,7 +229,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   end
 
   member_action :feed_metadata, method: :post do
-    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: metadata_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h)
+    WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: metadata_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h) # steep:ignore UnannotatedEmptyCollection
     redirect_to feeds_admin_software_path(resource, feed: params[:feed]), notice: "#{params[:feed]} metadata saved."
   rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
     redirect_to feeds_admin_software_path(resource, feed: params[:feed]), alert: e.message
@@ -258,6 +261,8 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   end
 
   controller do
+    # @implements CatalogAdmin::Controller
+
     def scoped_collection
       super.kept.includes(:taggings, { releases: :release_assets }, software_images: :image)
     end

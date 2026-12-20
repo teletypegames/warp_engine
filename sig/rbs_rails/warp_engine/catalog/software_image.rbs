@@ -1,0 +1,436 @@
+# resolve-type-names: false
+
+module ::WarpEngine
+  module ::WarpEngine::Catalog
+    class ::WarpEngine::Catalog::SoftwareImage < ::WarpEngine::ApplicationRecord
+      extend ::ActiveRecord::Base::ClassMethods[::WarpEngine::Catalog::SoftwareImage, ::WarpEngine::Catalog::SoftwareImage::ActiveRecord_Relation, ::Integer]
+
+      module ::WarpEngine::Catalog::SoftwareImage::GeneratedAttributeMethods
+        def id: () -> ::Integer
+
+        def id=: (::Integer) -> ::Integer
+
+        def id?: () -> bool
+
+        def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def id_will_change!: () -> void
+
+        def id_was: () -> ::Integer?
+
+        def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_previous_change: () -> ::Array[::Integer?]?
+
+        def id_previously_was: () -> ::Integer?
+
+        def id_before_last_save: () -> ::Integer?
+
+        def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def id_in_database: () -> ::Integer?
+
+        def saved_change_to_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_id!: () -> void
+
+        def clear_id_change: () -> void
+
+        def id_before_type_cast: () -> ::Integer
+
+        def id_for_database: () -> ::Integer
+
+        def created_at: () -> ::ActiveSupport::TimeWithZone
+
+        def created_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+        def created_at?: () -> bool
+
+        def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def created_at_will_change!: () -> void
+
+        def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_created_at!: () -> void
+
+        def clear_created_at_change: () -> void
+
+        def created_at_before_type_cast: () -> ::Time
+
+        def created_at_for_database: () -> ::Time
+
+        def image_id: () -> ::Integer
+
+        def image_id=: (::Integer) -> ::Integer
+
+        def image_id?: () -> bool
+
+        def image_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def image_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def image_id_will_change!: () -> void
+
+        def image_id_was: () -> ::Integer?
+
+        def image_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def image_id_previous_change: () -> ::Array[::Integer?]?
+
+        def image_id_previously_was: () -> ::Integer?
+
+        def image_id_before_last_save: () -> ::Integer?
+
+        def image_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def image_id_in_database: () -> ::Integer?
+
+        def saved_change_to_image_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_image_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_image_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_image_id!: () -> void
+
+        def clear_image_id_change: () -> void
+
+        def image_id_before_type_cast: () -> ::Integer
+
+        def image_id_for_database: () -> ::Integer
+
+        def is_default: () -> bool
+
+        def is_default=: (bool) -> bool
+
+        def is_default?: () -> bool
+
+        def is_default_changed?: (?from: bool?, ?to: bool?) -> bool
+
+        def is_default_change: () -> [ bool?, bool? ]
+
+        def is_default_will_change!: () -> void
+
+        def is_default_was: () -> bool?
+
+        def is_default_previously_changed?: (?from: bool?, ?to: bool?) -> bool
+
+        def is_default_previous_change: () -> ::Array[bool?]?
+
+        def is_default_previously_was: () -> bool?
+
+        def is_default_before_last_save: () -> bool?
+
+        def is_default_change_to_be_saved: () -> ::Array[bool?]?
+
+        def is_default_in_database: () -> bool?
+
+        def saved_change_to_is_default: () -> ::Array[bool?]?
+
+        def saved_change_to_is_default?: (?from: bool?, ?to: bool?) -> bool
+
+        def will_save_change_to_is_default?: (?from: bool?, ?to: bool?) -> bool
+
+        def restore_is_default!: () -> void
+
+        def clear_is_default_change: () -> void
+
+        def is_default_before_type_cast: () -> bool
+
+        def is_default_for_database: () -> bool
+
+        def origin: () -> ::String
+
+        def origin=: (::String) -> ::String
+
+        def origin?: () -> bool
+
+        def origin_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def origin_change: () -> [ ::String?, ::String? ]
+
+        def origin_will_change!: () -> void
+
+        def origin_was: () -> ::String?
+
+        def origin_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def origin_previous_change: () -> ::Array[::String?]?
+
+        def origin_previously_was: () -> ::String?
+
+        def origin_before_last_save: () -> ::String?
+
+        def origin_change_to_be_saved: () -> ::Array[::String?]?
+
+        def origin_in_database: () -> ::String?
+
+        def saved_change_to_origin: () -> ::Array[::String?]?
+
+        def saved_change_to_origin?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_origin?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_origin!: () -> void
+
+        def clear_origin_change: () -> void
+
+        def origin_before_type_cast: () -> ::String
+
+        def origin_for_database: () -> ::String
+
+        def position: () -> ::Integer
+
+        def position=: (::Integer) -> ::Integer
+
+        def position?: () -> bool
+
+        def position_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def position_change: () -> [ ::Integer?, ::Integer? ]
+
+        def position_will_change!: () -> void
+
+        def position_was: () -> ::Integer?
+
+        def position_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def position_previous_change: () -> ::Array[::Integer?]?
+
+        def position_previously_was: () -> ::Integer?
+
+        def position_before_last_save: () -> ::Integer?
+
+        def position_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def position_in_database: () -> ::Integer?
+
+        def saved_change_to_position: () -> ::Array[::Integer?]?
+
+        def saved_change_to_position?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_position?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_position!: () -> void
+
+        def clear_position_change: () -> void
+
+        def position_before_type_cast: () -> ::Integer
+
+        def position_for_database: () -> ::Integer
+
+        def software_id: () -> ::Integer
+
+        def software_id=: (::Integer) -> ::Integer
+
+        def software_id?: () -> bool
+
+        def software_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def software_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def software_id_will_change!: () -> void
+
+        def software_id_was: () -> ::Integer?
+
+        def software_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def software_id_previous_change: () -> ::Array[::Integer?]?
+
+        def software_id_previously_was: () -> ::Integer?
+
+        def software_id_before_last_save: () -> ::Integer?
+
+        def software_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def software_id_in_database: () -> ::Integer?
+
+        def saved_change_to_software_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_software_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_software_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_software_id!: () -> void
+
+        def clear_software_id_change: () -> void
+
+        def software_id_before_type_cast: () -> ::Integer
+
+        def software_id_for_database: () -> ::Integer
+
+        def updated_at: () -> ::ActiveSupport::TimeWithZone
+
+        def updated_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+        def updated_at?: () -> bool
+
+        def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def updated_at_will_change!: () -> void
+
+        def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_updated_at!: () -> void
+
+        def clear_updated_at_change: () -> void
+
+        def updated_at_before_type_cast: () -> ::Time
+
+        def updated_at_for_database: () -> ::Time
+      end
+      include ::WarpEngine::Catalog::SoftwareImage::GeneratedAttributeMethods
+      module ::WarpEngine::Catalog::SoftwareImage::GeneratedAliasAttributeMethods
+        include ::WarpEngine::Catalog::SoftwareImage::GeneratedAttributeMethods
+
+        alias id_value id
+
+        alias id_value= id=
+
+        alias id_value? id?
+
+        alias id_value_changed? id_changed?
+
+        alias id_value_change id_change
+
+        alias id_value_will_change! id_will_change!
+
+        alias id_value_was id_was
+
+        alias id_value_previously_changed? id_previously_changed?
+
+        alias id_value_previous_change id_previous_change
+
+        alias id_value_previously_was id_previously_was
+
+        alias id_value_before_last_save id_before_last_save
+
+        alias id_value_change_to_be_saved id_change_to_be_saved
+
+        alias id_value_in_database id_in_database
+
+        alias saved_change_to_id_value saved_change_to_id
+
+        alias saved_change_to_id_value? saved_change_to_id?
+
+        alias will_save_change_to_id_value? will_save_change_to_id?
+
+        alias restore_id_value! restore_id!
+
+        alias clear_id_value_change clear_id_change
+
+        alias id_value_before_type_cast id_before_type_cast
+
+        alias id_value_for_database id_for_database
+      end
+      include ::WarpEngine::Catalog::SoftwareImage::GeneratedAliasAttributeMethods
+
+      def software: () -> ::WarpEngine::Catalog::Software
+      def software=: (::WarpEngine::Catalog::Software?) -> ::WarpEngine::Catalog::Software?
+      def reload_software: () -> ::WarpEngine::Catalog::Software?
+      def build_software: (?untyped) -> ::WarpEngine::Catalog::Software
+      def create_software: (?untyped) -> ::WarpEngine::Catalog::Software
+      def create_software!: (?untyped) -> ::WarpEngine::Catalog::Software
+      def image: () -> ::Image?
+      def image=: (::Image?) -> ::Image?
+      def reload_image: () -> ::Image?
+      def build_image: (?untyped) -> ::Image
+      def create_image: (?untyped) -> ::Image
+      def create_image!: (?untyped) -> ::Image
+
+      module ::WarpEngine::Catalog::SoftwareImage::GeneratedAssociationMethods
+      end
+      include ::WarpEngine::Catalog::SoftwareImage::GeneratedAssociationMethods
+
+      def self.ordered: () -> ::WarpEngine::Catalog::SoftwareImage::ActiveRecord_Relation
+
+      module ::WarpEngine::Catalog::SoftwareImage::GeneratedRelationMethods
+        def ordered: () -> ::WarpEngine::Catalog::SoftwareImage::ActiveRecord_Relation
+      end
+
+      class ::WarpEngine::Catalog::SoftwareImage::ActiveRecord_Relation < ::ActiveRecord::Relation
+        include ::Enumerable[::WarpEngine::Catalog::SoftwareImage]
+        include ::WarpEngine::Catalog::SoftwareImage::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Catalog::SoftwareImage, ::Integer]
+      end
+
+      class ::WarpEngine::Catalog::SoftwareImage::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+        include ::Enumerable[::WarpEngine::Catalog::SoftwareImage]
+        include ::WarpEngine::Catalog::SoftwareImage::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Catalog::SoftwareImage, ::Integer]
+
+        def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::SoftwareImage
+                 | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+        def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::SoftwareImage
+                  | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+        def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::SoftwareImage
+                   | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+        def reload: () -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+
+        def replace: (::Array[::WarpEngine::Catalog::SoftwareImage]) -> void
+        def delete: (*::WarpEngine::Catalog::SoftwareImage | ::Integer) -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+        def destroy: (*::WarpEngine::Catalog::SoftwareImage | ::Integer) -> ::Array[::WarpEngine::Catalog::SoftwareImage]
+        def <<: (*::WarpEngine::Catalog::SoftwareImage | ::Array[::WarpEngine::Catalog::SoftwareImage]) -> self
+        def prepend: (*::WarpEngine::Catalog::SoftwareImage | ::Array[::WarpEngine::Catalog::SoftwareImage]) -> self
+      end
+    end
+  end
+end
+
+module ::WarpEngine::Catalog
+end
+class ::WarpEngine::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::WarpEngine::Catalog::Software < ::WarpEngine::ApplicationRecord
+end
+class ::Image < ::ActiveRecord::Base
+end
+module ::WarpEngine
+end

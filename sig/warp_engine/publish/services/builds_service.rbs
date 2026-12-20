@@ -1,0 +1,25 @@
+module WarpEngine
+  module Publish
+    # Answers what assets each platform builds and which ones the releases of a
+    # software have or lack.
+    class BuildsService
+      # The kinds of one platform in #index.
+      type platform_kinds = { label: String, kinds: Array[String], required: Array[String], optional: Array[String] }
+
+      # The kinds of one release in #show.
+      type release_kinds = { actual: Array[String], missing: Array[String] }
+
+      # Returns a Hash: +platforms+ maps each platform name to its +label+,
+      # expected +kinds+, +required+ and +optional+ kinds; +allKinds+ lists every
+      # WarpEngine::Catalog::ReleaseAsset kind.
+      def index: () -> { platforms: Hash[String, platform_kinds], allKinds: Array[String] }
+
+      # Returns the asset state of the kept software +name+: its +platform+, the
+      # +expected+ kinds, and +releases+ mapping each version (most recently
+      # updated first) to its +actual+ kinds and the +missing+ ones (optional kinds
+      # and the kinds the software disables excluded). Raises ActiveRecord::RecordNotFound for an unknown software and
+      # ArgumentError for an unknown platform.
+      def show: (String name) -> { platform: String?, expected: Array[String], releases: Hash[String, release_kinds] }
+    end
+  end
+end

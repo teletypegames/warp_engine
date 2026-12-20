@@ -1,0 +1,144 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The fediverse side of the catalog (WarpEngine::Feeds::ActivityPub): which
+      # softwares have an actor, the posts of their releases, and the activities
+      # that go out when something is published, changed or removed. Everything
+      # it sends is queued as a HailingFrequencies::Delivery for
+      # HailingFrequencies::DeliveryJob.
+      class CatalogService
+        # What #backfill did: the +actors+ it created and the +notes+ it wrote
+        # (or, on a dry run, would write), as <tt>"name version"</tt> lines.
+        class BackfillResult < ::Data
+          # The names of the softwares that got an actor.
+          attr_reader actors: Array[String]
+
+          # The posts written, as <tt>"name version"</tt> lines.
+          attr_reader notes: Array[String]
+
+          # Creates a result from its members.
+          def self.new: (actors: Array[String], notes: Array[String]) -> instance
+                      | (Array[String] actors, Array[String] notes) -> instance
+
+          # The member names.
+          def self.members: () -> Array[Symbol]
+        end
+
+        # Returns the catalog's own actor, created (with its keys) on first use,
+        # under the configured handle.
+        def instance_actor: () -> Actor
+
+        # Whether +software+ may have an actor: the public rule has nothing
+        # against it (WarpEngine::Catalog::PublicRule: kept, of a status the
+        # clients list by default, visible to anyone and not gated under the
+        # access policy). A failing access policy is logged and counts as no.
+        def eligible?: (Catalog::Software? software) -> bool
+
+        # Returns the actor of +software+: its kept WarpEngine::Feeds::ActivityPub::Actor, or with
+        # +create+ a new one under the handle its name gives (and +nil+ when the
+        # name gives no valid, free, unreserved handle or the software is not
+        # #eligible?).
+        def actor_for: (Catalog::Software software, ?create: bool) -> Actor?
+
+        # Posts the release +release+ (after a publish): the first publish of a
+        # version on a configured channel writes its WarpEngine::Feeds::ActivityPub::Note and sends
+        # a +Create+ to the software's followers and an +Announce+ from the
+        # catalog's actor to its own; a later publish of the same version sends
+        # an +Update+. Returns the note, or +nil+ when nothing goes out
+        # (ActivityPub off, another channel, no eligible or enabled actor).
+        def publish: (Catalog::Release release) -> Note?
+
+        # Takes back what +record+ was (after a soft delete): for a
+        # WarpEngine::Catalog::Release its posts (+Delete+ to everyone who may have them),
+        # for a WarpEngine::Catalog::Software its actor (+Delete+ of the actor, posts and
+        # actor soft-deleted). Returns how many deliveries were queued; any
+        # other record queues nothing (0).
+        def remove: (Catalog::Release | Catalog::Software | Object record) -> Integer
+
+        # Tells the followers of the actor of the software +software_id+ that its
+        # profile changed (an +Update+ of the actor; after its images change).
+        # Returns how many deliveries were queued.
+        def update_actor: (Integer software_id) -> Integer
+
+        # Changes +actor+ with +attributes+ (+handle+, +enabled+) and tells its
+        # followers with an +Update+. Returns the actor. Raises
+        # ActiveRecord::RecordInvalid when it does not save.
+        def change_actor: (Actor actor, Hash[Symbol | String, untyped] attributes) -> Actor
+
+        # Writes the posts the catalog already has, without sending them: an
+        # actor for every eligible software, and a WarpEngine::Feeds::ActivityPub::Note (with the
+        # release's own date, +delivered+ false) for every listed release on a
+        # configured channel that has none. With +dry_run+ nothing is written.
+        # Returns a BackfillResult.
+        def backfill: (?dry_run: bool) -> BackfillResult
+
+        # Returns the kept, enabled WarpEngine::Feeds::ActivityPub::Actor at
+        # <tt>/ap/actors/NUMBER</tt> whose software (if any) is still
+        # #eligible?, or +nil+.
+        def actor: (_ToS number) -> Actor?
+
+        # Returns the actor of the WebFinger +resource+ (<tt>acct:name@domain</tt>
+        # on this server's domain), or +nil+. The catalog's actor answers under
+        # its handle even before it was first used.
+        def actor_for_resource: (_ToS? resource) -> Actor?
+
+        # Returns the kept WarpEngine::Feeds::ActivityPub::Note at
+        # <tt>/ap/notes/NUMBER</tt> whose actor is served (#actor), or +nil+; a
+        # deleted one with +deleted+ (for its +Tombstone+).
+        def note: (_ToS number, ?deleted: bool) -> Note?
+
+        # Returns page +page+ (from 1) of the outbox of +actor+ as
+        # <tt>[activities, more]</tt>: the +Create+ of its posts, newest first,
+        # or for the catalog's actor the +Announce+ of every post.
+        def outbox: (Actor actor, page: Integer) -> [Array[Documents::document], bool]
+
+        # Returns how many posts the outbox of +actor+ holds.
+        def outbox_size: (Actor actor) -> Integer
+
+        # Returns the NodeInfo counts of this server as keywords for
+        # WarpEngine::Feeds::ActivityPub::Documents.nodeinfo: +actors+ (the enabled
+        # actors) and +posts+ (their kept posts).
+        def node_stats: () -> { actors: Integer, posts: Integer }
+
+        # Returns the pinned posts of +actor+: its newest kept note.
+        def featured: (Actor actor) -> Array[Note]
+
+        # Queues +activity+ (a Hash) of +actor+ for each of +inboxes+ (once
+        # each), leaving out blocked domains, through
+        # HailingFrequencies::Deliverer. Returns how many were queued.
+        def deliver: (HailingFrequencies::Actor actor, Documents::document activity, Array[String?] inboxes) -> Integer
+
+        # Sends +delivery+ (a HailingFrequencies::Delivery) again: back to
+        # +pending+, queued for HailingFrequencies::DeliveryJob. Returns it.
+        def retry_delivery: (HailingFrequencies::Delivery delivery) -> HailingFrequencies::Delivery
+
+        # Blocks +domain+ (a HailingFrequencies::Block with +reason+) and drops
+        # the followers from it, of every actor. Returns the block. Raises
+        # ActiveRecord::RecordInvalid for a malformed or already blocked domain.
+        def block_domain: (domain: _ToS?, ?reason: String?) -> HailingFrequencies::Block
+
+        # Deletes the delivery log lines older than
+        # ActivityPub::Configuration#delivery_retention_days. Returns how many.
+        def prune_deliveries: () -> Integer
+
+        private
+
+        def postable?: (Catalog::Release release) -> bool
+
+        def post: (Actor actor, Catalog::Release release) -> Note?
+
+        def remove_release: (Catalog::Release release) -> Integer
+
+        def remove_software: (Catalog::Software software) -> Integer
+
+        def note_recipients: (Actor actor) -> Array[String]
+
+        def outbox_scope: (Actor actor) -> Note::ActiveRecord_Relation
+
+        def served: (Actor? actor) -> Actor?
+
+        def backfill_notes: (Catalog::Software software, Actor? actor, bool dry_run, Array[String] notes) -> void
+      end
+    end
+  end
+end

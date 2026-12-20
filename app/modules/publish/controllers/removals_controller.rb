@@ -44,7 +44,7 @@ module WarpEngine
           return render(json: { error: refusal.message }, status: refusal.status)
         end
 
-        peer = service.peer_of(current_application_token)
+        peer = service.peer_of(current_application_token) #: Feeds::Sync::Peer
         removal = service.remove(peer: peer, name: name, version: params[:version].presence)
         log(name, peer, removal.status, removal.message)
         if removal.status == 200
@@ -57,10 +57,10 @@ module WarpEngine
       private
 
       def log(name, peer, status, message)
-        Feeds::Sync::EventRepository.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
-                                  software_id: Catalog::SoftwareRepository.id_of(name), software_name: name,
-                                  version: params[:version].presence, step: "remove", http_status: status, message: message,
-                                  token_prefix: current_application_token&.token_prefix)
+        Feeds::Sync::EventRepository.new.log(direction: "inbound", status: status == 200 ? "succeeded" : "skipped", sync_peer: peer,
+                                      software_id: Catalog::SoftwareRepository.id_of(name), software_name: name,
+                                      version: params[:version].presence, step: "remove", http_status: status, message: message,
+                                      token_prefix: current_application_token&.token_prefix)
       end
     end
   end

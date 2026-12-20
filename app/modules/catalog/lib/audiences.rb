@@ -42,7 +42,10 @@ module WarpEngine
       # whose tag or value the catalog does not declare (a host without a
       # +status+ tag lets everything through).
       def default_rule
-        TagRule.build(deny: DEFAULT_DENY.select { |entry| Tags.valid?(*entry.split(":", 2)) })
+        TagRule.build(deny: DEFAULT_DENY.select do |entry|
+          tag, value = entry.split(":", 2)
+          Tags.valid?(tag, value)
+        end)
       end
 
       # Returns +key+ as a String. Raises ArgumentError when it is not one of KEYS.

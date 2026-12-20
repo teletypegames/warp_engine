@@ -24,7 +24,7 @@ module WarpEngine
         @association    = association.to_sym
         @label          = label
         @permitted      = Array(permitted)
-        @fields         = fields
+        @fields         = fields #: Object & _Fields
         @multiple       = multiple
         @api_schema     = api_schema
         @api_serializer = api_serializer
@@ -62,11 +62,14 @@ module WarpEngine
       # else its #api_attributes under camelCase keys. Returns +nil+ for +nil+.
       def serialize(record)
         return nil if record.nil?
-        return api_serializer.call(record).as_json if api_serializer
 
-        api_attributes.select { |name| record.respond_to?(name) }
-                      .to_h { |name| [ name.camelize(:lower), record.public_send(name) ] }
-                      .as_json
+        serializer = api_serializer
+        return serializer.call(record).as_json if serializer
+
+        pairs = api_attributes.select { |name| record.respond_to?(name) }.map do |name|
+          [ name.camelize(:lower), record.public_send(name) ] #: [String, untyped]
+        end
+        pairs.to_h.as_json
       end
 
       # Returns the serialized association of the engine record +owner+: an Array

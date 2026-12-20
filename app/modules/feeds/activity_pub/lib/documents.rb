@@ -57,10 +57,11 @@ module WarpEngine
         # [actors] how many actors are on (the users NodeInfo counts)
         # [posts]  how many posts they have
         def nodeinfo(actors:, posts:)
+          services = { inbound: [], outbound: [] } #: Hash[Symbol, Array[String]]
           {
             version: "2.1",
             software: { name: "warp-engine", version: VERSION, homepage: "https://wiki.teletypegames.org/engines/warp-engine" },
-            protocols: [ "activitypub" ], services: { inbound: [], outbound: [] }, openRegistrations: false,
+            protocols: [ "activitypub" ], services: services, openRegistrations: false,
             usage: { users: { total: actors, activeMonth: actors, activeHalfyear: actors }, localPosts: posts },
             metadata: { nodeName: instance_name }
           }
@@ -121,7 +122,7 @@ module WarpEngine
             content: content, contentMap: { "en" => content }, sensitive: false,
             attachment: [ image(image_url(software), alt: "#{software.title.presence || software.name} — cover") ].compact,
             tag: tags.map { |name, href| { type: "Hashtag", href: href, name: "##{name}" } }
-          }
+          } #: document
           body[:updated] = note.updated_at.utc.iso8601 if note.updated_at && note.updated_at > note.published_at + 60
           body.merge!(we_terms(software, release))
           context ? { "@context" => CONTEXT }.merge(body) : body
@@ -129,8 +130,8 @@ module WarpEngine
 
         # Returns the <tt>we:</tt> terms of +release+ of +software+.
         def we_terms(software, release)
-          assets = Catalog::ReleaseSerializer.assets_of(release).to_h do |asset|
-            [ asset.kind, ActivityPub.absolute(Catalog::ReleaseSerializer.asset_path(release, asset.kind)) ]
+          assets = Catalog::ReleaseSerializer.assets_of(release).to_a.to_h do |asset|
+            [ asset.kind, ActivityPub.absolute(Catalog::ReleaseSerializer.asset_path(release, asset.kind)) ] #: [String, String?]
           end
           {
             "we:engine" => ActivityPub.base_url, "we:software" => software.name, "we:title" => software.title,
@@ -265,7 +266,10 @@ module WarpEngine
           own = ActivityPub.own_metadata(software)["hashtags"].to_s.split
           names = [ software.platform, software.category, *tagged, *Array(ActivityPub.config.hashtags), *own ].filter_map { |name| Content.hashtag(name) }
           href = Forks.normalize_url(WarpEngine.config.site_url) || ActivityPub.base_url
-          names.uniq(&:downcase).to_h { |name| [ name.downcase, href ] }
+          names.uniq(&:downcase).to_h do |name|
+            pair = [ name.downcase, href ] #: [String, String?]
+            pair
+          end
         end
 
         # Returns the absolute address of the default image of +software+, or +nil+.
@@ -295,7 +299,8 @@ module WarpEngine
 
         # Returns the public page of +actor+: its software's page, or +nil+.
         def page_of(actor)
-          actor.software ? ActivityPub.software_page(actor.software.name) : Forks.normalize_url(WarpEngine.config.site_url)
+          software = actor.software
+          software ? ActivityPub.software_page(software.name) : Forks.normalize_url(WarpEngine.config.site_url)
         end
 
         # Returns the display name of the catalog's actor.

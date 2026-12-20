@@ -1,0 +1,54 @@
+module WarpEngine
+  class Access
+    # Creates, revokes and rotates WarpEngine::Access::ApplicationToken records and keeps
+    # the token secret of the matching CI repositories in step (see SecretSyncService).
+    #
+    # The sync results are the Hashes of WarpEngine::Ci::SecretSyncService
+    # (<tt>{ synced:, failed: }</tt>, <tt>{ rotated:, new_token:, reason:, sync_result: }</tt>).
+    class ApplicationTokenService
+      # What SecretSyncService#provision answers: <tt>{ synced:, failed: }</tt>.
+      type sync_result = Ci::SecretSyncService::provision_result
+
+      @ci: Object & Ci::_Adapter
+
+      # The outcome of #create: the +token+ (saved or carrying its validation
+      # errors) and the +sync+ result of provisioning it to the CI, or +nil+ when
+      # nothing was provisioned.
+      class Result < Struct[untyped]
+        # The token, saved or carrying its validation errors.
+        attr_accessor token: ApplicationToken
+
+        # The provisioning result, or +nil+ when nothing was provisioned.
+        attr_accessor sync: sync_result?
+
+        # Creates the result from +token+ and +sync+.
+        def self.new: (token: ApplicationToken, sync: sync_result?) -> instance
+
+        # Creates the result from +token+ and +sync+.
+        def initialize: (token: ApplicationToken, sync: sync_result?) -> void
+
+        # Whether the token was saved.
+        def created?: () -> bool
+      end
+
+      # [ci] the CI adapter, by default WarpEngine.ci
+      def initialize: (?ci: Object & Ci::_Adapter) -> void
+
+      # Saves a new WarpEngine::Access::ApplicationToken from +attributes+ and, when it
+      # saved, provisions it to its repositories (#provision). Returns a Result.
+      def create: (Hash[Symbol | String, untyped] attributes) -> Result
+
+      # Writes the plain value of +token+ as the repository secret of every active
+      # repository the token may publish for. Returns the SecretSyncService#provision
+      # result, or +nil+ when the CI is not configured or there are no repositories.
+      def provision: (ApplicationToken token) -> sync_result?
+
+      # Removes the repository secrets of +token+ (when the CI is configured) and
+      # soft-deletes the token.
+      def revoke: (ApplicationToken token) -> bool
+
+      # Replaces +token+ with a new one and provisions it; see SecretSyncService#rotate.
+      def rotate: (ApplicationToken token) -> Hash[Symbol, untyped]
+    end
+  end
+end

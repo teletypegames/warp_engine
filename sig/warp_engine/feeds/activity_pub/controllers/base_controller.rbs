@@ -1,0 +1,28 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Base of the ActivityPub endpoints (WarpEngine::Feeds::ActivityPub): answers
+      # 404 while ActivityPub is off and renders documents as
+      # <tt>application/activity+json</tt>.
+      class BaseController < ApiController
+        @service: CatalogService?
+
+        @served_actor: Actor?
+
+        private
+
+        def require_activity_pub: () -> void
+
+        def render_document: (Documents::document document, ?status: Symbol) -> void
+
+        def wants_html?: () -> bool
+
+        def page_param: () -> Integer?
+
+        def service: () -> CatalogService
+
+        def served_actor: () -> Actor?
+      end
+    end
+  end
+end

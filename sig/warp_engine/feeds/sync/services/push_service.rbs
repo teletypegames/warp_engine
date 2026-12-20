@@ -1,0 +1,101 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Pushes one release to one WarpEngine::Feeds::Sync::Peer: builds its
+      # WarpEngine::Feeds::Sync::Package (the files the CI uploaded, through the filter)
+      # and hands it to the peer's WarpEngine::Feeds::Sync::Transport; once the release
+      # went through, the software's images follow when the transport carries
+      # them (#push_images, which also runs alone after a gallery change). The
+      # push is logged on its WarpEngine::Feeds::Sync::Event and the peer's
+      # +last_synced_at+ / +last_error+.
+      class PushService
+        # The outcome of #push: the +status+ (a WarpEngine::Feeds::Sync::Event status) and
+        # the +message+, +nil+ when it went through.
+        class Result < Data
+          # A WarpEngine::Feeds::Sync::Event status.
+          attr_reader status: String
+
+          # Why it did not go through, or +nil+.
+          attr_reader message: String?
+
+          def self.new: (status: String, message: String?) -> instance
+                      | (String status, String? message) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        @config: Configuration
+
+        @filter: Filter
+
+        @started: Float
+
+        @files_count: Integer
+
+        @bytes: Integer
+
+        @step: String?
+
+        @images_note: String?
+
+        # [config] the WarpEngine::Feeds::Sync::Configuration, by default WarpEngine::Feeds::Sync.config
+        def initialize: (?config: Configuration) -> void
+
+        # Pushes +release+ to +peer+, logging on +event+ (a queued
+        # WarpEngine::Feeds::Sync::Event, or +nil+ to start one) as attempt +attempt+,
+        # through +filter+ (a WarpEngine::Feeds::Sync::Filter; by default the configured
+        # outbound one, narrowed to the peer's channels), which also chooses the
+        # files. With +skip_existing+ it
+        # first asks the transport what the other side has
+        # (WarpEngine::Feeds::Sync::Transport#existing) and sends nothing when it has the
+        # version with every kind this push would bring; when the transport
+        # cannot tell, the push goes ahead.
+        #
+        # Returns a Result: +skipped+ when outbound sync is off, the peer takes
+        # no outbound pushes, the release came by sync, the filters hold it back,
+        # it has no files, the other side has it already (with +skip_existing+)
+        # or refuses it on purpose; +failed+ when the other side refuses it
+        # otherwise; +succeeded+ when it went through. Raises
+        # WarpEngine::Feeds::Sync::Transport::Unreachable (after logging it) when the
+        # other side does not answer, so the job tries again.
+        def push: (Catalog::Release release, Peer peer, ?event: Event?, ?attempt: Integer, ?filter: Filter?, ?skip_existing: bool) -> Result
+
+        # Sends the gallery of +software+ to +peer+ through its transport
+        # (WarpEngine::Feeds::Sync::Transport#deliver_images), logging on +event+ (a
+        # queued WarpEngine::Feeds::Sync::Event, or +nil+ to start one) as attempt
+        # +attempt+. Returns a Result: +skipped+ when outbound sync is off, the
+        # peer takes no outbound pushes, its transport carries no images or the
+        # other side refuses on purpose; +failed+ or +succeeded+ otherwise.
+        # Raises WarpEngine::Feeds::Sync::Transport::Unreachable (after logging it).
+        def push_images: (Catalog::Software software, Peer peer, ?event: Event?, ?attempt: Integer) -> Result
+
+        # Asks +peer+ to remove the release +version+ of the software +name+ (the
+        # whole software when +version+ is +nil+) through its transport
+        # (WarpEngine::Feeds::Sync::Transport#deliver_removal), logging on +event+ (a
+        # queued WarpEngine::Feeds::Sync::Event, or +nil+ to start one) as attempt
+        # +attempt+. Returns a Result: +skipped+ when outbound sync is off, the
+        # peer takes no outbound pushes, its transport carries no removals, or
+        # the other side has nothing of ours to remove or refuses on purpose;
+        # +failed+ or +succeeded+ otherwise. Raises
+        # WarpEngine::Feeds::Sync::Transport::Unreachable (after logging it).
+        def push_removal: (Peer peer, name: String, ?version: String?, ?event: Event?, ?attempt: Integer) -> Result
+
+        private
+
+        def removal_skip_reason: (Peer peer) -> String?
+
+        def images_skip_reason: (Peer peer) -> String?
+
+        def follow_with_images: (Catalog::Release release, Peer peer, Transport transport) -> void
+
+        def skip_reason: (Catalog::Release release, Peer peer) -> String?
+
+        def run: (Catalog::Release release, Peer peer, Event? event, bool skip_existing) -> Result
+
+        def present_reason: (Transport transport, Package package) -> String?
+
+        def finish: (Event? event, Peer peer, status: String, ?code: Integer | String | nil, ?message: String?) -> Result
+      end
+    end
+  end
+end

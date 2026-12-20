@@ -1,0 +1,41 @@
+module WarpEngine
+  # The platforms the engine ships, each declared once with the Platform::Builder
+  # DSL: its kinds (what a publish accepts, what the pipeline builds), where its
+  # metadata comes from and which CI-neutral template builds it
+  # (<tt>app/modules/ci/lib/platforms/<template>.yaml.erb</tt>), and the
+  # runtimes its releases play in on the web (WarpEngine::Platform::Runtime).
+  class Platform
+    # One machine of COMMODORE_MACHINES: its label, libretro core and core
+    # name, graphics profile, toolchains and the core options of the web player.
+    type commodore_machine = { label: String, core: String, core_name: String, graphics: Symbol, builds: Array[String], core_options: Hash[String, String] }
+
+    # The keys the web player of a Commodore machine plays its joystick with
+    # (<tt>KeyboardEvent.code</tt> values): the arrows and Space, F9 switching
+    # between the joystick and the machine's keyboard. The joystick is on at
+    # the start for a software of the +categories+, the keyboard for the rest.
+    COMMODORE_JOYSTICK: Hash[String, String | Array[String]]
+
+    # The controls help of the Commodore machines beside the joystick rows
+    # the EmulatorJS runtime generates.
+    COMMODORE_CONTROLS: Array[Runtime::Controls::row]
+
+    # The controls help of DOS in EmulatorJS.
+    DOS_CONTROLS: Array[Runtime::Controls::row]
+
+    # The controls help of the TIC-80 player: the keyboard plays the first
+    # gamepad (by key position), gamepads play the four players.
+    TIC80_CONTROLS: Array[Runtime::Controls::row]
+
+    # The Commodore machines, built by one template: the label, the libretro
+    # core and its name, the graphics profile, the toolchains and the core
+    # options the web player starts the core with. The C16 is the Plus/4's
+    # TED machine with 16 KB, so it runs on the same core, set to the C16.
+    COMMODORE_MACHINES: Hash[Symbol, commodore_machine]
+
+    # The names of the platforms the engine ships.
+    BUILTIN: Array[String]
+
+    # The builtin platform names; see Platform.names for the full list.
+    NAMES: Array[String]
+  end
+end

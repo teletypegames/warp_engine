@@ -1,0 +1,105 @@
+module WarpEngine
+  module Publish
+    # Starts a new software in one step, the way a developer tool asks for it:
+    # an empty repository on the SCM (WarpEngine.scm), CI for it
+    # (WarpEngine.ci), a draft WarpEngine::Catalog::Software owned by the caller with a
+    # +Repository+ link, an ApplicationToken with the +update+ and +upload+
+    # scopes written into the repository's secret, and the
+    # <tt>warp_engine.scaffold</tt> notification for the host's own
+    # integrations. The project files are the tool's business: it pushes them
+    # into the repository.
+    #
+    # An owner is any record (the host's user, an organisation): it is stored
+    # by class name and id.
+    class ScaffoldService
+      @scm: Object & Ci::Scm::_Adapter
+
+      @ci: Object & Ci::_Adapter
+
+      # The name of the notification sent after a scaffold; its payload holds
+      # +software+, +repo+ (the WarpEngine::Ci::Scm::Repo) and +ci_repository+.
+      NOTIFICATION: String
+
+      # The form of a new software name: lower-case letters, digits and dashes,
+      # as a repository name and an upload name take it.
+      NAME_FORMAT: Regexp
+
+      # The status a new software starts with.
+      STATUS: String
+
+      # Raised when the scaffold cannot be done: an invalid or taken name, an
+      # unknown platform, no SCM.
+      class Error < WarpEngine::Error
+      end
+
+      # What a scaffold made: the +software+, the SCM +repo+, the +ci_repository+
+      # (or +nil+ without CI) and +warnings+, the steps that did not go through
+      # but left the rest usable.
+      class Result < Data
+        # The software.
+        attr_reader software: Catalog::Software
+
+        # The SCM repository.
+        attr_reader repo: Ci::Scm::Repo
+
+        # The CI repository, or +nil+ without CI.
+        attr_reader ci_repository: Ci::Repository?
+
+        # The steps that did not go through.
+        attr_reader warnings: Array[String]
+
+        def self.new: (software: Catalog::Software, repo: Ci::Scm::Repo, ci_repository: Ci::Repository?, warnings: Array[String]) -> instance
+                    | (Catalog::Software software, Ci::Scm::Repo repo, Ci::Repository? ci_repository, Array[String] warnings) -> instance
+
+        def initialize: (software: Catalog::Software, repo: Ci::Scm::Repo, ci_repository: Ci::Repository?, warnings: Array[String]) -> void
+      end
+
+      # [scm] the SCM adapter (default: WarpEngine.scm)
+      # [ci]    the CI adapter (default: WarpEngine.ci)
+      def initialize: (?scm: Object & Ci::Scm::_Adapter, ?ci: Object & Ci::_Adapter) -> void
+
+      # Scaffolds the software +name+.
+      #
+      # [name]        the software and repository name (NAME_FORMAT)
+      # [title]       the catalog title
+      # [platform]    a WarpEngine::Platform name
+      # [app]         the platform variant (+cli+, +gui+), or +nil+ for the
+      #               default one
+      # [owner]       the record owning the software and the CI token
+      # [category]    a category key, or +nil+
+      # [description] the repository and catalog description, or +nil+
+      # [fork_of]     for a fork, its parent: a Hash with +engine+, +name+ and
+      #               optional +version+ and +repo+ (WarpEngine::Feeds::Forks), or +nil+
+      #               (untyped: a Hash or the request's parameters)
+      # [license]     the license, or +nil+
+      #
+      # The repository becomes the software's WarpEngine::Catalog::SoftwareSource. Returns a Result. Raises Error before anything is created when the name,
+      # the platform or the SCM does not do; raises WarpEngine::Ci::Scm::Error
+      # when the SCM refuses the repository.
+      def scaffold: (name: String, title: String, platform: String, owner: ActiveRecord::Base, ?app: String?, ?category: String?,
+                     ?description: String?, ?fork_of: untyped, ?license: String?) -> Result
+
+      # Gives the existing +software+ its repository and CI, the way #scaffold
+      # does for a new one: the SCM's repository of its name (made when there
+      # is none), the software's source, CI for it and, the first time, a CI
+      # token for +owner+ in the repository's secret. Running it again changes
+      # nothing that is there.
+      #
+      # Returns a Result. Raises Error without an SCM and WarpEngine::Ci::Scm::Error
+      # when the SCM refuses.
+      def connect: (software: Catalog::Software, owner: ActiveRecord::Base) -> Result
+
+      private
+
+      def source_url: (Ci::Scm::Repo repo) -> String?
+
+      def fork_attributes: (untyped fork_of) -> Hash[Symbol, untyped]
+
+      def check!: (String name, String title, String platform, String? app) -> void
+
+      def connect_ci: (Ci::Scm::Repo repo, Catalog::Software software, ActiveRecord::Base owner, Array[String] warnings) -> Ci::Repository?
+
+      def provision_token: (Ci::Repository repository, Catalog::Software software, ActiveRecord::Base owner, Array[String] warnings) -> void
+    end
+  end
+end

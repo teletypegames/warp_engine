@@ -7,7 +7,7 @@ module WarpEngine
       # One problem: the +field+ it is about (a metadata key, +version+ or
       # +kinds+), the +message+ and its +level+ (+error+: the publish would fail
       # or lose data; +warning+: it would succeed, but not as meant).
-      Problem = ::Data.define(:field, :message, :level) do
+      class Problem < ::Data.define(:field, :message, :level)
         # Returns the problem as a Hash with String keys.
         def to_h = { "field" => field, "message" => message, "level" => level }
       end
@@ -114,7 +114,7 @@ module WarpEngine
           return web["runtime"].present? ? [ Problem.new(field: "web", message: message, level: "error") ] : []
         end
 
-        params = web["params"].is_a?(Hash) ? web["params"] : {}
+        params = web["params"].is_a?(Hash) ? web["params"] : {} #: Hash[untyped, untyped]
         definition = binding.runtime_object&.definition
         return [] if definition.nil?
 

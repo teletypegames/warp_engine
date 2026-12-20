@@ -1,0 +1,34 @@
+module WarpEngine
+  module Catalog
+    # One recorded download of a file: its +file_path+, the +release+ it
+    # belongs to when known, the caller's IP address, user agent and referer,
+    # and for a download through a feed the feed's key and the caller's
+    # <tt>Client-Id</tt>. Soft-deletable.
+    class Download < ApplicationRecord
+      include SoftDeletable
+
+      # Returns the relation of the kept downloads (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted downloads (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted record matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> Download
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept downloads.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted downloads.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept downloads.
+        def kept: () -> Download::ActiveRecord_Relation
+      end
+    end
+  end
+end

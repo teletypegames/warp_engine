@@ -1,0 +1,10 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of a WarpEngine::Catalog::SoftwareSource: id, software id, URL,
+    # ref, the source check (+public+, +verifiedAt+, +verifyError+) and
+    # timestamps.
+    class SoftwareSourceAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

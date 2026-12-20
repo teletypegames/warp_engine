@@ -8,7 +8,7 @@ module WarpEngine
       # software has none), its WarpEngine::Platform (+nil+ when unknown), the
       # +expected+, +optional+ and +present+ asset kinds, and +ci_kinds+, the kinds
       # the CI adapter builds for the platform (+nil+ when it does not say).
-      Row = Struct.new(:software, :release, :platform, :expected, :optional, :present, :ci_kinds, keyword_init: true) do
+      class Row < Struct.new(:software, :release, :platform, :expected, :optional, :present, :ci_kinds, keyword_init: true)
         # The expected kinds that are neither present nor optional.
         def missing = expected - present - optional.to_a
 
@@ -93,7 +93,7 @@ module WarpEngine
           unexpected:           counted.sum { |row| row.unexpected.size },
           incomplete_softwares: missing_rows.map { |row| row.software.id }.uniq.size,
           without_release:      rows.count { |row| !row.released? },
-          unknown_platform:     rows.count(&:unknown_platform?)
+          unknown_platform:     rows.count(&:unknown_platform?) # steep:ignore BlockTypeMismatch
         }
       end
 
@@ -115,6 +115,7 @@ module WarpEngine
       end
 
       def row(software, release, expected)
+        platform = software.platform #: String
         Row.new(
           software: software,
           release:  release,
@@ -122,19 +123,19 @@ module WarpEngine
           expected: expected,
           optional: Platform.for(software)&.optional_kinds || [],
           present:  release ? release.release_assets.map(&:kind).uniq : [],
-          ci_kinds: ci_kinds(software.platform, software.try(:app))
+          ci_kinds: ci_kinds(platform, software.try(:app))
         )
       end
 
       def ci_kinds(platform, app)
-        @ci_kinds ||= {}
-        key = [ platform, app ]
-        return @ci_kinds[key] if @ci_kinds.key?(key)
+        cache = @ci_kinds ||= {} #: Hash[[String, untyped], Array[String]?]
+        key = [ platform, app ] #: [String, untyped]
+        return cache[key] if cache.key?(key)
 
         ci = WarpEngine.ci
-        return @ci_kinds[key] = nil unless ci.respond_to?(:built_kinds)
+        return cache[key] = nil unless ci.respond_to?(:built_kinds)
 
-        @ci_kinds[key] = app.present? ? ci.built_kinds(platform, app: app) : ci.built_kinds(platform)
+        cache[key] = app.present? ? ci.built_kinds(platform, app: app) : ci.built_kinds(platform)
       end
 
       def expected_kinds(software)

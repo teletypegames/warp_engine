@@ -1,0 +1,524 @@
+# resolve-type-names: false
+
+module ::WarpEngine
+  module ::WarpEngine::Catalog
+    class ::WarpEngine::Catalog::ReleaseAsset < ::WarpEngine::ApplicationRecord
+      extend ::ActiveRecord::Base::ClassMethods[::WarpEngine::Catalog::ReleaseAsset, ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation, ::Integer]
+
+      module ::WarpEngine::Catalog::ReleaseAsset::GeneratedAttributeMethods
+        def id: () -> ::Integer
+
+        def id=: (::Integer) -> ::Integer
+
+        def id?: () -> bool
+
+        def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def id_will_change!: () -> void
+
+        def id_was: () -> ::Integer?
+
+        def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_previous_change: () -> ::Array[::Integer?]?
+
+        def id_previously_was: () -> ::Integer?
+
+        def id_before_last_save: () -> ::Integer?
+
+        def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def id_in_database: () -> ::Integer?
+
+        def saved_change_to_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_id!: () -> void
+
+        def clear_id_change: () -> void
+
+        def id_before_type_cast: () -> ::Integer
+
+        def id_for_database: () -> ::Integer
+
+        def created_at: () -> ::ActiveSupport::TimeWithZone
+
+        def created_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+        def created_at?: () -> bool
+
+        def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def created_at_will_change!: () -> void
+
+        def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_created_at!: () -> void
+
+        def clear_created_at_change: () -> void
+
+        def created_at_before_type_cast: () -> ::Time
+
+        def created_at_for_database: () -> ::Time
+
+        def deleted_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def deleted_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def deleted_at?: () -> bool
+
+        def deleted_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def deleted_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def deleted_at_will_change!: () -> void
+
+        def deleted_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def deleted_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def deleted_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def deleted_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def deleted_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def deleted_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def deleted_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_deleted_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_deleted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_deleted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_deleted_at!: () -> void
+
+        def clear_deleted_at_change: () -> void
+
+        def deleted_at_before_type_cast: () -> ::Time?
+
+        def deleted_at_for_database: () -> ::Time?
+
+        def kind: () -> ::String
+
+        def kind=: (::String | ::Symbol) -> ::String
+
+        def kind?: () -> bool
+
+        def kind_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def kind_change: () -> [ ::String?, ::String? ]
+
+        def kind_will_change!: () -> void
+
+        def kind_was: () -> ::String?
+
+        def kind_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def kind_previous_change: () -> ::Array[::String?]?
+
+        def kind_previously_was: () -> ::String?
+
+        def kind_before_last_save: () -> ::String?
+
+        def kind_change_to_be_saved: () -> ::Array[::String?]?
+
+        def kind_in_database: () -> ::String?
+
+        def saved_change_to_kind: () -> ::Array[::String?]?
+
+        def saved_change_to_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_kind!: () -> void
+
+        def clear_kind_change: () -> void
+
+        def kind_before_type_cast: () -> ::String
+
+        def kind_for_database: () -> ::String
+
+        def path: () -> ::String
+
+        def path=: (::String) -> ::String
+
+        def path?: () -> bool
+
+        def path_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def path_change: () -> [ ::String?, ::String? ]
+
+        def path_will_change!: () -> void
+
+        def path_was: () -> ::String?
+
+        def path_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def path_previous_change: () -> ::Array[::String?]?
+
+        def path_previously_was: () -> ::String?
+
+        def path_before_last_save: () -> ::String?
+
+        def path_change_to_be_saved: () -> ::Array[::String?]?
+
+        def path_in_database: () -> ::String?
+
+        def saved_change_to_path: () -> ::Array[::String?]?
+
+        def saved_change_to_path?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_path?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_path!: () -> void
+
+        def clear_path_change: () -> void
+
+        def path_before_type_cast: () -> ::String
+
+        def path_for_database: () -> ::String
+
+        def release_id: () -> ::Integer
+
+        def release_id=: (::Integer) -> ::Integer
+
+        def release_id?: () -> bool
+
+        def release_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def release_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def release_id_will_change!: () -> void
+
+        def release_id_was: () -> ::Integer?
+
+        def release_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def release_id_previous_change: () -> ::Array[::Integer?]?
+
+        def release_id_previously_was: () -> ::Integer?
+
+        def release_id_before_last_save: () -> ::Integer?
+
+        def release_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def release_id_in_database: () -> ::Integer?
+
+        def saved_change_to_release_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_release_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_release_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_release_id!: () -> void
+
+        def clear_release_id_change: () -> void
+
+        def release_id_before_type_cast: () -> ::Integer
+
+        def release_id_for_database: () -> ::Integer
+
+        def updated_at: () -> ::ActiveSupport::TimeWithZone
+
+        def updated_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+        def updated_at?: () -> bool
+
+        def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def updated_at_will_change!: () -> void
+
+        def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_updated_at!: () -> void
+
+        def clear_updated_at_change: () -> void
+
+        def updated_at_before_type_cast: () -> ::Time
+
+        def updated_at_for_database: () -> ::Time
+      end
+      include ::WarpEngine::Catalog::ReleaseAsset::GeneratedAttributeMethods
+      module ::WarpEngine::Catalog::ReleaseAsset::GeneratedAliasAttributeMethods
+        include ::WarpEngine::Catalog::ReleaseAsset::GeneratedAttributeMethods
+
+        alias id_value id
+
+        alias id_value= id=
+
+        alias id_value? id?
+
+        alias id_value_changed? id_changed?
+
+        alias id_value_change id_change
+
+        alias id_value_will_change! id_will_change!
+
+        alias id_value_was id_was
+
+        alias id_value_previously_changed? id_previously_changed?
+
+        alias id_value_previous_change id_previous_change
+
+        alias id_value_previously_was id_previously_was
+
+        alias id_value_before_last_save id_before_last_save
+
+        alias id_value_change_to_be_saved id_change_to_be_saved
+
+        alias id_value_in_database id_in_database
+
+        alias saved_change_to_id_value saved_change_to_id
+
+        alias saved_change_to_id_value? saved_change_to_id?
+
+        alias will_save_change_to_id_value? will_save_change_to_id?
+
+        alias restore_id_value! restore_id!
+
+        alias clear_id_value_change clear_id_change
+
+        alias id_value_before_type_cast id_before_type_cast
+
+        alias id_value_for_database id_for_database
+      end
+      include ::WarpEngine::Catalog::ReleaseAsset::GeneratedAliasAttributeMethods
+
+      def release: () -> ::WarpEngine::Catalog::Release
+      def release=: (::WarpEngine::Catalog::Release?) -> ::WarpEngine::Catalog::Release?
+      def reload_release: () -> ::WarpEngine::Catalog::Release?
+      def build_release: (?untyped) -> ::WarpEngine::Catalog::Release
+      def create_release: (?untyped) -> ::WarpEngine::Catalog::Release
+      def create_release!: (?untyped) -> ::WarpEngine::Catalog::Release
+
+      module ::WarpEngine::Catalog::ReleaseAsset::GeneratedAssociationMethods
+      end
+      include ::WarpEngine::Catalog::ReleaseAsset::GeneratedAssociationMethods
+
+      def package!: () -> bool
+      def package?: () -> bool
+      def source!: () -> bool
+      def source?: () -> bool
+      def html!: () -> bool
+      def html?: () -> bool
+      def docs!: () -> bool
+      def docs?: () -> bool
+      def win_x86!: () -> bool
+      def win_x86?: () -> bool
+      def win_x64!: () -> bool
+      def win_x64?: () -> bool
+      def linux_x86!: () -> bool
+      def linux_x86?: () -> bool
+      def linux_x64!: () -> bool
+      def linux_x64?: () -> bool
+      def linux_arm64!: () -> bool
+      def linux_arm64?: () -> bool
+      def mac_x64!: () -> bool
+      def mac_x64?: () -> bool
+      def mac_arm64!: () -> bool
+      def mac_arm64?: () -> bool
+      def mac_universal!: () -> bool
+      def mac_universal?: () -> bool
+      def cli_win_x64!: () -> bool
+      def cli_win_x64?: () -> bool
+      def cli_linux_x64!: () -> bool
+      def cli_linux_x64?: () -> bool
+      def cli_linux_arm64!: () -> bool
+      def cli_linux_arm64?: () -> bool
+      def cli_mac_x64!: () -> bool
+      def cli_mac_x64?: () -> bool
+      def cli_mac_arm64!: () -> bool
+      def cli_mac_arm64?: () -> bool
+      def self.kinds: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+      def self.package: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_package: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.source: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_source: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.html: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_html: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.docs: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_docs: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.win_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_win_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.linux_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_linux_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.mac_universal: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_mac_universal: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.cli_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_cli_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.cli_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_cli_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.cli_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_cli_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.cli_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_cli_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.cli_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      def self.not_cli_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+      module ::WarpEngine::Catalog::ReleaseAsset::GeneratedRelationMethods
+        def kinds: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+
+        def package: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_package: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def source: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_source: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def html: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_html: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def docs: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_docs: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def win_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_win_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def linux_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_linux_x86: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def mac_universal: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_mac_universal: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def cli_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_cli_win_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def cli_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_cli_linux_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def cli_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_cli_linux_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def cli_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_cli_mac_x64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def cli_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+
+        def not_cli_mac_arm64: () -> ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation
+      end
+
+      class ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Relation < ::ActiveRecord::Relation
+        include ::Enumerable[::WarpEngine::Catalog::ReleaseAsset]
+        include ::WarpEngine::Catalog::ReleaseAsset::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Catalog::ReleaseAsset, ::Integer]
+      end
+
+      class ::WarpEngine::Catalog::ReleaseAsset::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+        include ::Enumerable[::WarpEngine::Catalog::ReleaseAsset]
+        include ::WarpEngine::Catalog::ReleaseAsset::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Catalog::ReleaseAsset, ::Integer]
+
+        def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::ReleaseAsset
+                 | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+        def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::ReleaseAsset
+                  | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+        def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Catalog::ReleaseAsset
+                   | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+        def reload: () -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+
+        def replace: (::Array[::WarpEngine::Catalog::ReleaseAsset]) -> void
+        def delete: (*::WarpEngine::Catalog::ReleaseAsset | ::Integer) -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+        def destroy: (*::WarpEngine::Catalog::ReleaseAsset | ::Integer) -> ::Array[::WarpEngine::Catalog::ReleaseAsset]
+        def <<: (*::WarpEngine::Catalog::ReleaseAsset | ::Array[::WarpEngine::Catalog::ReleaseAsset]) -> self
+        def prepend: (*::WarpEngine::Catalog::ReleaseAsset | ::Array[::WarpEngine::Catalog::ReleaseAsset]) -> self
+      end
+    end
+  end
+end
+
+module ::WarpEngine::Catalog
+end
+class ::WarpEngine::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::WarpEngine::Catalog::Release < ::WarpEngine::ApplicationRecord
+end
+module ::WarpEngine
+end

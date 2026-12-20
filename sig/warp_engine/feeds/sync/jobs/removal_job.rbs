@@ -1,0 +1,18 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Background job that asks one sync peer to remove a release, or a whole
+      # software, it got from this engine, through
+      # WarpEngine::Feeds::Sync::PushService#push_removal. Queued by
+      # WarpEngine::Feeds::Sync::SyncService#dispatch_removal after a soft delete; a peer that
+      # does not answer is tried again like WarpEngine::Feeds::Sync::PushJob.
+      class RemovalJob < ApplicationJob
+        # Asks the peer +sync_peer_id+ to remove the release +version+ of the
+        # software +name+ (the software when +version+ is +nil+), logging on the
+        # WarpEngine::Feeds::Sync::Event +event_id+ (when the events are on). A peer gone
+        # in the meantime marks the event +skipped+.
+        def perform: (Integer sync_peer_id, String name, ?String? version, ?Integer? event_id) -> (PushService::Result | bool | nil)
+      end
+    end
+  end
+end

@@ -31,6 +31,10 @@ module WarpEngine
 
       TYPES.each do |type|
         define_method(type) do |*names, null: false, enum: nil, **extra|
+          # @type self: SchemaDSL
+          # @type var null: bool
+          # @type var enum: Array[untyped]?
+          # @type var extra: Hash[Symbol, untyped]
           raise ArgumentError, "#{type} needs a property name" if names.empty?
 
           names.each { |name| property(name, type, null: null, enum: enum, **extra) }

@@ -23,15 +23,12 @@ module WarpEngine
       # The +catalog_url+ an Entry must have: an absolute http or https address.
       URL = %r{\Ahttps?://\S+\z}
 
-      # steep:ignore:start
-
       # One registry record: the display +name+ of a store and the +catalog_url+
       # of the WarpEngine catalog it serves.
-      Entry = ::Data.define(:name, :catalog_url) do
+      class Entry < ::Data.define(:name, :catalog_url)
         # Returns the record as the API serves it: <tt>{ name:, catalogUrl: }</tt>.
         def as_json(*) = { name: name, catalogUrl: catalog_url }
       end
-      # steep:ignore:end
 
       # The default registry: this catalog and nothing else.
       class Own

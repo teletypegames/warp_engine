@@ -46,9 +46,11 @@ module WarpEngine
             next [ "controls row #{index + 1} must be an object" ] unless entry.respond_to?(:to_h) && !entry.is_a?(Array)
 
             entry = entry.to_h.transform_keys(&:to_s)
+            # @type var problems: Array[String]
             problems = entry["action"].to_s.strip.empty? ? [ "controls row #{index + 1} has no action" ] : []
-            problems + Array(entry["keys"]).map(&:to_s).reject { |key| key_known?(key) }
-                                           .map { |key| "controls row #{index + 1}: #{key} is not a KeyboardEvent.code" }
+            keys = entry["keys"] #: Array[untyped] | String | nil
+            problems + Array(keys).map(&:to_s).reject { |key| key_known?(key) }
+                                  .map { |key| "controls row #{index + 1}: #{key} is not a KeyboardEvent.code" }
           end
         end
 

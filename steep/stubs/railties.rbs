@@ -1,0 +1,12 @@
+# What the railties collection leaves out: the class-level macros and
+# readers of Rails::Railtie and Rails::Engine (delegated to the instance).
+
+class Rails::Railtie
+  extend Rails::Initializable::ClassMethods
+end
+
+class Rails::Engine
+  def self.paths: () -> Rails::Paths::Root
+
+  def self.root: () -> Pathname
+end

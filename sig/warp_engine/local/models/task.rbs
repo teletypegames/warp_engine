@@ -1,0 +1,22 @@
+module WarpEngine
+  module Local
+    # A long task on the local providers (table +local_tasks+), run by
+    # WarpEngine::Local::TaskJob: its +kind+ (one of KINDS), its +target+ (a
+    # provider key or a software id), its +state+ (one of STATES), the +steps+
+    # it went through (a list of <tt>{ "at", "text" }</tt>), its +result+ and
+    # the +error+ it stopped at.
+    class Task < ApplicationRecord
+      # What a task does.
+      KINDS: Array[String]
+
+      # The states, in the order a task passes them.
+      STATES: Array[String]
+
+      # Logs the step +text+ and returns it.
+      def step!: [T < _ToS] (T text) -> T
+
+      # Returns +true+ once it succeeded or failed.
+      def finished?: () -> bool
+    end
+  end
+end

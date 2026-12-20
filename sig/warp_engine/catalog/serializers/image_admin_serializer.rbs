@@ -1,0 +1,10 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of an image of the host's library (WarpEngine::Catalog::Images):
+    # id, name (its label), content type, URL, whether its file is there, how
+    # many softwares show it, and timestamps.
+    class ImageAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

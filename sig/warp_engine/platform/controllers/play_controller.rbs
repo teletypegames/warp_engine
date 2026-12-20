@@ -1,0 +1,41 @@
+module WarpEngine
+  class Platform
+    # Serves the web player page of a release: the page template of the
+    # runtime the release plays in, filled with the release's payload and the
+    # binding's parameters (see WarpEngine::Platform::PlayService).
+    class PlayController < ApiController
+      # The headers that make a page cross-origin isolated, for a binding that
+      # needs +SharedArrayBuffer+.
+      ISOLATION_HEADERS: Hash[String, String]
+
+      # <tt>GET /play/:name/:version(/:binding)</tt>.
+      #
+      # Renders the runtime's page as HTML, with the cross-origin isolation
+      # headers when the binding needs them. Responds 404 when
+      # WarpEngine::Platform::PlayService finds nothing to play and 403 when the access
+      # policy refuses the payload.
+      def show: () -> void
+
+      # <tt>GET /play-preview/:platform(/:binding)</tt>.
+      #
+      # Renders the runtime's page around a developer's local build, so it
+      # plays in the runtime its release would. The page does not fetch the
+      # build: it posts +warpengine.ready+ to its parent and plays the file
+      # posted back to it, by its parent or by a script of its own (<tt>{ type:
+      # "warpengine.payload", name, data }</tt>). A developer's tool serves the
+      # page with the build itself (the WarpEngine Toolbox does). Responds 400
+      # when +payload+ is not +message+ or +params+ is not JSON, and 404 when
+      # WarpEngine::Platform::PlayService#preview finds nothing to play in.
+      def preview: () -> void
+
+      private
+
+      def preview_values: (PlayService::Preview page) -> Hash[String, untyped]
+
+      def values: (PlayService::Page page) -> Hash[String, untyped]
+
+      # The engine's route helper of <tt>/file/*path</tt>.
+      def file_path: (path: String) -> String
+    end
+  end
+end

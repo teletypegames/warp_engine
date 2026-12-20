@@ -1,0 +1,56 @@
+module WarpEngine
+  module Ci
+    # A CI repository the engine tracks (table +ci_repositories+), mirrored from the
+    # CI server by WarpEngine::Ci::RepositorySyncService. Identified by the CI's
+    # repository id (+woodpecker_repo_id+, also #remote_repo_id), with the
+    # repository owner and name, its +platform+ (a WarpEngine::Platform name or
+    # UNKNOWN_PLATFORM), whether it is +active+, and the last run's status and
+    # time. It may be linked to the WarpEngine::Catalog::Software it builds; a software
+    # belongs to one repository at most, so linking it takes it from the others.
+    # Scopes: +active+ (kept and active) and +by_remote_repo_id+. Soft-deletable.
+    class Repository < ApplicationRecord
+      @software_taken_from: Array[String]?
+
+      # Platform value of a repository whose platform could not be determined.
+      UNKNOWN_PLATFORM: String
+
+      include SoftDeletable
+
+      # The kept (not soft-deleted) repositories (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # The soft-deleted repositories (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # The soft-deleted repository matching +keys+ restored in memory, or a
+      # new one (WarpEngine::SoftDeletable::ClassMethods#revive).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> Repository
+
+      # The scopes WarpEngine::SoftDeletable adds, on relations too.
+      module GeneratedRelationMethods
+        # The kept (not soft-deleted) repositories.
+        def kept: () -> ActiveRecord_Relation
+
+        # The soft-deleted repositories.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      # Full names of the repositories the last save took the software from; empty
+      # or +nil+ when it took none.
+      attr_reader software_taken_from: Array[String]?
+
+      # Returns <tt>owner/name</tt> of the repository.
+      def full_name: () -> ::String
+
+      # Returns the CI's repository id.
+      def remote_repo_id: () -> Integer
+
+      # Sets the CI's repository id.
+      def remote_repo_id=: (Integer value) -> Integer
+
+      private
+
+      def claim_software_from_other_repositories: () -> Integer?
+    end
+  end
+end

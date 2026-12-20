@@ -17,4 +17,5 @@ group :development, :test do
   gem "mcp", "~> 1.6"
   gem "regexp_parser", "< 2.13"
   gem "steep", "2.0.0", require: false
+  gem "rbs_rails", "0.13.1", require: false
 end

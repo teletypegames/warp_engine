@@ -1,0 +1,26 @@
+module WarpEngine
+  class Platform
+    # Reads the folder of a +dos+ program on a +folders+ directory from the
+    # <tt>dos</tt> block of its release metadata:
+    #
+    #   "dos": { "folder": "WEDOS", "win32_folder": "WEDOSW", "settings": ["WEDOS.CFG"],
+    #            "store_name": "WEDOS", "store_description": "..." }
+    #
+    # The +package+ kind takes the plain keys, +win_x86+ the <tt>win32_</tt> ones.
+    module DosFolder
+      # A folder spec: the folder, the settings files kept on update, the
+      # store name and description and the INFO.INI platform. The settings
+      # come from the metadata as they are.
+      type folder_spec = { folder: String, settings: Array[untyped], name: String, description: String, platform: String }
+
+      # The key prefix and the INFO.INI platform of each kind.
+      TARGETS: Hash[String, [String, String]]
+
+      # Returns the folder spec (+folder+, +settings+, +name+, +description+,
+      # +platform+) of asset +kind+ in +metadata+, or +nil+ when the metadata
+      # names no folder for it.
+      # +metadata+ is the release metadata, JSON of any shape.
+      def self.call: (untyped metadata, String | Symbol kind) -> folder_spec?
+    end
+  end
+end

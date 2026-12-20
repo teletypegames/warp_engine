@@ -11,14 +11,14 @@ module WarpEngine
     class MetadataComposer
       # What #compose answers: the outgoing +data+, the +mapped+ and +own+
       # values it came from, and the schema's +problems+ with it.
-      Result = ::Data.define(:data, :mapped, :own, :problems) do
+      class Result < ::Data.define(:data, :mapped, :own, :problems)
         # Returns +true+ when the schema has nothing against the data.
         def complete? = problems.empty?
       end
 
       # What a mapping block without a source gets: the +software+, the
       # +release+ (or +nil+) and the +feed+.
-      Context = ::Data.define(:software, :release, :feed) do
+      class Context < ::Data.define(:software, :release, :feed)
         # Returns the value key of the software's tag +key+ (builtin ones too), or +nil+.
         def tag(key) = software.tags(builtin: true)[key.to_s]
 
@@ -26,7 +26,10 @@ module WarpEngine
         # feed's (Publishing#catalog_url), else the site URL's
         # <tt>/catalog/NAME</tt>, or +nil+ without a site URL.
         def catalog_url
-          return feed.catalog_url(software) if feed.respond_to?(:catalog_url)
+          if feed.respond_to?(:catalog_url)
+            publishing = feed #: Base & Publishing
+            return publishing.catalog_url(software)
+          end
 
           site = WarpEngine.config.site_url.to_s.chomp("/")
           site.empty? ? nil : "#{site}/catalog/#{software.name}"
@@ -62,17 +65,23 @@ module WarpEngine
       private
 
       def mapped_values(schema, context)
-        schema.mappings.each_with_object({}) do |mapping, result|
+        values = {} #: MetadataSchema::data
+        schema.mappings.each_with_object(values) do |mapping, result|
           value = mapped_value(mapping, context)
           result[mapping.name] = value unless value.nil?
         end
       end
 
       def mapped_value(mapping, context)
-        return mapping.block.call(context) if mapping.source.nil?
+        block = mapping.block
+        source = mapping.source
+        if source.nil?
+          callable = block #: MetadataSchema::mapping_block
+          return callable.call(context)
+        end
 
-        value = source_value(mapping.source, context)
-        mapping.block ? mapping.block.call(value) : value
+        value = source_value(source, context)
+        block ? block.call(value) : value
       end
 
       def source_value(source, context)

@@ -1,0 +1,161 @@
+module WarpEngine
+  module Admin
+    # Describes the engine as it runs, for the SysInfo admin page: the host's
+    # configuration and what follows from it, as a tree of WarpEngine::Admin::SysInfoNode objects that
+    # each carry a status, plus a few catalog numbers. It is computed on every
+    # call, so it shows the running state, not a copy of the initializer.
+    # Secrets are never shown, only whether they are set.
+    #
+    # The statuses, worst first: +error+ (needs fixing), +warn+ (works, with a
+    # catch), +ok+, +info+ (a plain fact) and +off+ (switched off on purpose).
+    # A branch takes the worst status below it.
+    #
+    # Live checks call the CI server (CI adapter +ping+); the page turns them
+    # off per view, the host for good with <tt>sys_info_live_checks false</tt>.
+    #
+    #   info = WarpEngine::Admin::SysInfoService.new(live: false)
+    #   info.tree.each { |group| puts "#{group.label}: #{group.rolled_status}" }
+    class SysInfoService
+      # A point in time as Rails hands it out (Time.current, a datetime column, File.mtime).
+      type time = ::ActiveSupport::TimeWithZone | ::Time
+
+      @live: bool
+
+      @checked_at: time
+
+      @tree: ::Array[SysInfoNode]
+
+      @stats: ::Array[SysInfoStat]
+
+      # The statuses, worst first.
+      STATUSES: ::Array[::String]
+
+      # The weight of each status when a branch takes the worst below it.
+      RANK: ::Hash[::String, ::Integer]
+
+      # [live] whether to run the live checks; they run only when the host has
+      #        not turned them off (WarpEngine::Configuration#sys_info_live_checks)
+      def initialize: (?live: bool) -> void
+
+      # Returns +true+ when the live checks run for this page.
+      def live?: () -> bool
+
+      # Returns the time the checks ran.
+      attr_reader checked_at: time
+
+      # Returns +true+ when the host allows live checks and there is a CI
+      # server to ask.
+      def live_available?: () -> bool
+
+      # Returns the groups of the tree, in page order: each a Node with an
+      # +icon+, an +intro+ and its settings as children.
+      def tree: () -> ::Array[SysInfoNode]
+
+      # Returns how many leaves of the tree have each status, as a Hash of
+      # status to count with every status present.
+      def counts: () -> ::Hash[::String, ::Integer]
+
+      # Returns the catalog numbers, as WarpEngine::Admin::SysInfoStat objects: softwares by status,
+      # releases, downloads, feeds and installed runtimes.
+      def stats: () -> ::Array[SysInfoStat]
+
+      private
+
+      def config: () -> Configuration
+
+      def node: (::String key, ::String label, ?::_ToS value, ?status: ::String?, ?chips: ::Array[::String?]?, ?hint: ::String?,
+                 ?mono: bool?, ?children: ::Array[SysInfoNode]?, ?links: ::Array[SysInfoNode::link]?) -> SysInfoNode
+
+      def group: (::String key, ::String label, icon: ::Symbol, intro: ::String, children: ::Array[SysInfoNode]) -> SysInfoNode
+
+      def list: (untyped values) -> ::Array[::String]
+
+      def titles: (::Integer count) -> ::String
+
+      def size: (::Integer bytes) -> ::String
+
+      def duration: (::_ToI seconds) -> ::String
+
+      def ago: (time time) -> ::String
+
+      def adapter_class: (::Object object, ::Module default_class) -> [::String, ::String?]
+
+      def engine: () -> SysInfoNode
+
+      def site_url: () -> SysInfoNode
+
+      def file_container: () -> SysInfoNode
+
+      def not_counted: () -> SysInfoNode
+
+      def publishing: () -> SysInfoNode
+
+      def adapters: () -> SysInfoNode
+
+      def store_registry: () -> SysInfoNode
+
+      def identity: () -> SysInfoNode
+
+      def ci: () -> SysInfoNode
+
+      def connection: (Ci::_Adapter adapter) -> SysInfoNode
+
+      def live_check: (Ci::_Adapter adapter) -> SysInfoNode
+
+      def platforms: () -> SysInfoNode
+
+      def platform_web: (Platform platform) -> SysInfoNode
+
+      def runtimes: () -> SysInfoNode
+
+      def runtime_node: (Platform::Runtime runtime, ::Array[Platform::RuntimeVersion] installed) -> SysInfoNode
+
+      def runtime_version_node: (::String key, Platform::Runtime runtime, ::Array[Platform::RuntimeVersion] installed,
+                                 Platform::RuntimeVersion? current) -> SysInfoNode
+
+      def runtime_components_node: (::String key, Platform::Runtime runtime, Platform::RuntimeVersion? current) -> SysInfoNode
+
+      def runtime_verify_node: (::String key, ::Array[Platform::RuntimeVersion] installed) -> SysInfoNode
+
+      def feeds: () -> SysInfoNode
+
+      def feed_node: (Feeds::Base feed) -> SysInfoNode
+
+      def directory_node: (Feeds::Directory directory) -> SysInfoNode
+
+      def directory_folder: (Feeds::Directory directory, ::String key) -> SysInfoNode
+
+      def assembly64_node: (Feeds::Assembly64 feed) -> SysInfoNode
+
+      def sync: () -> SysInfoNode
+
+      def forks: () -> SysInfoNode
+
+      def sync_direction: (Feeds::Sync::Direction direction, ::Array[Feeds::Sync::Peer] peers, ::String name) -> SysInfoNode
+
+      def sync_failures: () -> SysInfoNode
+
+      def admin_api: () -> SysInfoNode
+
+      def docs_node: (Api::Configuration api) -> SysInfoNode
+
+      def public_docs_node: (Api::Configuration api) -> SysInfoNode
+
+      def mcp_node: (Api::Configuration api) -> SysInfoNode
+
+      def extras: () -> SysInfoNode
+
+      def softwares_stat: () -> SysInfoStat
+
+      def releases_stat: () -> SysInfoStat
+
+      def downloads_stat: () -> SysInfoStat
+
+      def runtimes_stat: () -> SysInfoStat
+
+      def feeds_stat: () -> SysInfoStat
+
+      def rule_chips: (Catalog::TagRule rule) -> ::Array[::String]
+    end
+  end
+end

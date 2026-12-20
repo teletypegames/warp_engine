@@ -1,0 +1,14 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Admin API view of a delivery of the catalog's actors (a
+      # HailingFrequencies::Delivery), without the payload: id,
+      # actor, the activity's type and address, the inbox, the status, the
+      # other side's answer, the attempts, when it went and timestamps; the
+      # status in the engine's words (DeliveryStatus).
+      class DeliveryAdminSerializer < Blueprinter::Base
+        include Admin::Timestamps
+      end
+    end
+  end
+end

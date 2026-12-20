@@ -1,0 +1,90 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # Reads and writes the announced forks (WarpEngine::Feeds::Forks::SoftwareFork):
+      # the kept ones, the ones waiting for moderation and the ones due for a
+      # recheck.
+      #
+      #   SoftwareForkRepository.find_kept(params[:id])
+      #   SoftwareForkRepository.due_since(7.days.ago).find_each { |link| recheck(link) }
+      class SoftwareForkRepository < ApplicationRepository
+        # Returns WarpEngine::Feeds::Forks::SoftwareFork.
+        def self.model: () -> singleton(SoftwareFork)
+
+        # The relation of WarpEngine::Feeds::Forks::SoftwareFork the repository reads from and writes through.
+        def scope: () -> SoftwareFork::ActiveRecord_Relation
+
+        def initialize: (?SoftwareFork::ActiveRecord_Relation? scope) -> void
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> SoftwareFork
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> SoftwareFork
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> SoftwareFork?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> SoftwareFork?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> SoftwareFork
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> SoftwareFork
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (SoftwareFork) -> void } -> SoftwareFork
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (SoftwareFork) -> void } -> SoftwareFork
+
+        # Returns the relation of the kept forks.
+        def kept: () -> SoftwareFork::ActiveRecord_Relation
+
+        # Calls #kept on a repository over the whole table.
+        def self.kept: () -> SoftwareFork::ActiveRecord_Relation
+
+        # Returns +true+ when there is a kept fork.
+        def any_kept?: () -> bool
+
+        # Calls #any_kept? on a repository over the whole table.
+        def self.any_kept?: () -> bool
+
+        # Returns the kept fork +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept: (Integer id) -> SoftwareFork
+
+        # Calls #find_kept on a repository over the whole table.
+        def self.find_kept: (Integer id) -> SoftwareFork
+
+        # Returns how many kept forks wait for moderation (+pending+).
+        def pending_count: () -> Integer
+
+        # Calls #pending_count on a repository over the whole table.
+        def self.pending_count: () -> Integer
+
+        # Returns the kept fork matching +keys+ (its unique key: +software_id+,
+        # +engine_url+, +name+); else the soft-deleted one restored in memory
+        # (WarpEngine::SoftDeletable::ClassMethods#revive); else a new, unsaved one.
+        def find_or_revive: (Hash[Symbol, untyped] keys) -> SoftwareFork
+
+        # Calls #find_or_revive on a repository over the whole table.
+        def self.find_or_revive: (Hash[Symbol, untyped] keys) -> SoftwareFork
+
+        # Returns the relation of the kept forks that are not +hidden+ and were
+        # never checked or last checked before +time+.
+        def due_since: (ActiveSupport::TimeWithZone | Time time) -> SoftwareFork::ActiveRecord_Relation
+
+        # Calls #due_since on a repository over the whole table.
+        def self.due_since: (ActiveSupport::TimeWithZone | Time time) -> SoftwareFork::ActiveRecord_Relation
+      end
+    end
+  end
+end

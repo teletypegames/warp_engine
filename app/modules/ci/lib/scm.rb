@@ -13,7 +13,7 @@ module WarpEngine
       # [html_url]  the web page of the repository
       # [clone_url] the HTTPS clone URL
       # [ssh_url]   the SSH clone URL
-      Repo = ::Data.define(:id, :owner, :name, :html_url, :clone_url, :ssh_url)
+      class Repo < ::Data.define(:id, :owner, :name, :html_url, :clone_url, :ssh_url); end
 
       # Raised when the SCM cannot be reached or refuses a call.
       class Error < WarpEngine::Error; end
@@ -65,7 +65,7 @@ module WarpEngine
           return Null.new if settings.nil?
 
           case settings[:type].to_s
-          when "gitea" then Gitea.new(**settings.except(:type))
+          when "gitea" then Gitea.new(**settings.except(:type)) # steep:ignore InsufficientKeywordArguments
           else raise ConfigurationError, "unknown scm type #{settings[:type]}"
           end
         end

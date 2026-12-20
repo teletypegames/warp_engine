@@ -1,0 +1,124 @@
+module WarpEngine
+  class Platform
+    # Installs a downloaded WarpEngine::Platform::Runtime into the file container: fetches
+    # the base files and the components of a version from its pinned source,
+    # checks every file against the SHA-256 the runtime's checksum list gives,
+    # writes it under <tt>_runtimes/<name>-<version>/</tt> and records the
+    # WarpEngine::Platform::RuntimeVersion with its components, with the runtime's licence
+    # notice beside them (#notice!). A file already there with
+    # the right digest is kept; existing files are never changed, so installing
+    # again only adds what is missing.
+    class RuntimeInstallService
+      # A fetcher: takes a URL and returns its body.
+      interface _Fetcher
+        def call: (String url) -> String
+      end
+
+      @fetcher: _Fetcher
+
+      # Raised when a runtime cannot be installed: it is not a downloaded one,
+      # the version or a component is unknown, a download fails or its digest
+      # does not match.
+      class Error < WarpEngine::Error
+      end
+
+      # What an install did (or, on a dry run, would do).
+      #
+      # [runtime_version] the WarpEngine::Platform::RuntimeVersion (+nil+ on a dry run)
+      # [name]            the runtime name
+      # [version]         the version installed
+      # [fetched]         the files downloaded (to be downloaded)
+      # [kept]            the files already in place
+      # [components]      the components installed, a Hash of kind to keys
+      # [dry_run]         +true+ when nothing was written
+      class Result < Data
+        # The WarpEngine::Platform::RuntimeVersion (+nil+ on a dry run).
+        attr_reader runtime_version: RuntimeVersion?
+
+        # The runtime name.
+        attr_reader name: String
+
+        # The version installed.
+        attr_reader version: String
+
+        # The files downloaded (to be downloaded).
+        attr_reader fetched: Array[String]
+
+        # The files already in place.
+        attr_reader kept: Array[String]
+
+        # The components installed, kind to keys.
+        attr_reader components: Hash[String, Array[String]]
+
+        # +true+ when nothing was written.
+        attr_reader dry_run: bool
+
+        def self.new: (RuntimeVersion? runtime_version, String name, String version, Array[String] fetched, Array[String] kept,
+                       Hash[String, Array[String]] components, bool dry_run) -> instance
+                    | (runtime_version: RuntimeVersion?, name: String, version: String, fetched: Array[String], kept: Array[String],
+                       components: Hash[String, Array[String]], dry_run: bool) -> instance
+      end
+
+      # The fetcher used when none is given: a GET that follows up to five
+      # redirects and returns the body; raises Error on any other answer.
+      HTTP_FETCHER: ^(String url, ?Integer redirects) -> String
+
+      # [fetcher] a callable taking a URL and returning its body (default
+      #           HTTP_FETCHER; the specs pass their own)
+      def initialize: (?fetcher: _Fetcher) -> void
+
+      # Installs the runtime +name+.
+      #
+      # [version]    the version (default: WarpEngine::Platform::Runtime#chosen_version)
+      # [components] the components, a Hash of kind to keys (default: what the
+      #              platforms' bindings need, WarpEngine::Platform::Runtime#required_components,
+      #              plus what the version already has)
+      # [dry_run]    only report what would be fetched
+      #
+      # Returns a Result. Raises Error (see there) and ArgumentError for an
+      # unknown runtime. Writes the files and the records.
+      def install: (name: String, ?version: _ToS?, ?components: Hash[String | Symbol, Array[_ToS] | _ToS]?, ?dry_run: bool) -> Result
+
+      # Writes the runtime's licence notice into the folder of
+      # +runtime_version+ (a WarpEngine::Platform::RuntimeVersion) as
+      # WarpEngine::Platform::Runtime::NOTICE, when it is missing or differs, and records
+      # its digest. Returns +runtime_version+; a runtime without a notice, or one
+      # no longer defined, is left as it is.
+      def notice!: (RuntimeVersion runtime_version) -> RuntimeVersion
+
+      # Returns the components a <tt>COMPONENTS=core:vice_x64,core:puae</tt>
+      # value asks for, as a Hash of kind to keys; empty for a blank +text+.
+      def self.parse_components: (_ToS? text) -> Hash[String, Array[String]]
+
+      # Installs the downloaded runtimes, or only +names+ (see #install);
+      # +components+ (kind to keys, #parse_components) are added to what each
+      # runtime requires. Without +names+ and outside a dry run it then
+      # writes the licence notice of every installed version (#notice!).
+      # Returns a Result per runtime. Raises as #install does.
+      def install_all: (?names: Array[String]?, ?version: _ToS?, ?components: Hash[String, Array[String]], ?dry_run: bool) -> Array[Result]
+
+      # Returns the files of every installed version that are missing or
+      # whose SHA-256 differs (#verify), as paths under the file container.
+      def verify_all: () -> Array[String]
+
+      # Returns the files of the WarpEngine::Platform::RuntimeVersion +runtime_version+
+      # that are missing or whose SHA-256 differs from the recorded one, as an
+      # Array of relative paths; empty when every file is intact. Reads every
+      # file.
+      def verify: (RuntimeVersion runtime_version) -> Array[String]
+
+      private
+
+      def merge_components: (Hash[String | Symbol, Array[_ToS] | _ToS] wanted, RuntimeVersion? record) -> Hash[String, Array[String]]
+
+      def component_files: (Runtime::Definition definition, Runtime::Version spec, Hash[String, Array[String]] wanted) -> Array[String]
+
+      def digest_of: (Pathname path) -> String?
+
+      def fetch: (Runtime::Version spec, String file, Pathname target) -> void
+
+      def save: (RuntimeVersion? record, String name, String version, String directory, Pathname root, Hash[String, String] digests,
+                Hash[String, Array[String]] wanted) -> RuntimeVersion
+    end
+  end
+end

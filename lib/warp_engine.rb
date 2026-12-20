@@ -89,7 +89,7 @@ module WarpEngine
   ACTIVE_ADMIN_LAYER = "active_admin".freeze
 
   # The modules' directory: <tt>app/modules</tt> of the gem.
-  MODULES_DIR = File.expand_path("../app/modules", __dir__)
+  MODULES_DIR = File.expand_path("../app/modules", __dir__) # steep:ignore ArgumentTypeMismatch
 
   # The modules made of modules: each folder of <tt>app/modules/feeds</tt> is
   # a module of its own (+feeds/sync+ is WarpEngine::Feeds::Sync), except its

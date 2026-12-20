@@ -11,7 +11,7 @@ module WarpEngine
       class PushService
         # The outcome of #push: the +status+ (a WarpEngine::Feeds::Sync::Event status) and
         # the +message+, +nil+ when it went through.
-        Result = ::Data.define(:status, :message)
+        class Result < ::Data.define(:status, :message); end
 
         # [config] the WarpEngine::Feeds::Sync::Configuration, by default WarpEngine::Feeds::Sync.config
         def initialize(config: Sync.config)
@@ -74,7 +74,8 @@ module WarpEngine
 
           event&.update!(status: "running", attempt: attempt)
           images = ImageFile.of(software)
-          delivery = peer.transport_instance.deliver_images(software.name, images) { |step| @step = step }
+          name = software.name #: String
+          delivery = peer.transport_instance.deliver_images(name, images) { |step| @step = step } #: Transport::Delivery
           if delivery.status == "succeeded"
             @files_count = images.size
             @bytes = images.sum { |image| File.size(image.path) }
@@ -136,7 +137,8 @@ module WarpEngine
           images = ImageFile.of(release.software)
           return if images.empty?
 
-          delivery = transport.deliver_images(release.software.name, images)
+          name = release.software.name #: String
+          delivery = transport.deliver_images(name, images) #: Transport::Delivery
           @images_note = "images: #{delivery.message}" unless delivery.status == "succeeded"
           peer.failed!("images: #{delivery.message}") if delivery.status == "failed"
         rescue Transport::Unreachable => e

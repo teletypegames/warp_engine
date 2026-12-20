@@ -1,0 +1,156 @@
+module WarpEngine
+  module Feeds
+    class Directory < Base
+      # Builds one directory (a WarpEngine::Feeds::Directory): the folder that holds
+      # the latest build of every listed title of a platform under a fixed
+      # name, with an <tt>INDEX.TXT</tt> listing them. A +flat+ directory holds one
+      # file a title, a +folders+ directory one folder a title and kind. A flat
+      # directory with a +preview+ also holds a picture of each title that has an
+      # image, made by its Directory::Preview renderer.
+      #
+      # The builder plans and orchestrates: Directory::IndexFile reads and writes
+      # the index, Directory::Layouts names and places the titles, and
+      # WarpEngine::Files does the atomic writes and checksums.
+      class Builder
+        @directory: Directory
+
+        @layout: Layouts::layout
+
+        @index: IndexFile
+
+        # The longest index line, in bytes; the description is cut to fit.
+        LINE_LIMIT: Integer
+
+        # One title and kind on the directory: the directory +file+ (or folder) name, the
+        # asset +kind+, +version+, +size+ and +crc32+ of the source, the +title+,
+        # +author+, +description+ and +category+ of the software, the +year+ the
+        # release was made, the +source+ path, the +software+, on a +folders+
+        # directory the +folder+ spec, and the
+        # +preview+ file name with the +preview_source+ image it is made from
+        # (both +nil+ without a preview).
+        class Entry < Struct[untyped]
+          attr_accessor file: String
+
+          attr_accessor kind: String
+
+          attr_accessor version: String?
+
+          attr_accessor size: Integer
+
+          attr_accessor crc32: String?
+
+          attr_accessor title: String?
+
+          attr_accessor author: String?
+
+          attr_accessor description: String?
+
+          attr_accessor source: String
+
+          attr_accessor software: Catalog::Software
+
+          attr_accessor folder: Layouts::folder_spec?
+
+          attr_accessor category: String?
+
+          attr_accessor year: Integer?
+
+          attr_accessor preview: String?
+
+          attr_accessor preview_source: String?
+
+          def self.new: (file: String, kind: String, version: String?, size: Integer, ?crc32: String?, title: String?, author: String?, description: String?, source: String, software: Catalog::Software, folder: Layouts::folder_spec?, category: String?, year: Integer?, ?preview: String?, ?preview_source: String?) -> instance
+
+          def initialize: (file: String, kind: String, version: String?, size: Integer, ?crc32: String?, title: String?, author: String?, description: String?, source: String, software: Catalog::Software, folder: Layouts::folder_spec?, category: String?, year: Integer?, ?preview: String?, ?preview_source: String?) -> void
+
+          # The abbreviations of the software's named tags separated by spaces
+          # (WarpEngine::Catalog::Tags.abbrs), empty without a software or tags.
+          def tags: () -> String
+
+          # The index line of the entry:
+          # <tt>file|version|size|crc32|title|author|description|category|preview|tags</tt>,
+          # cleaned with WarpEngine::Names.clean; +tags+ are the abbreviations of
+          # the software's named tags (WarpEngine::Catalog::Tags.abbrs,
+          # <tt>ORIG AI/H</tt>). The description is cut so that the line fits in
+          # LINE_LIMIT bytes.
+          def line: () -> String
+        end
+
+        # The outcome of #sync!: the +directory+, the +entries+ on it, the +skipped+
+        # softwares, the entries +written+, the file names +removed+, and whether the
+        # index text changed.
+        class Result < Struct[untyped]
+          attr_accessor directory: Directory
+
+          attr_accessor entries: Array[Entry]
+
+          attr_accessor skipped: Array[Catalog::Selection::Skip]
+
+          attr_accessor written: Array[Entry]
+
+          attr_accessor removed: Array[String]
+
+          attr_accessor index_changed: bool
+
+          def self.new: (directory: Directory, entries: Array[Entry], skipped: Array[Catalog::Selection::Skip], written: Array[Entry], removed: Array[String], index_changed: bool) -> instance
+
+          def initialize: (directory: Directory, entries: Array[Entry], skipped: Array[Catalog::Selection::Skip], written: Array[Entry], removed: Array[String], index_changed: bool) -> void
+
+          # Whether the sync wrote a file, removed one or changed the index.
+          def changed?: () -> bool
+
+          # Returns what the sync did, one line a file written or removed, then
+          # the index, as <tt>rake warp_engine:feeds:sync</tt> prints it.
+          def lines: () -> Array[String]
+        end
+
+        # The WarpEngine::Feeds::Directory being built.
+        attr_reader directory: Directory
+
+        # [directory] the WarpEngine::Feeds::Directory to build
+        def initialize: (Directory directory) -> void
+
+        # Returns the WarpEngine::Catalog::Selection of the directory (Directory#selection).
+        def selection: () -> Catalog::Selection
+
+        # Decides what the directory holds, without touching the disk: what #selection
+        # offers, each item named for the directory by its layout. A name already taken
+        # (by an older software) skips the newer one.
+        #
+        # Returns <tt>[entries, skipped]</tt>: the Entry list sorted by title, and the
+        # WarpEngine::Catalog::Selection::Skip list.
+        def plan: () -> [Array[Entry], Array[Catalog::Selection::Skip]]
+
+        # Brings the directory folder in line with #plan, under an exclusive file lock:
+        # places (copies or unpacks) the entries whose version, size or source
+        # changed, renders the previews that are missing or older than their entry
+        # or image (an image that cannot be rendered leaves the entry without a
+        # preview and is logged), replaces the index when its text changes, then
+        # removes the files (or, on a +folders+ directory, the formerly listed folders)
+        # that left the directory. Entries not rewritten keep the CRC32 of the previous
+        # index.
+        #
+        # [dry_run] when +true+, only computes the Result and writes nothing
+        #
+        # Returns a Result. Raises ArgumentError when a folder zip holds an unsafe path.
+        def sync!: (?dry_run: bool) -> Result
+
+        private
+
+        def target: (String file) -> String
+
+        def consider: (Catalog::Software software) -> [Array[Entry], Array[String]]
+
+        def entry_for: (Catalog::Selection::Item item) -> ([String] | [nil, Entry])
+
+        def add_preview: (Entry entry, Catalog::Software software) -> void
+
+        def place_preview: (Entry entry, bool rewritten) -> void
+
+        def stale?: (Entry entry, IndexFile::index_entry? previous) -> bool
+
+        def with_lock: [T] () { () -> T } -> T
+      end
+    end
+  end
+end

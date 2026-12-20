@@ -1,0 +1,48 @@
+module WarpEngine
+  class Platform
+    class Runtime
+      # The controls help of a web player: what the keys do in the runtime a
+      # release plays in. It is a list of rows, each a Hash with
+      #
+      # [keys]   the keys, as <tt>KeyboardEvent.code</tt> values (+KeyZ+,
+      #          +ArrowUp+, +Space+, ...) or an ALIASES name; any of them does
+      #          the action. Empty for a row that only says something.
+      # [action] what they do, in English
+      #
+      # A runtime generates rows from the parameters a release plays with
+      # (Builder#controls), a platform binding adds its own
+      # (WarpEngine::Platform::WebBinding#controls).
+      module Controls
+        # A row: +keys+ (a list of Strings) and +action+ (a String).
+        type row = Hash[String, String | Array[String]]
+
+        # Rows as a host or a platform writes them: Hashes with String or
+        # Symbol keys (the values as #row takes them), or +nil+ for none.
+        type input = Array[Hash[String | Symbol, untyped]]?
+
+        # The key names that are not a <tt>KeyboardEvent.code</tt>.
+        ALIASES: Array[String]
+
+        # The <tt>KeyboardEvent.code</tt> values a row may name.
+        CODE: ::Regexp
+
+        # Returns a row of +keys+ (one or a list) doing +action+.
+        def self?.row: (_ToS | Array[_ToS] | nil keys, _ToS action) -> row
+
+        # Returns +rows+ (Hashes with String or Symbol keys, or +nil+) as frozen
+        # rows with String keys.
+        def self?.normalize: (input rows) -> Array[row]
+
+        # Returns the problems of +rows+ as messages: not a list, a row without
+        # an action, a key that is neither a code nor an alias. Empty when they
+        # fit.
+        #
+        # +rows+ come from a host or a metadata (JSON), any shape.
+        def self?.errors: (untyped rows) -> Array[String]
+
+        # Returns +true+ when +key+ is a <tt>KeyboardEvent.code</tt> or an alias.
+        def self?.key_known?: (String key) -> bool
+      end
+    end
+  end
+end

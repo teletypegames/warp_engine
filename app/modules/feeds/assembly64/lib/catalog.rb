@@ -85,7 +85,9 @@ module WarpEngine
         # +nil+ when the title is not in the selection or has no image.
         def screenshot(id)
           row = row_of(id)
-          images = row ? row[:software].software_images : []
+          return nil if row.nil?
+
+          images = row[:software].software_images
           image = images.detect(&:is_default?) || images.first
           return nil if image.nil?
 
@@ -143,8 +145,9 @@ module WarpEngine
           groups = selection.items.group_by(&:software)
           own = SoftwareMetadataRepository.values_for(feed.key, groups.keys.map(&:id))
           groups.map do |software, items|
-            release = items.map(&:release).max_by { |candidate| [ candidate.created_at || Time.at(0), candidate.id ] }
-            values = own.fetch(software.id, {})
+            release = items.map(&:release).max_by { |candidate| [ candidate.created_at || Time.at(0), candidate.id ] } #: ::WarpEngine::Catalog::Release
+            none = {} #: Hash[String, untyped]
+            values = own.fetch(software.id, none)
             {
               software: software, items: items, release: release,
               name: values["name"].presence || Names.clean(software.title),
@@ -196,9 +199,10 @@ module WarpEngine
 
         def latest?(release, value)
           amount, unit = value.match(/\A(\d+)(day|week|month|year)s?\z/)&.captures
-          return false if amount.nil? || release.created_at.nil?
+          created = release.created_at
+          return false if amount.nil? || created.nil?
 
-          release.created_at >= amount.to_i.public_send(unit).ago
+          created >= amount.to_i.public_send(unit.to_s).ago
         end
 
         def order(rows, query)

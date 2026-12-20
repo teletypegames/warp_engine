@@ -1,0 +1,10 @@
+module WarpEngine
+  class Access
+    # Admin API view of a WarpEngine::Access::ApplicationToken: id, name, token prefix,
+    # owner, scopes, +unrestricted+, expiry, last use and timestamps. Never the
+    # token or its digest.
+    class ApplicationTokenAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

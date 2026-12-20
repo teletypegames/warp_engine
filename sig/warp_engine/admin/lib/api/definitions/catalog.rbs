@@ -1,0 +1,116 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The catalog resources: softwares, releases, release assets, links,
+        # sources, forks, software images, the image library and the host-defined additional
+        # resources (extras).
+        module Catalog
+          # A soft-deletable model class (WarpEngine::SoftDeletable): brings back the
+          # soft-deleted record whose +keys+ (Symbol or String keys) match, or
+          # builds a new one.
+          interface _Revivable[R]
+            def revive: (Hash[Symbol | String, untyped] keys) -> R
+          end
+
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # What <tt>GET /softwares/:id</tt> can include, comma-separated in +include+.
+          INCLUDES: Array[String]
+
+          # Declares every catalog resource on +api+.
+          def self?.define: (Registry::Builder api) -> void
+
+          # Declares the +softwares+ resource on +api+: filtered list, get with includes, create, update, delete.
+          def self?.softwares: (Registry::Builder api) -> Resource
+
+          # Declares the +releases+ resource on +api+: a software's releases, add, get, update, delete.
+          def self?.releases: (Registry::Builder api) -> Resource
+
+          # Declares the +release_assets+ resource on +api+: a release's assets, add, get,
+          # update, delete. An +html+ asset is refused (422) on platforms that are not web playable.
+          def self?.release_assets: (Registry::Builder api) -> Resource
+
+          # Declares the +forks+ resource on +api+: the forks other engines
+          # announced (WarpEngine::Feeds::Forks::SoftwareFork), list (filtered by status or
+          # software), get, and moderate (change the status).
+          def self?.forks: (Registry::Builder api) -> Resource
+
+          # Declares the +links+ resource on +api+: a software's links
+          # (WarpEngine::Catalog::SoftwareLink), add, get, update, delete.
+          def self?.links: (Registry::Builder api) -> Resource
+
+          # Declares the +sources+ resource on +api+: the one source of a
+          # software (WarpEngine::Catalog::SoftwareSource), get, set and delete. Setting
+          # it brings a deleted source back; a new URL or ref clears the check.
+          def self?.sources: (Registry::Builder api) -> Resource
+
+          # Declares the +software_images+ resource on +api+: a software's images, link a
+          # library image, upload a new image (multipart), get, update, unlink.
+          def self?.software_images: (Registry::Builder api) -> Resource
+
+          # Declares the +images+ resource on +api+: the host's image library
+          # (WarpEngine::Catalog::Images): list, get, upload, rename, delete. Available
+          # when the image adapter manages its library (Images.library?).
+          def self?.images: (Registry::Builder api) -> Resource
+
+          # The image +id+ of the library, or Error.not_found.
+          # (untyped: the record of the host's image model, WarpEngine::Catalog::Images.model.)
+          def self?.library_image: (untyped id) -> untyped
+
+          # Declares the +extras+ resource on +api+: read or replace (nested attributes)
+          # what a WarpEngine::Feeds::AdditionalResource holds for a software. Available when the
+          # host defines any for the API.
+          def self?.extras: (Registry::Builder api) -> Resource
+
+          # Returns the answer of a scaffold: the software (as Admin::SoftwareSerializer),
+          # the repository's URLs, the pipeline id and the warnings of a
+          # WarpEngine::Publish::ScaffoldService::Result.
+          def self?.scaffold_payload: (Publish::ScaffoldService::Result result) -> Hash[Symbol, untyped]
+
+          # The serialized +software+ with the lists named in +include+ (see INCLUDES).
+          # Raises a 400 Error for an unknown include.
+          def self?.software_payload: (WarpEngine::Catalog::Software software, _ToS? include) -> Hash[Symbol, untyped]
+
+          # The API-enabled WarpEngine::Feeds::AdditionalResource of association +name+. Raises a 404 Error.
+          def self?.extra: (_ToS name) -> WarpEngine::Feeds::AdditionalResource
+
+          # The +Extra+ answer of +extra+ for +software+.
+          def self?.extra_payload: (WarpEngine::Feeds::AdditionalResource extra, WarpEngine::Catalog::Software software) -> { association: String, multiple: bool, value: untyped }
+
+          # Saves a WarpEngine::Catalog::SoftwareImage with +attributes+ for the software of
+          # +ctx+, placed last unless a position is given. Raises a 422 Error when invalid.
+          def self?.add_image: (Context ctx, Hash[String, untyped] attributes) -> WarpEngine::Catalog::SoftwareImage
+
+          # The +model+ record built from +attributes+: the soft-deleted one whose
+          # +keys+ match, brought back (WarpEngine::SoftDeletable.revive), or a new one.
+          def self?.revived: [R < ActiveRecord::Base] (_Revivable[R] model, Hash[String, untyped] attributes, *Symbol | String keys) -> R
+
+          # The release asset +attributes+ of a request body with an old kind name
+          # read as its new one (WarpEngine::AssetKinds.canonical).
+          def self?.asset_attributes: (Hash[String, untyped] attributes) -> Hash[String, untyped]
+
+          # The kept WarpEngine::Catalog::Release +id+ of a kept software. Raises ActiveRecord::RecordNotFound.
+          def self?.release: (Integer id) -> WarpEngine::Catalog::Release
+
+          # The kept WarpEngine::Catalog::ReleaseAsset +id+ whose release is reachable. Raises ActiveRecord::RecordNotFound.
+          def self?.asset: (Integer id) -> WarpEngine::Catalog::ReleaseAsset
+
+          # Raises a 422 Error when +kind+ is +html+ and the platform of +release+ is download only.
+          def self?.check_web_playable!: (WarpEngine::Catalog::Release release, _ToS? kind) -> nil
+
+          # Returns the named tag filter of the +tag+ list filter
+          # (<tt>origin:adaptation,content:none</tt>): tag key to value keys.
+          def self?.tag_filter: (_ToS? value) -> Hash[String, Array[String]]
+
+          # A LIKE pattern matching +value+ anywhere, with its wildcards escaped.
+          def self?.like: (_ToS? value) -> String
+        end
+      end
+    end
+  end
+end

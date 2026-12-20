@@ -1,0 +1,5 @@
+# The part of socket its stdlib signatures leave out: UNIXSocket.open with a
+# block (the IO.open it inherits takes a file descriptor).
+class UNIXSocket
+  def self.open: [T] (String path) { (UNIXSocket socket) -> T } -> T
+end

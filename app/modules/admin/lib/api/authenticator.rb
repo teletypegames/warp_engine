@@ -13,7 +13,9 @@ module WarpEngine
           configured = Api.config.authenticator
           principal = case configured
           when nil, :application_token, "application_token" then from_application_token(request)
-          else configured.call(request)
+          else
+            authenticator = configured #: _Authenticator
+            authenticator.call(request)
           end
           principal.is_a?(Principal) ? principal : nil
         rescue StandardError => e

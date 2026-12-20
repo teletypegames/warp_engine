@@ -132,7 +132,8 @@ module WarpEngine
           request["PRIVATE-TOKEN"] = @token
           request["Accept"] = "application/json"
 
-          response = Net::HTTP.start(uri.hostname, uri.port,
+          host = uri.hostname #: untyped
+          response = Net::HTTP.start(host, uri.port,
                                      use_ssl: uri.scheme == "https",
                                      open_timeout: @open_timeout,
                                      read_timeout: @read_timeout) do |http|

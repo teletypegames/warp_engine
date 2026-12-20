@@ -9,14 +9,15 @@ module WarpEngine
     class DisabledKindsService
       # What a purge did, or would do in a dry run: +lines+ (one per asset) and
       # +count+.
-      Report = ::Data.define(:lines, :count)
+      class Report < ::Data.define(:lines, :count)
+      end
 
       # Purges the assets of the disabled kinds of +softwares+ (the kept
       # WarpEngine::Catalog::Software records that disable an asset kind when +nil+).
       # With +dry_run+ nothing changes and the Report only lists them. Returns
       # a Report.
       def purge(softwares: nil, dry_run: false)
-        lines = []
+        lines = [] #: Array[String]
         Array(softwares || disabling).each do |software|
           assets_of(software).each do |asset|
             lines << "#{software.name} #{asset.release.version}: remove #{asset.kind} #{asset.path}"

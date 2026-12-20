@@ -16,8 +16,8 @@ module WarpEngine
     # [links]    links shown after the value, each a Hash with a +label+ and
     #            either an +href+ or a +route+ (a path helper of the engine's
     #            routes, resolved by the page)
-    SysInfoNode = Struct.new(:key, :label, :value, :status, :chips, :hint, :mono, :intro, :icon, :children, :links,
-                      keyword_init: true) do
+    class SysInfoNode < Struct.new(:key, :label, :value, :status, :chips, :hint, :mono, :intro, :icon, :children, :links,
+                                   keyword_init: true)
       # Builds a Node with the defaults: no value, no chips, no children, and
       # the status +info+ for a leaf, +off+ for a branch (whose children then
       # decide its rolled status).
@@ -36,7 +36,7 @@ module WarpEngine
 
       # Returns its own status, or the worst of its own and its children's.
       def rolled_status
-        ([ status ] + children.map(&:rolled_status)).max_by { |candidate| SysInfoService::RANK.fetch(candidate) }
+        ([ status ] + children.map(&:rolled_status)).max_by { |candidate| SysInfoService::RANK.fetch(candidate) } #: String
       end
 
       # Returns +true+ when the rolled status is +error+ or +warn+.
@@ -47,7 +47,7 @@ module WarpEngine
 
       # Returns a short count of what is below it, e.g. <tt>6 settings · 1 to look at</tt>.
       def tally
-        problems = leaves.count(&:problem?)
+        problems = leaves.select(&:problem?).size
         "#{leaves.size} #{leaves.size == 1 ? 'setting' : 'settings'}#{" · #{problems} to look at" if problems.positive?}"
       end
     end

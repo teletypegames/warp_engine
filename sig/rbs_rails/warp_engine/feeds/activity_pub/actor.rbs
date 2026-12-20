@@ -1,0 +1,926 @@
+# resolve-type-names: false
+
+module ::WarpEngine
+  module ::WarpEngine::Feeds
+    class ::WarpEngine::Feeds::ActivityPub < ::WarpEngine::Feeds::Base
+      class ::WarpEngine::Feeds::ActivityPub::Actor < ::HailingFrequencies::Actor
+        extend ::ActiveRecord::Base::ClassMethods[::WarpEngine::Feeds::ActivityPub::Actor, ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation, ::Integer]
+
+        module ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAttributeMethods
+          def id: () -> ::Integer
+
+          def id=: (::Integer) -> ::Integer
+
+          def id?: () -> bool
+
+          def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+          def id_change: () -> [ ::Integer?, ::Integer? ]
+
+          def id_will_change!: () -> void
+
+          def id_was: () -> ::Integer?
+
+          def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+          def id_previous_change: () -> ::Array[::Integer?]?
+
+          def id_previously_was: () -> ::Integer?
+
+          def id_before_last_save: () -> ::Integer?
+
+          def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+          def id_in_database: () -> ::Integer?
+
+          def saved_change_to_id: () -> ::Array[::Integer?]?
+
+          def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+          def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+          def restore_id!: () -> void
+
+          def clear_id_change: () -> void
+
+          def id_before_type_cast: () -> ::Integer
+
+          def id_for_database: () -> ::Integer
+
+          def actor_type: () -> ::String
+
+          def actor_type=: (::String) -> ::String
+
+          def actor_type?: () -> bool
+
+          def actor_type_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def actor_type_change: () -> [ ::String?, ::String? ]
+
+          def actor_type_will_change!: () -> void
+
+          def actor_type_was: () -> ::String?
+
+          def actor_type_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def actor_type_previous_change: () -> ::Array[::String?]?
+
+          def actor_type_previously_was: () -> ::String?
+
+          def actor_type_before_last_save: () -> ::String?
+
+          def actor_type_change_to_be_saved: () -> ::Array[::String?]?
+
+          def actor_type_in_database: () -> ::String?
+
+          def saved_change_to_actor_type: () -> ::Array[::String?]?
+
+          def saved_change_to_actor_type?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_actor_type?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_actor_type!: () -> void
+
+          def clear_actor_type_change: () -> void
+
+          def actor_type_before_type_cast: () -> ::String
+
+          def actor_type_for_database: () -> ::String
+
+          def attributed_to: () -> ::String?
+
+          def attributed_to=: (::String?) -> ::String?
+
+          def attributed_to?: () -> bool
+
+          def attributed_to_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def attributed_to_change: () -> [ ::String?, ::String? ]
+
+          def attributed_to_will_change!: () -> void
+
+          def attributed_to_was: () -> ::String?
+
+          def attributed_to_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def attributed_to_previous_change: () -> ::Array[::String?]?
+
+          def attributed_to_previously_was: () -> ::String?
+
+          def attributed_to_before_last_save: () -> ::String?
+
+          def attributed_to_change_to_be_saved: () -> ::Array[::String?]?
+
+          def attributed_to_in_database: () -> ::String?
+
+          def saved_change_to_attributed_to: () -> ::Array[::String?]?
+
+          def saved_change_to_attributed_to?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_attributed_to?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_attributed_to!: () -> void
+
+          def clear_attributed_to_change: () -> void
+
+          def attributed_to_before_type_cast: () -> ::String?
+
+          def attributed_to_for_database: () -> ::String?
+
+          def created_at: () -> ::ActiveSupport::TimeWithZone
+
+          def created_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+          def created_at?: () -> bool
+
+          def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+          def created_at_will_change!: () -> void
+
+          def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+          def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+          def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def restore_created_at!: () -> void
+
+          def clear_created_at_change: () -> void
+
+          def created_at_before_type_cast: () -> ::Time
+
+          def created_at_for_database: () -> ::Time
+
+          def deleted_at: () -> ::ActiveSupport::TimeWithZone?
+
+          def deleted_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+          def deleted_at?: () -> bool
+
+          def deleted_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def deleted_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+          def deleted_at_will_change!: () -> void
+
+          def deleted_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def deleted_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def deleted_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def deleted_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def deleted_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+          def deleted_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def deleted_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+          def saved_change_to_deleted_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def saved_change_to_deleted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def will_save_change_to_deleted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def restore_deleted_at!: () -> void
+
+          def clear_deleted_at_change: () -> void
+
+          def deleted_at_before_type_cast: () -> ::Time?
+
+          def deleted_at_for_database: () -> ::Time?
+
+          def discoverable: () -> bool
+
+          def discoverable=: (bool) -> bool
+
+          def discoverable?: () -> bool
+
+          def discoverable_changed?: (?from: bool?, ?to: bool?) -> bool
+
+          def discoverable_change: () -> [ bool?, bool? ]
+
+          def discoverable_will_change!: () -> void
+
+          def discoverable_was: () -> bool?
+
+          def discoverable_previously_changed?: (?from: bool?, ?to: bool?) -> bool
+
+          def discoverable_previous_change: () -> ::Array[bool?]?
+
+          def discoverable_previously_was: () -> bool?
+
+          def discoverable_before_last_save: () -> bool?
+
+          def discoverable_change_to_be_saved: () -> ::Array[bool?]?
+
+          def discoverable_in_database: () -> bool?
+
+          def saved_change_to_discoverable: () -> ::Array[bool?]?
+
+          def saved_change_to_discoverable?: (?from: bool?, ?to: bool?) -> bool
+
+          def will_save_change_to_discoverable?: (?from: bool?, ?to: bool?) -> bool
+
+          def restore_discoverable!: () -> void
+
+          def clear_discoverable_change: () -> void
+
+          def discoverable_before_type_cast: () -> bool
+
+          def discoverable_for_database: () -> bool
+
+          def domain: () -> ::String
+
+          def domain=: (::String) -> ::String
+
+          def domain?: () -> bool
+
+          def domain_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def domain_change: () -> [ ::String?, ::String? ]
+
+          def domain_will_change!: () -> void
+
+          def domain_was: () -> ::String?
+
+          def domain_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def domain_previous_change: () -> ::Array[::String?]?
+
+          def domain_previously_was: () -> ::String?
+
+          def domain_before_last_save: () -> ::String?
+
+          def domain_change_to_be_saved: () -> ::Array[::String?]?
+
+          def domain_in_database: () -> ::String?
+
+          def saved_change_to_domain: () -> ::Array[::String?]?
+
+          def saved_change_to_domain?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_domain?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_domain!: () -> void
+
+          def clear_domain_change: () -> void
+
+          def domain_before_type_cast: () -> ::String
+
+          def domain_for_database: () -> ::String
+
+          def enabled: () -> bool
+
+          def enabled=: (bool) -> bool
+
+          def enabled?: () -> bool
+
+          def enabled_changed?: (?from: bool?, ?to: bool?) -> bool
+
+          def enabled_change: () -> [ bool?, bool? ]
+
+          def enabled_will_change!: () -> void
+
+          def enabled_was: () -> bool?
+
+          def enabled_previously_changed?: (?from: bool?, ?to: bool?) -> bool
+
+          def enabled_previous_change: () -> ::Array[bool?]?
+
+          def enabled_previously_was: () -> bool?
+
+          def enabled_before_last_save: () -> bool?
+
+          def enabled_change_to_be_saved: () -> ::Array[bool?]?
+
+          def enabled_in_database: () -> bool?
+
+          def saved_change_to_enabled: () -> ::Array[bool?]?
+
+          def saved_change_to_enabled?: (?from: bool?, ?to: bool?) -> bool
+
+          def will_save_change_to_enabled?: (?from: bool?, ?to: bool?) -> bool
+
+          def restore_enabled!: () -> void
+
+          def clear_enabled_change: () -> void
+
+          def enabled_before_type_cast: () -> bool
+
+          def enabled_for_database: () -> bool
+
+          def handle: () -> ::String
+
+          def handle=: (::String) -> ::String
+
+          def handle?: () -> bool
+
+          def handle_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def handle_change: () -> [ ::String?, ::String? ]
+
+          def handle_will_change!: () -> void
+
+          def handle_was: () -> ::String?
+
+          def handle_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def handle_previous_change: () -> ::Array[::String?]?
+
+          def handle_previously_was: () -> ::String?
+
+          def handle_before_last_save: () -> ::String?
+
+          def handle_change_to_be_saved: () -> ::Array[::String?]?
+
+          def handle_in_database: () -> ::String?
+
+          def saved_change_to_handle: () -> ::Array[::String?]?
+
+          def saved_change_to_handle?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_handle?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_handle!: () -> void
+
+          def clear_handle_change: () -> void
+
+          def handle_before_type_cast: () -> ::String
+
+          def handle_for_database: () -> ::String
+
+          def icon_url: () -> ::String?
+
+          def icon_url=: (::String?) -> ::String?
+
+          def icon_url?: () -> bool
+
+          def icon_url_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def icon_url_change: () -> [ ::String?, ::String? ]
+
+          def icon_url_will_change!: () -> void
+
+          def icon_url_was: () -> ::String?
+
+          def icon_url_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def icon_url_previous_change: () -> ::Array[::String?]?
+
+          def icon_url_previously_was: () -> ::String?
+
+          def icon_url_before_last_save: () -> ::String?
+
+          def icon_url_change_to_be_saved: () -> ::Array[::String?]?
+
+          def icon_url_in_database: () -> ::String?
+
+          def saved_change_to_icon_url: () -> ::Array[::String?]?
+
+          def saved_change_to_icon_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_icon_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_icon_url!: () -> void
+
+          def clear_icon_url_change: () -> void
+
+          def icon_url_before_type_cast: () -> ::String?
+
+          def icon_url_for_database: () -> ::String?
+
+          def image_url: () -> ::String?
+
+          def image_url=: (::String?) -> ::String?
+
+          def image_url?: () -> bool
+
+          def image_url_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def image_url_change: () -> [ ::String?, ::String? ]
+
+          def image_url_will_change!: () -> void
+
+          def image_url_was: () -> ::String?
+
+          def image_url_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def image_url_previous_change: () -> ::Array[::String?]?
+
+          def image_url_previously_was: () -> ::String?
+
+          def image_url_before_last_save: () -> ::String?
+
+          def image_url_change_to_be_saved: () -> ::Array[::String?]?
+
+          def image_url_in_database: () -> ::String?
+
+          def saved_change_to_image_url: () -> ::Array[::String?]?
+
+          def saved_change_to_image_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_image_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_image_url!: () -> void
+
+          def clear_image_url_change: () -> void
+
+          def image_url_before_type_cast: () -> ::String?
+
+          def image_url_for_database: () -> ::String?
+
+          def name: () -> ::String?
+
+          def name=: (::String?) -> ::String?
+
+          def name?: () -> bool
+
+          def name_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def name_change: () -> [ ::String?, ::String? ]
+
+          def name_will_change!: () -> void
+
+          def name_was: () -> ::String?
+
+          def name_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def name_previous_change: () -> ::Array[::String?]?
+
+          def name_previously_was: () -> ::String?
+
+          def name_before_last_save: () -> ::String?
+
+          def name_change_to_be_saved: () -> ::Array[::String?]?
+
+          def name_in_database: () -> ::String?
+
+          def saved_change_to_name: () -> ::Array[::String?]?
+
+          def saved_change_to_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_name!: () -> void
+
+          def clear_name_change: () -> void
+
+          def name_before_type_cast: () -> ::String?
+
+          def name_for_database: () -> ::String?
+
+          def owner_ref: () -> ::String?
+
+          def owner_ref=: (::String?) -> ::String?
+
+          def owner_ref?: () -> bool
+
+          def owner_ref_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def owner_ref_change: () -> [ ::String?, ::String? ]
+
+          def owner_ref_will_change!: () -> void
+
+          def owner_ref_was: () -> ::String?
+
+          def owner_ref_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def owner_ref_previous_change: () -> ::Array[::String?]?
+
+          def owner_ref_previously_was: () -> ::String?
+
+          def owner_ref_before_last_save: () -> ::String?
+
+          def owner_ref_change_to_be_saved: () -> ::Array[::String?]?
+
+          def owner_ref_in_database: () -> ::String?
+
+          def saved_change_to_owner_ref: () -> ::Array[::String?]?
+
+          def saved_change_to_owner_ref?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_owner_ref?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_owner_ref!: () -> void
+
+          def clear_owner_ref_change: () -> void
+
+          def owner_ref_before_type_cast: () -> ::String?
+
+          def owner_ref_for_database: () -> ::String?
+
+          def private_key: () -> ::String
+
+          def private_key=: (::String) -> ::String
+
+          def private_key?: () -> bool
+
+          def private_key_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def private_key_change: () -> [ ::String?, ::String? ]
+
+          def private_key_will_change!: () -> void
+
+          def private_key_was: () -> ::String?
+
+          def private_key_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def private_key_previous_change: () -> ::Array[::String?]?
+
+          def private_key_previously_was: () -> ::String?
+
+          def private_key_before_last_save: () -> ::String?
+
+          def private_key_change_to_be_saved: () -> ::Array[::String?]?
+
+          def private_key_in_database: () -> ::String?
+
+          def saved_change_to_private_key: () -> ::Array[::String?]?
+
+          def saved_change_to_private_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_private_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_private_key!: () -> void
+
+          def clear_private_key_change: () -> void
+
+          def private_key_before_type_cast: () -> ::String
+
+          def private_key_for_database: () -> ::String
+
+          def public_key: () -> ::String
+
+          def public_key=: (::String) -> ::String
+
+          def public_key?: () -> bool
+
+          def public_key_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def public_key_change: () -> [ ::String?, ::String? ]
+
+          def public_key_will_change!: () -> void
+
+          def public_key_was: () -> ::String?
+
+          def public_key_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def public_key_previous_change: () -> ::Array[::String?]?
+
+          def public_key_previously_was: () -> ::String?
+
+          def public_key_before_last_save: () -> ::String?
+
+          def public_key_change_to_be_saved: () -> ::Array[::String?]?
+
+          def public_key_in_database: () -> ::String?
+
+          def saved_change_to_public_key: () -> ::Array[::String?]?
+
+          def saved_change_to_public_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_public_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_public_key!: () -> void
+
+          def clear_public_key_change: () -> void
+
+          def public_key_before_type_cast: () -> ::String
+
+          def public_key_for_database: () -> ::String
+
+          def summary: () -> ::String?
+
+          def summary=: (::String?) -> ::String?
+
+          def summary?: () -> bool
+
+          def summary_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def summary_change: () -> [ ::String?, ::String? ]
+
+          def summary_will_change!: () -> void
+
+          def summary_was: () -> ::String?
+
+          def summary_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def summary_previous_change: () -> ::Array[::String?]?
+
+          def summary_previously_was: () -> ::String?
+
+          def summary_before_last_save: () -> ::String?
+
+          def summary_change_to_be_saved: () -> ::Array[::String?]?
+
+          def summary_in_database: () -> ::String?
+
+          def saved_change_to_summary: () -> ::Array[::String?]?
+
+          def saved_change_to_summary?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_summary?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_summary!: () -> void
+
+          def clear_summary_change: () -> void
+
+          def summary_before_type_cast: () -> ::String?
+
+          def summary_for_database: () -> ::String?
+
+          def updated_at: () -> ::ActiveSupport::TimeWithZone
+
+          def updated_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+          def updated_at?: () -> bool
+
+          def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+          def updated_at_will_change!: () -> void
+
+          def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+          def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+          def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+          def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+          def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+          def restore_updated_at!: () -> void
+
+          def clear_updated_at_change: () -> void
+
+          def updated_at_before_type_cast: () -> ::Time
+
+          def updated_at_for_database: () -> ::Time
+
+          def uri: () -> ::String?
+
+          def uri=: (::String?) -> ::String?
+
+          def uri?: () -> bool
+
+          def uri_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def uri_change: () -> [ ::String?, ::String? ]
+
+          def uri_will_change!: () -> void
+
+          def uri_was: () -> ::String?
+
+          def uri_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def uri_previous_change: () -> ::Array[::String?]?
+
+          def uri_previously_was: () -> ::String?
+
+          def uri_before_last_save: () -> ::String?
+
+          def uri_change_to_be_saved: () -> ::Array[::String?]?
+
+          def uri_in_database: () -> ::String?
+
+          def saved_change_to_uri: () -> ::Array[::String?]?
+
+          def saved_change_to_uri?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_uri?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_uri!: () -> void
+
+          def clear_uri_change: () -> void
+
+          def uri_before_type_cast: () -> ::String?
+
+          def uri_for_database: () -> ::String?
+
+          def url: () -> ::String?
+
+          def url=: (::String?) -> ::String?
+
+          def url?: () -> bool
+
+          def url_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def url_change: () -> [ ::String?, ::String? ]
+
+          def url_will_change!: () -> void
+
+          def url_was: () -> ::String?
+
+          def url_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def url_previous_change: () -> ::Array[::String?]?
+
+          def url_previously_was: () -> ::String?
+
+          def url_before_last_save: () -> ::String?
+
+          def url_change_to_be_saved: () -> ::Array[::String?]?
+
+          def url_in_database: () -> ::String?
+
+          def saved_change_to_url: () -> ::Array[::String?]?
+
+          def saved_change_to_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def will_save_change_to_url?: (?from: ::String?, ?to: ::String?) -> bool
+
+          def restore_url!: () -> void
+
+          def clear_url_change: () -> void
+
+          def url_before_type_cast: () -> ::String?
+
+          def url_for_database: () -> ::String?
+        end
+        include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAttributeMethods
+        module ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAliasAttributeMethods
+          include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAttributeMethods
+
+          alias id_value id
+
+          alias id_value= id=
+
+          alias id_value? id?
+
+          alias id_value_changed? id_changed?
+
+          alias id_value_change id_change
+
+          alias id_value_will_change! id_will_change!
+
+          alias id_value_was id_was
+
+          alias id_value_previously_changed? id_previously_changed?
+
+          alias id_value_previous_change id_previous_change
+
+          alias id_value_previously_was id_previously_was
+
+          alias id_value_before_last_save id_before_last_save
+
+          alias id_value_change_to_be_saved id_change_to_be_saved
+
+          alias id_value_in_database id_in_database
+
+          alias saved_change_to_id_value saved_change_to_id
+
+          alias saved_change_to_id_value? saved_change_to_id?
+
+          alias will_save_change_to_id_value? will_save_change_to_id?
+
+          alias restore_id_value! restore_id!
+
+          alias clear_id_value_change clear_id_change
+
+          alias id_value_before_type_cast id_before_type_cast
+
+          alias id_value_for_database id_for_database
+        end
+        include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAliasAttributeMethods
+        def followers: () -> ::HailingFrequencies::Follower::ActiveRecord_Associations_CollectionProxy
+        def followers=: (::HailingFrequencies::Follower::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Follower]) -> (::HailingFrequencies::Follower::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Follower])
+        def follower_ids: () -> ::Array[::Integer]
+        def follower_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+        def followings: () -> ::HailingFrequencies::Following::ActiveRecord_Associations_CollectionProxy
+        def followings=: (::HailingFrequencies::Following::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Following]) -> (::HailingFrequencies::Following::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Following])
+        def following_ids: () -> ::Array[::Integer]
+        def following_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+        def items: () -> ::HailingFrequencies::Item::ActiveRecord_Associations_CollectionProxy
+        def items=: (::HailingFrequencies::Item::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Item]) -> (::HailingFrequencies::Item::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Item])
+        def item_ids: () -> ::Array[::Integer]
+        def item_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+        def inbounds: () -> ::HailingFrequencies::Inbound::ActiveRecord_Associations_CollectionProxy
+        def inbounds=: (::HailingFrequencies::Inbound::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Inbound]) -> (::HailingFrequencies::Inbound::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Inbound])
+        def inbound_ids: () -> ::Array[::Integer]
+        def inbound_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+        def deliveries: () -> ::HailingFrequencies::Delivery::ActiveRecord_Associations_CollectionProxy
+        def deliveries=: (::HailingFrequencies::Delivery::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Delivery]) -> (::HailingFrequencies::Delivery::ActiveRecord_Associations_CollectionProxy | ::Array[::HailingFrequencies::Delivery])
+        def delivery_ids: () -> ::Array[::Integer]
+        def delivery_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+        def notes: () -> ::WarpEngine::Feeds::ActivityPub::Note::ActiveRecord_Associations_CollectionProxy
+        def notes=: (::WarpEngine::Feeds::ActivityPub::Note::ActiveRecord_Associations_CollectionProxy | ::Array[::WarpEngine::Feeds::ActivityPub::Note]) -> (::WarpEngine::Feeds::ActivityPub::Note::ActiveRecord_Associations_CollectionProxy | ::Array[::WarpEngine::Feeds::ActivityPub::Note])
+        def note_ids: () -> ::Array[::Integer]
+        def note_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+
+        module ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAssociationMethods
+        end
+        include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedAssociationMethods
+
+        def self.of_engine: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+        def self.enabled: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+        def self.for_software: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+        def self.instances: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+
+        module ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedRelationMethods
+          def of_engine: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+
+          def enabled: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+
+          def for_software: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+
+          def instances: () -> ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation
+        end
+
+        class ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Relation < ::ActiveRecord::Relation
+          include ::Enumerable[::WarpEngine::Feeds::ActivityPub::Actor]
+          include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedRelationMethods
+          include ::ActiveRecord::Relation::Methods[::WarpEngine::Feeds::ActivityPub::Actor, ::Integer]
+        end
+
+        class ::WarpEngine::Feeds::ActivityPub::Actor::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+          include ::Enumerable[::WarpEngine::Feeds::ActivityPub::Actor]
+          include ::WarpEngine::Feeds::ActivityPub::Actor::GeneratedRelationMethods
+          include ::ActiveRecord::Relation::Methods[::WarpEngine::Feeds::ActivityPub::Actor, ::Integer]
+
+          def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Feeds::ActivityPub::Actor
+                   | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+          def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Feeds::ActivityPub::Actor
+                    | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+          def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Feeds::ActivityPub::Actor
+                     | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+          def reload: () -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+
+          def replace: (::Array[::WarpEngine::Feeds::ActivityPub::Actor]) -> void
+          def delete: (*::WarpEngine::Feeds::ActivityPub::Actor | ::Integer) -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+          def destroy: (*::WarpEngine::Feeds::ActivityPub::Actor | ::Integer) -> ::Array[::WarpEngine::Feeds::ActivityPub::Actor]
+          def <<: (*::WarpEngine::Feeds::ActivityPub::Actor | ::Array[::WarpEngine::Feeds::ActivityPub::Actor]) -> self
+          def prepend: (*::WarpEngine::Feeds::ActivityPub::Actor | ::Array[::WarpEngine::Feeds::ActivityPub::Actor]) -> self
+        end
+      end
+    end
+  end
+end
+
+class ::WarpEngine::Feeds::ActivityPub < ::WarpEngine::Feeds::Base
+end
+class ::WarpEngine::Feeds::Base < ::Object
+end
+class ::HailingFrequencies::Actor < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Follower < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Follower::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::HailingFrequencies::Following < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Following::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::HailingFrequencies::Item < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Item::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::HailingFrequencies::Inbound < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Inbound::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::HailingFrequencies::Delivery < ::HailingFrequencies::ApplicationRecord
+end
+class ::HailingFrequencies::Delivery::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::WarpEngine::Feeds::ActivityPub::Note < ::HailingFrequencies::Item
+end
+class ::WarpEngine::Feeds::ActivityPub::Note::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+module ::WarpEngine
+end
+module ::WarpEngine::Feeds
+end
+class ::HailingFrequencies::ApplicationRecord < ::ActiveRecord::Base
+end
+module ::HailingFrequencies
+end

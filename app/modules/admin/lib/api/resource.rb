@@ -6,7 +6,7 @@ module WarpEngine
       # returns a Result.
       class Resource
         # The answer when the resource's condition does not hold, unless it names another.
-        UNAVAILABLE = { status: 404, message: "Not found" }.freeze
+        UNAVAILABLE = { status: 404, message: "Not found" }.freeze #: unavailable_answer
 
         # The resource name (symbol), its label (the OpenAPI tag), the scope its
         # operations need by default, its operations and the status and message
@@ -36,7 +36,10 @@ module WarpEngine
         # The singular name, by default the singularized #name.
         def singular = @singular || name.to_s.singularize
         # Whether the condition holds (always true without one).
-        def available? = @condition.nil? || @condition.call
+        def available?
+          condition = @condition
+          condition.nil? || condition.call
+        end
 
         # Declares a paginated GET +path+ named +list+. Adds the +page+ and +perPage+
         # query params, and a +sort+ param when +sort+ maps sort keys to columns.

@@ -9,13 +9,13 @@ module WarpEngine
       # ignored when empty; and whether a release the server already has with
       # every kind it would get is left out (+skip_existing+, asked of the
       # server when the push runs). Travels to WarpEngine::Feeds::Sync::PushJob as #to_h.
-      Criteria = ::Data.define(:mode, :filtered, :channels, :softwares, :platforms, :categories, :statuses,
-                               :skip_existing) do
+      class Criteria < ::Data.define(:mode, :filtered, :channels, :softwares, :platforms, :categories, :statuses,
+                                     :skip_existing)
         # The modes: the newest allowed release of each software, or every one.
-        const_set(:MODES, %w[latest all].freeze)
+        MODES = %w[latest all].freeze
 
         # The narrowing lists.
-        const_set(:NARROWINGS, %i[softwares platforms categories statuses].freeze)
+        NARROWINGS = %i[softwares platforms categories statuses].freeze
 
         # Builds Criteria from loose values: +mode+ <tt>"latest"</tt> unless
         # <tt>"all"</tt>, +filtered+ and +skip_existing+ true unless false or

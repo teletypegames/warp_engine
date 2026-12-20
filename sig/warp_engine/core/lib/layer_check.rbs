@@ -1,0 +1,162 @@
+module WarpEngine
+  # Checks that the engine's code keeps to its modules and layers
+  # (<tt>app/modules/MODULE/LAYER</tt>, see the README's *Modules and layers*):
+  #
+  # [layers]   a module holds only the known layer folders
+  #            (WarpEngine::RELOADABLE_LAYERS, +lib+, +active_admin+)
+  # [queries]  only the +repositories+ and +models+ layers call a model class
+  #            (WarpEngine::Catalog::Software.where, Feeds::Sync::Peer.find, a scope);
+  #            the rest asks a repository, the rake tasks (<tt>lib/tasks/*.rake</tt>)
+  #            too. Building a record (+new+) and reading the model's metadata
+  #            (QUERY_FREE) are not queries.
+  # [modules]  a module refers only to the modules DEPENDENCIES allows it
+  #
+  # Run it with <tt>rake warp_engine:layers:check</tt>; the engine's own specs
+  # run it too.
+  #
+  #   problems = WarpEngine::LayerCheck.new.problems
+  #   problems.each { |problem| puts problem }
+  class LayerCheck
+    # A node of the syntax tree Ripper.sexp returns: nested Arrays of
+    # Symbols, Strings, positions and nil, of no fixed shape.
+    type node = untyped
+
+    # The folders a module may hold besides its reloadable layers.
+    OTHER_LAYERS: Array[String]
+
+    # The class methods of a model that read no rows: building, naming and
+    # the model's metadata.
+    QUERY_FREE: Set[String]
+
+    # The modules each module may refer to, besides itself and +core+. A
+    # module of a group is named by its path (<tt>feeds/sync</tt>), a group's
+    # shared folder by the group's name (+feeds+).
+    DEPENDENCIES: Hash[String, Array[String]]
+
+    # One finding: the +rule+ (+:layers+, +:queries+ or +:modules+), the
+    # +file+ relative to the gem and what is wrong (+message+).
+    class Problem < Data
+      # +:layers+, +:queries+ or +:modules+.
+      attr_reader rule: :layers | :queries | :modules
+
+      # The file, relative to the gem.
+      attr_reader file: String
+
+      # What is wrong.
+      attr_reader message: String
+
+      def self.new: (:layers | :queries | :modules rule, String file, String message) -> instance
+                  | (rule: :layers | :queries | :modules, file: String, message: String) -> instance
+
+      def self.members: () -> [:rule, :file, :message]
+
+      def initialize: (rule: :layers | :queries | :modules, file: String, message: String) -> void
+
+      # Returns the members as a Hash.
+      def to_h: () -> { rule: :layers | :queries | :modules, file: String, message: String }
+
+      # Returns the problem as one line: <tt>file: [rule] message</tt>.
+      def to_s: () -> String
+    end
+
+    @root: String
+    @problems: Array[Problem]
+    @dependencies: Hash[String, Set[String]]
+    @modules: Array[String]?
+    @namespaces: Hash[String, Array[String]]?
+    @declarations: Set[String]?
+    @models: Set[String]?
+
+    # The modules' directory the check reads.
+    attr_reader root: String
+
+    # Creates a check of the modules under +root+ (WarpEngine::MODULES_DIR).
+    def initialize: (?String | Pathname root) -> void
+
+    # Returns every Problem, sorted by file; empty when the code keeps to the
+    # rules.
+    def problems: () -> Array[Problem]
+
+    # Returns the module dependencies found, module name to the names of the
+    # modules it refers to (the graph DEPENDENCIES is checked against).
+    def dependencies: () -> Hash[String, Array[String]]
+
+    private
+
+    def folders: (String dir) -> Array[String]
+
+    def modules: () -> Array[String]
+
+    def key_of: (String path) -> String
+
+    def namespaces: () -> Hash[String, Array[String]]
+
+    def files: () -> Array[String]
+
+    def gem_root: () -> String
+
+    def task_files: () -> Array[String]
+
+    def relative: (String file) -> String
+
+    def check_layers: () -> void
+
+    def locate: (String file) -> [String, String, Array[String]]
+
+    def check_file: (String file) -> void
+
+    def check_task: (String file) -> void
+
+    # Records a call of +method+ on the model +model+ made in +file+.
+    def query: (String file, String model, String method) -> void
+
+    # Records a reference from module +from+ to module +to+ made in +file+.
+    def reference: (String file, String? from, String to) -> void
+
+    def declarations: () -> Set[String]
+
+    def models: () -> Set[String]
+
+    def constant_of: (String file) -> String
+
+    def camelize: (String word) -> String
+
+    def module_of: (String constant) -> String?
+
+    def declare: (node node, Array[String] nesting, Set[String] set) -> void
+
+    def constant_assignment?: (node node) -> bool
+
+    def resolve: (String path, Array[String] nesting) -> String?
+
+    # Walks one file's syntax tree with the lexical nesting, reporting model
+    # queries and module references to the LayerCheck.
+    class Walker
+      @check: LayerCheck
+      @mod: String?
+      @file: String
+      @queries: bool
+
+      # Returns the constant path of a Ripper node (<tt>"Sync::Peer"</tt>), or
+      # +nil+ when the node is no plain constant path.
+      def self.const_path: (node node) -> String?
+
+      # Creates a walker of +file+ (relative to the gem), in module +mod+ and
+      # layer +layer+, reporting to +check+.
+      def initialize: (LayerCheck check, String? mod, String layer, String file) -> void
+
+      # Walks +node+ inside the lexical +nesting+ (an Array of constant names).
+      def walk: (node node, Array[String] nesting) -> void
+
+      private
+
+      def namespace?: (node node) -> boolish
+
+      def walk_namespace: (node node, Array[String] nesting) -> void
+
+      def check_call: (node node, Array[String] nesting) -> void
+
+      def constant_reference: (node node, Array[String] nesting) -> bool
+    end
+  end
+end

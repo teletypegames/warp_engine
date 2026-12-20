@@ -17,7 +17,7 @@ module WarpEngine
       # when the CI cannot be reached.
       def sync_all
         remote_repos = @ci.repos
-        results = { created: [], updated: [], deactivated: [] }
+        results = { created: [], updated: [], deactivated: [] } #: sync_result
         remote_ids = remote_repos.map(&:id)
 
         remote_repos.each do |remote|

@@ -1,0 +1,95 @@
+module WarpEngine
+  module Catalog
+    # A rule over the named tags (WarpEngine::Catalog::Tags) that lets a
+    # software through or not: an +allow+ and a +deny+ list of
+    # <tt>tag:value</tt> entries (WarpEngine::Catalog::Tags::NONE as the value
+    # stands for "no value of the tag"). Within one tag the +allow+ entries
+    # are alternatives, across tags all must hold; one matching +deny+ entry
+    # keeps the software out. Empty lists let everything through.
+    #
+    # The audiences (WarpEngine::Catalog::Audiences), the feeds' own
+    # +allowed_tags+/+denied_tags+, the store engines' configs and the sync
+    # directions all decide with it.
+    #
+    #   rule = TagRule.build(allow: %w[status:released status:archived], deny: %w[content:ai_generated])
+    #   rule.admits?(software)       # => true or false
+    #   rule.apply(SoftwareRepository.kept) # the relation of the softwares it lets through
+    class TagRule < Data
+      # What #admits? and #reason judge: a WarpEngine::Catalog::Software, or
+      # anything answering +tags+ with the builtin tags in it (tag key to
+      # value key; the keys may be Symbols).
+      interface _Tagged
+        def tags: () -> Hash[untyped, String?]
+      end
+
+      type taggable = Software | (Object & _Tagged)
+
+      # The rule's +allow+ entries, sorted <tt>tag:value</tt> Strings.
+      attr_reader allow: Array[String]
+
+      # The rule's +deny+ entries, sorted <tt>tag:value</tt> Strings.
+      attr_reader deny: Array[String]
+
+      def self.new: (allow: Array[String], deny: Array[String]) -> instance
+                  | (Array[String] allow, Array[String] deny) -> instance
+
+      def self.members: () -> Array[Symbol]
+
+      # Returns a rule from +allow+ and +deny+, each a list of
+      # <tt>tag:value</tt> Strings (or Symbols), or one String of them
+      # separated by commas or white space. Entries are stripped,
+      # down-cased and deduplicated. Raises ArgumentError for an entry that is
+      # not <tt>tag:value</tt>.
+      def self.build: (?allow: entry_list allow, ?deny: entry_list deny) -> TagRule
+
+      # What ::build and ::entries take: a list of entries or one String of them.
+      type entry_list = String | Array[_ToS] | nil
+
+      # Returns +input+ (as #build takes it) as a sorted, deduplicated list of
+      # <tt>tag:value</tt> Strings. Raises ArgumentError for a malformed entry.
+      def self.entries: (entry_list input) -> Array[String]
+
+      # Returns +list+ (<tt>tag:value</tt> Strings) grouped by tag: a Hash of
+      # tag key to the list of its value keys.
+      def self.grouped: (Array[String] list) -> Hash[String, Array[String]]
+
+      # Whether both lists are empty (the rule lets everything through).
+      def empty?: () -> bool
+
+      # Returns the +allow+ entries grouped by tag (see ::grouped).
+      def allowed: () -> Hash[String, Array[String]]
+
+      # Returns the +deny+ entries grouped by tag (see ::grouped).
+      def denied: () -> Hash[String, Array[String]]
+
+      # Whether the rule lets +software+ (a WarpEngine::Catalog::Software, or
+      # anything answering +tags(builtin: true)+, or +tags+ with the builtin
+      # tags in it) through.
+      def admits?: (taggable software) -> bool
+
+      # Returns why the rule keeps +software+ (as #admits? takes it) out, as
+      # a sentence, or +nil+ when it lets it through.
+      def reason: (taggable software) -> String?
+
+      # Whether the rule lets a software with the value +value+ of the tag
+      # +tag+ through, judging that tag alone (the vocabulary's
+      # +defaultVisible+ of a status).
+      def admits_value?: (_ToS tag, _ToS? value) -> bool
+
+      # Returns +relation+ (of WarpEngine::Catalog::Software) narrowed to the
+      # softwares the rule lets through.
+      def apply: (Software::ActiveRecord_Relation relation) -> Software::ActiveRecord_Relation
+
+      # Returns the entries naming a tag or value the host does not declare
+      # (WarpEngine::Catalog::Tags), the problems worth a validation error.
+      def unknown: () -> Array[String]
+
+      # Returns the rule as a Hash, <tt>{ allow: [...], deny: [...] }</tt>.
+      def to_h: () -> { allow: Array[String], deny: Array[String] }
+
+      private
+
+      def tags_of: (taggable software) -> Hash[String, String?]
+    end
+  end
+end

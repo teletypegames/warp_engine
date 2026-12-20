@@ -10,7 +10,7 @@ module WarpEngine
     #   # => ["Details", "Images (2)", "Links (1)", "Releases (3)", "SEO", "Feed metadata"]
     module SoftwareTabs
       # One tab: its +key+ (the member action, +show+ for Details) and +label+.
-      Tab = ::Data.define(:key, :label)
+      class Tab < ::Data.define(:key, :label); end
 
       # The keys of the tabs every software page has besides Details.
       FIXED = %w[images links releases].freeze
@@ -47,7 +47,7 @@ module WarpEngine
       # Returns the directory feeds (WarpEngine::Feeds::Directory) that take
       # titles of +platform+, or of any platform without one.
       def directories(platform = nil)
-        Feeds.all.select { |feed| feed.is_a?(Feeds::Directory) && (platform.nil? || feed.platform == platform.to_s) }
+        Feeds.all.select { |feed| feed.is_a?(Feeds::Directory) && (platform.nil? || feed.platform == platform.to_s) } #: Array[Feeds::Directory]
       rescue ConfigurationError
         []
       end
@@ -57,7 +57,8 @@ module WarpEngine
       # Directories when a directory takes the software's platform, then one
       # a feed (#feeds), named by its key.
       def feed_sections(software)
-        sections = directories(software.platform).any? ? [ Tab.new(key: DIRECTORIES, label: "Directories") ] : []
+        sections = [] #: Array[Tab]
+        sections << Tab.new(key: DIRECTORIES, label: "Directories") if directories(software.platform).any?
         sections + feeds.map { |feed| Tab.new(key: feed.key, label: feed.key) }
       end
 

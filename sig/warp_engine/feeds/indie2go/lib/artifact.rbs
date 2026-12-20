@@ -1,0 +1,62 @@
+module WarpEngine
+  module Feeds
+    class Indie2go
+      # The web build of a release as a partner store takes it: one ZIP with
+      # an +index.html+ at its root. A platform the feed sends as +html+ has
+      # it already (the release's <tt>.html.zip</tt>); one sent as
+      # +runtime_bundle+ (a TIC-80 cart, say) gets it put together here: the
+      # runtime's files under +runtime/+, the payload under +game/+ and the
+      # runtime's page filled in with those relative paths, written with a
+      # leading <tt>./</tt> because the page imports the runtime as a module
+      # and a bare <tt>runtime/x.js</tt> is not a path to the browser
+      # (WarpEngine::Platform::Runtime::Template).
+      class Artifact
+        @feed: Indie2go
+
+        @release: Catalog::Release
+
+        @play_page: Platform::PlayService::Page?
+
+        # The feed (WarpEngine::Feeds::Indie2go) and the
+        # WarpEngine::Catalog::Release the artifact is of.
+        attr_reader feed: Indie2go
+
+        # The feed (WarpEngine::Feeds::Indie2go) and the
+        # WarpEngine::Catalog::Release the artifact is of.
+        attr_reader release: Catalog::Release
+
+        # [feed]    the partner store feed
+        # [release] the release to send
+        def initialize: (Indie2go feed, Catalog::Release release) -> void
+
+        # Returns +true+ when the release has what the build is made of.
+        def available?: () -> bool
+
+        # Writes the ZIP to a temporary file and yields its path; the file is
+        # removed afterwards. Returns what the block returns. Raises
+        # WarpEngine::Error when the release has no web build.
+        def open: [T] () { (String path) -> T } -> T
+
+        private
+
+        def bundle: () -> String?
+
+        def html_asset: () -> Catalog::ReleaseAsset?
+
+        def html_source: () -> String?
+
+        def play_page: () -> Platform::PlayService::Page?
+
+        def write: (String target) -> void
+
+        def write_bundle: (String target) -> void
+
+        def index_html: (Platform::PlayService::Page page, String payload_name) -> String
+
+        def zip_tree: (String target, Hash[String, String] trees) -> void
+
+        def add_tree: (Zip::File zip, String dir, String prefix) -> void
+      end
+    end
+  end
+end

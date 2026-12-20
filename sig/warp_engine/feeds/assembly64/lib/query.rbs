@@ -1,0 +1,40 @@
+module WarpEngine
+  module Feeds
+    class Assembly64 < Base
+      # An AQL search as the Assembly64 clients send it: conditions of the form
+      # <tt>(key:value)</tt> joined by <tt>&</tt>, the value quoted for a typed
+      # text and bare for a value picked from a preset:
+      #
+      #   (name:"ariadne") & (category:games) & (date:2026)
+      #
+      # Keys are case-insensitive. Parentheses are optional, as some clients
+      # leave them out; text that holds no condition gives an empty query.
+      class Query
+        @conditions: Array[[String, String]]
+
+        # One condition: <tt>(key:"value")</tt> or <tt>(key:value)</tt>, with
+        # optional parentheses.
+        CONDITION: Regexp
+
+        # The conditions as an Array of <tt>[key, value]</tt> pairs, keys in
+        # lower case, values stripped, in the order of the text.
+        attr_reader conditions: Array[[String, String]]
+
+        # Parses +text+ (the decoded +query+ parameter) into a Query.
+        def self.parse: (_ToS? text) -> Query
+
+        # [conditions] the <tt>[key, value]</tt> pairs
+        def initialize: (Array[[String, String]] conditions) -> void
+
+        # Returns the last value given for +key+, or +nil+.
+        def []: (_ToS key) -> String?
+
+        # Returns the keys of the conditions.
+        def keys: () -> Array[String]
+
+        # Returns +true+ when the query has no condition.
+        def empty?: () -> bool
+      end
+    end
+  end
+end

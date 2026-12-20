@@ -25,7 +25,8 @@ module WarpEngine
       # folder of every feed with a +path+ (the directories).
       def reserved
         roots = Feeds.static.filter_map do |feed|
-          feed.path.to_s.split("/").find(&:present?) if feed.respond_to?(:path)
+          located = feed #: Feeds::Base & Feeds::Static & _Located
+          located.path.to_s.split("/").find(&:present?) if feed.respond_to?(:path)
         end
         ([ Platform::Runtime::ROOT ] + roots).uniq
       end
@@ -61,7 +62,8 @@ module WarpEngine
       # <tt>[name, version]</tt>), so the files of a renamed software, still
       # named after its old name, go with its release.
       def owners(releases, aliases = {})
-        found = releases.to_h { |name, version| [ "#{name}-#{version}", [ name, version ] ] }
+        found = {} #: Hash[String, [String, String]]
+        releases.each { |name, version| found["#{name}-#{version}"] = [ name, version ] }
         aliases.each do |asset_name, release|
           prefix = legacy_prefix(asset_name)
           found[prefix] ||= release if prefix.present?
@@ -74,7 +76,7 @@ module WarpEngine
       # <tt>-docs</tt>, ...), else without its extension.
       def legacy_prefix(asset_name)
         asset_name = asset_name.to_s
-        tails = AssetKinds::ALL.each_value.flat_map { |kind| [ kind.suffix, kind.unpack_to ] }.compact_blank
+        tails = AssetKinds::ALL.each_value.flat_map { |kind| [ kind.suffix, kind.unpack_to ] }.compact_blank #: Array[String]
         tail = tails.select { |suffix| asset_name.end_with?(suffix) }.max_by(&:length)
         return asset_name.delete_suffix(tail) if tail
 

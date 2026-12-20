@@ -161,7 +161,8 @@ module WarpEngine
                        summary: "Queue releases for every outbound peer, or the ones in peerIds",
                        item: X.sync_push,
                        body: S.object(X.sync_run_body[:properties].merge(peerIds: S.array(S.integer, "Default: every outbound peer"))) do |ctx|
-                ids = Array(ctx[:peerIds]).map(&:to_i)
+                peer_ids = Array(ctx[:peerIds]) #: Array[Integer | String]
+                ids = peer_ids.map(&:to_i)
                 peers = WarpEngine::Feeds::Sync::PeerRepository.outbound(ids: ids).to_a
                 ctx.ok(run(ctx, peers))
               end

@@ -55,7 +55,8 @@ module WarpEngine
 
         # The type names of +schema+ as strings; empty for +nil+ or an untyped schema.
         def types(schema)
-          Array(schema && schema[:type]).map(&:to_s)
+          types = Array(schema && schema[:type]) #: Array[String | Symbol]
+          types.map(&:to_s)
         end
 
         # A schema of +type+ with +description+ and +options+, nil values dropped.

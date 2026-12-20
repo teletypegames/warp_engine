@@ -1,0 +1,128 @@
+module WarpEngine
+  # The catalog as the feeds (WarpEngine::Feeds) see it.
+  module Catalog
+    # What a feed offers an anonymous caller: of every kept software of the
+    # +platforms+ that its tag rule lets through and which the access policy shows
+    # without a gate, the latest stable release (WarpEngine::Catalog::ReleaseChannel.latest)
+    # that has an asset of each of the +kinds+ whose file exists. One decision
+    # shared by every feed, so a directory and a served feed always list the
+    # same titles.
+    #
+    #   selection = WarpEngine::Catalog::Selection.new(platforms: %w[c64], kinds: %w[package])
+    #   items, skips = selection.plan
+    class Selection
+      @platforms: Array[String]
+
+      @kinds: Array[String]
+
+      @rule: TagRule?
+
+      # One title and asset kind in the selection: the +software+, the +release+ the
+      # file comes from, the asset +kind+, the WarpEngine::Catalog::ReleaseAsset
+      # +asset+ and the absolute +source+ path of its file.
+      class Item < Struct[untyped]
+        def self.new: (software: Software, release: Release, kind: String, asset: ReleaseAsset, source: String) -> instance
+
+        # The WarpEngine::Catalog::Software the item is of.
+        attr_accessor software: Software
+
+        # The WarpEngine::Catalog::Release the file comes from.
+        attr_accessor release: Release
+
+        # The asset kind.
+        attr_accessor kind: String
+
+        # The WarpEngine::Catalog::ReleaseAsset of the file.
+        attr_accessor asset: ReleaseAsset
+
+        # The absolute path of the file.
+        attr_accessor source: String
+
+        # Returns the size of the source file in bytes.
+        def size: () -> Integer
+
+        # Returns the extension of the source file in lower case, without the
+        # dot (+prg+); the empty String when it has none.
+        def extension: () -> String
+
+        # Returns the source path relative to +file_container_path+, as the
+        # storage adapter and WarpEngine::Catalog::DownloadService take it.
+        def relative_path: () -> String
+
+        # Returns the uploaded <tt>metadata.json</tt> of the release (it lies next
+        # to the source as <tt>NAME-VERSION.metadata.json</tt>) as a Hash, or +nil+
+        # when it is missing or not JSON. The JSON is the CI's, so its values are untyped.
+        def metadata: () -> Hash[String, untyped]?
+      end
+
+      # A software that offers nothing, with the +reason+.
+      class Skip < Struct[untyped]
+        def self.new: (software: Software, reason: String) -> instance
+
+        # The WarpEngine::Catalog::Software that offers nothing.
+        attr_accessor software: Software
+
+        # Why it offers nothing.
+        attr_accessor reason: String
+
+        # Returns <tt>"name: reason"</tt>.
+        def to_s: () -> String
+      end
+
+      # The platform names and asset kinds of the selection (Arrays of Strings).
+      attr_reader platforms: Array[String]
+
+      # The platform names and asset kinds of the selection (Arrays of Strings).
+      attr_reader kinds: Array[String]
+
+      # [platforms] the platform names
+      # [kinds]     the WarpEngine::Catalog::ReleaseAsset kinds, in the order they are considered
+      # [rule]      the WarpEngine::Catalog::TagRule the softwares must pass (a
+      #             feed's own +allowed_tags+/+denied_tags+); +nil+ for the
+      #             +public+ audience's (WarpEngine::Catalog::Audiences)
+      def initialize: (platforms: Array[_ToS] | _ToS | nil, kinds: Array[_ToS] | _ToS | nil, ?rule: TagRule?) -> void
+
+      # Returns the WarpEngine::Catalog::TagRule of the selection: the one
+      # given, or the +public+ audience's in force.
+      def rule: () -> TagRule
+
+      # Returns the candidates: the kept softwares of the platforms that #rule
+      # lets through and the access policy shows an anonymous caller, oldest
+      # first, with their tags, releases, assets and images loaded.
+      def candidates: () -> Software::ActiveRecord_Relation
+
+      # Returns one <tt>[reason, item]</tt> pair for each kind of the selection, in
+      # the order of #kinds: <tt>[nil, Item]</tt> when +software+ offers it,
+      # <tt>[reason, nil]</tt> when it does not. A gated software gives the
+      # single pair <tt>["gated", nil]</tt>.
+      def consider: (Software software) -> Array[[String, nil] | [nil, Item]]
+
+      # Returns <tt>[items, skips]</tt>: every Item in the selection, in the order of
+      # #candidates and #kinds, and a Skip for each candidate that offers no kind.
+      def plan: () -> [Array[Item], Array[Skip]]
+
+      # Returns every Item in the selection (the first half of #plan).
+      def items: () -> Array[Item]
+
+      # Returns the Items of the software with the id +software_id+, or an
+      # empty Array when it is not in the selection.
+      def items_of: (untyped software_id) -> Array[Item]
+
+      # Returns why +release+ is not for this selection, as a sentence, or
+      # +nil+ when it is: its software is not on one of the #platforms, or
+      # the public rule refuses it (WarpEngine::Catalog::PublicRule, with
+      # #rule as the tag rule). The
+      # Release-by-release face of #plan.
+      def reason: (Release release) -> String?
+
+      # Returns +true+ when #reason has nothing against +release+.
+      def admits?: (Release release) -> bool
+
+      private
+
+      def latest_with_asset: (Software software, String kind) -> [Release, String]?
+
+      def absolute: (String path) -> String
+    end
+  end
+end

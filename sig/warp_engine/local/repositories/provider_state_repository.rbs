@@ -1,0 +1,92 @@
+module WarpEngine
+  module Local
+    # Reads and writes the states of the local providers
+    # (WarpEngine::Local::ProviderState).
+    #
+    #   ProviderStateRepository.for("gitea").mark!("starting")
+    #   ProviderStateRepository.ready_with_role(:scm)&.provider
+    class ProviderStateRepository < ApplicationRepository
+      # Returns WarpEngine::Local::ProviderState.
+      def self.model: () -> singleton(ProviderState)
+
+      # The relation of WarpEngine::Local::ProviderState the repository reads from and writes through.
+      def scope: () -> ProviderState::ActiveRecord_Relation
+
+      def initialize: (?ProviderState::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer | String id) -> ProviderState
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer | String id) -> ProviderState
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> ProviderState?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> ProviderState?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> ProviderState
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> ProviderState
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (ProviderState) -> void } -> ProviderState
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (ProviderState) -> void } -> ProviderState
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the record of +key+, created (+off+) with the role of its
+      # provider class when there is none. Raises ArgumentError for an unknown
+      # key.
+      def for: (String | Symbol key) -> ProviderState
+
+      # Calls #for on a repository over the whole table.
+      def self.for: (String | Symbol key) -> ProviderState
+
+      # Returns the record of +key+, or +nil+ when the provider never started.
+      def find_by_key: (String | Symbol key) -> ProviderState?
+
+      # Calls #find_by_key on a repository over the whole table.
+      def self.find_by_key: (String | Symbol key) -> ProviderState?
+
+      # Returns every record as a Hash by +key+.
+      def by_key: () -> Hash[String, ProviderState]
+
+      # Calls #by_key on a repository over the whole table.
+      def self.by_key: () -> Hash[String, ProviderState]
+
+      # Returns the +ready+ record with +role+, or +nil+.
+      def ready_with_role: (String | Symbol role) -> ProviderState?
+
+      # Calls #ready_with_role on a repository over the whole table.
+      def self.ready_with_role: (String | Symbol role) -> ProviderState?
+
+      # Returns the keys of the providers that are not +off+.
+      def on_keys: () -> Array[String]
+
+      # Calls #on_keys on a repository over the whole table.
+      def self.on_keys: () -> Array[String]
+
+      # Returns the key of a provider with +role+ that is not +off+, or +nil+.
+      def on_key_with_role: (String | Symbol role) -> String?
+
+      # Calls #on_key_with_role on a repository over the whole table.
+      def self.on_key_with_role: (String | Symbol role) -> String?
+    end
+  end
+end

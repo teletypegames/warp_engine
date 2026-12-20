@@ -1,0 +1,108 @@
+module WarpEngine
+  module Admin
+    module Api
+      # A group of Admin API operations on one kind of record, e.g. softwares. Its
+      # methods declare the operations; each takes a block that gets a Context and
+      # returns a Result.
+      class Resource
+        # A resource's availability check, called without arguments.
+        type condition = ^() -> boolish
+
+        @name: Symbol
+
+        @label: String
+
+        @scope: scope_name?
+
+        @condition: condition?
+
+        @unavailable: unavailable_answer
+
+        @always: bool
+
+        @singular: String?
+
+        @operations: Array[Operation]
+
+        # The answer when the resource's condition does not hold, unless it names another.
+        UNAVAILABLE: unavailable_answer
+
+        # The resource name (symbol), its label (the OpenAPI tag), the scope its
+        # operations need by default, its operations and the status and message
+        # answered while unavailable.
+        attr_reader name: Symbol
+
+        # The human name, the OpenAPI tag.
+        attr_reader label: String
+
+        # The scope its operations need by default, or +nil+ for read/write by verb.
+        attr_reader scope: scope_name?
+
+        # Its operations, in declaration order.
+        attr_reader operations: Array[Operation]
+
+        # The status and message answered while unavailable.
+        attr_reader unavailable: unavailable_answer
+
+        # [name]        the resource name
+        # [label]       a human name
+        # [scope]       the scope its operations need, or +nil+ for read/write by verb
+        # [condition]   a callable; while it returns false the resource is unavailable
+        # [unavailable] <tt>{ status:, message: }</tt> answered while unavailable
+        # [always]      served even when Configuration#resources leaves it out
+        # [singular]    the singular name used in MCP tool names
+        def initialize: (Symbol | String name, label: String, ?scope: scope_name?, ?condition: condition?,
+                         ?unavailable: unavailable_answer, ?always: bool, ?singular: String?) -> void
+
+        # Whether the resource is served regardless of Configuration#resources.
+        def always?: () -> bool
+
+        # The singular name, by default the singularized #name.
+        def singular: () -> String
+
+        # Whether the condition holds (always true without one).
+        def available?: () -> boolish
+
+        # Declares a paginated GET +path+ named +list+. Adds the +page+ and +perPage+
+        # query params, and a +sort+ param when +sort+ maps sort keys to columns.
+        #
+        # [summary]      one line on what it does
+        # [item]         the Definitions::Schemas::Named of one entry
+        # [filters]      query param schemas, by name
+        # [sort]         sort key to column
+        # [default_sort] the sort key used without +sort+, by default the first one
+        #
+        # Returns the Operation.
+        def list: (String path, summary: String, item: Definitions::Schemas::Named, ?filters: json_properties,
+                   ?sort: Hash[Symbol, Symbol], ?default_sort: String?, **untyped options) { (Context) -> Result } -> Operation
+
+        # Declares a GET +path+ answering one +item+ (named +get+ unless <tt>name:</tt> says otherwise).
+        def get: (String path, summary: String, item: Definitions::Schemas::Named, ?required: Array[Symbol | String],
+                  **untyped options) { (Context) -> Result } -> Operation
+
+        # Declares a POST +path+ with a JSON +body+ answering 201 with one +item+.
+        def create: (String path, summary: String, body: json_schema, item: Definitions::Schemas::Named,
+                     ?required: Array[Symbol | String], **untyped options) { (Context) -> Result } -> Operation
+
+        # Declares a PATCH +path+ with a JSON +body+ answering one +item+.
+        def update: (String path, summary: String, body: json_schema, item: Definitions::Schemas::Named,
+                     ?required: Array[Symbol | String], **untyped options) { (Context) -> Result } -> Operation
+
+        # Declares a DELETE +path+ answering 204.
+        def delete: (String path, summary: String, ?required: Array[Symbol | String], **untyped options) { (Context) -> Result } -> Operation
+
+        # Declares any other operation: +verb+ and +path+ under +name+. With an +item+
+        # it answers one entry (or a list of them when +many+), without it 204.
+        # +status+ overrides the success status.
+        def action: (Symbol verb, String path, name: Symbol, summary: String, ?item: Definitions::Schemas::Named?,
+                     ?many: bool, ?required: Array[Symbol | String], ?status: Integer?, **untyped options) { (Context) -> Result } -> Operation
+
+        private
+
+        # Builds the Operation +name+ with the rest of the declaration in +options+
+        # (Operation.new keywords), adds it to #operations and returns it.
+        def add: (Symbol name, Symbol verb, String path, String summary, handler handler, **untyped options) -> Operation
+      end
+    end
+  end
+end

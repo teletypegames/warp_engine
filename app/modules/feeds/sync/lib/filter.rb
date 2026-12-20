@@ -35,7 +35,8 @@ module WarpEngine
 
           channel = Catalog::ReleaseChannel.of(version)
           return "the #{channel} channel is not in allowed_channels" unless list(:allowed_channels).include?(channel)
-          return "the #{channel} channel is not in #{@peer.label}'s channels" if peer_refuses?(channel)
+          peer = @peer
+          return "the #{channel} channel is not in #{peer.label}'s channels" if peer && peer_refuses?(peer, channel)
 
           switch_reason(software) || denied_reason(software) || allowed_reason(software)
         end
@@ -68,10 +69,13 @@ module WarpEngine
 
         private
 
-        def list(name) = Array(@config.public_send(name)).map(&:to_s)
+        def list(name)
+          values = Array(@config.public_send(name)) #: Array[_ToS]
+          values.map(&:to_s)
+        end
 
-        def peer_refuses?(channel)
-          channels = @peer.respond_to?(:channels) ? @peer.channels : []
+        def peer_refuses?(peer, channel)
+          channels = peer.channels
           channels.any? && !channels.include?(channel)
         end
 

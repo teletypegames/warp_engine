@@ -1,0 +1,55 @@
+module WarpEngine
+  module Feeds
+    class Rss
+      # Writes the Atom documents of an rss feed (WarpEngine::Feeds::Rss):
+      # picks the releases or software the public rule lets out and renders
+      # them with the <tt>we:</tt> fields. The category of a software is a
+      # +category+ element, and every value of its named tags one more, its
+      # +term+ the value key, its +label+ the badge label and its +scheme+
+      # <tt>tag:KEY</tt>.
+      #
+      #   Rss::Builder.new(feed).releases(self_url: request.original_url)
+      class Builder
+        # One entry of a document: its +id+, +title+, +page+, when it was
+        # +published+ and +updated+, the +summary+, +author+, +category+,
+        # the named +tags+ and the <tt>we:</tt> fields.
+        type entry = { id: String, title: String?, page: String?, published: ActiveSupport::TimeWithZone,
+                       updated: ActiveSupport::TimeWithZone, summary: String?, author: String?, category: String?,
+                       tags: Hash[String, String], we: Hash[Symbol, String?] }
+
+        @feed: Rss
+
+        @rule: Catalog::PublicRule
+
+        # The feed the documents are of.
+        attr_reader feed: Rss
+
+        # A builder for +feed+ (a WarpEngine::Feeds::Rss).
+        def initialize: (Rss feed) -> void
+
+        # Returns the Atom document (a String) of the newest releases, of
+        # the channel +channel+ only when given (one of the feed's channels;
+        # another gives an empty feed), on +platform+ only when given, of the
+        # software +name+ only when given. +self_url+ is the document's own
+        # address, +subtitle+ is added to the title.
+        def releases: (self_url: String, ?channel: _ToS?, ?platform: _ToS?, ?name: String?, ?subtitle: String) -> String
+
+        # Returns the Atom document (a String) of the newest software;
+        # +self_url+ as in #releases.
+        def software: (self_url: String) -> String
+
+        private
+
+        def pick_releases: (Array[String] channels, Array[String] platforms, String? name) -> Array[Catalog::Release]
+
+        def document: (String self_url, String subtitle, Array[entry] entries) -> String
+
+        def release_entry: (Catalog::Release release) -> entry
+
+        def software_entry: (Catalog::Software software) -> entry
+
+        def add_entry: (REXML::Element root, entry entry) -> void
+      end
+    end
+  end
+end

@@ -1,30 +1,180 @@
 module WarpEngine
   module Feeds
-    class ActivityPub
-      # What a host sets as on_reply: it gets each reply to a post.
-      interface _ReplyHandler
-        def call: (Reply reply) -> untyped
-      end
+    # The ActivityPub feed: the catalog on the fediverse
+    # (WarpEngine::Feeds::ActivityPub). Pushing (a published release becomes a post
+    # to the followers of its software's actor, a removal a +Delete+, an
+    # image change an actor +Update+; all through
+    # WarpEngine::Feeds::ActivityPub::DispatchJob), receiving (the inboxes, signed
+    # requests) and dynamic (WebFinger, NodeInfo, actors, outboxes, notes;
+    # drawn always, answering 404 while ActivityPub is off).
+    #
+    # One per host, listed in <tt>GET /api/service</tt> only while it is on.
+    # Its settings are the +activity_pub+ settings
+    # (WarpEngine::Feeds::ActivityPub::Configuration).
+    #
+    # ActivityPub: the catalog on the fediverse. Every visible software has an
+    # actor (<tt>@name@domain</tt>, type +Service+) that posts a +Note+ when a
+    # new stable or beta version is published; the catalog's own actor (type
+    # +Application+) boosts every post and can follow other engines, whose
+    # posts land in WarpEngine::Feeds::ActivityPub::RemoteRelease. The documents are built by
+    # Documents, signed with Signature (draft-cavage HTTP Signatures), and sent
+    # by HailingFrequencies::DeliveryJob.
+    #
+    # Everything is kept in the tables of HailingFrequencies (the +hf_+
+    # tables, a dependency of the engine): the actors, their followers and
+    # posts, the reactions, the deliveries, the blocked domains, the engines
+    # followed and their releases. The actors and posts keep addresses of
+    # their own under <tt>/ap/</tt>, served by this feed.
+    #
+    #   WarpEngine.configure do
+    #     activity_pub do
+    #       enabled true
+    #       software_url "https://games.example/catalog/%{name}"
+    #     end
+    #   end
+    #
+    # Endpoints (drawn by ActivityPub.draw_routes, answering 404 while off):
+    #
+    # [<tt>GET /.well-known/webfinger?resource=acct:name@domain</tt>] the actor of a handle
+    # [<tt>GET /ap/actors/:id</tt>]          an actor
+    # [<tt>GET /ap/actors/:id/outbox</tt>]   its posts, newest first, paged
+    # [<tt>GET /ap/actors/:id/followers</tt>] how many follow it
+    # [<tt>GET /ap/actors/:id/featured</tt>] its newest post, pinned
+    # [<tt>POST /ap/actors/:id/inbox</tt>, <tt>POST /ap/inbox</tt>] activities sent to us
+    # [<tt>GET /ap/notes/:id</tt>]           a post
+    # [<tt>GET /ap/notes/:id/activity</tt>]  the +Create+ of a post
+    # [<tt>GET /.well-known/nodeinfo</tt>, <tt>GET /ap/nodeinfo/2.1</tt>] what this server is (NodeInfo 2.1)
+    # [<tt>GET /ap/context.jsonld</tt>]      the JSON-LD context of the <tt>we:</tt> terms
+    class ActivityPub < Base
+      self.@builtin_metadata_schema: MetadataSchema?
 
-      # A fediverse reply to a post of a software, as the host's on_reply gets it.
-      class Reply < Data
-        TEXT_LENGTH: Integer
+      include Dynamic
 
-        attr_reader software: String
-        attr_reader title: String
-        attr_reader note_url: String
-        attr_reader url: String
-        attr_reader author: String
-        attr_reader author_url: String
-        attr_reader text: String
-        attr_reader published_at: Time?
+      include Pushing
 
-        def self.new: (software: String, title: String, note_url: String, url: String, author: String, author_url: String,
-                       text: String, published_at: Time?) -> instance
-        def self.plain_text: (String? html) -> String
-        def self.from_job: (Hash[String, untyped] hash) -> Reply
-        def to_job: () -> Hash[String, untyped]
-      end
+      include Receiving
+
+      # The media type of ActivityPub documents.
+      CONTENT_TYPE: String
+
+      # The media types a request for an ActivityPub document may accept.
+      ACCEPT_TYPES: Array[String]
+
+      # The ActivityStreams public collection.
+      PUBLIC: String
+
+      # The namespace of the engine's own terms (<tt>we:version</tt>, ...).
+      NAMESPACE: String
+
+      # How many items one outbox page holds.
+      PAGE_SIZE: Integer
+
+      # Returns +activity_pub+.
+      def self.type_name: () -> String
+
+      # Returns the schema of a software's own metadata on the feed:
+      # +hashtags+ (words split by spaces, posted besides the platform's,
+      # the category's and the configured ones) and +summary+ (the
+      # <tt>%{summary}</tt> of its posts instead of the release notes or the
+      # description).
+      def self.builtin_metadata_schema: () -> MetadataSchema
+
+      # Returns the own metadata of +software+ on the configured ActivityPub
+      # feed (a Hash with String keys), empty when it has none or no such
+      # feed is configured.
+      def self.own_metadata: (Catalog::Software software) -> Hash[String, untyped]
+
+      # Returns <tt>%w[ci sync]</tt>: a release that came by sync is posted too.
+      def self.default_origins: () -> Array[String]
+
+      # Returns the WarpEngine::Feeds::ActivityPub::Configuration of the host.
+      def self.config: () -> Configuration
+
+      # Whether ActivityPub is on and has a base URL.
+      def self.enabled?: () -> bool
+
+      # Returns the public base URL of the actors: Configuration#base_url, else
+      # the host's site URL, without a trailing slash; +nil+ for none.
+      def self.base_url: () -> String?
+
+      # Returns the domain of the handles: Configuration#domain, else the host
+      # of #base_url, downcased; +nil+ for none.
+      def self.domain: () -> String?
+
+      # Returns the absolute URL of +path+ on #base_url; +path+ itself when it
+      # is absolute already, +nil+ for a blank one.
+      def self.absolute: (_ToS? path) -> String?
+
+      # Returns the address of the actor with the id +id+.
+      def self.actor_url: (_ToS id) -> String
+
+      # Returns the address of the post with the id +id+.
+      def self.note_url: (_ToS id) -> String
+
+      # Returns the shared inbox of this server.
+      def self.shared_inbox_url: () -> String
+
+      # Returns the address of the JSON-LD context of the <tt>we:</tt> terms.
+      def self.context_url: () -> String
+
+      # Returns the public page of the software +name+: Configuration#software_url
+      # with the name in it, or +nil+ when it is not set.
+      def self.software_page: (_ToS? name) -> String?
+
+      # Returns the address of +value+, an ActivityPub reference: the String
+      # itself, or the +id+ of an embedded object; +nil+ otherwise. (+value+ is
+      # any JSON value of a remote document.)
+      def self.id_of: (untyped value) -> String?
+
+      # Returns the host of the URL +url+, downcased, or +nil+.
+      def self.host_of: (_ToS? url) -> String?
+
+      # Whether the domain +domain+ (or a parent domain of it) is blocked: on
+      # the shared list of the public receiving feeds
+      # (WarpEngine::Feeds::Inbound.blocked?: the host's +blocked_domains+,
+      # Configuration#blocked_domains and the domain blocks of HailingFrequencies).
+      def self.blocked?: (String? domain) -> bool
+
+      # Adds the actors' #domain with its #base_url to the domains of
+      # HailingFrequencies (HailingFrequencies::Configuration#domains) when
+      # ActivityPub is on and the host did not list it, so the actors kept
+      # there validate. Returns the domains.
+      def self.register_domain: () -> Hash[String, String]
+
+      # Writes the delivery log line (WarpEngine::Feeds::FeedLog) of a try of
+      # +delivery+ (a HailingFrequencies::Delivery) when one of the engine's
+      # actors sent it. Returns +nil+.
+      def self.log_delivery: (HailingFrequencies::Delivery? delivery) -> nil
+
+      # Draws the ActivityPub routes into the engine's routes (+mapper+). They
+      # are always drawn; the controllers answer 404 while ActivityPub is off.
+      def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+      # Creates the feed under +key+ (by default +activity_pub+) with
+      # +options+ (+origins+).
+      def initialize: (?String | Symbol key, ?Hash[untyped, untyped] options) -> void
+
+      # Returns +true+ while ActivityPub is on (WarpEngine::Feeds::ActivityPub.enabled?).
+      def enabled?: () -> bool
+
+      # Checks the options. Raises ConfigurationError on an unknown option or
+      # origin. Returns +self+.
+      def validate!: () -> self
+
+      # Returns why +event+ does not go out: ActivityPub is off, or a
+      # published release is on a channel the settings leave out.
+      def refusal: (Catalog::Event event) -> String?
+
+      # Queues WarpEngine::Feeds::ActivityPub::DispatchJob for +event+. Returns the job.
+      def dispatch: (Catalog::Event event) -> (ActiveJob::Base | false)?
+
+      # Returns the fediverse deliveries as the feed's delivery log
+      # (WarpEngine::Feeds::ActivityPub::DeliveryLog).
+      def delivery_log: () -> DeliveryLog
+
+      # Returns the Base#descriptor with the handle +domain+ and the
+      # +instance+ actor's handle (<tt>@catalog@example.org</tt>).
+      def descriptor: () -> Hash[Symbol, untyped]
     end
   end
 end

@@ -32,7 +32,9 @@ module WarpEngine
       # asset was not uploaded.
       def publish(input, source: :ci, peer: nil)
         refuse_stale!(input)
-        release = platform_of(input).publish(input.name, input.version)
+        name = input.name #: String
+        version = input.version #: String
+        release = platform_of(input).publish(name, version)
         release.update!(commit_sha: input.commit) if input.try(:commit).present? && release.respond_to?(:commit_sha)
         record_disabled_kinds(release, input)
         if release.respond_to?(:origin) && release.persisted?

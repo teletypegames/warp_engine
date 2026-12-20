@@ -1,0 +1,111 @@
+module WarpEngine
+  class Platform
+    # Reads and writes the WarpEngine::Platform::RuntimeVersion records, the
+    # installed versions of the web runtimes.
+    #
+    #   RuntimeVersionRepository.current_for(Runtime.find("emulatorjs"))
+    #   RuntimeVersionRepository.find_installed("emulatorjs", "4.2.3")
+    class RuntimeVersionRepository < ApplicationRepository
+      # Returns WarpEngine::Platform::RuntimeVersion.
+      def self.model: () -> singleton(RuntimeVersion)
+
+      # The relation of WarpEngine::Platform::RuntimeVersion the repository reads from and writes through.
+      def scope: () -> RuntimeVersion::ActiveRecord_Relation
+
+      def initialize: (?RuntimeVersion::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer | String id) -> RuntimeVersion
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer | String id) -> RuntimeVersion
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> RuntimeVersion?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> RuntimeVersion?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> RuntimeVersion
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> RuntimeVersion
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (RuntimeVersion) -> void } -> RuntimeVersion
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (RuntimeVersion) -> void } -> RuntimeVersion
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the installed version the new releases of the
+      # WarpEngine::Platform::Runtime +runtime+ bind to: its
+      # WarpEngine::Platform::Runtime#chosen_version, or without a choice the
+      # newest installed one. +nil+ when it is not installed.
+      def current_for: (Runtime runtime) -> RuntimeVersion?
+
+      # Calls ##current_for on a repository over the whole table.
+      def self.current_for: (Runtime runtime) -> RuntimeVersion?
+
+      # Returns the kept version +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> RuntimeVersion
+
+      # Calls ##find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> RuntimeVersion
+
+      # Returns the kept version +version+ of the runtime +name+, or +nil+.
+      def find_installed: (String name, String version) -> RuntimeVersion?
+
+      # Calls ##find_installed on a repository over the whole table.
+      def self.find_installed: (String name, String version) -> RuntimeVersion?
+
+      # Returns the record of +version+ of the runtime +name+, kept or not, or
+      # a new unsaved one.
+      def find_or_initialize: (String name, String version) -> RuntimeVersion
+
+      # Calls ##find_or_initialize on a repository over the whole table.
+      def self.find_or_initialize: (String name, String version) -> RuntimeVersion
+
+      # Returns the kept versions with their components preloaded, as a
+      # relation, narrowed to the runtime +name+ when present.
+      def installed: (?name: String?) -> RuntimeVersion::ActiveRecord_Relation
+
+      # Calls ##installed on a repository over the whole table.
+      def self.installed: (?name: String?) -> RuntimeVersion::ActiveRecord_Relation
+
+      # Returns the kept versions of the runtime +name+ with their components,
+      # newest first (the later id first within one moment), as a relation.
+      def newest_first: (String name) -> RuntimeVersion::ActiveRecord_Relation
+
+      # Calls ##newest_first on a repository over the whole table.
+      def self.newest_first: (String name) -> RuntimeVersion::ActiveRecord_Relation
+
+      # Returns the kept versions, other than those with the ids +keep_ids+,
+      # that no kept release is bound to, as an Array.
+      def unbound: (Array[Integer] keep_ids) -> Array[RuntimeVersion]
+
+      # Calls ##unbound on a repository over the whole table.
+      def self.unbound: (Array[Integer] keep_ids) -> Array[RuntimeVersion]
+
+      # Returns the totals of the kept versions as a Hash: +versions+ (their
+      # count), +runtimes+ (the distinct runtime names) and +size_bytes+ (their
+      # summed size).
+      def totals: () -> { versions: Integer, runtimes: Integer, size_bytes: Integer }
+
+      # Calls ##totals on a repository over the whole table.
+      def self.totals: () -> { versions: Integer, runtimes: Integer, size_bytes: Integer }
+    end
+  end
+end

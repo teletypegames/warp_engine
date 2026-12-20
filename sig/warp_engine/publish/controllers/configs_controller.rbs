@@ -1,0 +1,34 @@
+module WarpEngine
+  module Publish
+    # Generates CI pipeline configs for marker repos (a config holding only a
+    # +platform:+ key and options) through the CI adapter's +pipeline_config+.
+    class ConfigsController < ApiController
+      # <tt>GET /build/config</tt>.
+      #
+      # [platform] the platform whose pipeline to render
+      # [name]     the software name to put in it, +example+ by default
+      # [options]  marker options the platform's pipeline reads
+      #
+      # Renders the generated pipeline as <tt>text/yaml</tt>, 404 for a
+      # platform the CI adapter does not serve, or 422 with the problems of
+      # +options+ (Ci::InvalidMarker).
+      def show: () -> void
+
+      # <tt>POST /build/config</tt>, the CI server's configuration extension.
+      #
+      # Responds 403 when the CI adapter rejects the request signature, and 204
+      # when the repo's config is not a marker, so the repo's own config runs.
+      # For a marker, renders the adapter's config response with the generated
+      # pipeline alone (the repo's other config files are dropped), or 422 when the
+      # marker names an unknown platform or an option the platform does not take.
+      def create: () -> void
+
+      private
+
+      def ci: () -> (Object & Ci::_Adapter)
+
+      # +platform+ and +name+ come from the request or the CI's marker, as sent.
+      def render_config: (platform: untyped, name: untyped, ?options: Hash[untyped, untyped]?) -> String?
+    end
+  end
+end

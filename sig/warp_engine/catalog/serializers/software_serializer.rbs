@@ -1,0 +1,20 @@
+module WarpEngine
+  module Catalog
+    # Catalog view of a WarpEngine::Catalog::Software: id, timestamps (see
+    # WarpEngine::TimestampFields), name, title, author, descriptions, license,
+    # platform, status, category, +tags+ (the named tags, tag key to value
+    # key, WarpEngine::Catalog::Software#tags), owner id, highlighted flag, +disabledKinds+
+    # (WarpEngine::Catalog::Software#disabled_kinds: <tt>stores</tt> among them keeps
+    # the store engines from offering it), external links,
+    # the platform's links, the default image URL and the image gallery; and
+    # for forking: +source+ (the source link with +url+, +ref+, +public+ and
+    # +verifiedAt+, or +null+), +forksAllowed+ (WarpEngine::Catalog::Software#forkable?),
+    # +forkOf+ (the parent's +engine+, +name+, +version+, +repo+ and +local+, or
+    # +null+) and +forksCount+ (WarpEngine::Current#fork_count); +fediverse+:
+    # its ActivityPub actor (+handle+ <tt>@name@domain</tt> and +url+), or
+    # +null+ when it has none (WarpEngine::Current#fediverse_actor).
+    class SoftwareSerializer < Blueprinter::Base
+      include TimestampFields
+    end
+  end
+end

@@ -54,12 +54,12 @@ module WarpEngine
             [ 0x6c, 0x6c, 0x6c ], [ 0x9a, 0xd2, 0x84 ], [ 0x6c, 0x5e, 0xb5 ], [ 0x95, 0x95, 0x95 ]
           ].freeze
           # The squared distance of every pair of colors.
-          DISTANCE = PALETTE.map { |a| PALETTE.map { |b| a.zip(b).sum { |x, y| (x - y)**2 } } }.freeze
+          DISTANCE = PALETTE.map { |a| PALETTE.map { |b| a.zip(b).sum { |x, y| (x - y.to_i)**2 } } }.freeze
           # How many of the most frequent colors of a cell are tried.
           CANDIDATES = 4
 
           # One way of drawing the picture: its total +error+ and its +bytes+.
-          Picture = Struct.new(:error, :bytes)
+          class Picture < Struct.new(:error, :bytes); end
 
           # [path] the PNG file
           def initialize(path)
@@ -72,7 +72,8 @@ module WarpEngine
             image = ChunkyPNG::Image.from_file(@path)
             @border = nearest(border_sample(image))
             @pixels = sample(image)
-            [ hires, multicolor ].min_by(&:error).bytes
+            picture = [ hires, multicolor ].min_by(&:error) #: Picture
+            picture.bytes
           end
 
           private
@@ -85,7 +86,7 @@ module WarpEngine
             return @bordered if defined?(@bordered)
 
             @bordered = near?(shape(image), FRAME_WIDTH, FRAME_HEIGHT) && begin
-              samples = border_points.map { |x, y| nearest(image[x * image.width / FRAME_WIDTH, y * image.height / FRAME_HEIGHT]) }
+              samples = border_points.map { |point| nearest(image[point[0] * image.width / FRAME_WIDTH, point[1] * image.height / FRAME_HEIGHT]) }
               samples.tally.values.max >= samples.size * BORDER_UNIFORMITY
             end
           end
@@ -116,7 +117,7 @@ module WarpEngine
           end
 
           def grid(image, step_x, step_y, left, top)
-            cache = {}
+            cache = {} #: Hash[Integer, Integer]
             Array.new(WIDTH * HEIGHT) do |i|
               x = ((i % WIDTH + left + 0.5) * step_x).floor.clamp(0, image.width - 1)
               y = ((i / WIDTH + top + 0.5) * step_y).floor.clamp(0, image.height - 1)
@@ -132,7 +133,7 @@ module WarpEngine
             left = (WIDTH - width) / 2
             top = (HEIGHT - height) / 2
             background = nearest(image[0, 0])
-            cache = {}
+            cache = {} #: Hash[Integer, Integer]
             Array.new(WIDTH * HEIGHT) do |i|
               x = i % WIDTH - left
               y = i / WIDTH - top
@@ -145,7 +146,7 @@ module WarpEngine
 
           def nearest(color)
             rgb = [ ChunkyPNG::Color.r(color), ChunkyPNG::Color.g(color), ChunkyPNG::Color.b(color) ]
-            PALETTE.each_index.min_by { |index| PALETTE[index].zip(rgb).sum { |a, b| (a - b)**2 } }
+            PALETTE.each_index.min_by { |index| PALETTE[index].zip(rgb).sum { |a, b| (a - b.to_i)**2 } } #: Integer
           end
 
           # The 64 pixels of cell +cx+, +cy+, row by row.
@@ -165,20 +166,21 @@ module WarpEngine
           # that misses the least; a set bit takes the high nibble color.
           def hires
             error = 0
-            matrix = []
-            bitmap = []
+            matrix = [] #: Array[Integer]
+            bitmap = [] #: Array[Integer]
             each_cell do |cx, cy|
               pixels = cell(cx, cy)
               colors = candidates(pixels)
               pairs = colors.product(colors).select { |a, b| a <= b }
-              fore, back = pairs.min_by { |a, b| pixels.sum { |p| [ DISTANCE[p][a], DISTANCE[p][b] ].min } }
+              fore, back = pairs.min_by { |a, b| pixels.sum { |p| [ DISTANCE[p][a], DISTANCE[p][b] ].min } } #: [Integer, Integer]
               matrix << ((fore << 4) | back)
               pixels.each_slice(8) do |row|
                 byte = 0
                 row.each { |p| byte = (byte << 1) | (DISTANCE[p][fore] < DISTANCE[p][back] ? 1 : 0) }
                 bitmap << byte
               end
-              error += pixels.sum { |p| [ DISTANCE[p][fore], DISTANCE[p][back] ].min }
+              cell_error = pixels.sum { |p| [ DISTANCE[p][fore], DISTANCE[p][back] ].min } #: Integer
+              error += cell_error
             end
             Picture.new(error, [ 0, 0, @border ].pack("C*") + matrix.pack("C*") + bitmap.pack("C*"))
           end
@@ -186,23 +188,25 @@ module WarpEngine
           # A shared background (the most frequent color) and three colors in each
           # 4x8 cell; a multicolor pixel covers two pixels of the image.
           def multicolor
-            background = @pixels.tally.max_by { |color, count| [ count, -color ] }.first
+            most = @pixels.tally.max_by { |color, count| [ count, -color ] } #: [Integer, Integer]
+            background = most.first
             error = 0
-            matrix = []
-            colors_ram = []
-            bitmap = []
+            matrix = [] #: Array[Integer]
+            colors_ram = [] #: Array[Integer]
+            bitmap = [] #: Array[Integer]
             each_cell do |cx, cy|
               pixels = cell(cx, cy)
               choices = candidates(pixels, background)
               sets = choices.size <= 3 ? [ choices ] : choices.combination(3).to_a
-              best = sets.min_by { |set| multicolor_error(pixels, [ background ] + set) }
+              best = sets.min_by { |set| multicolor_error(pixels, [ background ] + set) } #: Array[Integer]
               palette = ([ background ] + best + [ background ] * 3).first(4)
               matrix << ((palette[1] << 4) | palette[2])
               colors_ram << palette[3]
               pixels.each_slice(8) do |row|
                 byte = 0
-                row.each_slice(2) do |a, b|
-                  code = (0..3).min_by { |k| DISTANCE[a][palette[k]] + DISTANCE[b][palette[k]] }
+                row.each_slice(2) do |pair|
+                  a, b = pair #: [Integer, Integer]
+                  code = (0..3).min_by { |k| DISTANCE[a][palette[k]] + DISTANCE[b][palette[k]] } #: Integer
                   byte = (byte << 2) | code
                 end
                 bitmap << byte
@@ -213,7 +217,10 @@ module WarpEngine
           end
 
           def multicolor_error(pixels, palette)
-            pixels.each_slice(2).sum { |a, b| palette.map { |c| DISTANCE[a][c] + DISTANCE[b][c] }.min }
+            pixels.each_slice(2).sum do |pair|
+              a, b = pair #: [Integer, Integer]
+              palette.map { |c| DISTANCE[a][c] + DISTANCE[b][c] }.min.to_i
+            end
           end
         end
 

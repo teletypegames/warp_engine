@@ -1,0 +1,47 @@
+module WarpEngine
+  module Publish
+    # Sets a software's gallery from another engine (a sync push) or the CI:
+    # a manifest of images by SHA-256, and the files the gallery lacks. Needs
+    # the update credential, or a token with the +update+ or +sync+ scope, in
+    # <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
+    class ImagesController < ApiController
+      include Access::UpdateAuthentication
+
+      # The scopes that may set a gallery: the CI's and another engine's.
+      IMAGE_SCOPES: Array[String]
+
+      # <tt>POST /build/images</tt> (JSON).
+      #
+      # [name]   the software name
+      # [images] the gallery in order, each <tt>{ sha256, filename, contentType, default }</tt>
+      #
+      # Through WarpEngine::Feeds::Sync::ImagesService#apply: when every image is here
+      # by digest, orders them and unlinks the rest, and renders
+      # <tt>{ "applied": true, "missing": [] }</tt>; otherwise renders
+      # <tt>{ "applied": false, "missing": [...] }</tt> with the digests to
+      # upload first. A sync token's push is checked by
+      # WarpEngine::Feeds::Sync::InboundService#refuse_images and marks the images
+      # +sync+. Responds 401, 400, 403 and 409 as listed.
+      def create: () -> void
+
+      # <tt>POST /build/images/upload</tt> (multipart).
+      #
+      # [name]   the software name
+      # [sha256] the image's SHA-256 hex digest
+      # [file]   the image
+      #
+      # Adds the image to the library and the end of the gallery through
+      # WarpEngine::Feeds::Sync::ImagesService#add (nothing when it is there by digest)
+      # and renders <tt>{ "id", "sha256" }</tt>. Responds 400 without a file or
+      # with a bad digest, 422 on a mismatch or an invalid image, and 401, 403
+      # and 409 like #create.
+      def upload: () -> void
+
+      private
+
+      def origin: () -> String
+
+      def authorized_software: () -> Catalog::Software?
+    end
+  end
+end

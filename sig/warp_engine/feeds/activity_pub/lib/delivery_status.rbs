@@ -1,0 +1,26 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The engine's words for the state of a fediverse delivery (the delivery
+      # log, the Admin API), over the states HailingFrequencies::Delivery keeps:
+      #
+      # [queued]    +pending+: waiting for its first or next try
+      # [succeeded] +sent+
+      # [failed]    +failed+: no try left
+      # [skipped]   +gone+: the inbox answered 404 or 410
+      module DeliveryStatus
+        # The statuses, in the order a delivery passes them.
+        STATUSES: Array[String]
+
+        # The engine's word for each stored state.
+        FROM_STORED: Hash[String, String]
+
+        # Returns the engine's word for the stored state +state+.
+        def self?.of: (_ToS? state) -> String
+
+        # Returns the stored state of the engine's word +status+.
+        def self?.stored: (_ToS? status) -> String
+      end
+    end
+  end
+end

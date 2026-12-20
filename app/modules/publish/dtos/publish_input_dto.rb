@@ -38,7 +38,8 @@ module WarpEngine
       def app_of_platform
         return if app.blank? || !Platform.exists?(platform)
 
-        apps = Platform.find(platform).apps
+        found = Platform.find(platform) #: Platform
+        apps = found.apps
         errors.add(:app, apps.empty? ? "is not taken by the #{platform} platform" : "must be one of #{apps.join(', ')}") unless apps.include?(app.to_s)
       end
     end

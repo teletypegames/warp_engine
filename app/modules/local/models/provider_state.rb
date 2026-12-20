@@ -18,7 +18,10 @@ module WarpEngine
       scope :ready, -> { where(state: "ready") }
 
       # Returns the WarpEngine::Local::Provider working on this record.
-      def provider = Providers.find(key).new(self)
+      def provider
+        klass = Providers.find(key) #: singleton(Provider)
+        klass.new(self)
+      end
 
       # Returns +true+ while it answers and is set up.
       def ready? = state == "ready"

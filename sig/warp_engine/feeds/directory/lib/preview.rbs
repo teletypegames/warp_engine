@@ -1,0 +1,136 @@
+module WarpEngine
+  module Feeds
+    class Directory < Base
+      # Directory previews: a picture of each title in a form its directory's client can
+      # show by itself, written next to the title (see Directory::Builder).
+      # A directory asks for one with its +preview+ key; FORMATS maps the key to the
+      # renderer.
+      module Preview
+        # Returns the renderer class of +format+, or +nil+.
+        def self.for: (_ToS format) -> singleton(C64)?
+
+        # A C64 bitmap made from a PNG, the preview format of WE64:
+        #
+        #   byte 0      mode: 0 hires, 1 multicolor
+        #   byte 1      background color (multicolor)
+        #   byte 2      border color
+        #   1000 bytes  screen matrix
+        #   1000 bytes  color RAM (multicolor only)
+        #   8000 bytes  bitmap, 8 bytes a cell, cells row by row
+        #
+        # The image is read as a C64 frame when its shape is near one: 384x272 with
+        # the border (a VICE screenshot) when the border band is of one color, else
+        # 320x200 without the border; anything else is fitted into the screen. Every pixel takes the nearest of the 16 colors,
+        # then the picture is drawn both in hires (two colors in each 8x8 cell) and
+        # in multicolor (a shared background and three colors in each 4x8 cell, at
+        # half the width); the one closer to the image wins.
+        class C64
+          @path: String
+
+          @border: Integer
+
+          @pixels: Array[Integer]
+
+          @bordered: bool
+
+          # The file extension of the preview on the directory.
+          EXTENSION: String
+
+          # The width of the screen, in hires pixels.
+          WIDTH: Integer
+
+          # The height of the screen, in pixels.
+          HEIGHT: Integer
+
+          # The width of a screenshot with the border (a VICE PAL frame).
+          FRAME_WIDTH: Integer
+
+          # The height of a screenshot with the border.
+          FRAME_HEIGHT: Integer
+
+          # The first screen column in such a frame.
+          SCREEN_LEFT: Integer
+
+          # The first screen line in such a frame.
+          SCREEN_TOP: Integer
+
+          # How far the aspect ratio of an image may be from a frame's to be read as one.
+          SHAPE_TOLERANCE: Float
+
+          # The share of the border samples that must have the color of the most
+          # common one for a frame to count as one with a border.
+          BORDER_UNIFORMITY: Float
+
+          # The 16 colors (Pepto's palette), as RGB.
+          PALETTE: Array[Array[Integer]]
+
+          # The squared distance of every pair of colors.
+          DISTANCE: Array[Array[Integer]]
+
+          # How many of the most frequent colors of a cell are tried.
+          CANDIDATES: Integer
+
+          # One way of drawing the picture: its total +error+ and its +bytes+.
+          class Picture < Struct[untyped]
+            attr_accessor error: Integer
+
+            attr_accessor bytes: String
+
+            def self.new: (?Integer error, ?String bytes) -> instance
+
+            def initialize: (?Integer error, ?String bytes) -> void
+          end
+
+          # [path] the PNG file
+          def initialize: (String path) -> void
+
+          # Returns the preview as a binary String. Raises ChunkyPNG::Exception on
+          # a file that is not a PNG.
+          def render: () -> String
+
+          private
+
+          def shape: (ChunkyPNG::Image image) -> Float
+
+          def near?: (Float ratio, Integer width, Integer height) -> bool
+
+          def bordered?: (ChunkyPNG::Image image) -> bool
+
+          def border_points: () -> Array[Array[Integer]]
+
+          def border_sample: (ChunkyPNG::Image image) -> Integer
+
+          # The color index of every screen pixel, row by row, sampled at the
+          # pixel centers.
+          def sample: (ChunkyPNG::Image image) -> Array[Integer]
+
+          def grid: (ChunkyPNG::Image image, Float step_x, Float step_y, Integer left, Integer top) -> Array[Integer]
+
+          def fitted: (ChunkyPNG::Image image) -> Array[Integer]
+
+          def nearest: (Integer color) -> Integer
+
+          # The 64 pixels of cell +cx+, +cy+, row by row.
+          def cell: (Integer cx, Integer cy) -> Array[Integer]
+
+          def candidates: (Array[Integer] pixels, ?Integer? leave_out) -> Array[Integer]
+
+          def each_cell: () { (Integer cx, Integer cy) -> void } -> void
+
+          # Two colors in each 8x8 cell: the pair of the cell's frequent colors
+          # that misses the least; a set bit takes the high nibble color.
+          def hires: () -> Picture
+
+          # A shared background (the most frequent color) and three colors in each
+          # 4x8 cell; a multicolor pixel covers two pixels of the image.
+          def multicolor: () -> Picture
+
+          def multicolor_error: (Array[Integer] pixels, Array[Integer] palette) -> Integer
+        end
+
+        # The preview formats a directory may name.
+        FORMATS: Hash[String, singleton(C64)]
+      end
+    end
+  end
+end

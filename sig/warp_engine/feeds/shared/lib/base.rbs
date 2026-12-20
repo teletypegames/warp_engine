@@ -1,0 +1,291 @@
+module WarpEngine
+  module Feeds
+    # The capability names a feed descriptor lists, in their order: Static,
+    # Dynamic, Pushing, Receiving, Publishing.
+    CAPABILITIES: Array[String]
+
+    # A format the catalog leaves the engine in. Every feed type subclasses
+    # Base and names itself with +type_name+; what it can do comes from the
+    # capability modules it includes: WarpEngine::Feeds::Static (it
+    # writes files when the catalog changes) and WarpEngine::Feeds::Dynamic
+    # (it answers requests on routes it draws). What it offers comes from a
+    # WarpEngine::Catalog::Selection, except for the catalog API, which decides
+    # per caller.
+    #
+    # Each type keeps the same shape: the feed class reads and checks its
+    # options, describes itself and draws its routes or syncs; the work is
+    # done by objects in its own folder that take the feed
+    # (WarpEngine::Feeds::Directory::Builder, WarpEngine::Feeds::Assembly64::Catalog).
+    #
+    #   class AcmeFeed < WarpEngine::Feeds::Base
+    #     include WarpEngine::Feeds::Dynamic
+    #     def self.type_name = "acme"
+    #     def self.draw_routes(mapper) = mapper.get("acme", to: "acme#index")
+    #   end
+    #
+    # The base of every feed type; a host registers its own with
+    # +register_feed_type+.
+    class Base
+      # The option values differ by feed type and come from the host's
+      # configuration, hence +untyped+.
+      @options: Hash[Symbol, untyped]
+
+      @key: String
+
+      @tag_rule: Catalog::TagRule?
+
+      # Returns the type name of the feed class (+directory+, +assembly64+);
+      # every subclass defines it.
+      def self.type_name: () -> String
+
+      # Returns +true+ when the feed writes files (see Static).
+      def self.static?: () -> bool
+
+      # Returns +true+ when the feed answers requests (see Dynamic).
+      def self.dynamic?: () -> bool
+
+      # Returns +true+ when the feed delivers catalog events to recipients
+      # (see Pushing).
+      def self.pushing?: () -> bool
+
+      # Returns +true+ when the feed takes requests from outside (see
+      # Receiving).
+      def self.receiving?: () -> bool
+
+      # Returns +true+ when the feed puts titles up at a partner store and
+      # keeps track of them (see Publishing).
+      def self.publishing?: () -> bool
+
+      # Returns the WarpEngine::Feeds::MetadataSchema the feed type brings
+      # for the softwares' own metadata on it, or +nil+ (the default).
+      def self.builtin_metadata_schema: () -> MetadataSchema?
+
+      # Returns the capability names of the feed class, a subset of
+      # WarpEngine::Feeds::CAPABILITIES in that order.
+      def self.capabilities: () -> Array[String]
+
+      # Returns who the feed is for: +:public+ (anyone; it is listed in
+      # <tt>GET /api/service</tt> and the public rule of
+      # WarpEngine::Catalog::PublicRule holds on it) or +:trusted+ (partners
+      # the host set up; listed only in the Admin API). The default is
+      # +:public+.
+      def self.audience: () -> Symbol
+
+      # Checks what the feeds of this type must agree on together (two
+      # directories in one folder, say), +feeds+ being every configured
+      # feed of the type. Raises ConfigurationError when they do not;
+      # returns +feeds+ otherwise. The default checks nothing.
+      def self.validate_all!: (Array[Base] feeds) -> Array[Base]
+
+      # The key the feed is configured under, a String unique among the
+      # feeds, and its options as a Hash with Symbol keys.
+      attr_reader key: String
+
+      # The key the feed is configured under, a String unique among the
+      # feeds, and its options as a Hash with Symbol keys.
+      attr_reader options: Hash[Symbol, untyped]
+
+      # [key]     the feed key
+      # [options] the definition, without +key+ and +type+
+      def initialize: (String | Symbol key, ?Hash[untyped, untyped] options) -> void
+
+      # Returns the type name of the feed (Base.type_name).
+      def type: () -> String
+
+      # Returns the audience of the feed (Base.audience).
+      def audience: () -> Symbol
+
+      # Returns +true+ when the feed is for anyone (Base.audience +:public+).
+      def public?: () -> bool
+
+      # Returns +true+ when the feed is on. The default is +true+; a type that
+      # can be switched off (ActivityPub, sync) answers from its settings.
+      def enabled?: () -> bool
+
+      # Returns the version of the feed's own contract, the +version+ of its
+      # descriptor: an Integer, 1 unless the type says otherwise.
+      def contract_version: () -> Integer
+
+      # Returns the platform names whose titles the feed carries; empty for
+      # all of them.
+      def platforms: () -> Array[String]
+
+      # Returns the feed's own WarpEngine::Catalog::TagRule, from its
+      # +allowed_tags+ and +denied_tags+ options (lists of <tt>tag:value</tt>),
+      # or +nil+ when it names neither: then the +public+ audience's rule
+      # holds (WarpEngine::Catalog::Audiences).
+      def tag_rule: () -> Catalog::TagRule?
+
+      # Returns the feed's WarpEngine::Feeds::MetadataSchema: its type's own
+      # (Base.builtin_metadata_schema), or +nil+ when the softwares have no
+      # metadata of their own on it.
+      def metadata_schema: () -> MetadataSchema?
+
+      # Returns the release of +software+ the feed's metadata is composed for
+      # (WarpEngine::Feeds::MetadataComposer): its newest kept stable
+      # WarpEngine::Catalog::Release, or +nil+.
+      def metadata_release: (Catalog::Software software) -> Catalog::Release?
+
+      # Returns the WarpEngine::Catalog::Selection the feed serves, or +nil+ for
+      # a feed that decides per caller (the catalog API, WarpEngine::Feeds::Wecp).
+      def selection: () -> Catalog::Selection?
+
+      # Checks the definition. Raises ConfigurationError when it is invalid;
+      # returns +self+ otherwise.
+      def validate!: () -> self
+
+      # Returns the descriptor <tt>GET /api/service</tt> lists for the feed
+      # under +feeds+: +key+, +type+, +audience+, +capabilities+, +version+
+      # (#contract_version) and +platforms+, plus what the type adds (its
+      # values differ by type).
+      def descriptor: () -> Hash[Symbol, untyped]
+
+      # Returns a one-line description, e.g. <tt>assembly64 (assembly64: c64)</tt>.
+      def describe: () -> String
+
+      # Returns the lines <tt>rake warp_engine:feeds:check</tt> prints for the
+      # feed: every item of its selection and every software it leaves out.
+      def report: () -> Array[String]
+
+      private
+
+      def option_list: (Symbol name) -> Array[String]
+
+      def check_keys!: (Array[Symbol] allowed) -> void
+
+      def check_tag_rule!: () -> void
+
+      def check_platforms!: (Array[String] names) -> void
+
+      def check_kinds!: (Array[String] names) -> void
+    end
+
+    # The result of Static#sync!.
+    interface _SyncResult
+      def changed?: () -> boolish
+      def lines: () -> Array[String]
+    end
+
+    # The capability of a feed that writes files: it is brought in line
+    # with the catalog by WarpEngine::Feeds.refresh after every change that
+    # decides its content, and by <tt>rake warp_engine:feeds:sync</tt>.
+    #
+    # A feed that writes files.
+    module Static : Base
+      # Marks the including class as static.
+      def self.included: (Class base) -> void
+
+      # Brings the feed's files in line with the catalog; with +dry_run+ only
+      # computes what would change. Returns a result answering +changed?+ and
+      # +lines+ (what was written and removed, for the rake task).
+      def sync!: (?dry_run: bool) -> _SyncResult
+    end
+
+    # The capability of a feed that delivers catalog events
+    # (WarpEngine::Catalog::Event) to recipients: other engines, followers, a
+    # parent engine. WarpEngine::Feeds.dispatch hands every event to every
+    # enabled pushing feed whose #origins take it and that does not refuse it
+    # (#refusal); the feed then queues the work (#dispatch). The decision runs
+    # inside the publishing request, the delivery in a job.
+    #
+    # The +origins+ option lists the origins of a published release the feed
+    # reacts to (+ci+, +sync+, +remote+); the type gives the default
+    # (+default_origins+). Removals and image changes always reach the feed,
+    # which decides on them itself.
+    #
+    # A feed that delivers catalog events (a WarpEngine::Catalog::Event) to recipients.
+    module Pushing : Base
+      # The class side of a pushing feed type: Pushing.included gives it
+      # +default_origins+ unless it has its own.
+      interface _Class
+        # Returns the origins of a published release the type reacts to
+        # when the feed names none.
+        def default_origins: () -> Array[String]
+      end
+
+      # Marks the including class as pushing and gives it a
+      # +default_origins+ of <tt>%w[ci]</tt> it may override.
+      def self.included: (Class base) -> void
+
+      # Returns the origins of a published release the feed reacts to: its
+      # +origins+ option, else the type's +default_origins+, as Strings.
+      def origins: () -> Array[String]
+
+      # Returns +true+ when the feed reacts to +event+: any event that is not
+      # a publish, and a publish whose origin is in #origins.
+      def reacts_to?: (Catalog::Event event) -> bool
+
+      # Returns why the feed does not take +event+, as a sentence, or +nil+
+      # when it does. Every pushing type defines it.
+      def refusal: (Catalog::Event event) -> String?
+
+      # Returns why +event+ does not go out on this feed: for a public feed
+      # (Base#public?) the public rule first (WarpEngine::Catalog::PublicRule,
+      # on a published release), then the type's #refusal. +nil+ when it goes.
+      def rejection: (Catalog::Event event) -> String?
+
+      # Returns +true+ when #rejection has nothing against +event+.
+      def admits?: (Catalog::Event event) -> bool
+
+      # Queues the delivery of +event+ (jobs, log lines); returns what the
+      # type's service returns (it differs by type). Every pushing type defines it.
+      def dispatch: (Catalog::Event event) -> untyped
+
+      # Returns the feed's delivery log (WarpEngine::Feeds::DeliveryLog): by
+      # default the general log, WarpEngine::Feeds::FeedDelivery, under the key.
+      def delivery_log: () -> DeliveryLog
+
+      # Sends the line +record+ of the general delivery log again. Raises
+      # WarpEngine::ConfigurationError unless the type can; a type that
+      # writes the general log defines it. +record+ is a line of the general
+      # log, a WarpEngine::Feeds::FeedDelivery, or of the type's own log;
+      # what it returns differs by type.
+      def redeliver: (untyped record) -> untyped
+
+      private
+
+      def public_rejection: (Catalog::Event event) -> String?
+
+      def check_origins!: (?Array[String] allowed) -> void
+    end
+
+    # The capability of a feed that takes requests from outside: pushes from
+    # a sync peer, fediverse activities, fork announcements. Every request
+    # passes the type's own authentication and then the shared gate,
+    # WarpEngine::Feeds::Inbound::Guard (blocked domains, rate limit,
+    # moderation), before the type's service handles it.
+    #
+    # A feed that takes requests from outside.
+    module Receiving : Base
+      # Marks the including class as receiving.
+      def self.included: (Class base) -> void
+
+      # Returns +true+ when the feed takes requests now. The default is
+      # Base#enabled?.
+      def accepting?: () -> bool
+    end
+
+    # The capability of a feed that answers requests. The class draws its
+    # routes once, into the engine's route set (<tt>self.draw_routes(mapper)</tt>,
+    # called by WarpEngine::Feeds.draw_routes); a type that can be configured
+    # more than once guards them with a constraint that finds the configured
+    # feed for the request (WarpEngine::Feeds.serving). A feed with
+    # +hosts+ answers only requests for those host names.
+    #
+    # A feed that answers requests; the class defines <tt>self.draw_routes(mapper)</tt>.
+    module Dynamic : Base
+      # Marks the including class as dynamic. The class defines
+      # <tt>self.draw_routes(mapper)</tt>; WarpEngine::Feeds.validate!
+      # refuses a dynamic type without one.
+      def self.included: (Class base) -> void
+
+      # Returns the host names the feed answers (its +hosts+ option, lower
+      # case); empty for any host.
+      def hosts: () -> Array[String]
+
+      # Returns +true+ when the feed answers +request+: it has no #hosts or
+      # the request's host is one of them.
+      def serves?: (ActionDispatch::Request request) -> bool
+    end
+  end
+end

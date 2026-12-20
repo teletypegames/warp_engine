@@ -27,7 +27,7 @@ module WarpEngine
       # What a scaffold made: the +software+, the SCM +repo+, the +ci_repository+
       # (or +nil+ without CI) and +warnings+, the steps that did not go through
       # but left the rest usable.
-      Result = ::Data.define(:software, :repo, :ci_repository, :warnings)
+      class Result < ::Data.define(:software, :repo, :ci_repository, :warnings); end
 
       # [scm] the SCM adapter (default: WarpEngine.scm)
       # [ci]    the CI adapter (default: WarpEngine.ci)
@@ -56,7 +56,7 @@ module WarpEngine
       def scaffold(name:, title:, platform:, owner:, app: nil, category: nil, description: nil, fork_of: nil, license: nil)
         check!(name, title, platform, app)
         repo = @scm.create_repo(name: name, description: description.presence || title)
-        warnings = []
+        warnings = [] #: Array[String]
 
         software = Catalog::SoftwareRepository.create!(name: name, title: title, platform: platform, app: app.presence, status: STATUS,
                                                 category: category.presence, desc: description.presence, owner: owner,
@@ -79,9 +79,10 @@ module WarpEngine
       def connect(software:, owner:)
         raise Error, "no SCM is configured" unless @scm.configured?
 
-        repo = @scm.find_repo(software.name) || @scm.create_repo(name: software.name, description: software.desc.presence || software.title)
+        name = software.name #: String
+        repo = @scm.find_repo(name) || @scm.create_repo(name: name, description: software.desc.presence || software.title)
         Catalog::SoftwareSourceRepository.create!(software: software, url: source_url(repo)) unless Catalog::SoftwareSourceRepository.kept_for?(software)
-        warnings = []
+        warnings = [] #: Array[String]
         known = Ci::CiRepositoryRepository.find_active_by_full_name(software: software, owner: repo.owner, name: repo.name)
         repository = known || connect_ci(repo, software, owner, warnings)
         Result.new(software: software, repo: repo, ci_repository: repository, warnings: warnings)
@@ -127,7 +128,8 @@ module WarpEngine
           name: "#{software.name} CI", owner_type: owner.class.name, owner_id: owner.id,
           scopes: [ Access::ApplicationToken::UPDATE_SCOPE, Access::ApplicationToken::UPLOAD_SCOPE ]
         )
-        failed = Ci::SecretSyncService.new(ci: @ci).provision(token.plain_token, repositories: [ repository ])[:failed]
+        plain_token = token.plain_token #: String
+        failed = Ci::SecretSyncService.new(ci: @ci).provision(plain_token, repositories: [ repository ])[:failed]
         failed.each { |failure| warnings << "the CI secret was not set: #{failure[:error]}" }
       end
     end

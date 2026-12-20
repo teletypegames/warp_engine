@@ -1,0 +1,55 @@
+module WarpEngine
+  module Admin
+    # The Admin API: everything the WarpEngine admin does, for programs, under
+    # <tt>/api/admin/v2</tt>. Operations are declared once in the Definitions modules
+    # and served three ways: as JSON over HTTP, as an OpenAPI 3.1 document (OpenApi,
+    # with an optional Redoc page from DocsPage) and as MCP tools (Mcp).
+    #
+    # It is off by default; the host turns it on in the initializer:
+    #
+    #   WarpEngine.configure do
+    #     admin_api do
+    #       enable
+    #     end
+    #   end
+    #
+    # Callers authenticate with a bearer application token carrying admin scopes
+    # (Scopes), or through the host's own Authenticator.
+    module Api
+      # A JSON schema hash as Schema builds it: symbol keys, JSON values (strings,
+      # booleans, nested schemas, lists of names).
+      type json_schema = Hash[Symbol, untyped]
+
+      # The JSON schemas of named inputs (query params, body properties, path params).
+      type json_properties = Hash[Symbol, ::WarpEngine::Admin::Api::json_schema]
+
+      # A JSON value as the Admin API answers it: whatever a handler, a serializer
+      # or +as_json+ makes of a record.
+      type json = untyped
+
+      # The scope an operation needs: a scope string (Scopes) or <tt>:any</tt> for any admin caller.
+      type scope_name = String | :any
+
+      # What an Operation answers: nothing, one +item+, a list of them, or a page of them.
+      type response_shape = { kind: :none } | { kind: :one | :many | :page, item: ::WarpEngine::Admin::Api::Definitions::Schemas::Named }
+
+      # The answer of a Resource while its condition does not hold.
+      type unavailable_answer = { status: Integer, message: String }
+
+      # An operation handler: gets the Context and returns the Result.
+      type handler = ^(::WarpEngine::Admin::Api::Context) -> ::WarpEngine::Admin::Api::Result
+
+      # The major version of the Admin API, also in the URL prefix and the OpenAPI <tt>x-api-version</tt>.
+      VERSION: 2
+
+      # The response header that carries the Admin API version.
+      HEADER: String
+
+      # The host's WarpEngine::Admin::Api::Configuration, from <tt>WarpEngine.config.admin_api</tt>.
+      def self.config: () -> Configuration
+
+      # The URL prefix every Admin API route lives under: Operation::PREFIX.
+      def self.url_path: () -> String
+    end
+  end
+end

@@ -1,0 +1,9 @@
+module WarpEngine
+  module Clients
+    # Admin API view of a WarpEngine::Clients::Config: id, client, the settings
+    # the host made (+null+ where the default holds) and timestamps.
+    class ConfigAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

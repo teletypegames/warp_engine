@@ -1,0 +1,37 @@
+module WarpEngine
+  module Publish
+    # Binds a release to the runtime it plays in on the web. The binding is
+    # the one the release's metadata names (<tt>web.runtime</tt>, a binding
+    # key of the platform) or the platform's default; the runtime version is
+    # the one the new releases get (WarpEngine::Platform::Runtime#current_version), and
+    # it must hold the components the binding needs. A release whose metadata
+    # says <tt>web.enabled: false</tt>, whose platform has no binding, or whose
+    # runtime is not installed is left unbound and plays (if at all) from its
+    # +html+ asset.
+    class WebBinder
+      @platform: Platform?
+
+      # [platform] the WarpEngine::Platform, or +nil+ (nothing is bound)
+      def initialize: (Platform? platform) -> void
+
+      # Sets +runtime_version+, +web_binding+ and +web_options+ of +release+
+      # from the metadata's +web+ section (+web+, a Hash or +nil+) and saves
+      # it. Returns the WarpEngine::Platform::RuntimeVersion bound, or +nil+.
+      # +web+ is the developer's JSON, hence untyped.
+      def bind: (Catalog::Release release, untyped web) -> Platform::RuntimeVersion?
+
+      # Returns the installed WarpEngine::Platform::RuntimeVersion of the runtime of
+      # +binding+ that the new releases get, when it holds every component
+      # the binding names; +nil+ otherwise.
+      def available_version: (Platform::WebBinding binding) -> Platform::RuntimeVersion?
+
+      # Returns +true+ when +version+ (a WarpEngine::Platform::RuntimeVersion) holds
+      # every component the parameters of +binding+ name.
+      def self.components_installed?: (Platform::RuntimeVersion version, Platform::WebBinding binding) -> bool
+
+      private
+
+      def choose: (Hash[String, untyped] web) -> Platform::WebBinding?
+    end
+  end
+end

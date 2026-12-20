@@ -1,139 +1,372 @@
 module WarpEngine
+  # The CI integration of the engine. Listing and activating repositories,
+  # reading and triggering pipeline runs, provisioning secrets and serving
+  # generated pipeline configs all go through one adapter, chosen with
+  # <tt>WarpEngine.config.ci_adapter</tt> and returned by Ci.adapter.
+  #
+  # Woodpecker (Ci::Woodpecker::Adapter) is the default, Ci::Gitlab::Adapter
+  # ships too, Ci::Null turns CI off, and any other object answering the
+  # same methods can be set as the adapter.
   module Ci
+    self.@woodpecker_adapter: Woodpecker::Adapter?
+
+    self.@gitlab_adapter: Gitlab::Adapter?
+
+    self.@null_adapter: Null?
+
+    # The id of a repository on the CI server: the Woodpecker repository id,
+    # the GitLab project id, or what a host's adapter uses.
+    type repo_id = Integer | String
+
+    # A parsed JSON answer of a CI server or an SCM: its shape is the
+    # server's, not the engine's.
+    type json = untyped
+
+    # A point in time as the adapters build it: a Time, or the
+    # ActiveSupport::TimeWithZone of <tt>Time.zone</tt>.
+    type time = Time | ActiveSupport::TimeWithZone
+
+    # Base class of every error raised by a CI adapter or client.
     class Error < WarpEngine::Error
     end
 
+    # Raised by PipelineConfig#render for a marker with a key the platform does
+    # not take or a value it does not allow; #problems lists them, one String each.
     class InvalidMarker < Error
+      @problems: Array[String]
+
+      # The problems of the marker, one String each.
       attr_reader problems: Array[String]
 
+      # [problems] the problems of the marker, one String each
       def initialize: (Array[String] problems) -> void
     end
 
+    # Raised when the CI server cannot be reached (refused connection, timeout, DNS failure).
     class ConnectionError < Error
     end
 
+    # Raised by Ci::Null for every operation that needs a CI server.
     class NotConfigured < Error
     end
 
+    # Raised when the CI server answers with an error status or a body that is not JSON.
     class ApiError < Error
+      @status: Integer?
+
+      @body: String?
+
+      # The HTTP status code (Integer or +nil+) and the raw response body of the failed request.
       attr_reader status: Integer?
+
+      # The HTTP status code (Integer or +nil+) and the raw response body of the failed request.
       attr_reader body: String?
 
+      # Creates the error.
+      #
+      # [message] the error message
+      # [status]  the HTTP status code of the response, if any
+      # [body]    the raw response body, if any
       def initialize: (String message, ?status: Integer?, ?body: String?) -> void
     end
 
-    # A repository as the CI server knows it.
-    class Repo
-      attr_reader id: Integer | String
+    # A repository as the CI server knows it, built by the adapters.
+    #
+    # [id]     the CI server's id of the repository (Woodpecker repo id, GitLab project id)
+    # [name]   the repository name
+    # [owner]  the owner or namespace
+    # [active] whether CI is enabled for it
+    # [raw]    the provider's response Hash
+    #
+    # A Struct (keyword_init) whose members are of different types, hence
+    # <tt>Struct[untyped]</tt>; the readers below give each its type.
+    class Repo < Struct[untyped]
+      # The CI server's id of the repository.
+      attr_reader id: repo_id
+
+      # The repository name.
       attr_reader name: String
+
+      # The owner or namespace.
       attr_reader owner: String
+
+      # Whether CI is enabled for it.
       attr_reader active: boolish
+
+      # The provider's response Hash (parsed JSON, any shape).
       attr_reader raw: Hash[untyped, untyped]?
 
-      def initialize: (?id: Integer | String, ?name: String, ?owner: String, ?active: boolish,
+      # Builds the repository from its members by keyword; a member left out is +nil+.
+      def self.new: (?id: repo_id, ?name: String, ?owner: String, ?active: boolish,
+                     ?raw: Hash[untyped, untyped]?) -> instance
+
+      def initialize: (?id: repo_id, ?name: String, ?owner: String, ?active: boolish,
                        ?raw: Hash[untyped, untyped]?) -> void
+
+      # Returns +true+ when CI is enabled for the repository.
       def active?: () -> bool
+
+      # Returns <tt>owner/name</tt>.
       def full_name: () -> String
     end
 
-    # One pipeline run.
-    class Run
+    # One pipeline run, built by the adapters.
+    #
+    # [number]     the run's number (Woodpecker) or pipeline id (GitLab)
+    # [status]     the provider's status string, e.g. +success+
+    # [branch]     the branch or ref built
+    # [message]    the commit message, when the provider gives one
+    # [created_at] the start time as a Time, or +nil+
+    # [url]        the link to the run or commit on the SCM
+    # [commit]     the hex id of the commit built, when the provider gives it
+    # [event]      what started the run (+push+, +tag+, +pull_request+, +manual+ ...)
+    # [ref]        the full ref built, e.g. <tt>refs/tags/v1.0.0</tt>
+    # [raw]        the provider's response Hash
+    #
+    # A Struct (keyword_init); the readers below give each member its type.
+    class Run < Struct[untyped]
+      # The run's number (Woodpecker) or pipeline id (GitLab).
       attr_reader number: Integer | String
+
+      # The provider's status string, e.g. +success+.
       attr_reader status: String?
+
+      # The branch or ref built.
       attr_reader branch: String?
+
+      # The commit message, when the provider gives one.
       attr_reader message: String?
-      attr_reader created_at: Time?
+
+      # The start time, or +nil+.
+      attr_reader created_at: time?
+
+      # The link to the run or commit on the SCM.
       attr_reader url: String?
+
+      # The hex id of the commit built, when the provider gives it.
       attr_reader commit: String?
+
+      # What started the run (+push+, +tag+, +pull_request+, +manual+ ...).
       attr_reader event: String?
+
+      # The full ref built, e.g. <tt>refs/tags/v1.0.0</tt>.
       attr_reader ref: String?
+
+      # The provider's response Hash (parsed JSON, any shape).
       attr_reader raw: Hash[untyped, untyped]?
 
+      # Builds the run from its members by keyword; a member left out is +nil+.
+      def self.new: (?number: Integer | String, ?status: String?, ?branch: String?, ?message: String?,
+                     ?created_at: time?, ?url: String?, ?commit: String?, ?event: String?, ?ref: String?,
+                     ?raw: Hash[untyped, untyped]?) -> instance
+
       def initialize: (?number: Integer | String, ?status: String?, ?branch: String?, ?message: String?,
-                       ?created_at: Time?, ?url: String?, ?commit: String?, ?event: String?, ?ref: String?,
+                       ?created_at: time?, ?url: String?, ?commit: String?, ?event: String?, ?ref: String?,
                        ?raw: Hash[untyped, untyped]?) -> void
+
+      # Returns +true+ when the run's status is +success+.
       def success?: () -> bool
+
+      # Returns the run as a camelCase Hash for the JSON API (without +raw+), +createdAt+ in ISO 8601 UTC.
       def as_json: (*untyped) -> Hash[Symbol, untyped]
     end
 
-    # The answer of _Adapter#ping.
-    class Ping
+    # The answer of an adapter's +ping+: whether the server answered and took
+    # the token (+ok+), what it said or what went wrong (+detail+) and how long
+    # it took (+ms+).
+    #
+    # A Struct (keyword_init); the readers below give each member its type.
+    class Ping < Struct[untyped]
+      # Whether the server answered and took the token.
       attr_reader ok: boolish
+
+      # What the server said or what went wrong.
       attr_reader detail: String?
+
+      # How long the call took, in milliseconds.
       attr_reader ms: Integer?
 
+      # Builds the answer from its members by keyword; a member left out is +nil+.
+      def self.new: (?ok: boolish, ?detail: String?, ?ms: Integer?) -> instance
+
       def initialize: (?ok: boolish, ?detail: String?, ?ms: Integer?) -> void
+
+      # Returns the milliseconds since +started+, a CLOCK_MONOTONIC reading.
       def self.since: (Float started) -> Integer
+
+      # Returns +true+ when the server answered and took the token.
       def ok?: () -> bool
     end
-
-    type repo_id = Integer | String
 
     # The CI adapter a host sets with +ci+: the builtin Woodpecker and GitLab
     # adapters, Null, or the host's own object.
     interface _Adapter
+      # The display name.
       def name: () -> String
+
+      # +true+ when the adapter can talk to its server.
       def configured?: () -> bool
+
       # Platform name to its CI settings.
       def platforms: () -> Hash[String, untyped]
+
+      # The release file kinds the pipeline of +platform+ builds, or +nil+.
       def built_kinds: (String | Symbol platform, ?app: String?) -> Array[String]?
+
+      # The catalog URL the generated pipelines upload to.
       def update_server: () -> String?
+
       # <tt>[label, value]</tt> pairs for the admin.
       def settings: () -> Array[[String, String]]
+
       # +nil+ when there is no server to ask; never raises.
       def ping: () -> Ping?
+
+      # Every repository the adapter can see.
       def repos: () -> Array[Repo]
+
+      # The repository +id+.
       def repo: (repo_id id) -> Repo
-      def activate_repo: (repo_id id) -> Repo
+
+      # Enables CI for the repository +id+; the builtin adapters answer +nil+.
+      def activate_repo: (repo_id id) -> Repo?
+
+      # Enables CI for the SCM repository +scm_repo_id+ new to the CI.
       def activate_scm_repo: (repo_id scm_repo_id) -> Repo
+
+      # Disables CI for the repository +id+.
       def deactivate_repo: (repo_id id) -> nil
+
+      # One page of the runs of the repository +id+, newest first.
       def runs: (repo_id id, ?page: Integer) -> Array[Run]
+
+      # The run +number+ (or <tt>"latest"</tt>) of the repository +id+.
       def run: (repo_id id, Integer | String number) -> Run?
+
+      # Starts a run of the repository +id+ on +branch+.
       def trigger: (repo_id id, ?branch: String?) -> Run
+
+      # The names of the secrets of the repository +id+.
       def secret_names: (repo_id id) -> Array[String]
+
+      # Creates or updates the secret +name+ of the repository +id+.
       def secret_set: (repo_id id, name: String, value: String) -> nil
+
+      # Deletes the secret +name+ of the repository +id+.
       def secret_delete: (repo_id id, String name) -> nil
+
       # The config extension request; +true+ when its signature is valid.
       def verify_config_request: (untyped request) -> bool
+
+      # The marker found among the configs of a config request (the request
+      # parameters, ActionController::Parameters or a Hash), or +nil+.
       def config_marker: (untyped params) -> Hash[Symbol, untyped]?
+
+      # The pipeline YAML of +platform+, or +nil+.
       def pipeline_config: (platform: String, name: String, update_server: String?, ?options: Hash[untyped, untyped]) -> String?
+
+      # The body of the config response.
       def config_response: (platform: String, config: String?, ?others: Array[Hash[Symbol, String]]) -> Hash[Symbol, untyped]
     end
 
+    # The adapter used when CI is turned off (<tt>ci :none</tt>). It reports itself
+    # as not configured, knows no platforms and serves no pipeline configs; every
+    # operation that would talk to a CI server raises Ci::NotConfigured.
     class Null
-
+      # The message of the Ci::NotConfigured errors raised by this adapter.
       MESSAGE: String
 
+      # Returns <tt>"none"</tt>.
       def name: () -> String
+
+      # Returns +false+.
       def configured?: () -> bool
+
+      # Returns an empty Hash: no platform has a pipeline.
       def platforms: () -> Hash[String, untyped]
-      def built_kinds: (String | Symbol platform, ?app: String?) -> nil
+
+      # Returns +nil+: no kinds are built by CI.
+      def built_kinds: (String | Symbol _platform, ?app: String?) -> nil
+
+      # Returns +nil+.
       def update_server: () -> nil
+
+      # Returns no settings: there is no CI server.
       def settings: () -> Array[[String, String]]
+
+      # Returns +nil+: there is no server to ask.
       def ping: () -> nil
+
+      # Raises Ci::NotConfigured.
       def repos: () -> bot
-      def repo: (repo_id id) -> bot
-      def activate_repo: (repo_id id) -> bot
-      def activate_scm_repo: (repo_id scm_repo_id) -> bot
-      def deactivate_repo: (repo_id id) -> bot
-      def runs: (repo_id id, ?page: Integer) -> bot
-      def run: (repo_id id, Integer | String number) -> bot
-      def trigger: (repo_id id, ?branch: String?) -> bot
-      def secret_names: (repo_id id) -> bot
-      def secret_set: (repo_id id, name: String, value: String) -> bot
-      def secret_delete: (repo_id id, String name) -> bot
-      def verify_config_request: (untyped request) -> false
-      def config_marker: (untyped params) -> nil
+
+      # Raises Ci::NotConfigured.
+      def repo: (repo_id _id) -> bot
+
+      # Raises Ci::NotConfigured.
+      def activate_repo: (repo_id _id) -> bot
+
+      # Raises Ci::NotConfigured.
+      def activate_scm_repo: (repo_id _id) -> bot
+
+      # Raises Ci::NotConfigured.
+      def deactivate_repo: (repo_id _id) -> bot
+
+      # Raises Ci::NotConfigured.
+      def runs: (repo_id _repo_id, ?page: Integer) -> bot
+
+      # Raises Ci::NotConfigured.
+      def run: (repo_id _repo_id, Integer | String _number) -> bot
+
+      # Raises Ci::NotConfigured.
+      def trigger: (repo_id _repo_id, ?branch: String?) -> bot
+
+      # Raises Ci::NotConfigured.
+      def secret_names: (repo_id _repo_id) -> bot
+
+      # Raises Ci::NotConfigured.
+      def secret_set: (repo_id _repo_id, name: String, value: String) -> bot
+
+      # Raises Ci::NotConfigured.
+      def secret_delete: (repo_id _repo_id, String _name) -> bot
+
+      # Returns +false+: no config request is trusted.
+      def verify_config_request: (untyped _request) -> false
+
+      # Returns +nil+: no config is a marker.
+      def config_marker: (untyped _params) -> nil
+
+      # Returns +nil+: no pipeline is generated.
       def pipeline_config: (platform: String, name: String, update_server: String?, ?options: Hash[untyped, untyped]) -> nil
+
+      # Returns an empty Hash.
       def config_response: (platform: String, config: String?, ?others: Array[Hash[Symbol, String]]) -> Hash[Symbol, untyped]
     end
 
+    # Returns the CI adapter in use, from <tt>WarpEngine.config.ci_adapter</tt>:
+    # the memoized Ci::Woodpecker::Adapter for +nil+ or +:woodpecker+, the
+    # Ci::Gitlab::Adapter for +:gitlab+, Ci::Null for +:none+ or +:null+, and
+    # any other value (a host-supplied adapter object) as it is; while a
+    # local CI provider is ready, its adapter built on that one
+    # (WarpEngine::Local.ci_adapter).
     def self.adapter: () -> (Object & _Adapter)
-    def self.woodpecker?: () -> bool
-    def self.gitlab?: () -> bool
-    def self.null_adapter: () -> Null
-    def self.reset!: () -> nil
 
-    self.@null_adapter: Null?
+    # Returns +true+ when the adapter in use is a Ci::Woodpecker::Adapter.
+    def self.woodpecker?: () -> bool
+
+    # Returns +true+ when the adapter in use is a Ci::Gitlab::Adapter.
+    def self.gitlab?: () -> bool
+
+    # Returns the memoized Ci::Woodpecker::Adapter, configured from ENV.
+    def self.woodpecker_adapter: () -> Woodpecker::Adapter
+
+    # Returns the memoized Ci::Gitlab::Adapter, configured from ENV.
+    def self.gitlab_adapter: () -> Gitlab::Adapter
+
+    # Returns the memoized Ci::Null adapter.
+    def self.null_adapter: () -> Null
+
+    # Forgets the memoized adapters, so the next call builds them again. Returns +nil+.
+    def self.reset!: () -> nil
   end
 end

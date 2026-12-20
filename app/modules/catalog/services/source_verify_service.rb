@@ -20,7 +20,8 @@ module WarpEngine
       }.freeze
 
       # A check of one URL: whether it answered (+public+) and the +error+ when not.
-      Result = ::Data.define(:public, :error)
+      class Result < ::Data.define(:public, :error)
+      end
 
       # [runner]  callable taking the command Array and the timeout, returning
       #           <tt>[output, success]</tt> (default: runs git)

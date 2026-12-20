@@ -1,0 +1,21 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # The forks of the catalog (WarpEngine::Feeds::Forks): the list of one
+      # software's forks, and the announcements other engines send of forks of
+      # our softwares.
+      class ForksController < ApiController
+        # <tt>GET /api/softwares/:name/forks</tt>: renders +api+, +software+ and
+        # +forks+ (WarpEngine::Feeds::Forks::ForkService#forks: +engine+, +name+, +title+,
+        # +local+). Responds 404 when the caller may not see the software.
+        def index: () -> void
+
+        # <tt>POST /api/forks</tt>: takes the announcement
+        # (WarpEngine::Feeds::Forks::ForkService#receive) and renders 202
+        # <tt>{ "status": "accepted" }</tt>; 404 when this engine takes no
+        # announcements, 422 for a malformed one, 429 over the rate limit.
+        def create: () -> void
+      end
+    end
+  end
+end

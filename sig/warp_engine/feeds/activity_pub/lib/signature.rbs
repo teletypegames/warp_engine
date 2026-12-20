@@ -1,0 +1,76 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # HTTP Signatures the way the fediverse uses them
+      # (draft-cavage-http-signatures-12), through
+      # HailingFrequencies::Signature: requests are signed with RSA-SHA256
+      # over <tt>(request-target) host date</tt> and, with a body, +digest+;
+      # incoming ones are checked for +rsa-sha256+ and +hs2019+, a matching
+      # +Digest+ and a +Date+ within MAX_SKEW. A failure is raised as this
+      # engine's Invalid.
+      module Signature
+        # How far the +Date+ of a signed request may be from now.
+        MAX_SKEW: Integer
+
+        # The algorithms an incoming signature may name; both mean RSA-SHA256 here.
+        ALGORITHMS: Array[String]
+
+        # A parsed +Signature+ header: +key_id+, +algorithm+, the signed +headers+
+        # (lowercase names) and the raw +signature+ bytes.
+        class Parsed = HailingFrequencies::Signature::Parsed
+
+        # Raised when a request's signature is missing, malformed or wrong.
+        class Invalid < Error
+        end
+
+        # Returns the headers that sign a request: +Date+, +Host+, +Digest+ (with
+        # a +body+), +Signature+ and, with a body, +Content-Type+.
+        #
+        # [method]      the HTTP method, e.g. <tt>"POST"</tt>
+        # [url]         the absolute URL of the request
+        # [body]        the request body, or +nil+ for none
+        # [key_id]      the address of the public key (<tt>actor#main-key</tt>)
+        # [private_key] the PEM of the RSA private key
+        # [date]        the +Date+ to sign (default now)
+        def self?.sign: (method: _ToS, url: String, key_id: String, private_key: String, ?body: String?, ?date: Time) -> Hash[String, String]
+
+        # Returns the +Digest+ header value of +body+: <tt>SHA-256=</tt> and the base64 hash.
+        def self?.digest: (_ToS? body) -> String
+
+        # Returns the Parsed +Signature+ header +value+. Raises Invalid when it
+        # lacks a key id or a signature, or names an algorithm outside ALGORITHMS.
+        def self?.parse: (_ToS? value) -> Parsed
+
+        # Checks the request against the PEM +public_key+: the signature over
+        # the signed headers, the +Digest+ of +body+ (required with a body) and
+        # the +Date+. Returns +true+. Raises Invalid otherwise.
+        #
+        # [method]  the HTTP method
+        # [path]    the request path with its query
+        # [headers] the request headers, lowercase names
+        # [body]    the raw body
+        # [parsed]  the Parsed +Signature+ header
+        # [now]     the time the +Date+ is compared with
+        def self?.verify!: (method: _ToS, path: String, headers: Hash[String, String], body: String?, parsed: Parsed, public_key: String,
+                            ?now: Time) -> true
+
+        # Returns the text a signature covers: one <tt>name: value</tt> line per
+        # name of +names+, +target+ for <tt>(request-target)</tt>. Raises Invalid
+        # when a signed header is missing from +headers+ (lowercase names).
+        def self?.signing_string: (Array[String] names, String target, Hash[String, String] headers) -> String
+
+        # Raises Invalid when the +Date+ +value+ is missing, unreadable or more
+        # than MAX_SKEW from +now+.
+        def self?.check_date!: (String? value, Time now) -> void
+
+        # Raises Invalid when the +Digest+ +value+ does not match +body+, or is
+        # missing while +required+.
+        def self?.check_digest!: (String? value, String? body, required: bool) -> void
+
+        # Runs the block and returns its value, raising a
+        # HailingFrequencies::Signature::Invalid as Invalid with its message.
+        def self?.translate: [T] () { () -> T } -> T
+      end
+    end
+  end
+end

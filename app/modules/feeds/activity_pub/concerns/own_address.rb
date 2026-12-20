@@ -10,10 +10,12 @@ module WarpEngine
         extend ActiveSupport::Concern
 
         included do
+          # @type self: singleton(ActiveRecord::Base)
           after_create :take_address
         end
 
-        class_methods do
+        # The class methods OwnAddress adds to a model.
+        module ClassMethods
           # The path segment of the addresses of the model (+actors+, +notes+).
           attr_accessor :address_kind
 
@@ -24,14 +26,15 @@ module WarpEngine
         private
 
         def take_address
-          model = self.class.base_class
+          owner = self.class #: singleton(ActiveRecord::Base) & ClassMethods
+          model = owner.base_class
           number = id
-          if model.unscoped.where.not(id: id).exists?(uri: self.class.address_of(number))
-            prefix = self.class.address_of("")
+          if model.unscoped.where.not(id: id).exists?(uri: owner.address_of(number))
+            prefix = owner.address_of("")
             numbers = model.unscoped.where(model.arel_table[:uri].matches("#{prefix}%")).pluck(:uri).map { |uri| uri.delete_prefix(prefix).to_i }
             number = [ numbers.max.to_i, model.unscoped.maximum(:id).to_i ].max + 1
           end
-          update_column(:uri, self.class.address_of(number))
+          update_column(:uri, owner.address_of(number))
         end
       end
     end

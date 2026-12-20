@@ -26,7 +26,8 @@ module WarpEngine
 
         # The seconds left in the current window, for the <tt>Retry-After</tt> header.
         def retry_after(now: Time.current)
-          within = Api.config.rate_limit[:within].to_i
+          limit = Api.config.rate_limit #: { to: Integer, within: Integer }
+          within = limit[:within].to_i
           within - (now.to_i % within)
         end
       end

@@ -1,0 +1,108 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The ActivityPub settings of the host, set in the <tt>activity_pub</tt>
+      # block of <tt>WarpEngine.configure</tt>
+      # (WarpEngine::Configuration::ActivityPubDSL) and read through
+      # WarpEngine::Feeds::ActivityPub.config. Off by default.
+      class Configuration
+        # The release channels a post may go out for: never +dev+.
+        CHANNELS: Array[String]
+
+        # The handles no software actor may take, besides #instance_handle and #reserved_handles.
+        BUILTIN_RESERVED: Array[String]
+
+        # The text of a post, one paragraph a line; see ActivityPub::Content for the placeholders.
+        DEFAULT_TEMPLATE: String
+
+        # [enabled]             serve the actors and send posts (default +false+)
+        # [base_url]            the public base URL of the actors (default +nil+: WarpEngine::Configuration#site_url)
+        # [domain]              the domain of the handles, <tt>@name@domain</tt> (default +nil+: the host of #base_url)
+        # [channels]            the release channels a post goes out for, among CHANNELS (default both)
+        # [instance_handle]     the handle of the catalog's own actor, which boosts every post (default <tt>catalog</tt>)
+        # [instance_name]       its display name (default +nil+: WarpEngine::Configuration#store_name, else the domain)
+        # [reserved_handles]    handles no software takes, e.g. an account the host keeps elsewhere (default empty)
+        # [software_url]        the public page of a software, a format string with <tt>%{name}</tt>
+        #                       (default +nil+: the actor's own address)
+        # [note_template]       the text of a post (default DEFAULT_TEMPLATE)
+        # [hashtags]            hashtags every post carries besides the platform and category (default empty)
+        # [hashtag_tags]        named tag keys (WarpEngine::Catalog::Tags) whose value a post carries as a hashtag,
+        #                       made of the value's badge label (default empty)
+        # [blocked_domains]     domains whose follows are refused and whose activities are dropped (default empty;
+        #                       the Admin API adds more)
+        # [inbox_requests_per_minute] how many inbox requests one domain may send in a minute (default 120)
+        # [delivery_retention_days]   how long the delivery log is kept (default 30)
+        # [timeout]             seconds one request to another server may take (default 10)
+        # [follow_engines]      take the posts of the engines this one follows (WarpEngine::Feeds::ActivityPub::RemoteFollow;
+        #                       default +true+)
+        # [allow_private_hosts] treat private and loopback addresses as public, for servers tried side by side
+        #                       on one machine (default +false+)
+        # [on_reply]            what gets a reply to a post: anything that answers +call+ with a
+        #                       WarpEngine::Feeds::ActivityPub::Reply, called from a job (default +nil+: replies are dropped)
+        attr_accessor enabled: bool
+
+        # See #enabled.
+        attr_accessor base_url: String?
+
+        # See #enabled.
+        attr_accessor domain: String?
+
+        # See #enabled.
+        attr_accessor channels: Array[String]
+
+        # See #enabled.
+        attr_accessor instance_handle: String
+
+        # See #enabled.
+        attr_accessor instance_name: String?
+
+        # See #enabled.
+        attr_accessor reserved_handles: Array[String]
+
+        # See #enabled.
+        attr_accessor software_url: String?
+
+        # See #enabled.
+        attr_accessor note_template: String
+
+        # See #enabled.
+        attr_accessor hashtags: Array[String]
+
+        # See #enabled.
+        attr_accessor hashtag_tags: Array[String]
+
+        # See #enabled.
+        attr_accessor blocked_domains: Array[String]
+
+        # See #enabled.
+        attr_accessor inbox_requests_per_minute: Integer
+
+        # See #enabled.
+        attr_accessor delivery_retention_days: Integer
+
+        # See #enabled.
+        attr_accessor timeout: Integer
+
+        # See #enabled.
+        attr_accessor follow_engines: bool
+
+        # See #enabled.
+        attr_accessor allow_private_hosts: bool
+
+        # See #enabled.
+        attr_accessor on_reply: (Object & _ReplyHandler)?
+
+        # Sets the defaults.
+        def initialize: () -> void
+
+        # Whether ActivityPub is on.
+        def enabled?: () -> bool
+
+        # Checks the settings. Raises ArgumentError for a channel outside
+        # CHANNELS or an instance handle that is not a valid handle. Returns
+        # the warnings worth logging.
+        def validate!: () -> Array[String]
+      end
+    end
+  end
+end

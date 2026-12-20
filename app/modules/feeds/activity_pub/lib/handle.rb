@@ -30,7 +30,8 @@ module WarpEngine
         # Configuration::BUILTIN_RESERVED name or a Configuration#reserved_handles one.
         def reserved?(value)
           config = ActivityPub.config
-          names = Configuration::BUILTIN_RESERVED + Array(config.reserved_handles).map(&:to_s) + [ config.instance_handle.to_s ]
+          reserved = Array(config.reserved_handles) #: Array[String]
+          names = Configuration::BUILTIN_RESERVED + reserved.map(&:to_s) + [ config.instance_handle.to_s ]
           names.include?(value.to_s.downcase)
         end
 

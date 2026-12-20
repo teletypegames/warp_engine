@@ -1,0 +1,12 @@
+module WarpEngine
+  class Access
+    # Response of <tt>POST /api/auth/device</tt> for a WarpEngine::Access::DeviceGrant:
+    # +deviceCode+, +userCode+ (formatted), +verificationUrl+ (from the
+    # +verification_url+ render option), +verificationUrlComplete+ (the same
+    # with the user code in its +code+ parameter), the polling +interval+ in
+    # seconds, +expiresIn+, the seconds left, and +scopes+, the Admin API scopes
+    # a tool asked for (empty for a catalog client).
+    class DeviceGrantSerializer < Blueprinter::Base
+    end
+  end
+end

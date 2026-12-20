@@ -1,0 +1,27 @@
+module WarpEngine
+  module Feeds
+    class Sync < Base
+      # The delivery log of the sync feed: the sync log (WarpEngine::Feeds::Sync::Event,
+      # both directions) read as WarpEngine::Feeds::Delivery values. A +running+ push
+      # reads as +queued+; the recipient is the peer's label.
+      class DeliveryLog < Feeds::DeliveryLog
+        # Pushes the release of the outbound line +id+ to its peer again
+        # (WarpEngine::Feeds::Sync::SyncService#retry) and returns the new line as a
+        # WarpEngine::Feeds::Delivery. Raises ActiveRecord::RecordNotFound for an
+        # unknown line and WarpEngine::ConfigurationError for a line that
+        # cannot be sent again (inbound, or its release or peer is gone).
+        def retry: (Integer | String id) -> Feeds::Delivery
+
+        # Removes the sync log lines older than +days+ days, by default the
+        # sync settings' +event_retention_days+. Returns how many it removed.
+        def prune: (?_ToI days) -> Integer
+
+        private
+
+        def scope: () -> Event::ActiveRecord_Relation
+
+        def delivery: (Event record) -> Feeds::Delivery
+      end
+    end
+  end
+end

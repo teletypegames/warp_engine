@@ -1,0 +1,78 @@
+module WarpEngine
+  module Catalog
+    # Reads the links of the softwares (WarpEngine::Catalog::SoftwareLink).
+    #
+    #   SoftwareLinkRepository.find_kept(params[:id])
+    class SoftwareLinkRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::SoftwareLink.
+      def self.model: () -> singleton(SoftwareLink)
+
+      # The relation of WarpEngine::Catalog::SoftwareLink the repository reads from and writes through.
+      def scope: () -> SoftwareLink::ActiveRecord_Relation
+
+      def initialize: (?SoftwareLink::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> SoftwareLink
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> SoftwareLink
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> SoftwareLink?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> SoftwareLink?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> SoftwareLink
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> SoftwareLink
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (SoftwareLink) -> void } -> SoftwareLink
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (SoftwareLink) -> void } -> SoftwareLink
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the kept link +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> SoftwareLink
+
+      # Calls #find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> SoftwareLink
+
+      # Returns the link of +software_id+ labelled +label+ (kept or not), or a
+      # new one (not saved).
+      def find_or_initialize_label: (software_id: Integer, label: String) -> SoftwareLink
+
+      # Calls #find_or_initialize_label on a repository over the whole table.
+      def self.find_or_initialize_label: (software_id: Integer, label: String) -> SoftwareLink
+
+      # Returns the store link of +software_id+ to the storefront +storefront+
+      # (kept or not), or a new one (not saved).
+      def find_or_initialize_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink
+
+      # Calls #find_or_initialize_storefront on a repository over the whole table.
+      def self.find_or_initialize_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink
+
+      # Returns the kept store link of +software_id+ to +storefront+, or +nil+.
+      def find_kept_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink?
+
+      # Calls #find_kept_storefront on a repository over the whole table.
+      def self.find_kept_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink?
+    end
+  end
+end

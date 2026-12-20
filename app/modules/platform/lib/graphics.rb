@@ -4,7 +4,7 @@ module WarpEngine
     # shows, whether it is +fixed+ (the hardware's colors, not editable) and
     # its +colors+ as <tt>rrggbb</tt> strings, without the transparent entry
     # (WarpEngine Paint puts that before them as index 0).
-    GraphicsPalette = ::Data.define(:key, :label, :fixed, :colors) do
+    class GraphicsPalette < ::Data.define(:key, :label, :fixed, :colors)
       # Returns the palette as a Hash with String keys, for JSON.
       def to_h = { "key" => key, "label" => label, "fixed" => fixed, "colors" => colors }
     end
@@ -16,7 +16,7 @@ module WarpEngine
     # +slots+ in bit-pattern order (C64 multicolor sprites), the per-cell
     # rule +cell+ (+width+, +height+, +colors+, +global+: the colors every
     # cell shares) or +nil+, and the +export+ it writes.
-    GraphicsPreset = ::Data.define(:key, :label, :width, :height, :ratio, :colors, :transparent, :slots, :cell, :export) do
+    class GraphicsPreset < ::Data.define(:key, :label, :width, :height, :ratio, :colors, :transparent, :slots, :cell, :export)
       # Returns the preset as a Hash with String keys, for JSON.
       def to_h
         { "key" => key, "label" => label, "width" => width, "height" => height, "pixelRatio" => ratio,
@@ -29,13 +29,15 @@ module WarpEngine
     # One export of a graphics profile: its +key+ and the +params+ of the
     # encoder that writes it (bits per pixel, bit order, layout, padding,
     # index offset, wrappers, folder, ...), as the profile declares them.
-    GraphicsExport = ::Data.define(:key, :params) do
+    class GraphicsExport < ::Data.define(:key, :params)
       # Returns the encoder parameters as a Hash with camelCase String keys and
       # String values for symbols; a layout <tt>[:tiles, 8, 8]</tt> becomes
       # <tt>{ "kind" => "tiles", "width" => 8, "height" => 8 }</tt>, any other
       # layout <tt>{ "kind" => "rows" }</tt>.
       def to_h
-        params.to_h { |name, value| [ name.to_s.camelize(:lower), GraphicsExport.json(name, value) ] }
+        params.to_h do |name, value|
+          [ name.to_s.camelize(:lower), GraphicsExport.json(name, value) ] #: [String, json_value]
+        end
       end
 
       # Returns +value+ of the parameter +name+ for JSON (see #to_h).
@@ -59,7 +61,7 @@ module WarpEngine
     # only) and the +exports+ by key. Declared with
     # WarpEngine::Platform.graphics and a GraphicsBuilder block; a platform
     # turns Paint on by naming one (Builder#graphics).
-    Graphics = ::Data.define(:name, :palettes, :presets, :free_size, :exports) do
+    class Graphics < ::Data.define(:name, :palettes, :presets, :free_size, :exports)
       # Returns the size of the largest palette.
       def palette_size = palettes.map { |palette| palette.colors.size }.max.to_i
 
@@ -75,7 +77,7 @@ module WarpEngine
     # The graphics profile a platform names: the profile +name+ and the
     # +meta+ data its exports add (<tt>:aseprite_json</tt>,
     # <tt>:godot_tres</tt>, <tt>:love_lua</tt>), or +nil+.
-    GraphicsReference = ::Data.define(:name, :meta)
+    class GraphicsReference < ::Data.define(:name, :meta); end
 
     # The graphics DSL, the block of WarpEngine::Platform.graphics:
     #

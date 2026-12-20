@@ -32,7 +32,7 @@ module WarpEngine
             type:  child.directory? ? :directory : :file,
             size:  child.directory? ? nil : stat.size,
             mtime: stat.mtime
-          }
+          } #: entry
         end
         with_download_counts ? add_download_counts(entries) : entries
       end
@@ -106,8 +106,10 @@ module WarpEngine
 
       def add_download_counts(entries)
         paths = entries.reject { |e| e[:type] == :directory }.map { |e| e[:path] }
-        counts = paths.any? ? Catalog::DownloadRepository.counts_by_file_path(paths) : {}
-        entries.map { |e| e[:type] == :directory ? e : e.merge(downloads: counts[e[:path]] || 0) }
+        counts = paths.any? ? Catalog::DownloadRepository.new.counts_by_file_path(paths) : {} #: Hash[String, Integer]
+        entries.map do |e|
+          e[:type] == :directory ? e : e.merge(downloads: counts[e[:path]] || 0) #: entry
+        end
       end
 
       def ensure_within_base!(path)

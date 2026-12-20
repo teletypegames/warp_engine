@@ -1,0 +1,10 @@
+module WarpEngine
+  module Catalog
+    # Catalog view of a WarpEngine::Catalog::SoftwareLink: id, timestamps (see
+    # WarpEngine::TimestampFields), software id, label, URL, +kind+ (+link+ or
+    # +store+) and +storefront+ (the store key, +nil+ for a plain link).
+    class SoftwareLinkSerializer < Blueprinter::Base
+      include TimestampFields
+    end
+  end
+end

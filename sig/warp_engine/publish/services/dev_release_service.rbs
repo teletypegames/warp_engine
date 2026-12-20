@@ -1,0 +1,49 @@
+module WarpEngine
+  module Publish
+    # Keeps the development builds (WarpEngine::Catalog::ReleaseChannel::DEV) from piling up:
+    # of a software's builds of one branch only the newest stays, and none stays
+    # once it has not been updated for the given number of days, except on the
+    # kept branches. A pruned build
+    # is soft-deleted with its assets, and its folder in the file container is
+    # removed. Stable and beta releases are never touched.
+    class DevReleaseService
+      # What #prune did (or would do): one +line+ per build and the +count+.
+      class Report < Data
+        # One line per build.
+        attr_reader lines: Array[String]
+
+        # The number of builds.
+        attr_reader count: Integer
+
+        def self.new: (lines: Array[String], count: Integer) -> instance
+                    | (Array[String] lines, Integer count) -> instance
+
+        def initialize: (lines: Array[String], count: Integer) -> void
+      end
+
+      @kept: Array[String]
+
+      # Prunes the development builds.
+      #
+      # [ttl_days]      a build not updated for this many days goes (default
+      #                 WarpEngine::Configuration#dev_release_ttl_days)
+      # [keep_branches] branches whose newest build stays whatever its age
+      #                 (default WarpEngine::Configuration#dev_release_keep_branches;
+      #                 slashes count as dashes)
+      # [dry_run]       only report (default +true+)
+      # [now]           the time the age is measured from
+      #
+      # Returns a Report.
+      def prune: (?ttl_days: _ToI, ?keep_branches: Array[_ToS] | _ToS | nil, ?dry_run: bool,
+                  ?now: ActiveSupport::TimeWithZone | Time) -> Report
+
+      private
+
+      def doomed_of: (Array[Catalog::Release] builds, ActiveSupport::TimeWithZone | Time cutoff) -> Array[[Catalog::Release, String]]
+
+      def stale?: (Catalog::Release release, ActiveSupport::TimeWithZone | Time cutoff) -> bool
+
+      def remove: (Catalog::Release release) -> void
+    end
+  end
+end

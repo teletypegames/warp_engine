@@ -58,7 +58,7 @@ module WarpEngine
 
     # One finding: the +rule+ (+:layers+, +:queries+ or +:modules+), the
     # +file+ relative to the gem and what is wrong (+message+).
-    Problem = ::Data.define(:rule, :file, :message) do
+    class Problem < ::Data.define(:rule, :file, :message)
       # Returns the problem as one line: <tt>file: [rule] message</tt>.
       def to_s = "#{file}: [#{rule}] #{message}"
     end
@@ -107,7 +107,10 @@ module WarpEngine
         WarpEngine::MODULE_GROUPS.each do |group|
           keys += Dir.glob(File.join(root, group, "*.rb")).map { |file| "#{group}/#{File.basename(file, '.rb')}" }
         end
-        keys.uniq.to_h { |key| [ key, key.split("/").reject { |part| part == "core" }.map { |part| camelize(part) } ] }
+        keys.uniq.to_h do |key|
+          names = key.split("/").reject { |part| part == "core" }.map { |part| camelize(part) }
+          [ key, names ] #: [String, Array[String]]
+        end
       end
     end
 
@@ -136,7 +139,7 @@ module WarpEngine
       return [ path, "lib", [] ] unless mod
 
       layer, *rest = path.delete_prefix("#{mod}/").split("/")
-      [ key_of(mod), layer, rest ]
+      [ key_of(mod), layer, rest ] #: [String, String, Array[String]]
     end
 
     def check_file(file)
@@ -212,7 +215,7 @@ module WarpEngine
 
       nesting.reverse_each do |scope|
         candidate = "#{scope}::#{segments[0]}"
-        return ([ candidate ] + segments[1..]).join("::") if declarations.include?(candidate)
+        return ([ candidate ] + segments.drop(1)).join("::") if declarations.include?(candidate)
       end
       nil
     end

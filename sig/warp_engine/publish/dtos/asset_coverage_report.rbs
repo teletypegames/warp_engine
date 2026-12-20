@@ -1,0 +1,49 @@
+module WarpEngine
+  module Publish
+    # Renders a WarpEngine::Publish::AssetCoverageService report as the plain-text checklist
+    # that <tt>rake warp_engine:builds:check</tt> prints: a header, one block per
+    # software listing every expected asset kind with a MARKERS box, and a
+    # footer with the totals.
+    class AssetCoverageReport
+      @coverage: AssetCoverageService
+
+      @only_missing: bool
+
+      # Checkbox printed before an asset kind, by its state: +present+, +missing+
+      # (the CI builds it), +manual+ (missing, and the CI does not build it),
+      # +optional+ (missing, may be absent) and +unexpected+ (present but not
+      # expected on the platform).
+      MARKERS: Hash[Symbol, String]
+
+      # [coverage]     the WarpEngine::Publish::AssetCoverageService to render
+      # [only_missing] when true, list only the softwares missing a CI-built kind
+      def initialize: (AssetCoverageService coverage, ?only_missing: bool) -> void
+
+      # The rendered WarpEngine::Publish::AssetCoverageService and the only-missing flag.
+      attr_reader coverage: AssetCoverageService
+
+      # The rendered WarpEngine::Publish::AssetCoverageService and the only-missing flag.
+      attr_reader only_missing: bool
+
+      # Returns the checklist as an Array of lines.
+      def lines: () -> Array[String]
+
+      # Returns the checklist as one newline-joined String.
+      def to_s: () -> String
+
+      private
+
+      def header: () -> Array[String]
+
+      def body: () -> Array[String]
+
+      def title: (AssetCoverageService::Row row) -> String
+
+      def ratio: (AssetCoverageService::Row row) -> String
+
+      def checklist: (AssetCoverageService::Row row) -> Array[String]
+
+      def footer: () -> Array[String]
+    end
+  end
+end

@@ -1,0 +1,9 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of a WarpEngine::Catalog::SoftwareImage: id, software and image ids,
+    # default flag, position, origin (+local+ or +sync+), the image URL and timestamps.
+    class SoftwareImageAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

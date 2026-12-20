@@ -28,7 +28,10 @@ module WarpEngine
       end
 
       SETTINGS.each do |name|
-        define_method(name) { |value| @config.public_send(:"#{name}=", value) }
+        define_method(name) do |value|
+          # @type self: DSL
+          @config.public_send(:"#{name}=", value)
+        end
       end
 
       # Sets the <tt>/build/*</tt> authentication source.
@@ -49,7 +52,8 @@ module WarpEngine
       # Sets the callable (or the block) that takes a request and returns the
       # subject of its session, for callers without a bearer token.
       def subject_resolver(callable = nil, &block)
-        @config.subject_resolver = callable || block
+        resolver = callable || block #: (Object & _SubjectResolver)?
+        @config.subject_resolver = resolver
       end
 
       # Adds user agent patterns the download statistics leave out; strings may
@@ -116,7 +120,7 @@ module WarpEngine
       #     value :original,   label: "Original idea"
       #     value :adaptation, label: "Adaptation"
       #   end
-      def tag(key, **options, &) = @config.tag(key, **options, &)
+      def tag(key, **options, &) = @config.tag(key, **options, &) # steep:ignore InsufficientKeywordArguments
 
       # Removes a named tag, a builtin one included; see WarpEngine::Configuration#remove_tag.
       #
@@ -126,7 +130,7 @@ module WarpEngine
       # Declares a storefront; see WarpEngine::Configuration#storefront.
       #
       #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
-      def storefront(key, **options) = @config.storefront(key, **options)
+      def storefront(key, **options) = @config.storefront(key, **options) # steep:ignore InsufficientKeywordArguments
 
       # Declares the rule of an audience; see WarpEngine::Configuration#audience.
       #
@@ -228,17 +232,18 @@ module WarpEngine
       # <tt>ci SomeAdapter.new</tt>, or <tt>ci :woodpecker do ... end</tt> to name the
       # server and its platforms here (see WarpEngine::Configuration::CIDSL).
       def ci(adapter, &block)
-        @config.ci_adapter = block ? CIDSL.build(adapter, &block) : adapter
+        @config.ci_adapter = block ? CIDSL.build(adapter, &block) : adapter # steep:ignore ArgumentTypeMismatch
       end
 
       private
 
       SINGLETON_DSLS = { "sync" => [ :sync, "SyncDSL" ], "forks" => [ :forks, "ForksDSL" ],
-                         "activity_pub" => [ :activity_pub, "ActivityPubDSL" ], "indie2go" => [ :indie2go, "Indie2goDSL" ] }.freeze
+                         "activity_pub" => [ :activity_pub, "ActivityPubDSL" ], "indie2go" => [ :indie2go, "Indie2goDSL" ] }.freeze #: Hash[String, [Symbol, String]]
       private_constant :SINGLETON_DSLS
 
       def singleton_feed(key, type_name, options, &block)
-        @config.singleton_feeds = @config.singleton_feeds.merge(type_name => { key: key.to_s, options: options })
+        entry = { key: key.to_s, options: options } #: singleton_feed
+        @config.singleton_feeds = @config.singleton_feeds.merge(type_name => entry)
         Feeds::Indie2go.declare_storefront(@config) if type_name == Feeds::Indie2go.type_name
         return if block.nil?
 

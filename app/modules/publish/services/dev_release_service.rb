@@ -8,7 +8,7 @@ module WarpEngine
     # removed. Stable and beta releases are never touched.
     class DevReleaseService
       # What #prune did (or would do): one +line+ per build and the +count+.
-      Report = ::Data.define(:lines, :count)
+      class Report < ::Data.define(:lines, :count); end
 
       # Prunes the development builds.
       #
@@ -36,13 +36,19 @@ module WarpEngine
       private
 
       def doomed_of(builds, cutoff)
-        newest, *older = builds.sort_by { |release| [ release.updated_at || Time.at(0), release.id ] }.reverse
-        older.map { |release| [ release, "superseded by #{newest.version}" ] } +
-          (stale?(newest, cutoff) ? [ [ newest, "not updated since #{newest.updated_at.to_date}" ] ] : [])
+        sorted = builds.sort_by { |release| [ release.updated_at || Time.at(0), release.id ] }.reverse
+        newest = sorted.first #: Catalog::Release
+        older = sorted.drop(1)
+        superseded = older.map do |release|
+          [ release, "superseded by #{newest.version}" ] #: [Catalog::Release, String]
+        end
+        expired = stale?(newest, cutoff) ? [ [ newest, "not updated since #{newest.updated_at&.to_date}" ] ] : [] #: Array[[Catalog::Release, String]]
+        superseded + expired
       end
 
       def stale?(release, cutoff)
-        release.updated_at.present? && release.updated_at < cutoff && @kept.exclude?(release.branch)
+        updated_at = release.updated_at
+        !updated_at.nil? && updated_at < cutoff && @kept.exclude?(release.branch)
       end
 
       def remove(release)

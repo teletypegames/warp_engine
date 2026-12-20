@@ -1,0 +1,19 @@
+module WarpEngine
+  module Admin
+    module Api
+      # A fixed-window request counter per Principal, in <tt>Rails.cache</tt>, following
+      # Configuration#rate_limit (<tt>{ to:, within: }</tt>, +within+ in seconds).
+      module RateLimiter
+        # Counts one request of +principal+ in the current window and returns whether
+        # it went over the limit. Always +false+ without a configured limit or principal.
+        #
+        # [cache] the cache store holding the counters
+        # [now]   the current time
+        def self?.exceeded?: (Principal? principal, ?cache: ActiveSupport::Cache::Store, ?now: ActiveSupport::TimeWithZone | Time) -> bool
+
+        # The seconds left in the current window, for the <tt>Retry-After</tt> header.
+        def self?.retry_after: (?now: ActiveSupport::TimeWithZone | Time) -> Integer
+      end
+    end
+  end
+end

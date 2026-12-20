@@ -1,0 +1,39 @@
+module WarpEngine
+  module Admin
+    # The WarpEngine menu of ActiveAdmin's top bar, grouped with
+    # ActiveAdmin's own nested menus: ROOT holds the software list and one
+    # submenu per group (GROUPS), each page names its group with #parent.
+    # A group without a visible page is left out by ActiveAdmin.
+    #
+    #   ActiveAdmin.register_page "Runtimes" do
+    #     menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "Runtimes"
+    #   end
+    #
+    # A host page joins a group the same way, or sits on ROOT itself with
+    # <tt>parent: WarpEngine::Admin::Menu::ROOT</tt>.
+    module Menu
+      # The label of the WarpEngine menu.
+      ROOT: String
+
+      # The groups of ROOT in their order, key to label.
+      GROUPS: Hash[Symbol, String]
+
+      # The priority of the first group; the software list (1) comes before the groups.
+      GROUP_PRIORITY: Integer
+
+      # Returns the +parent+ of a page in the group +group+ (a key of
+      # GROUPS): <tt>["WarpEngine", label]</tt>. Raises KeyError for
+      # another group.
+      def self.parent: (Symbol group) -> [String, String]
+
+      # Adds ROOT and its groups, in the order of GROUPS, to the ActiveAdmin
+      # menu +menu+ (an ActiveAdmin::Menu) unless it has them. Returns +menu+.
+      # (untyped: ActiveAdmin ships no signatures.)
+      def self.build: (untyped menu) -> untyped
+
+      # Lets the default namespace of ActiveAdmin build ROOT and its groups
+      # before the pages add themselves. Returns +nil+.
+      def self.install: () -> nil
+    end
+  end
+end

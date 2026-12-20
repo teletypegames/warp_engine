@@ -1,0 +1,671 @@
+# resolve-type-names: false
+
+module ::WarpEngine
+  class ::WarpEngine::Access < ::Object
+    class ::WarpEngine::Access::DeviceGrant < ::WarpEngine::ApplicationRecord
+      extend ::ActiveRecord::Base::ClassMethods[::WarpEngine::Access::DeviceGrant, ::WarpEngine::Access::DeviceGrant::ActiveRecord_Relation, ::Integer]
+
+      module ::WarpEngine::Access::DeviceGrant::GeneratedAttributeMethods
+        def id: () -> ::Integer
+
+        def id=: (::Integer) -> ::Integer
+
+        def id?: () -> bool
+
+        def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def id_will_change!: () -> void
+
+        def id_was: () -> ::Integer?
+
+        def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_previous_change: () -> ::Array[::Integer?]?
+
+        def id_previously_was: () -> ::Integer?
+
+        def id_before_last_save: () -> ::Integer?
+
+        def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def id_in_database: () -> ::Integer?
+
+        def saved_change_to_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_id!: () -> void
+
+        def clear_id_change: () -> void
+
+        def id_before_type_cast: () -> ::Integer
+
+        def id_for_database: () -> ::Integer
+
+        def application_token_id: () -> ::Integer?
+
+        def application_token_id=: (::Integer?) -> ::Integer?
+
+        def application_token_id?: () -> bool
+
+        def application_token_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def application_token_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def application_token_id_will_change!: () -> void
+
+        def application_token_id_was: () -> ::Integer?
+
+        def application_token_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def application_token_id_previous_change: () -> ::Array[::Integer?]?
+
+        def application_token_id_previously_was: () -> ::Integer?
+
+        def application_token_id_before_last_save: () -> ::Integer?
+
+        def application_token_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def application_token_id_in_database: () -> ::Integer?
+
+        def saved_change_to_application_token_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_application_token_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_application_token_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_application_token_id!: () -> void
+
+        def clear_application_token_id_change: () -> void
+
+        def application_token_id_before_type_cast: () -> ::Integer?
+
+        def application_token_id_for_database: () -> ::Integer?
+
+        def approved_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def approved_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def approved_at?: () -> bool
+
+        def approved_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def approved_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def approved_at_will_change!: () -> void
+
+        def approved_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def approved_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def approved_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def approved_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def approved_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def approved_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def approved_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_approved_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_approved_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_approved_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_approved_at!: () -> void
+
+        def clear_approved_at_change: () -> void
+
+        def approved_at_before_type_cast: () -> ::Time?
+
+        def approved_at_for_database: () -> ::Time?
+
+        def client_name: () -> ::String?
+
+        def client_name=: (::String?) -> ::String?
+
+        def client_name?: () -> bool
+
+        def client_name_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def client_name_change: () -> [ ::String?, ::String? ]
+
+        def client_name_will_change!: () -> void
+
+        def client_name_was: () -> ::String?
+
+        def client_name_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def client_name_previous_change: () -> ::Array[::String?]?
+
+        def client_name_previously_was: () -> ::String?
+
+        def client_name_before_last_save: () -> ::String?
+
+        def client_name_change_to_be_saved: () -> ::Array[::String?]?
+
+        def client_name_in_database: () -> ::String?
+
+        def saved_change_to_client_name: () -> ::Array[::String?]?
+
+        def saved_change_to_client_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_client_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_client_name!: () -> void
+
+        def clear_client_name_change: () -> void
+
+        def client_name_before_type_cast: () -> ::String?
+
+        def client_name_for_database: () -> ::String?
+
+        def created_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def created_at?: () -> bool
+
+        def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def created_at_will_change!: () -> void
+
+        def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_created_at!: () -> void
+
+        def clear_created_at_change: () -> void
+
+        def created_at_before_type_cast: () -> ::Time?
+
+        def created_at_for_database: () -> ::Time?
+
+        def denied_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def denied_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def denied_at?: () -> bool
+
+        def denied_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def denied_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def denied_at_will_change!: () -> void
+
+        def denied_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def denied_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def denied_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def denied_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def denied_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def denied_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def denied_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_denied_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_denied_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_denied_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_denied_at!: () -> void
+
+        def clear_denied_at_change: () -> void
+
+        def denied_at_before_type_cast: () -> ::Time?
+
+        def denied_at_for_database: () -> ::Time?
+
+        def device_code: () -> ::String
+
+        def device_code=: (::String) -> ::String
+
+        def device_code?: () -> bool
+
+        def device_code_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def device_code_change: () -> [ ::String?, ::String? ]
+
+        def device_code_will_change!: () -> void
+
+        def device_code_was: () -> ::String?
+
+        def device_code_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def device_code_previous_change: () -> ::Array[::String?]?
+
+        def device_code_previously_was: () -> ::String?
+
+        def device_code_before_last_save: () -> ::String?
+
+        def device_code_change_to_be_saved: () -> ::Array[::String?]?
+
+        def device_code_in_database: () -> ::String?
+
+        def saved_change_to_device_code: () -> ::Array[::String?]?
+
+        def saved_change_to_device_code?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_device_code?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_device_code!: () -> void
+
+        def clear_device_code_change: () -> void
+
+        def device_code_before_type_cast: () -> ::String
+
+        def device_code_for_database: () -> ::String
+
+        def expires_at: () -> ::ActiveSupport::TimeWithZone
+
+        def expires_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+        def expires_at?: () -> bool
+
+        def expires_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def expires_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def expires_at_will_change!: () -> void
+
+        def expires_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def expires_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def expires_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def expires_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def expires_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def expires_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def expires_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_expires_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_expires_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_expires_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_expires_at!: () -> void
+
+        def clear_expires_at_change: () -> void
+
+        def expires_at_before_type_cast: () -> ::Time
+
+        def expires_at_for_database: () -> ::Time
+
+        def issued_token: () -> ::String?
+
+        def issued_token=: (::String?) -> ::String?
+
+        def issued_token?: () -> bool
+
+        def issued_token_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def issued_token_change: () -> [ ::String?, ::String? ]
+
+        def issued_token_will_change!: () -> void
+
+        def issued_token_was: () -> ::String?
+
+        def issued_token_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def issued_token_previous_change: () -> ::Array[::String?]?
+
+        def issued_token_previously_was: () -> ::String?
+
+        def issued_token_before_last_save: () -> ::String?
+
+        def issued_token_change_to_be_saved: () -> ::Array[::String?]?
+
+        def issued_token_in_database: () -> ::String?
+
+        def saved_change_to_issued_token: () -> ::Array[::String?]?
+
+        def saved_change_to_issued_token?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_issued_token?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_issued_token!: () -> void
+
+        def clear_issued_token_change: () -> void
+
+        def issued_token_before_type_cast: () -> ::String?
+
+        def issued_token_for_database: () -> ::String?
+
+        def scopes: () -> untyped
+
+        def scopes=: (untyped) -> untyped
+
+        def scopes?: () -> bool
+
+        def scopes_changed?: (?from: untyped, ?to: untyped) -> bool
+
+        def scopes_change: () -> [ untyped, untyped ]
+
+        def scopes_will_change!: () -> void
+
+        def scopes_was: () -> untyped
+
+        def scopes_previously_changed?: (?from: untyped, ?to: untyped) -> bool
+
+        def scopes_previous_change: () -> ::Array[untyped]?
+
+        def scopes_previously_was: () -> untyped
+
+        def scopes_before_last_save: () -> untyped
+
+        def scopes_change_to_be_saved: () -> ::Array[untyped]?
+
+        def scopes_in_database: () -> untyped
+
+        def saved_change_to_scopes: () -> ::Array[untyped]?
+
+        def saved_change_to_scopes?: (?from: untyped, ?to: untyped) -> bool
+
+        def will_save_change_to_scopes?: (?from: untyped, ?to: untyped) -> bool
+
+        def restore_scopes!: () -> void
+
+        def clear_scopes_change: () -> void
+
+        def scopes_before_type_cast: () -> untyped?
+
+        def scopes_for_database: () -> untyped?
+
+        def subject_id: () -> ::Integer?
+
+        def subject_id=: (::Integer?) -> ::Integer?
+
+        def subject_id?: () -> bool
+
+        def subject_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def subject_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def subject_id_will_change!: () -> void
+
+        def subject_id_was: () -> ::Integer?
+
+        def subject_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def subject_id_previous_change: () -> ::Array[::Integer?]?
+
+        def subject_id_previously_was: () -> ::Integer?
+
+        def subject_id_before_last_save: () -> ::Integer?
+
+        def subject_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def subject_id_in_database: () -> ::Integer?
+
+        def saved_change_to_subject_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_subject_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_subject_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_subject_id!: () -> void
+
+        def clear_subject_id_change: () -> void
+
+        def subject_id_before_type_cast: () -> ::Integer?
+
+        def subject_id_for_database: () -> ::Integer?
+
+        def subject_type: () -> ::String?
+
+        def subject_type=: (::String?) -> ::String?
+
+        def subject_type?: () -> bool
+
+        def subject_type_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def subject_type_change: () -> [ ::String?, ::String? ]
+
+        def subject_type_will_change!: () -> void
+
+        def subject_type_was: () -> ::String?
+
+        def subject_type_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def subject_type_previous_change: () -> ::Array[::String?]?
+
+        def subject_type_previously_was: () -> ::String?
+
+        def subject_type_before_last_save: () -> ::String?
+
+        def subject_type_change_to_be_saved: () -> ::Array[::String?]?
+
+        def subject_type_in_database: () -> ::String?
+
+        def saved_change_to_subject_type: () -> ::Array[::String?]?
+
+        def saved_change_to_subject_type?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_subject_type?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_subject_type!: () -> void
+
+        def clear_subject_type_change: () -> void
+
+        def subject_type_before_type_cast: () -> ::String?
+
+        def subject_type_for_database: () -> ::String?
+
+        def updated_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at?: () -> bool
+
+        def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def updated_at_will_change!: () -> void
+
+        def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_updated_at!: () -> void
+
+        def clear_updated_at_change: () -> void
+
+        def updated_at_before_type_cast: () -> ::Time?
+
+        def updated_at_for_database: () -> ::Time?
+
+        def user_code: () -> ::String
+
+        def user_code=: (::String) -> ::String
+
+        def user_code?: () -> bool
+
+        def user_code_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def user_code_change: () -> [ ::String?, ::String? ]
+
+        def user_code_will_change!: () -> void
+
+        def user_code_was: () -> ::String?
+
+        def user_code_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def user_code_previous_change: () -> ::Array[::String?]?
+
+        def user_code_previously_was: () -> ::String?
+
+        def user_code_before_last_save: () -> ::String?
+
+        def user_code_change_to_be_saved: () -> ::Array[::String?]?
+
+        def user_code_in_database: () -> ::String?
+
+        def saved_change_to_user_code: () -> ::Array[::String?]?
+
+        def saved_change_to_user_code?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_user_code?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_user_code!: () -> void
+
+        def clear_user_code_change: () -> void
+
+        def user_code_before_type_cast: () -> ::String
+
+        def user_code_for_database: () -> ::String
+      end
+      include ::WarpEngine::Access::DeviceGrant::GeneratedAttributeMethods
+      module ::WarpEngine::Access::DeviceGrant::GeneratedAliasAttributeMethods
+        include ::WarpEngine::Access::DeviceGrant::GeneratedAttributeMethods
+
+        alias id_value id
+
+        alias id_value= id=
+
+        alias id_value? id?
+
+        alias id_value_changed? id_changed?
+
+        alias id_value_change id_change
+
+        alias id_value_will_change! id_will_change!
+
+        alias id_value_was id_was
+
+        alias id_value_previously_changed? id_previously_changed?
+
+        alias id_value_previous_change id_previous_change
+
+        alias id_value_previously_was id_previously_was
+
+        alias id_value_before_last_save id_before_last_save
+
+        alias id_value_change_to_be_saved id_change_to_be_saved
+
+        alias id_value_in_database id_in_database
+
+        alias saved_change_to_id_value saved_change_to_id
+
+        alias saved_change_to_id_value? saved_change_to_id?
+
+        alias will_save_change_to_id_value? will_save_change_to_id?
+
+        alias restore_id_value! restore_id!
+
+        alias clear_id_value_change clear_id_change
+
+        alias id_value_before_type_cast id_before_type_cast
+
+        alias id_value_for_database id_for_database
+      end
+      include ::WarpEngine::Access::DeviceGrant::GeneratedAliasAttributeMethods
+
+      def application_token: () -> ::WarpEngine::Access::ApplicationToken?
+      def application_token=: (::WarpEngine::Access::ApplicationToken?) -> ::WarpEngine::Access::ApplicationToken?
+      def reload_application_token: () -> ::WarpEngine::Access::ApplicationToken?
+      def build_application_token: (?untyped) -> ::WarpEngine::Access::ApplicationToken
+      def create_application_token: (?untyped) -> ::WarpEngine::Access::ApplicationToken
+      def create_application_token!: (?untyped) -> ::WarpEngine::Access::ApplicationToken
+      def subject: () -> untyped?
+      def subject=: (untyped?) -> untyped?
+      def reload_subject: () -> untyped?
+
+      module ::WarpEngine::Access::DeviceGrant::GeneratedAssociationMethods
+      end
+      include ::WarpEngine::Access::DeviceGrant::GeneratedAssociationMethods
+
+      def self.pending: () -> ::WarpEngine::Access::DeviceGrant::ActiveRecord_Relation
+
+      module ::WarpEngine::Access::DeviceGrant::GeneratedRelationMethods
+        def pending: () -> ::WarpEngine::Access::DeviceGrant::ActiveRecord_Relation
+      end
+
+      class ::WarpEngine::Access::DeviceGrant::ActiveRecord_Relation < ::ActiveRecord::Relation
+        include ::Enumerable[::WarpEngine::Access::DeviceGrant]
+        include ::WarpEngine::Access::DeviceGrant::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Access::DeviceGrant, ::Integer]
+      end
+
+      class ::WarpEngine::Access::DeviceGrant::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+        include ::Enumerable[::WarpEngine::Access::DeviceGrant]
+        include ::WarpEngine::Access::DeviceGrant::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Access::DeviceGrant, ::Integer]
+
+        def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Access::DeviceGrant
+                 | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Access::DeviceGrant]
+        def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Access::DeviceGrant
+                  | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Access::DeviceGrant]
+        def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Access::DeviceGrant
+                   | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Access::DeviceGrant]
+        def reload: () -> ::Array[::WarpEngine::Access::DeviceGrant]
+
+        def replace: (::Array[::WarpEngine::Access::DeviceGrant]) -> void
+        def delete: (*::WarpEngine::Access::DeviceGrant | ::Integer) -> ::Array[::WarpEngine::Access::DeviceGrant]
+        def destroy: (*::WarpEngine::Access::DeviceGrant | ::Integer) -> ::Array[::WarpEngine::Access::DeviceGrant]
+        def <<: (*::WarpEngine::Access::DeviceGrant | ::Array[::WarpEngine::Access::DeviceGrant]) -> self
+        def prepend: (*::WarpEngine::Access::DeviceGrant | ::Array[::WarpEngine::Access::DeviceGrant]) -> self
+      end
+    end
+  end
+end
+
+class ::WarpEngine::Access < ::Object
+end
+class ::WarpEngine::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::WarpEngine::Access::ApplicationToken < ::WarpEngine::ApplicationRecord
+end
+module ::WarpEngine
+end

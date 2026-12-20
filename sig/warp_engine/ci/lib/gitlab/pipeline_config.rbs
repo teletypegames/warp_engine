@@ -1,0 +1,23 @@
+module WarpEngine
+  module Ci
+    module Gitlab
+      # The GitLab pipeline of a platform: Ci::PipelineConfig rendered by
+      # Gitlab::Renderer, with the GitLab SCM scripts (<tt>gitlab/scripts/</tt>:
+      # tags with the +TAG_TOKEN+ project variable, releases with the job token).
+      class PipelineConfig < Ci::PipelineConfig
+        # Returns +:gitlab+.
+        def self.adapter: () -> Symbol
+
+        private
+
+        def renderer: () -> Renderer
+
+        def scripts_dir: () -> Pathname
+
+        def branch_expression: () -> String
+
+        def default_branch_expression: () -> String
+      end
+    end
+  end
+end

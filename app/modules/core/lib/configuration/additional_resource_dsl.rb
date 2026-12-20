@@ -25,12 +25,13 @@ module WarpEngine
       # Sets the OpenAPI schema of one entry: a Hash, or a block evaluated by
       # WarpEngine::Configuration::SchemaDSL.
       def api_schema(schema = nil, &block)
-        @api_schema = schema || SchemaDSL.build(&block)
+        @api_schema = schema || SchemaDSL.build(&block) # steep:ignore BlockTypeMismatch
       end
 
       # Sets the callable (or the block) that turns one entry into its API Hash.
       def api_serializer(callable = nil, &block)
-        @api_serializer = callable || block
+        serializer = callable || block #: (Object & _Serializer)?
+        @api_serializer = serializer
       end
 
       # Returns the WarpEngine::Feeds::AdditionalResource built from the collected parts.

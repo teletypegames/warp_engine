@@ -62,7 +62,8 @@ module WarpEngine
         end
 
         def publish(feed, line)
-          software = Catalog::SoftwareRepository.find_kept(line.software_id)
+          software_id = line.software_id #: Integer
+          software = Catalog::SoftwareRepository.find_kept(software_id)
           release = release_of(feed, line, software)
           answer, state, targets = send_release(feed, software, release)
           remember(feed, software, release, answer.body, state)
@@ -146,7 +147,8 @@ module WarpEngine
         def unpublish(feed, line)
           FeedPublicationRepository.find_for(feed.key, line.software_id)&.destroy!
           if feed.storefront
-            Catalog::SoftwareLinkRepository.find_kept_storefront(software_id: line.software_id, storefront: feed.storefront)&.soft_delete!
+            software_id = line.software_id #: Integer
+            Catalog::SoftwareLinkRepository.find_kept_storefront(software_id: software_id, storefront: feed.storefront)&.soft_delete!
           end
           line.update!(status: "skipped", message: "the partner API has no removal; the store link and the publication are gone here")
         end

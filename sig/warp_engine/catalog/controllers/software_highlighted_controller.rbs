@@ -1,0 +1,13 @@
+module WarpEngine
+  module Catalog
+    # The highlighted (featured) software.
+    class SoftwareHighlightedController < ApiController
+      # <tt>GET /api/software/highlighted</tt>.
+      #
+      # Renders the highlighted software visible to the caller, with its releases,
+      # latest and web-playable release and total downloads (see
+      # WarpEngine::Catalog::SoftwareDetailSerializer). Responds 404 when there is none.
+      def show: () -> void
+    end
+  end
+end

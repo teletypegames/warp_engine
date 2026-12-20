@@ -7,7 +7,7 @@ module WarpEngine
       class NoteAdminSerializer < Blueprinter::Base
         identifier :id
         field :actor_id, name: :actorId
-        field(:releaseId, &:release_id)
+        field :release_id, name: :releaseId
         field(:softwareName) { |note| note.release&.software&.name }
         field(:version) { |note| note.release&.version }
         field :uri, name: :url

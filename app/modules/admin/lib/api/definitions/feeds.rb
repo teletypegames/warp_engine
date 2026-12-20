@@ -132,7 +132,8 @@ module WarpEngine
           # The +FeedMetadata+ answer for +feed+ and +software+.
           def metadata_payload(feed, software)
             result = WarpEngine::Feeds::SoftwareMetadataService.new.preview(feed: feed, software: software)
-            { feed: feed.key, name: software.name, schema: feed.metadata_schema.to_payload, own: result.own,
+            schema = feed.metadata_schema #: WarpEngine::Feeds::MetadataSchema
+            { feed: feed.key, name: software.name, schema: schema.to_payload, own: result.own,
               mapped: result.mapped, data: result.data, problems: result.problems }
           end
 
@@ -151,7 +152,7 @@ module WarpEngine
             raise Error.not_found if feed.nil?
             raise Error.conflict("The #{feed.key} feed delivers nothing") unless feed.class.pushing?
 
-            feed
+            feed #: WarpEngine::Feeds::Base & WarpEngine::Feeds::Pushing
           end
 
           # The +Feed+ answer for +feed+: its key, type, platforms and description,
@@ -169,7 +170,7 @@ module WarpEngine
           # softwares with the reason. A feed without a selection (the catalog API)
           # has both empty and +selection+ false.
           def check_payload(feed)
-            selection = feed.selection
+            selection = feed.selection #: WarpEngine::Catalog::Selection?
             items, skips = selection ? selection.plan : [ [], [] ]
             { key: feed.key, type: feed.type, selection: !selection.nil?,
               items: items.map do |item|

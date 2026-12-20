@@ -1,0 +1,12 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The JSON-LD context of the engine's <tt>we:</tt> terms.
+      class ContextsController < BaseController
+        # <tt>GET /ap/context.jsonld</tt>: renders
+        # WarpEngine::Feeds::ActivityPub::Documents.context as <tt>application/ld+json</tt>.
+        def show: () -> void
+      end
+    end
+  end
+end

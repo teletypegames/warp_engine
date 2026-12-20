@@ -1,0 +1,76 @@
+module WarpEngine
+  # Per-request memory of the engine (ActiveSupport::CurrentAttributes, reset
+  # by Rails around every request and job): the installed runtime versions
+  # the fork counts and the fediverse actors, read once however many releases and softwares a
+  # catalog page serializes.
+  class Current < ActiveSupport::CurrentAttributes
+    # How many follow a fediverse actor and how many likes and boosts its posts got.
+    type reactions = { followers: Integer, likes: Integer, boosts: Integer }
+
+    # The kept WarpEngine::Platform::RuntimeVersion records with their components, or
+    # +nil+ until #runtime_versions first loads them.
+    def self.installed_runtime_versions: () -> Array[Platform::RuntimeVersion]?
+    def self.installed_runtime_versions=: (Array[Platform::RuntimeVersion]? value) -> Array[Platform::RuntimeVersion]?
+    def installed_runtime_versions: () -> Array[Platform::RuntimeVersion]?
+    def installed_runtime_versions=: (Array[Platform::RuntimeVersion]? value) -> Array[Platform::RuntimeVersion]?
+
+    # The fork counts as a Hash of software name to count, or +nil+ until
+    # #fork_count first loads them.
+    def self.fork_counts: () -> Hash[String, Integer]?
+    def self.fork_counts=: (Hash[String, Integer]? value) -> Hash[String, Integer]?
+    def fork_counts: () -> Hash[String, Integer]?
+    def fork_counts=: (Hash[String, Integer]? value) -> Hash[String, Integer]?
+
+    # The enabled fediverse actors of the softwares as a Hash of software id
+    # to WarpEngine::Feeds::ActivityPub::Actor, or +nil+ until #fediverse_actor first loads them.
+    def self.fediverse_actors: () -> Hash[Integer, Feeds::ActivityPub::Actor]?
+    def self.fediverse_actors=: (Hash[Integer, Feeds::ActivityPub::Actor]? value) -> Hash[Integer, Feeds::ActivityPub::Actor]?
+    def fediverse_actors: () -> Hash[Integer, Feeds::ActivityPub::Actor]?
+    def fediverse_actors=: (Hash[Integer, Feeds::ActivityPub::Actor]? value) -> Hash[Integer, Feeds::ActivityPub::Actor]?
+
+    # How many follow each fediverse actor and how many likes and boosts its
+    # posts got, as a Hash of actor id to <tt>{ followers:, likes:, boosts: }</tt>,
+    # or +nil+ until #fediverse_counts first loads them.
+    def self.fediverse_reactions: () -> Hash[Integer, reactions]?
+    def self.fediverse_reactions=: (Hash[Integer, reactions]? value) -> Hash[Integer, reactions]?
+    def fediverse_reactions: () -> Hash[Integer, reactions]?
+    def fediverse_reactions=: (Hash[Integer, reactions]? value) -> Hash[Integer, reactions]?
+
+    # Returns how many follow +actor+ (a WarpEngine::Feeds::ActivityPub::Actor)
+    # and how many likes and boosts its posts got, as
+    # <tt>{ followers:, likes:, boosts: }</tt>.
+    def self.fediverse_counts: (Feeds::ActivityPub::Actor actor) -> reactions
+    def fediverse_counts: (Feeds::ActivityPub::Actor actor) -> reactions
+
+    # Returns the enabled WarpEngine::Feeds::ActivityPub::Actor of +software+, or +nil+ (always
+    # +nil+ while WarpEngine::Feeds::ActivityPub is off).
+    def self.fediverse_actor: (Catalog::Software software) -> Feeds::ActivityPub::Actor?
+    def fediverse_actor: (Catalog::Software software) -> Feeds::ActivityPub::Actor?
+
+    # Returns how many forks of +software+ are listed: the kept softwares of
+    # this engine that name it as their parent and its visible
+    # WarpEngine::Feeds::Forks::SoftwareFork records.
+    def self.fork_count: (Catalog::Software software) -> Integer
+    def fork_count: (Catalog::Software software) -> Integer
+
+    # Returns the kept WarpEngine::Platform::RuntimeVersion records, components loaded.
+    def self.runtime_versions: () -> Array[Platform::RuntimeVersion]
+    def runtime_versions: () -> Array[Platform::RuntimeVersion]
+
+    # Returns the kept WarpEngine::Platform::RuntimeVersion with the id +id+, or +nil+.
+    def self.runtime_version: (Integer? id) -> Platform::RuntimeVersion?
+    def runtime_version: (Integer? id) -> Platform::RuntimeVersion?
+
+    # Returns the WarpEngine::Platform::RuntimeVersion new releases of the runtime
+    # +runtime+ (a WarpEngine::Platform::Runtime) get, as WarpEngine::Platform::Runtime#current_version
+    # finds it, or +nil+.
+    def self.current_runtime_version: (Platform::Runtime runtime) -> Platform::RuntimeVersion?
+    def current_runtime_version: (Platform::Runtime runtime) -> Platform::RuntimeVersion?
+
+    private
+
+    def load_fediverse_counts: () -> Hash[Integer, reactions]
+
+    def load_fork_counts: () -> Hash[String, Integer]
+  end
+end

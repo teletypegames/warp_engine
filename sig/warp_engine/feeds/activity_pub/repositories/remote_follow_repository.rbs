@@ -1,0 +1,92 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the engines the catalog follows
+      # (WarpEngine::Feeds::ActivityPub::RemoteFollow, the catalog actor's rows
+      # of HailingFrequencies' +hf_followings+).
+      class RemoteFollowRepository < ApplicationRepository
+        # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::RemoteFollow.
+        def self.model: () -> singleton(RemoteFollow)
+
+        # The relation of RemoteFollow the repository reads from and writes through.
+        def scope: () -> RemoteFollow::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> RemoteFollow
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> RemoteFollow
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> RemoteFollow?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> RemoteFollow?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> RemoteFollow
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> RemoteFollow
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (RemoteFollow) -> void } -> RemoteFollow
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (RemoteFollow) -> void } -> RemoteFollow
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # A repository over +scope+, by default the follows of the catalog's actor.
+        def initialize: (?RemoteFollow::ActiveRecord_Relation? scope) -> void
+
+        # Returns the follow of the remote actor +actor_uri+, or +nil+.
+        def find_by_actor: (String actor_uri) -> RemoteFollow?
+
+        # Calls #find_by_actor on a repository over the whole table.
+        def self.find_by_actor: (String actor_uri) -> RemoteFollow?
+
+        # Returns the follow of the remote actor +actor_uri+ by +instance+, or
+        # a new, unsaved one.
+        def find_or_initialize_for: (Actor instance, String actor_uri) -> RemoteFollow
+
+        # Calls #find_or_initialize_for on a repository over the whole table.
+        def self.find_or_initialize_for: (Actor instance, String actor_uri) -> RemoteFollow
+
+        # Returns the accepted follow with the id +id+, or +nil+.
+        def find_accepted: (Integer id) -> RemoteFollow?
+
+        # Calls #find_accepted on a repository over the whole table.
+        def self.find_accepted: (Integer id) -> RemoteFollow?
+
+        # Returns the accepted follows.
+        def accepted: () -> RemoteFollow::ActiveRecord_Relation
+
+        # Calls #accepted on a repository over the whole table.
+        def self.accepted: () -> RemoteFollow::ActiveRecord_Relation
+
+        # Returns the follow with the id +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept!: (Integer id) -> RemoteFollow
+
+        # Calls #find_kept! on a repository over the whole table.
+        def self.find_kept!: (Integer id) -> RemoteFollow
+
+        # Returns the follows, narrowed by +filters+: +status+.
+        def listing: (?Hash[Symbol | String, untyped] filters) -> RemoteFollow::ActiveRecord_Relation
+
+        # Calls #listing on a repository over the whole table.
+        def self.listing: (?Hash[Symbol | String, untyped] filters) -> RemoteFollow::ActiveRecord_Relation
+      end
+    end
+  end
+end

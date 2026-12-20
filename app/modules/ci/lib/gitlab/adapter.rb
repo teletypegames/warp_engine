@@ -64,7 +64,8 @@ module WarpEngine
           Ping.new(ok: true, detail: "answers as #{user.to_h['login'] || user.to_h['username'] || 'the token user'}",
                        ms: Ping.since(started))
         rescue Error, ArgumentError => e
-          Ping.new(ok: false, detail: e.message.truncate(160), ms: Ping.since(started))
+          begun = started #: Float
+          Ping.new(ok: false, detail: e.message.truncate(160), ms: Ping.since(begun))
         end
 
         # Returns the memoized Ci::Gitlab::Client for the configured URL and token.
@@ -75,7 +76,8 @@ module WarpEngine
         # Returns every repository the API token can see, as an Array of Ci::Repo.
         # Raises Ci::ConnectionError or Ci::ApiError.
         def repos
-          Array(client.list_repos).map { |remote| to_repo(remote) }
+          remotes = Array(client.list_repos) #: Array[Hash[String, untyped]]
+          remotes.map { |remote| to_repo(remote) }
         end
 
         # Returns the Ci::Repo of +project_id+ (the GitLab project id). Raises Ci::ApiError when it is not found.
@@ -101,7 +103,8 @@ module WarpEngine
 
         # Returns one page (25 runs, newest first) of the pipeline runs of +project_id+ as an Array of Ci::Run.
         def runs(project_id, page: 1)
-          Array(client.list_pipelines(project_id, page: page)).map { |run| to_run(run) }
+          remotes = Array(client.list_pipelines(project_id, page: page)) #: Array[Hash[String, untyped]]
+          remotes.map { |run| to_run(run) }
         end
 
         # Returns the Ci::Run numbered +number+ of +project_id+, or the latest run when
@@ -124,7 +127,8 @@ module WarpEngine
         # Returns the names of the secrets of +project_id+ as an Array of Strings: the
         # project's CI/CD variable keys.
         def secret_names(project_id)
-          Array(client.list_secrets(project_id)).map { |var| var["key"] }
+          secrets = Array(client.list_secrets(project_id)) #: Array[Hash[String, untyped]]
+          secrets.map { |var| var["key"] }
         end
 
         # Creates or updates the CI/CD variable +name+ of +project_id+ with +value+ (a new
@@ -160,7 +164,7 @@ module WarpEngine
         # (the remaining configs as +name+/+data+ Hashes, when any).
         def config_marker(params)
           configs = params[:configuration].presence || params[:configs].presence || []
-          configs = Array(configs)
+          configs = Array(configs) #: Array[untyped]
           configs.each_with_index do |config, index|
             parsed = parse_marker(config[:data].to_s)
             next unless parsed

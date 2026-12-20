@@ -1,0 +1,67 @@
+module WarpEngine
+  class Access
+    # Reads and writes the WarpEngine::Access::ApplicationToken records: the
+    # bearer credentials of the CI, the clients, the Admin API and the sync
+    # peers.
+    #
+    #   ApplicationTokenRepository.authenticate(token, required_scope: "update")
+    #   ApplicationTokenRepository.create!(name: "CI", owner_type: "User", owner_id: 1, scopes: [ "update" ])
+    #
+    # The class answers for a default instance (WarpEngine::ApplicationRepository);
+    # the +self.+ methods below are those delegations.
+    class ApplicationTokenRepository < ApplicationRepository
+      # A scope, or the Array of scopes of which a token must carry one.
+      type required_scope = String | Array[String]
+
+      # Returns WarpEngine::Access::ApplicationToken.
+      def self.model: () -> singleton(ApplicationToken)
+
+      # The relation this repository reads, all tokens by default.
+      def scope: () -> ApplicationToken::ActiveRecord_Relation
+
+      # Finds the active token whose digest matches the plain +token+.
+      #
+      # [required_scope] a scope the token must carry, an Array of scopes of
+      #                  which it must carry one, or +nil+ for any
+      #
+      # Returns the WarpEngine::Access::ApplicationToken, or +nil+ when +token+
+      # is blank, unknown, revoked, expired or lacks the scope.
+      def authenticate: (String? token, ?required_scope: required_scope?) -> ApplicationToken?
+
+      # Returns the active (kept, unexpired) token +id+. Raises
+      # ActiveRecord::RecordNotFound.
+      def find_active: (Integer id) -> ApplicationToken
+
+      # Returns the kept tokens as a relation, narrowed by
+      #
+      # [state] +active+ (unexpired) or +expired+; anything else keeps all
+      # [kind]  +clients+ (WarpEngine::Access::ApplicationToken::CATALOG_SCOPE),
+      #         +admin+ (any Admin API scope), +sync+
+      #         (WarpEngine::Access::ApplicationToken::SYNC_SCOPE) or
+      #         +publishing+ (none of these); anything else keeps all
+      def listing: (?state: String?, ?kind: String?) -> ApplicationToken::ActiveRecord_Relation
+
+      # Creates a token from +attributes+ (WarpEngine::ApplicationRepository#create!).
+      # Raises ActiveRecord::RecordInvalid.
+      def create!: (**untyped attributes) ?{ (ApplicationToken) -> void } -> ApplicationToken
+
+      # #authenticate on the default instance.
+      def self.authenticate: (String? token, ?required_scope: required_scope?) -> ApplicationToken?
+
+      # #find_active on the default instance.
+      def self.find_active: (Integer id) -> ApplicationToken
+
+      # #listing on the default instance.
+      def self.listing: (?state: String?, ?kind: String?) -> ApplicationToken::ActiveRecord_Relation
+
+      # #create! on the default instance.
+      def self.create!: (**untyped attributes) ?{ (ApplicationToken) -> void } -> ApplicationToken
+
+      private
+
+      def contains: (String token_scope) -> String
+
+      def admin_sql: () -> String
+    end
+  end
+end

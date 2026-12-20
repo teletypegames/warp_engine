@@ -32,7 +32,7 @@ module WarpEngine
 
         # What reading a fork back found: the +title+ and the +fork_of+ Hash of
         # the child's catalog record, or the +error+.
-        Lookup = ::Data.define(:title, :fork_of, :error)
+        class Lookup < ::Data.define(:title, :fork_of, :error); end
 
         # [fetcher] callable taking a URL and returning the parsed JSON body, or
         #           raising (default: an HTTP GET with the forks timeout)
@@ -143,10 +143,13 @@ module WarpEngine
         # +title+ and +local+.
         def forks(software, scope: Catalog::SoftwareRepository.kept)
           own = Forks.engine_url
-          local = own ? scope.where(fork_of_engine: own, fork_of_name: software.name).order(:title).to_a : []
+          local = own ? scope.where(fork_of_engine: own, fork_of_name: software.name).order(:title).to_a : [] #: Array[Catalog::Software]
           remote = software.forks.where(status: "visible").order(:title, :name).to_a
-          local.map { |child| { engine: own, name: child.name, title: child.title, local: true } } +
-            remote.map { |link| { engine: link.engine_url, name: link.name, title: link.title.presence || link.name, local: false } }
+          # @type var local_forks: Array[fork_entry]
+          local_forks = local.map { |child| { engine: own, name: child.name, title: child.title, local: true } }
+          # @type var remote_forks: Array[fork_entry]
+          remote_forks = remote.map { |link| { engine: link.engine_url, name: link.name, title: link.title.presence || link.name, local: false } }
+          local_forks + remote_forks
         end
 
         private
@@ -201,7 +204,8 @@ module WarpEngine
 
         def request(uri)
           timeout = Forks.config.timeout
-          Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: timeout, read_timeout: timeout) do |http|
+          host = uri.host #: String
+          Net::HTTP.start(host, uri.port, use_ssl: uri.scheme == "https", open_timeout: timeout, read_timeout: timeout) do |http|
             message = yield(uri)
             message["Accept"] = "application/json"
             message["User-Agent"] = "WarpEngine/#{VERSION}"

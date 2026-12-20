@@ -1,0 +1,193 @@
+module WarpEngine
+  module Admin
+    # The Admin API reference the SysInfo admin page draws with its own
+    # template: the OpenAPI document (WarpEngine::Admin::Api::OpenApi.document)
+    # read into groups of operations, their parameters, request bodies and
+    # responses, and the component schemas they refer to. References are
+    # resolved into type names that link to the schema; nested inline objects
+    # are flattened into dotted field names.
+    class ApiReference
+      # A JSON object of the parsed OpenAPI document (an operation, a schema,
+      # a parameter); its values are whatever JSON the document holds.
+      type json_object = ::Hash[::String, untyped]
+
+      @doc: json_object
+
+      @groups: ::Array[Group]
+
+      @schemas: ::Array[SchemaEntry]
+
+      # The HTTP methods in the order an operation list shows them.
+      METHODS: ::Array[::String]
+
+      # How deep inline objects are flattened before they show as +object+.
+      MAX_DEPTH: ::Integer
+
+      # One field of a parameter list, a request body, a response or a schema:
+      # its +name+ (dotted for nested fields, <tt>[]</tt> for array items),
+      # where it goes (+location+: path, query or +nil+), its +type+ label, the
+      # +ref+ schema name the type links to (or +nil+), whether it is
+      # +required+ and +nullable+, its +description+ and +notes+ (enum values,
+      # format, bounds).
+      class Field < ::Data
+        attr_reader name: ::String
+        attr_reader location: ::String?
+        attr_reader type: ::String?
+        attr_reader ref: ::String?
+        attr_reader required: bool
+        attr_reader nullable: bool
+        attr_reader description: ::String?
+        attr_reader notes: ::Array[::String]
+
+        def self.new: (name: ::String, location: ::String?, type: ::String?, ref: ::String?, required: bool, nullable: bool,
+                       description: ::String?, notes: ::Array[::String]) -> instance
+                    | (::String name, ::String? location, ::String? type, ::String? ref, bool required, bool nullable,
+                       ::String? description, ::Array[::String] notes) -> instance
+
+        def self.members: () -> ::Array[::Symbol]
+
+        def initialize: (name: ::String, location: ::String?, type: ::String?, ref: ::String?, required: bool, nullable: bool,
+                         description: ::String?, notes: ::Array[::String]) -> void
+      end
+
+      # One response of an operation: its +status+, +description+, the
+      # +fields+ of its body and the +ref+ of a shared error body (or +nil+).
+      class Response < ::Data
+        attr_reader status: ::String
+        attr_reader description: ::String
+        attr_reader fields: ::Array[Field]
+        attr_reader ref: ::String?
+
+        def self.new: (status: ::String, description: ::String, fields: ::Array[Field], ref: ::String?) -> instance
+                    | (::String status, ::String description, ::Array[Field] fields, ::String? ref) -> instance
+
+        def self.members: () -> ::Array[::Symbol]
+
+        def initialize: (status: ::String, description: ::String, fields: ::Array[Field], ref: ::String?) -> void
+
+        # Whether the status is 2xx.
+        def success?: () -> bool
+      end
+
+      # One operation: +verb+, +path+, +summary+, +description+, the +scope+ it
+      # needs (or +nil+), its +parameters+ and +body+ fields, the +media+ type
+      # of the body, its +responses+, an +anchor+ id and a sample +curl+ line
+      # (with the required body fields only).
+      class Operation < ::Data
+        attr_reader verb: ::String
+        attr_reader path: ::String
+        attr_reader summary: ::String?
+        attr_reader description: ::String?
+        attr_reader scope: ::String?
+        attr_reader parameters: ::Array[Field]
+        attr_reader body: ::Array[Field]
+        attr_reader media: ::String?
+        attr_reader responses: ::Array[Response]
+        attr_reader anchor: ::String
+        attr_reader curl: ::String
+
+        def self.new: (verb: ::String, path: ::String, summary: ::String?, description: ::String?, scope: ::String?,
+                       parameters: ::Array[Field], body: ::Array[Field], media: ::String?, responses: ::Array[Response],
+                       anchor: ::String, curl: ::String) -> instance
+                    | (::String verb, ::String path, ::String? summary, ::String? description, ::String? scope,
+                       ::Array[Field] parameters, ::Array[Field] body, ::String? media, ::Array[Response] responses,
+                       ::String anchor, ::String curl) -> instance
+
+        def self.members: () -> ::Array[::Symbol]
+
+        def initialize: (verb: ::String, path: ::String, summary: ::String?, description: ::String?, scope: ::String?,
+                         parameters: ::Array[Field], body: ::Array[Field], media: ::String?, responses: ::Array[Response],
+                         anchor: ::String, curl: ::String) -> void
+
+        # Returns the text the page's filter searches.
+        def search_text: () -> ::String
+      end
+
+      # The operations of one tag: its +name+ and +operations+.
+      class Group < ::Data
+        attr_reader name: ::String
+        attr_reader operations: ::Array[Operation]
+
+        def self.new: (name: ::String, operations: ::Array[Operation]) -> instance
+                    | (::String name, ::Array[Operation] operations) -> instance
+
+        def self.members: () -> ::Array[::Symbol]
+
+        def initialize: (name: ::String, operations: ::Array[Operation]) -> void
+      end
+
+      # A component schema: its +name+, +anchor+ id, +description+ and +fields+.
+      class SchemaEntry < ::Data
+        attr_reader name: ::String
+        attr_reader anchor: ::String
+        attr_reader description: ::String?
+        attr_reader fields: ::Array[Field]
+
+        def self.new: (name: ::String, anchor: ::String, description: ::String?, fields: ::Array[Field]) -> instance
+                    | (::String name, ::String anchor, ::String? description, ::Array[Field] fields) -> instance
+
+        def self.members: () -> ::Array[::Symbol]
+
+        def initialize: (name: ::String, anchor: ::String, description: ::String?, fields: ::Array[Field]) -> void
+      end
+
+      # [document] the OpenAPI document as a Hash (symbol or string keys)
+      def initialize: (::Hash[untyped, untyped] document) -> void
+
+      # Returns the document's title.
+      def title: () -> ::String
+
+      # Returns the engine version the document describes.
+      def version: () -> ::String
+
+      # Returns the document's description.
+      def description: () -> ::String
+
+      # Returns the base URL every path hangs on.
+      def server_url: () -> ::String
+
+      # Returns how a caller authenticates, from the bearer security scheme.
+      def auth: () -> ::String
+
+      # Returns the Group list, in the document's tag order, each with its
+      # operations by path and then METHODS order.
+      def groups: () -> ::Array[Group]
+
+      # Returns how many operations the document has.
+      def operation_count: () -> ::Integer
+
+      # Returns the SchemaEntry list of the component schemas, by name.
+      def schemas: () -> ::Array[SchemaEntry]
+
+      # Returns the anchor id of the schema +name+.
+      def self.schema_anchor: (::_ToS name) -> ::String
+
+      private
+
+      def operation: (::String path, ::String verb, json_object op) -> Operation
+
+      def responses: (json_object op) -> ::Array[Response]
+
+      def fields: (json_object schema, ?::String? prefix, ?::Integer depth) -> ::Array[Field]
+
+      def nested: (json_object property, ::String name, ::Integer depth) -> ::Array[Field]
+
+      def inline_object?: (json_object schema) -> bool
+
+      def type_label: (json_object schema) -> ::String?
+
+      def ref_name: (json_object schema) -> ::String?
+
+      def types: (json_object schema) -> ::Array[::String]
+
+      def nullable?: (json_object schema) -> bool
+
+      def notes: (json_object schema) -> ::Array[::String]
+
+      def curl: (::String verb, ::String path, ::String? media, ::Array[Field] body) -> ::String
+
+      # A sample JSON value of +field+ for the curl line: an empty array or object, 1, true, a time or "...".
+      def sample_value: (Field field) -> untyped
+    end
+  end
+end

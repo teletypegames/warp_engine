@@ -1,0 +1,14 @@
+module WarpEngine
+  module Clients
+    # The store registry a graphical client reads on its first run
+    # (WarpEngine::Clients::StoreRegistry).
+    class StoresController < ApiController
+      # <tt>GET /api/stores</tt>.
+      #
+      # Renders WarpEngine::Clients::StoreRegistry.stores for this deployment's address
+      # as a JSON array of <tt>{ name, catalogUrl }</tt>; 404 with no body when
+      # the registry is off. Needs no credential.
+      def index: () -> void
+    end
+  end
+end

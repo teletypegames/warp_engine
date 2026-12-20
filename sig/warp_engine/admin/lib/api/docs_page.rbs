@@ -1,0 +1,14 @@
+module WarpEngine
+  module Admin
+    module Api
+      # The Redoc HTML page of the OpenAPI document, served when Configuration#docs_ui is on.
+      module DocsPage
+        # The Redoc standalone bundle the page loads.
+        REDOC: String
+
+        # Returns the HTML page rendering the OpenAPI +document+ (a hash) with Redoc.
+        def self?.render: (Hash[Symbol, untyped] document) -> String
+      end
+    end
+  end
+end

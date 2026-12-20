@@ -1,0 +1,126 @@
+module WarpEngine
+  module Admin
+    module Api
+      # The Admin API settings of the host, set in the <tt>admin_api</tt> block of
+      # <tt>WarpEngine.configure</tt> (WarpEngine::Configuration::AdminApiDSL) and read
+      # through WarpEngine::Admin::Api.config.
+      class Configuration
+        # What Configuration#authenticator holds: <tt>:application_token</tt> (or its
+        # string, or +nil+) for the built-in token check, or the host's callable.
+        type authenticator_setting = Symbol | String | ::WarpEngine::Admin::Api::_Authenticator | nil
+
+        @enabled: bool
+
+        @token_owner_class: String | Module | nil
+
+        @authenticator: authenticator_setting
+
+        @resources: :all | Array[Symbol] | nil
+
+        @read_only: bool
+
+        @page_size: Integer
+
+        @max_page_size: Integer
+
+        @rate_limit: { to: Integer, within: Integer }?
+
+        @openapi_requires_auth: bool
+
+        @docs_ui: bool
+
+        @mcp: bool
+
+        @mcp_exclude: Array[Symbol]
+
+        @public_docs_url: String?
+
+        # The resources left out of the MCP tools unless the host says otherwise.
+        DEFAULT_MCP_EXCLUDE: Array[Symbol]
+
+        # The settings:
+        #
+        # [enabled]               serve the Admin API at all (default +false+)
+        # [token_owner_class]     the class name owning admin tokens; defaults to the
+        #                         engine's application token owner class
+        # [authenticator]         <tt>:application_token</tt>, or a callable taking the
+        #                         request and returning a Principal or +nil+
+        # [resources]             <tt>:all</tt>, or the names of the resources to serve
+        # [read_only]             refuse every write with 405 (default +false+)
+        # [page_size]             entries per page by default (50)
+        # [max_page_size]         the largest +perPage+ allowed (200)
+        # [rate_limit]            <tt>{ to:, within: }</tt> requests per seconds, or +nil+
+        # [openapi_requires_auth] whether the OpenAPI document needs a token (default +true+)
+        # [docs_ui]               serve the Redoc page (default +false+)
+        # [mcp]                   serve the MCP endpoint (default +false+)
+        # [mcp_exclude]           resource names left out of MCP
+        # [public_docs_url]       the host's page that shows the OpenAPI document to everyone
+        #                         (a Swagger UI, say), linked from SysInfo while the document is public
+        attr_accessor enabled: bool
+
+        # The host's page that shows the OpenAPI document to everyone, or +nil+.
+        attr_accessor public_docs_url: String?
+
+        # The class (or class name) owning admin tokens, or +nil+ for the engine default.
+        attr_accessor token_owner_class: String | Module | nil
+
+        # <tt>:application_token</tt>, or a callable taking the request and returning a Principal or +nil+.
+        attr_accessor authenticator: authenticator_setting
+
+        # <tt>:all</tt>, or the names of the resources to serve.
+        attr_accessor resources: :all | Array[Symbol] | nil
+
+        # Whether every write is refused with 405.
+        attr_accessor read_only: bool
+
+        # Entries per page by default.
+        attr_accessor page_size: Integer
+
+        # The largest +perPage+ allowed.
+        attr_accessor max_page_size: Integer
+
+        # <tt>{ to:, within: }</tt> requests per seconds, or +nil+.
+        attr_accessor rate_limit: { to: Integer, within: Integer }?
+
+        # Whether the OpenAPI document needs a token.
+        attr_accessor openapi_requires_auth: bool
+
+        # Whether the Redoc page is served.
+        attr_accessor docs_ui: bool
+
+        # Whether the MCP endpoint is served.
+        attr_accessor mcp: bool
+
+        # The resource names left out of MCP.
+        attr_accessor mcp_exclude: Array[Symbol]
+
+        # Sets the defaults listed above.
+        def initialize: () -> void
+
+        # Whether the Admin API is on.
+        def enabled?: () -> bool
+
+        # Whether writes are refused.
+        def read_only?: () -> bool
+
+        # Whether the MCP endpoint is served; needs #enabled? too.
+        def mcp?: () -> bool
+
+        # Whether the Redoc documentation page is served.
+        def docs_ui?: () -> bool
+
+        # Whether the OpenAPI document needs a token; only an explicit +false+ opens it.
+        def openapi_requires_auth?: () -> bool
+
+        # The class name of admin token owners, or +nil+ when neither it nor the engine default is set.
+        def owner_class_name: () -> String?
+
+        # Whether the resource named +name+ is served under #resources.
+        def resource_enabled?: (Symbol | String name) -> bool
+
+        # Whether the resource named +name+ is left out of the MCP tools.
+        def mcp_excluded?: (Symbol | String name) -> bool
+      end
+    end
+  end
+end

@@ -1,0 +1,165 @@
+module WarpEngine
+  module Feeds
+    # A directory: a folder of the file container the engine keeps in step with
+    # the catalog, holding the latest build of every listed title of one
+    # platform under a fixed, versionless name, plus an <tt>INDEX.TXT</tt>
+    # (Directory::IndexFile). It serves clients that cannot read the JSON API (a
+    # C64 store over HTTP, a DOS installer over FTP). Directory::Builder writes it,
+    # in the Directory::Layouts of the directory, with the Directory::Preview pictures.
+    #
+    #   directory :c64, kind: "package", path: "directories/C64", extension: ".PRG", preview: "c64"
+    #   feed :apps, type: :directory, platform: :dos, kinds: %w[package win_x86], layout: "folders", path: "directories/APPS"
+    #
+    # Options:
+    #
+    # [platform]    the platform name (required)
+    # [kind, kinds] the release asset kinds it takes
+    # [layout]      +flat+ (one file a title, the default) or +folders+ (one folder a title)
+    # [path]        the folder, relative to +file_container_path+
+    # [extension]   the extension of a flat directory's files (<tt>.PRG</tt>), stored in capitals
+    # [name_length] the longest file name (extension included) or folder name;
+    #               default 16 flat, 8 folders
+    # [allowed_tags] <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]  <tt>tag:value</tt> entries that keep a software out
+    # [urls]        where the host serves the folder (+ftp+, +http+, +https+)
+    # [preview]     the Directory::Preview format written beside each title of a
+    #               flat directory, or none
+    #
+    # Directories need the +:local+ storage adapter, and no two may share a folder.
+    class Directory < Base
+      @selection: Catalog::Selection?
+
+      include Static
+
+      # The options a directory takes.
+      OPTIONS: Array[Symbol]
+
+      # The directory layouts: +flat+ (one file a title) and +folders+ (one folder a title).
+      LAYOUTS: Array[String]
+
+      # The form a flat directory's extension must have, e.g. +.PRG+.
+      EXTENSION_PATTERN: Regexp
+
+      # The URL schemes a directory's +urls+ may use.
+      URL_SCHEMES: Array[String]
+
+      # Returns +directory+.
+      def self.type_name: () -> String
+
+      # Checks that the +directories+ can be kept: the storage is the local
+      # filesystem and no two share a path. Raises ConfigurationError
+      # otherwise; returns +directories+.
+      def self.validate_all!: (Array[Directory] directories) -> Array[Directory]
+
+      # Returns the platform name.
+      def platform: () -> String
+
+      # Returns the directory's platform, as the only one it carries.
+      def platforms: () -> Array[String]
+
+      # Returns the release asset kinds it takes.
+      def kinds: () -> Array[String]
+
+      # Returns +flat+ or +folders+.
+      def layout: () -> String
+
+      # Returns +true+ for a +folders+ layout.
+      def folders?: () -> bool
+
+      # Returns the folder, relative to +file_container_path+.
+      def path: () -> String
+
+      # Returns the absolute path of the directory folder.
+      def directory: () -> String
+
+      # Returns the extension of a flat directory's files, in capitals; empty on a
+      # +folders+ directory.
+      def extension: () -> String
+
+      # Returns the longest file name (extension included) or folder name.
+      def name_length: () -> Integer
+
+      # Returns the longest name without the extension.
+      def base_length: () -> Integer
+
+      # Returns where the host serves the folder.
+      def urls: () -> Array[String]
+
+      # Returns the Directory::Preview format, or +nil+ for none.
+      def preview: () -> String?
+
+      # Returns the Directory::Preview renderer class of the directory, or +nil+.
+      def preview_renderer: () -> singleton(Preview::C64)?
+
+      # Returns the name of the preview beside the directory file +file+: the file
+      # name with the extension of the renderer (<tt>ARIADNE.PVW</tt>).
+      def preview_name_for: (String file) -> String
+
+      # Returns the directory file name of +software+ (WarpEngine::Names.file_name
+      # cut to #name_length with the #extension), or +nil+ when nothing of the
+      # name is left.
+      def file_name_for: (Catalog::Software software) -> String?
+
+      # Returns +true+ when +name+ is a String of the allowed characters
+      # (WarpEngine::Names::PATTERN) no longer than #name_length.
+      def folder_name_valid?: (untyped name) -> bool
+
+      # Returns the WarpEngine::Catalog::Selection of the directory: its platform, kinds
+      # and tag rule (#tag_rule).
+      def selection: () -> Catalog::Selection
+
+      # Checks the options: known keys, platform, kinds, layout, extension,
+      # name length, preview, path and urls. Raises ConfigurationError when one
+      # is invalid; returns +self+.
+      def validate!: () -> self
+
+      # Returns the Base#descriptor with the directory's +kinds+, +layout+, +index+
+      # file and +urls+.
+      def descriptor: () -> Hash[Symbol, untyped]
+
+      # Returns the version of the index format the directory writes: the
+      # number after <tt>#SHELF</tt> in IndexFile::HEADER.
+      def contract_version: () -> Integer
+
+      # Returns a one-line description, e.g.
+      # <tt>c64 (directory: c64; package; flat; directories/C64)</tt>.
+      def describe: () -> String
+
+      # Decides what the directory holds without touching the disk (Directory::Builder#plan).
+      # Returns <tt>[entries, skipped]</tt>.
+      def plan: () -> [Array[Builder::Entry], Array[Catalog::Selection::Skip]]
+
+      # Rebuilds the directory through Directory::Builder#sync!. Returns its
+      # Directory::Builder::Result.
+      def sync!: (?dry_run: bool) -> Builder::Result
+
+      # Returns the other directories of the same platform (a <tt>.D64</tt> directory
+      # beside a <tt>.PRG</tt> one).
+      def siblings: () -> Array[Directory]
+
+      # Splits the +skipped+ of #plan (WarpEngine::Catalog::Selection::Skip list)
+      # into those no directory of the platform holds and those a #siblings directory
+      # holds. Returns <tt>[left_out, elsewhere]</tt>; +elsewhere+ pairs each
+      # Skip with the key of the directory that holds its software.
+      def split_skipped: (Array[Catalog::Selection::Skip] skipped) -> [Array[Catalog::Selection::Skip], Array[[Catalog::Selection::Skip, String]]]
+
+      # Returns the lines of the check: where the directory is served, every file
+      # on it, every software another directory of the platform holds instead and
+      # every software it leaves out.
+      def report: () -> Array[String]
+
+      private
+
+      def builder: () -> Builder
+
+      def check_extension!: () -> void
+
+      def check_preview!: () -> void
+
+      def check_path!: () -> void
+
+      def check_urls!: () -> void
+    end
+  end
+end

@@ -1,0 +1,123 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Another engine (or place) this one syncs with (table +sync_peers+), in
+      # either direction or both:
+      #
+      # [outbound] when +outbound_enabled+, the releases are pushed to it through
+      #            its +transport+ (a WarpEngine::Feeds::Sync::Transport key, +http+ by
+      #            default) with the +transport_options+ (e.g. the +host+) and the
+      #            +secret+ (the transport's secret option, e.g. the token the
+      #            other engine issued), stored encrypted
+      #            (WarpEngine::Feeds::Sync::SecretBox) with its first characters in
+      #            +secret_prefix+; an empty secret on an update keeps the stored one
+      # [inbound]  when +inbound_enabled+, it may push here with the +sync+ token
+      #            this engine issued to it (#issue_inbound_token!), whose owner it is
+      #
+      # +allowed_channels+ narrows the outbound +allowed_channels+ for this peer
+      # (empty: the global list). +created_by+ is who paired it through the
+      # +sync_pairings+ resource of the Admin API (+nil+ for a peer an
+      # administrator made); the +paired_by+ scope finds a caller's own.
+      #
+      # +last_synced_at+ and +last_error+ tell how its last outbound push went.
+      # Soft-deletable; the +outbound+ scope holds the kept peers that take
+      # outbound pushes.
+      class Peer < ApplicationRecord
+        # The prefix of the per-option readers (see #method_missing).
+        OPTION_READER: String
+
+        include SoftDeletable
+
+        # Returns the relation of the kept peers (WarpEngine::SoftDeletable).
+        def self.kept: () -> ActiveRecord_Relation
+
+        # Returns the relation of the soft-deleted peers (WarpEngine::SoftDeletable).
+        def self.discarded: () -> ActiveRecord_Relation
+
+        # Returns the soft-deleted record matching +keys+ restored in memory,
+        # or a new one (WarpEngine::SoftDeletable::ClassMethods#revive).
+        def self.revive: (Hash[Symbol | String, untyped] keys) -> Peer
+
+        class ActiveRecord_Relation
+          # Narrows the relation to the kept peers.
+          def kept: () -> ActiveRecord_Relation
+
+          # Narrows the relation to the soft-deleted peers.
+          def discarded: () -> ActiveRecord_Relation
+        end
+
+        class ActiveRecord_Associations_CollectionProxy
+          # Narrows the association to the kept peers.
+          def kept: () -> Peer::ActiveRecord_Relation
+        end
+
+        # Returns the decrypted secret, or +nil+ when none is stored or it does
+        # not decrypt with the current key.
+        def secret: () -> String?
+
+        # Stores +value+ encrypted and keeps its prefix; a blank +value+ leaves
+        # the stored secret as it is.
+        def secret=: (String? value) -> void
+
+        # Returns the transport option +name+ (a String key of +transport_options+):
+        # a value of the JSON column, whatever the admin stored there.
+        def option: (_ToS name) -> untyped
+
+        # Answers <tt>transport_option_<name></tt> with the option +name+, so a
+        # form can show each transport option as a field of its own.
+        def method_missing: (Symbol method, *untyped args) -> untyped
+
+        # Returns +true+ for the <tt>transport_option_<name></tt> readers (see #method_missing).
+        def respond_to_missing?: (Symbol | String method, ?bool include_private) -> bool
+
+        # Returns the channels this peer narrows the outbound pushes to, as
+        # strings; empty when it takes what the global list allows.
+        def channels: () -> Array[String]
+
+        # Sets the channels from an Array or a comma or space separated string;
+        # blank clears them.
+        def allowed_channels=: (String | Array[_ToS] | nil value) -> void
+
+        # Returns the transport class (WarpEngine::Feeds::Sync::Transports.find), or +nil+.
+        def transport_class: () -> singleton(Transport)?
+
+        # Returns a WarpEngine::Feeds::Sync::Transport working for this peer. Raises
+        # WarpEngine::Error for an unknown transport.
+        def transport_instance: () -> Transport
+
+        # Returns where the outbound pushes go, for a person: the +host+ or
+        # +path+ option, else the transport's name.
+        def target: () -> String
+
+        # Returns +true+ while inbound pushes from this peer are accepted: kept,
+        # +inbound_enabled+, and inbound sync on (WarpEngine::Feeds::Sync.inbound?).
+        def accepts_inbound?: () -> bool
+
+        # Issues a new +sync+ token owned by this peer, revokes the one before,
+        # and remembers it as +inbound_token+. Returns the token, whose
+        # +plain_token+ is shown once.
+        def issue_inbound_token!: () -> Access::ApplicationToken
+
+        # Records an outbound push that went through: +last_synced_at+ now, +last_error+ cleared.
+        def synced!: () -> bool
+
+        # Records +message+ as the +last_error+.
+        def failed!: (_ToS? message) -> bool
+
+        # Allows the token association in Ransack searches.
+        def self.ransackable_associations: (?untyped auth_object) -> Array[String]
+
+        # Allows the plain columns, never the secret, in Ransack searches.
+        def self.ransackable_attributes: (?untyped auth_object) -> Array[String]
+
+        private
+
+        def transport_is_known: () -> void
+
+        def transport_options_are_complete: () -> void
+
+        def allowed_channels_are_known: () -> void
+      end
+    end
+  end
+end

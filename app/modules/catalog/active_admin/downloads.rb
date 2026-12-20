@@ -98,6 +98,8 @@ ActiveAdmin.register WarpEngine::Catalog::Download, as: "Download" do
   end
 
   controller do
+    # @implements CatalogAdmin::Controller
+
     def scoped_collection
       super.kept.includes(release: :software)
     end

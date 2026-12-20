@@ -1,0 +1,32 @@
+module WarpEngine
+  module Publish
+    # Receives build artifacts from CI into the file container. Needs a credential
+    # with the upload scope in <tt>X-Update-Secret</tt> (see
+    # WarpEngine::Access::UpdateAuthentication).
+    class UploadsController < ApiController
+      include Access::UpdateAuthentication
+
+      # The scopes that may upload: the CI's and another engine's.
+      UPLOAD_SCOPES: Array[String]
+
+      # <tt>POST /build/upload</tt> (multipart).
+      #
+      # [name]    the software name
+      # [version] the version string
+      # [file]    the artifact, its file name prefixed with <tt><name>-<version></tt>
+      # [sha256]  optional expected SHA-256 hex digest
+      # [platform] optional platform, which a sync push sends so the inbound
+      #            lists can refuse the file before it is stored
+      #
+      # Stores the file in the release's folder (WarpEngine::Catalog::ReleaseLayout)
+      # through WarpEngine::Admin::FileManagerService and renders
+      # <tt>{ "file", "size", "sha256" }</tt>. A token with the +upload+ or the
+      # +sync+ scope is accepted, the latter only as far as
+      # WarpEngine::Feeds::Sync::InboundService takes it (403 otherwise). Responds 401 without a valid credential, 400
+      # for invalid input (WarpEngine::Publish::UploadInputDto), 403 when the token does
+      # not own the software, 413 above +max_upload_size+ and 422 on a digest
+      # mismatch.
+      def create: () -> void
+    end
+  end
+end

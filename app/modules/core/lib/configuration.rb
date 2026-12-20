@@ -249,7 +249,7 @@ module WarpEngine
         name:           name,
         service:        service.to_s,
         built_kinds:    Array(built_kinds).map(&:to_s),
-        templates:      templates.to_h.to_h { |adapter, path| [ adapter.to_sym, Pathname.new(path.to_s) ] },
+        templates:      legacy_templates(templates),
         version_source: version_source&.to_s
       )
     end
@@ -307,7 +307,8 @@ module WarpEngine
     #
     # Returns the platform's tooling Hash.
     def platform_tooling(platform, **values)
-      @platform_toolings[platform.to_s] = @platform_toolings.fetch(platform.to_s, {}).merge(values)
+      none = {} #: Hash[Symbol, untyped]
+      @platform_toolings[platform.to_s] = @platform_toolings.fetch(platform.to_s, none).merge(values)
     end
 
     # Chooses the SCM new softwares get their repository on
@@ -354,7 +355,8 @@ module WarpEngine
       default = default&.to_s
       raise ArgumentError, "the default of #{key} (#{default}) is not one of its values" if default && builder.values.none? { |value| value.key == default }
 
-      position = @tags.key?(key) ? @tags[key].position : @tags.size + 1
+      existing = @tags[key]
+      position = existing ? existing.position : @tags.size + 1
       @tags[key] = Catalog::Tags::Tag.new(key: key, label: label.to_s, description: description&.to_s, position: position,
                                           values: builder.values.freeze, required: required == true, default: default,
                                           internal: internal == true)
@@ -418,7 +420,8 @@ module WarpEngine
     # ArgumentError for a malformed key.
     def storefront(key, label:, url: nil)
       key = Catalog::Tags.checked_key(key, "storefront")
-      position = @storefronts.key?(key) ? @storefronts[key].position : @storefronts.size + 1
+      existing = @storefronts[key]
+      position = existing ? existing.position : @storefronts.size + 1
       @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position)
     end
 
@@ -475,11 +478,11 @@ module WarpEngine
     def ignored_user_agent?(ua)
       return false if ua.blank?
 
-      @_ignored_ua_patterns ||= Array(@ignored_user_agents).map do |pattern|
+      patterns = @_ignored_ua_patterns ||= Array(@ignored_user_agents).map do |pattern|
         pattern.is_a?(Regexp) ? pattern : Regexp.new("\\A#{Regexp.escape(pattern).gsub("\\*", ".*")}\\z", Regexp::IGNORECASE)
       end
 
-      @_ignored_ua_patterns.any? { |re| re.match?(ua) }
+      patterns.any? { |re| re.match?(ua) }
     end
 
     # Sets the ignored user agent patterns and drops the compiled pattern cache.
@@ -501,6 +504,12 @@ module WarpEngine
         value :game, label: "Game", abbr: "GAME"
         value :tool, label: "Tool", abbr: "TOOL"
         value :app,  label: "App",  abbr: "APP"
+      end
+    end
+
+    def legacy_templates(templates)
+      templates.to_h.to_h do |adapter, path|
+        [ adapter.to_sym, Pathname.new(path.to_s) ] #: [Symbol, Pathname]
       end
     end
 

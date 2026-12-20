@@ -1,0 +1,59 @@
+# Stand-ins for the controllers ActiveAdmin generates for the catalog's
+# resources (WarpEngine::Catalog's active_admin layer). Their +controller+
+# blocks are typed with <tt># @implements CatalogAdmin::Controller</tt> and
+# their +member_action+ blocks with <tt># @type self: CatalogAdmin::Controller</tt>,
+# so the methods they define and the ActiveAdmin and Rails helpers they call
+# are known. Every type is untyped: ActiveAdmin has no signatures.
+module CatalogAdmin
+  # The inherited resource controller API the catalog's blocks override or call.
+  class BaseController
+    def scoped_collection: () -> untyped
+
+    def find_resource: () -> untyped
+
+    def build_new_resource: () -> untyped
+
+    def update: () ?{ (untyped success, untyped failure) -> void } -> untyped
+
+    def destroy: () -> untyped
+
+    def resource: () -> untyped
+
+    def resource_params: () -> untyped
+
+    def params: () -> untyped
+
+    def collection_path: (*untyped, **untyped) -> String
+
+    def admin_software_path: (*untyped, **untyped) -> String
+
+    def feeds_admin_software_path: (*untyped, **untyped) -> String
+
+    def url_for: (*untyped, **untyped) -> String
+
+    def redirect_to: (*untyped, **untyped) -> untyped
+
+    def redirect_back: (**untyped) -> untyped
+
+    def render: (*untyped, **untyped) -> untyped
+
+    def tab_path: (untyped tab) -> String
+
+    def tab_template: (untyped tab) -> Symbol
+
+    def back_to_tab: (**untyped flash) -> untyped
+
+    def publishing_feed: () -> untyped
+
+    def metadata_feed: () -> untyped
+
+    def feed_outcome: (untyped outcome) -> untyped
+  end
+
+  # The controller of one catalog resource.
+  class Controller < BaseController
+    @page_title: untyped
+
+    @extra: untyped
+  end
+end

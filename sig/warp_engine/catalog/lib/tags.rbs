@@ -1,0 +1,210 @@
+module WarpEngine
+  module Catalog
+    # The named tags of the catalog: the host declares them in its
+    # configuration (WarpEngine::Configuration#tag), each with a closed list of
+    # values, and a WarpEngine::Catalog::Software carries at most one value of
+    # each (WarpEngine::Catalog::SoftwareTagging). The order is the order of the
+    # declaration. The engine declares the BUILTIN tags +status+ and +category+
+    # itself (WarpEngine::Configuration#initialize); a host replaces them with a
+    # +tag+ of the same key or takes them away (+remove_tag+). Nothing may
+    # count on them: a catalog may have neither.
+    #
+    #   WarpEngine.configure do
+    #     tag :origin, label: "Origin" do
+    #       value :original,   label: "Original idea", badge_label: "Original", abbr: "ORIG"
+    #       value :adaptation, label: "Adaptation",    badge_label: "Adaptation", abbr: "ADPT"
+    #     end
+    #   end
+    #
+    #   WarpEngine::Catalog::Tags.find(:origin).value(:original).badge_label # => "Original"
+    module Tags
+      # What #parse, #filter and #hash_of read: a Hash or
+      # ActionController::Parameters of tag key to value key (or value
+      # keys), the String form <tt>"origin=adaptation, content=handwritten"</tt>,
+      # or anything else (read as nothing). The values come from a request
+      # or a host's code, so they are not narrowed further.
+      type assignments = Hash[untyped, untyped] | ActionController::Parameters | String | nil
+
+      # Allowed characters of a tag or value key: lower-case letters, digits and underscore.
+      KEY_FORMAT: ::Regexp
+
+      # The longest tag or value key.
+      KEY_LENGTH: Integer
+
+      # The longest badge label.
+      BADGE_LABEL_LENGTH: Integer
+
+      # The longest abbreviation.
+      ABBR_LENGTH: Integer
+
+      # The filter value that matches the softwares without a value of the tag.
+      NONE: String
+
+      # The key of the builtin status tag: required, every software has one.
+      STATUS: String
+
+      # The key of the builtin category tag.
+      CATEGORY: String
+
+      # The tags the engine declares itself; a host may replace or remove them.
+      BUILTIN: Array[String]
+
+      # One value of a tag: its +key+, the full +label+, the short +badge_label+
+      # (one word or a hyphenated word, the text of a badge), the +abbr+
+      # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
+      # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
+      class Value < Data
+        attr_reader key: String
+        attr_reader label: String
+        attr_reader badge_label: String
+        attr_reader abbr: String
+        attr_reader badge: String?
+        attr_reader position: Integer
+
+        def self.new: (key: String, label: String, badge_label: String, abbr: String, badge: String?, position: Integer) -> instance
+                    | (String key, String label, String badge_label, String abbr, String? badge, Integer position) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+
+      # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
+      # +values+ (a list of Value), whether it is +required+ (a software cannot
+      # be saved without a value), its +default+ value key (set on a new
+      # software that names none), or +nil+, and whether it is +internal+ (not
+      # served to the public: see #own).
+      class Tag < Data
+        attr_reader key: String
+        attr_reader label: String
+        attr_reader description: String?
+        attr_reader position: Integer
+        attr_reader values: Array[Value]
+        attr_reader required: bool
+        attr_reader default: String?
+        attr_reader internal: bool
+
+        def self.new: (key: String, label: String, description: String?, position: Integer, values: Array[Value],
+                       required: bool, default: String?, internal: bool) -> instance
+                    | (String key, String label, String? description, Integer position, Array[Value] values,
+                       bool required, String? default, bool internal) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns the Value with the key +key+, or +nil+.
+        def value: (_ToS? key) -> Value?
+
+        # Whether +key+ is one of the values.
+        def value?: (_ToS? key) -> bool
+
+        # Returns the value keys in order.
+        def value_keys: () -> Array[String]
+
+        # Whether the engine declares this tag itself (BUILTIN).
+        def builtin?: () -> bool
+      end
+
+      # The block of WarpEngine::Configuration#tag: collects the values of one tag.
+      class Builder
+        @tag_key: String
+
+        @values: Array[Value]
+
+        # The values declared so far, a list of Value.
+        attr_reader values: Array[Value]
+
+        # Creates a builder for the tag +tag_key+ with no values.
+        def initialize: (String tag_key) -> void
+
+        # Adds the value +key+ of the tag.
+        #
+        # [label]       the full name
+        # [badge_label] the badge text (default: +label+); at most BADGE_LABEL_LENGTH characters
+        # [abbr]        the abbreviation (default: the first ABBR_LENGTH letters of the key, upper-cased)
+        # [badge]       a style hint for clients, or +nil+
+        #
+        # Raises ArgumentError for a malformed or repeated key or a text too long.
+        def value: (String | Symbol key, label: _ToS label, ?badge_label: _ToS? badge_label, ?abbr: _ToS? abbr, ?badge: _ToS? badge) -> Array[Value]
+      end
+
+      # Returns every Tag in order, the BUILTIN ones first.
+      def self?.all: () -> Array[Tag]
+
+      # Returns the tags the host declared beyond the BUILTIN ones, in order:
+      # what the +tags+ field of the catalog API, the feeds and the badges carry.
+      # An +internal+ tag is not among them (see #internal).
+      def self?.own: () -> Array[Tag]
+
+      # Returns the +internal+ tags: the admin and the feeds' tag rules see
+      # them, the public does not.
+      def self?.internal: () -> Array[Tag]
+
+      # Whether +key+ is a BUILTIN tag.
+      def self?.builtin?: (_ToS key) -> bool
+
+      # Whether the host declared any tag of its own (#own).
+      def self?.any?: () -> bool
+
+      # Returns the tag keys in order.
+      def self?.keys: () -> Array[String]
+
+      # Returns the Tag with the key +key+, or +nil+.
+      def self?.find: (_ToS? key) -> Tag?
+
+      # Whether +value+ is a value of the tag +tag+.
+      def self?.valid?: (_ToS? tag, _ToS? value) -> bool
+
+      # Returns +key+ as a String. Raises ArgumentError when it is not a key
+      # (KEY_FORMAT, KEY_LENGTH); +what+ names it in the message.
+      def self?.checked_key: (_ToS key, String what) -> String
+
+      # Returns +input+ read as tag assignments: a Hash (or
+      # ActionController::Parameters) of tag key to value key, or a String
+      # <tt>"origin=adaptation, content=handwritten"</tt> (the Lua header form).
+      # Keys and values are stripped Strings; a blank value stays +nil+ (it
+      # clears the tag). Returns an empty Hash for +nil+ or anything else.
+      def self?.parse: (assignments input) -> Hash[String, String?]
+
+      # Returns the pairs of +assignments+ (as #parse reads them) whose tag or
+      # value the host did not declare, as <tt>"tag"</tt> or <tt>"tag:value"</tt> Strings.
+      def self?.unknown: (assignments assignments) -> Array[String]
+
+      # Returns +assignments+ (as #parse reads them) without the pairs #unknown names.
+      def self?.known: (assignments assignments) -> Hash[String, String?]
+
+      # Returns +tags+ (tag key to value key) in the declared order, without
+      # the pairs the host does not declare; without the BUILTIN tags unless
+      # +builtin+.
+      def self?.ordered: (Hash[String, String?] tags, ?builtin: bool) -> Hash[String, String]
+
+      # Returns the name of the ransack scope of WarpEngine::Catalog::Software that
+      # filters on the tag +key+ (the admin's filter of that tag): <tt>tagged_KEY</tt>.
+      def self?.scope_name: (_ToS key) -> String
+
+      # Returns the Value list of +tags+ (tag key to value key) in the declared
+      # order; the BUILTIN tags only when +builtin+.
+      def self?.values_of: (Hash[String, String?] tags, ?builtin: bool) -> Array[Value]
+
+      # Returns the tags that are required (Tag#required), in order.
+      def self?.required: () -> Array[Tag]
+
+      # Returns the abbreviations of +tags+ (tag key to value key) joined by
+      # spaces, <tt>"ORIG AI/H"</tt>; empty when none is set.
+      def self?.abbrs: (Hash[String, String?] tags) -> String
+
+      # Returns the filter of a request parameter: a Hash of tag key to a list
+      # of value keys (NONE among them for "no value"), from +input+ (a Hash or
+      # ActionController::Parameters of tag key to comma-separated values, or to
+      # a list). Unknown tags are dropped; an unknown value matches nothing.
+      # The BUILTIN tags filter too (<tt>tag[status]=released</tt>); the
+      # internal ones only when +internal+ (the admin's filters).
+      def self?.filter: (assignments input, ?bool internal) -> Hash[String, Array[String]]
+
+      # Returns an object with a reader per declared tag answering its value
+      # in +tags+ (tag key to value key), or +nil+: what a form builds its
+      # inputs on.
+      def self?.form_object: (Hash[String, String?] tags) -> Struct[String?]?
+
+      # Returns +input+ as a plain Hash with String keys.
+      def self?.hash_of: (assignments input) -> Hash[String, untyped]
+    end
+  end
+end

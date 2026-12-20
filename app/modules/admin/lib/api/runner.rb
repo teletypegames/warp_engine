@@ -34,7 +34,8 @@ module WarpEngine
         # Runs the operation; see .call.
         def call
           gate!
-          context = Context.new(operation: @operation, principal: @principal, params: coerced_params,
+          principal = @principal #: Principal
+          context = Context.new(operation: @operation, principal: principal, params: coerced_params,
                                 base_url: @base_url, via: @via)
           result = @operation.handler.call(context)
           instrument(result) unless @operation.read?
@@ -90,7 +91,8 @@ module WarpEngine
         end
 
         def coerced_params
-          @operation.inputs.each_with_object({}) do |(key, schema), params|
+          coerced = {} #: Hash[String, untyped]
+          @operation.inputs.each_with_object(coerced) do |(key, schema), params|
             next unless @raw.key?(key)
 
             params[key] = coerce(key, @raw[key], schema)

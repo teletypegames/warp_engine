@@ -1,0 +1,95 @@
+module WarpEngine
+  module Feeds
+    # Atom 1.0 feeds of the catalog for feed readers and aggregators: the
+    # releases in time order, the new software, the releases of one
+    # software and of one platform. Every entry carries the catalog fields in
+    # the <tt>we:</tt> namespace (NAMESPACE), so a reader that knows it gets
+    # the software, version, channel and platform without parsing text.
+    #
+    #   feed :news, type: :rss, title: "Acme Games", software_url: "https://acme.example/games/%{name}"
+    #
+    # Options:
+    #
+    # [title]        the feed titles' prefix (default <tt>"WarpEngine"</tt>)
+    # [software_url] the public page of a software, with <tt>%{name}</tt> for
+    #                its name (default: Configuration#site_url)
+    # [platforms]    the platforms in the feeds; empty for all
+    # [channels]     the release channels in the feeds (default +stable+ and
+    #                +beta+; +dev+ never goes out)
+    # [allowed_tags] <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]  <tt>tag:value</tt> entries that keep a software out
+    # [limit]        the most entries a feed holds (default 50)
+    # [hosts]        the host names it answers; empty for any (+host+ takes one)
+    #
+    # Endpoints (all GET, under the engine's mount, KEY the feed key):
+    #
+    # [<tt>/api/feeds/KEY/releases.atom</tt>]           the releases; <tt>?channel=</tt> narrows to one channel
+    # [<tt>/api/feeds/KEY/software.atom</tt>]           the new software
+    # [<tt>/api/feeds/KEY/software/NAME.atom</tt>]      the releases of one software
+    # [<tt>/api/feeds/KEY/platform/PLATFORM.atom</tt>]  the releases of one platform
+    #
+    # Only what the public rule lets out is in a feed
+    # (WarpEngine::Catalog::PublicRule). The feed reads its options and draws
+    # the routes; Rss::Builder writes the documents.
+    class Rss < Base
+      include Dynamic
+
+      # The XML namespace of the catalog fields of an entry.
+      NAMESPACE: String
+
+      # The path the endpoints live under, before the feed key.
+      PATH: String
+
+      # The release channels a feed may carry.
+      CHANNELS: Array[String]
+
+      # The options an rss feed takes.
+      OPTIONS: Array[Symbol]
+
+      # Returns +rss+.
+      def self.type_name: () -> String
+
+      # Draws the endpoints into the engine's routes (+mapper+), behind a
+      # constraint that lets a request through only when the feed its
+      # path names (Rss.key_in) is an rss feed that answers the request
+      # (Rss.serving).
+      def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+      # Returns the feed key in the request path +path+
+      # (<tt>/api/feeds/KEY/...</tt>), or +nil+.
+      def self.key_in: (_ToS? path) -> String?
+
+      # Returns the rss feed configured under +key+ that answers +request+,
+      # or +nil+.
+      def self.serving: (_ToS? key, ActionDispatch::Request request) -> Rss?
+
+      # Returns the platforms in the feeds; empty for all.
+      def platforms: () -> Array[String]
+
+      # Returns the release channels in the feeds.
+      def channels: () -> Array[String]
+
+      # Returns the prefix of the feed titles.
+      def title: () -> String
+
+      # Returns the most entries a feed holds.
+      def limit: () -> Integer
+
+      # Returns the public page of the software +name+: the +software_url+
+      # option with the name in it, else Configuration#site_url, else +nil+.
+      def software_page: (_ToS name) -> String?
+
+      # Checks the option keys, platforms, channels and limit. Raises
+      # ConfigurationError when one is invalid; returns +self+.
+      def validate!: () -> self
+
+      # Returns the Base#descriptor with the +hosts+ and the +feeds+: the
+      # paths of the releases and the software feed.
+      def descriptor: () -> Hash[Symbol, untyped]
+
+      # Returns the Rss::Builder of the feed: what its endpoints answer.
+      def builder: () -> Builder
+    end
+  end
+end

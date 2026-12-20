@@ -8,7 +8,7 @@ module WarpEngine
       class PeerService
         # The outcome of #pair: the saved +peer+ and the +token+ just issued,
         # whose +plain_token+ is shown once.
-        Paired = ::Data.define(:peer, :token)
+        class Paired < ::Data.define(:peer, :token); end
 
         # Adds an inbound-only +http+ peer labelled +label+ for +owner+ (who
         # paired it, WarpEngine::Feeds::Sync::Peer#created_by) and issues its inbound

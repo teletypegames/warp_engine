@@ -1,0 +1,114 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Reads the sync peers (WarpEngine::Feeds::Sync::Peer): the kept ones, the ones
+      # that take outbound pushes and the ones a caller paired.
+      #
+      #   PeerRepository.outbound.to_a
+      #   PeerRepository.find_kept(params[:id])
+      class PeerRepository < ApplicationRepository
+        # Returns WarpEngine::Feeds::Sync::Peer.
+        def self.model: () -> singleton(Peer)
+
+        # The relation of WarpEngine::Feeds::Sync::Peer the repository reads from and writes through.
+        def scope: () -> Peer::ActiveRecord_Relation
+
+        def initialize: (?Peer::ActiveRecord_Relation? scope) -> void
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer | String id) -> Peer
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer | String id) -> Peer
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> Peer?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> Peer?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> Peer
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> Peer
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (Peer) -> void } -> Peer
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (Peer) -> void } -> Peer
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # Returns the relation of the kept peers.
+        def kept: () -> Peer::ActiveRecord_Relation
+
+        # Calls #kept on a repository over the whole table.
+        def self.kept: () -> Peer::ActiveRecord_Relation
+
+        # Returns the relation of the kept peers ordered by +label+.
+        def by_label: () -> Peer::ActiveRecord_Relation
+
+        # Calls #by_label on a repository over the whole table.
+        def self.by_label: () -> Peer::ActiveRecord_Relation
+
+        # Returns +true+ when there is a kept peer.
+        def any_kept?: () -> bool
+
+        # Calls #any_kept? on a repository over the whole table.
+        def self.any_kept?: () -> bool
+
+        # Returns the kept peer +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept: (Integer id) -> Peer
+
+        # Calls #find_kept on a repository over the whole table.
+        def self.find_kept: (Integer id) -> Peer
+
+        # Returns the kept peer +id+, or +nil+.
+        def find_kept_by_id: (Integer | String | nil id) -> Peer?
+
+        # Calls #find_kept_by_id on a repository over the whole table.
+        def self.find_kept_by_id: (Integer | String | nil id) -> Peer?
+
+        # Returns the kept peer whose label is +key+, else the one whose id
+        # is +key+, or +nil+.
+        def find_kept_by_label_or_id: (Integer | String key) -> Peer?
+
+        # Calls #find_kept_by_label_or_id on a repository over the whole table.
+        def self.find_kept_by_label_or_id: (Integer | String key) -> Peer?
+
+        # Returns the relation of the kept peers that take outbound pushes,
+        # narrowed to the peers +ids+ when any are given.
+        def outbound: (?ids: Array[Integer | String]?) -> Peer::ActiveRecord_Relation
+
+        # Calls #outbound on a repository over the whole table.
+        def self.outbound: (?ids: Array[Integer | String]?) -> Peer::ActiveRecord_Relation
+
+        # Returns the relation of the outbound peers ordered by +label+.
+        def outbound_by_label: () -> Peer::ActiveRecord_Relation
+
+        # Calls #outbound_by_label on a repository over the whole table.
+        def self.outbound_by_label: () -> Peer::ActiveRecord_Relation
+
+        # Returns the relation of the kept inbound peers +owner+ (a token's
+        # owner) paired through the Admin API: any record the polymorphic
+        # +created_by+ takes.
+        def paired_inbound: (ActiveRecord::Base owner) -> Peer::ActiveRecord_Relation
+
+        # Calls #paired_inbound on a repository over the whole table.
+        def self.paired_inbound: (ActiveRecord::Base owner) -> Peer::ActiveRecord_Relation
+      end
+    end
+  end
+end

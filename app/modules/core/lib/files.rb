@@ -19,6 +19,7 @@ module WarpEngine
     #
     # Returns the value of the block.
     def atomic(target)
+      # @type var temporary: String
       temporary = "#{target}.NEW"
       FileUtils.rm_rf(temporary)
       result = yield temporary

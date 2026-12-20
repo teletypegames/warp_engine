@@ -66,9 +66,10 @@ module WarpEngine
 
         def public_key_pem
           return @public_key if @public_key.present?
-          return nil if @public_key_url.blank?
+          url = @public_key_url
+          return nil if url.nil? || url.blank?
 
-          self.class.fetch_public_key(@public_key_url)
+          self.class.fetch_public_key(url)
         rescue StandardError => e
           Rails.logger.error("[Ci::Woodpecker] public key fetch failed: #{e.class}: #{e.message}")
           nil
@@ -94,7 +95,7 @@ module WarpEngine
           end
           lines << %("@signature-params": #{inner})
 
-          key.verify(nil, Base64.decode64(signature), lines.join("\n"))
+          key.verify(nil, Base64.decode64(signature), lines.join("\n")) # steep:ignore ArgumentTypeMismatch
         end
 
         def component_value(name)
@@ -116,7 +117,8 @@ module WarpEngine
           digest = @request.headers["Content-Digest"].to_s[/sha-256=:([A-Za-z0-9+\/=]+):/, 1]
           return false if digest.blank?
 
-          expected = Digest::SHA256.base64digest(@request.raw_post)
+          body = @request.raw_post #: String
+          expected = Digest::SHA256.base64digest(body)
           ActiveSupport::SecurityUtils.secure_compare(digest, expected)
         end
 
@@ -127,7 +129,7 @@ module WarpEngine
           signing_string = cavage_signing_string(params.fetch("headers", "date"))
           return false if signing_string.nil?
 
-          key.verify(nil, Base64.decode64(params["signature"]), signing_string)
+          key.verify(nil, Base64.decode64(params["signature"]), signing_string) # steep:ignore ArgumentTypeMismatch
         end
 
         def cavage_params

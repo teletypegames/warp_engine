@@ -1,0 +1,29 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # The registry of the sync transports (WarpEngine::Feeds::Sync::Transport): the
+      # builtin ones and those the host registered with
+      # <tt>register_sync_transport</tt> (WarpEngine::Configuration#sync_transports).
+      module Transports
+        # The transports the engine ships, by key.
+        BUILTIN: Hash[String, String]
+
+        # Returns every transport, key to class name.
+        def self?.all: () -> Hash[String, String]
+
+        # Returns the keys of every transport.
+        def self?.keys: () -> Array[String]
+
+        # Returns the transport class of +key+, or +nil+ when there is none or
+        # its class does not load.
+        def self?.find: (_ToS? key) -> singleton(Transport)?
+
+        # Returns the transport classes that load, in key order.
+        def self?.classes: () -> Array[singleton(Transport)]
+
+        # Returns a warning for each registered transport whose class does not load.
+        def self?.validate!: () -> Array[String]
+      end
+    end
+  end
+end

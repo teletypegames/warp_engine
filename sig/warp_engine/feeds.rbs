@@ -1,0 +1,179 @@
+module WarpEngine
+  # Feeds: the ways the catalog leaves the engine or comes into it. What a
+  # feed can do comes from its capabilities (WarpEngine::Feeds::CAPABILITIES):
+  # Static (writes files), Dynamic (answers requests), Pushing (delivers
+  # catalog events, WarpEngine::Catalog::Event), Receiving (takes requests
+  # from outside) and Publishing (puts titles up at a store). Who it is for
+  # is its audience: +public+ or +trusted+.
+  #
+  # [+wecp+]         dynamic; public, per caller
+  # [+directory+]    static; public
+  # [+assembly64+]   dynamic; public
+  # [+rss+]          dynamic; public
+  # [+sync+]         pushing, receiving; trusted (WarpEngine::Feeds::Sync)
+  # [+forks+]        dynamic, pushing, receiving; public (WarpEngine::Feeds::Forks)
+  # [+activity_pub+] dynamic, pushing, receiving; public (WarpEngine::Feeds::ActivityPub)
+  # [+indie2go+]     pushing, publishing; trusted (WarpEngine::Feeds::Indie2go)
+  #
+  # The format feeds take three layers on the way out:
+  #
+  # 1. the models and the seams (storage, access policy, images);
+  # 2. the selection, WarpEngine::Catalog::Selection: which titles, which release,
+  #    which file;
+  # 3. the feeds, each presenting a selection in one format.
+  #
+  # The builtin types:
+  #
+  # [+wecp+]       WarpEngine::Feeds::Wecp, the JSON catalog API; always on,
+  #                not configured, and not on a selection (dynamic)
+  # [+directory+]  WarpEngine::Feeds::Directory, a folder with an INDEX.TXT (static)
+  # [+assembly64+] WarpEngine::Feeds::Assembly64, the Assembly64 search API the
+  #                C64 Ultimate browses (dynamic)
+  # [+rss+]        WarpEngine::Feeds::Rss, Atom feeds of the releases and the
+  #                new software (dynamic)
+  #
+  # Every type is a module of its own: app/modules/feeds/TYPE.rb holds the
+  # feed class (options, checks, descriptor, routes or sync, and the type's
+  # settings as class methods), app/modules/feeds/TYPE/ its layers (the
+  # objects that do the work in +lib+, its models, services, jobs and
+  # controllers). What every feed shares is in app/modules/feeds/shared/,
+  # loaded into WarpEngine::Feeds itself.
+  #
+  # A host configures feeds in WarpEngine.configure (a directory is a feed of
+  # the type +directory+, +directory+ the short form) and may register types of its own:
+  #
+  #   directory :c64, kind: "package", path: "directories/C64", extension: ".PRG"
+  #   feed :assembly64, type: :assembly64, platforms: %w[c64], hosts: %w[a64.example.org]
+  #   feed :fediverse, type: :activity_pub do
+  #     enabled true
+  #   end
+  #   register_feed_type :acme, "Acme::CustomFeed"
+  #
+  # The +sync+, +forks+, +activity_pub+ and +indie2go+ feeds exist once per host whether
+  # configured or not (SINGLETONS); a +feed+ line only names their key, sets
+  # their +origins+ and evaluates their settings block.
+  module Feeds
+    # The builtin feed types a definition may name, by type name (the
+    # catalog API, Wecp, is always on and cannot be configured).
+    TYPES: Hash[String, String]
+
+    # The feed types that exist once per host, by type name: their settings
+    # are the host's +sync+, +forks+, +activity_pub+ and +indie2go+ settings.
+    SINGLETONS: Hash[String, String]
+
+    # The form a feed key must have.
+    KEY_PATTERN: Regexp
+
+    # A feed that delivers catalog events (Pushing).
+    type pushing_feed = Base & Pushing
+
+    # A feed that puts titles up at a partner store (Publishing); every
+    # publishing feed also pushes.
+    type publishing_feed = Base & Pushing & Publishing
+
+    # The class side of a feed type that answers requests (Dynamic): it
+    # draws its routes into the engine's route set.
+    interface _RouteDrawing
+      def draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+    end
+
+    # Returns the feed types as a Hash of type name to class name: TYPES
+    # and the types the host registered.
+    def self.types: () -> Hash[String, String]
+
+    # Returns the class of the type +name+. Raises ConfigurationError for an
+    # unknown type.
+    def self.type_class: ((String | Symbol)? name) -> singleton(Base)
+
+    # Returns every feed: the WarpEngine::Feeds::Wecp feed, the
+    # SINGLETONS under the key and options the host gave them, then the
+    # definitions in WarpEngine.config.feeds in their order. Raises
+    # ConfigurationError on an unknown type or a malformed key.
+    def self.all: () -> Array[Base]
+
+    # Returns the SINGLETONS feeds, each under the key and with the options
+    # of its +feed+ line (WarpEngine::Configuration#singleton_feeds), else
+    # under its type name.
+    def self.singletons: () -> Array[Base]
+
+    # Removes the lines older than each log's retention from the delivery
+    # log of every pushing feed (Pushing#delivery_log, DeliveryLog#prune).
+    # Returns a Hash of feed key to how many lines it removed.
+    def self.prune_deliveries: () -> Hash[String, Integer]
+
+    # Returns the feeds that put titles up at a partner store (Publishing),
+    # enabled or not; empty when the configuration is invalid.
+    def self.publishing: () -> Array[publishing_feed]
+
+    # Returns the publishing feed under +key+, or +nil+.
+    def self.publishing_feed: (_ToS key) -> publishing_feed?
+
+    # Returns the feeds whose softwares have metadata of their own
+    # (Base#metadata_schema), enabled or not; empty when the configuration
+    # is invalid.
+    def self.with_metadata: () -> Array[Base]
+
+    # Returns the feed with a metadata schema under +key+, or +nil+.
+    def self.metadata_feed: (_ToS key) -> Base?
+
+    # Returns the enabled feeds that deliver catalog events (Pushing).
+    def self.pushing: () -> Array[pushing_feed]
+
+    # Hands +event+ (a WarpEngine::Catalog::Event) to the feeds: after a
+    # publish the static feeds of the platform are refreshed
+    # (WarpEngine::Feeds::RefreshJob), and every pushing feed that reacts to
+    # the event (Pushing#reacts_to?) and does not refuse it
+    # (Pushing#refusal) queues its delivery (Pushing#dispatch), or, on a
+    # manual publishing feed (Publishing#manual?), waits as a pending line
+    # of its delivery log (PublishingService#hold). A feed
+    # that fails is logged and the others go on. Returns the keys of the
+    # feeds that dispatched.
+    def self.dispatch: (Catalog::Event event) -> Array[String]
+
+    # Returns +true+ when +event+ waits for the admin on +feed+: a manual
+    # publishing feed (Publishing#manual?) holds everything but an image change.
+    def self.held?: (pushing_feed feed, Catalog::Event event) -> bool
+
+    # Returns the feed configured under +key+, or +nil+.
+    def self.[]: (_ToS key) -> Base?
+
+    # Returns the feeds of the static types (they write files).
+    def self.static: () -> Array[Base & Static]
+
+    # Returns +true+ when any feed but the catalog API is configured.
+    def self.any?: () -> bool
+
+    # Builds and checks every feed (Base#validate!), then what the feeds
+    # of each type must agree on (Base.validate_all!). Raises
+    # ConfigurationError on an invalid definition, two feeds with one key
+    # or a dynamic type without +draw_routes+. Returns the feeds.
+    def self.validate!: () -> Array[Base]
+
+    # Brings the static feeds carrying +platform+ (all of them when
+    # +nil+) in line with the catalog, each through its +sync!+. A feed
+    # that fails is logged and left out. Returns the sync results; an empty
+    # Array when nothing is configured or the configuration is invalid.
+    def self.refresh: (?platform: (String | Symbol)?) -> Array[_SyncResult]
+
+    # Returns the descriptor of every public, enabled feed
+    # (Base#descriptor), as <tt>GET /api/service</tt> lists them under
+    # +feeds+; only the catalog API's when the configuration is invalid.
+    # A trusted feed (sync) is listed only in the Admin API.
+    def self.descriptors: () -> Array[Hash[Symbol, untyped]]
+
+    # Returns the first configured feed of the type +type_name+ that
+    # answers +request+ (WarpEngine::Feeds::Dynamic#serves?), or +nil+.
+    def self.serving: (_ToS type_name, ActionDispatch::Request request) -> (Base & Dynamic)?
+
+    # Draws the routes of every dynamic feed type into the engine's route
+    # set (+mapper+), each type once, through its +draw_routes+: the catalog
+    # API (Wecp) first, then the builtin and registered types.
+    def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+    private
+
+    def self.targets: ((String | Symbol)? platform) -> Array[Base & Static]
+
+    def self.build: (Configuration::feed_definition definition) -> Base
+  end
+end

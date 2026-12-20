@@ -1,0 +1,14 @@
+module WarpEngine
+  module Catalog
+    # Finds the highlighted software of the catalog.
+    class SoftwareHighlightedService
+      include SoftwareResponseBuilder
+
+      # Returns the catalog response of the newest highlighted software that the
+      # access policy shows +subject+ (+nil+ for anonymous), built like a
+      # WarpEngine::Catalog::SoftwareDetailSerializer entry of the catalog, or +nil+ when
+      # there is none.
+      def show: (?subject: untyped) -> (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]])?
+    end
+  end
+end

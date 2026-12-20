@@ -1,0 +1,56 @@
+module WarpEngine
+  module Feeds
+    # One line of a feed's delivery log, whatever table it lives in
+    # (DeliveryLog): its +id+ in that table, the +feed+ key, the +direction+
+    # (+outbound+, +inbound+), the +recipient+ (a peer, an inbox, an engine
+    # URL), the +subject+ (<tt>name version</tt> or an activity), the +status+
+    # (one of STATUSES), the other side's +code+, a +message+, the +attempts+
+    # and when it was +created_at+.
+    #
+    # One line of a feed's delivery log, as the Admin API shows it.
+    class Delivery < Data
+      # The statuses a delivery passes, in order.
+      STATUSES: Array[String]
+
+      # Its +id+ in the log's table.
+      attr_reader id: Integer | String
+
+      # The feed key.
+      attr_reader feed: String
+
+      # +outbound+ or +inbound+, or +nil+.
+      attr_reader direction: String?
+
+      # A peer, an inbox, an engine URL, or +nil+.
+      attr_reader recipient: String?
+
+      # <tt>name version</tt> or an activity, or +nil+.
+      attr_reader subject: String?
+
+      # One of STATUSES.
+      attr_reader status: String
+
+      # The other side's code (an HTTP status, an exit status), or +nil+.
+      attr_reader code: Integer?
+
+      # A message, or +nil+.
+      attr_reader message: String?
+
+      # How many times it was tried.
+      attr_reader attempts: Integer
+
+      # When it was created.
+      attr_reader created_at: ActiveSupport::TimeWithZone?
+
+      def self.new: (id: Integer | String, feed: String, direction: String?, recipient: String?, subject: String?,
+                     status: String, code: Integer?, message: String?, attempts: Integer, created_at: ActiveSupport::TimeWithZone?) -> instance
+                  | (Integer | String id, String feed, String? direction, String? recipient, String? subject,
+                     String status, Integer? code, String? message, Integer attempts, ActiveSupport::TimeWithZone? created_at) -> instance
+
+      def self.members: () -> Array[Symbol]
+
+      # Returns the delivery as the Admin API answers it, with camelCase keys.
+      def to_payload: () -> Hash[Symbol, untyped]
+    end
+  end
+end

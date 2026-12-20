@@ -11,20 +11,20 @@ module WarpEngine
     # [optional] the build checks do not miss it
     # [built]    the platform's pipeline produces it (else it is a manual upload)
     # [always]   the pipeline always produces it: its upload step fails without it
-    KindSpec = ::Data.define(:kind, :ext, :required, :optional, :built, :always) do
+    class KindSpec < ::Data.define(:kind, :ext, :required, :optional, :built, :always)
       # Returns the kind name.
       def name = kind.name
 
       # Returns the extensions the kind may have, the preferred first; one
       # +nil+ for a kind with a suffix of its own.
       def extensions
-        list = Array(ext).compact_blank
+        list = Array(ext).compact_blank #: Array[String]
         list.empty? ? [ nil ] : list
       end
 
       # Returns the uploaded file name for +versioned+ (<tt>name-version</tt>)
       # with the preferred extension.
-      def upload_name(versioned) = upload_names(versioned).first
+      def upload_name(versioned) = upload_names(versioned).first #: String
 
       # Returns the uploaded file name for +versioned+ with each of the
       # #extensions, the preferred first.
@@ -32,7 +32,7 @@ module WarpEngine
 
       # Returns the name of the asset in the file container for +versioned+
       # with the preferred extension.
-      def asset_name(versioned) = asset_names(versioned).first
+      def asset_name(versioned) = asset_names(versioned).first #: String
 
       # Returns the asset names for +versioned+ with each of the #extensions.
       def asset_names(versioned) = extensions.map { |extension| kind.asset_name(versioned, ext: extension) }.uniq
@@ -57,7 +57,7 @@ module WarpEngine
     # [label]       the short name a form shows for it (<tt>Toolchain</tt>)
     # [group]       the part of the pipeline it changes, one of GROUPS: a
     #               form's section
-    MarkerOption = ::Data.define(:name, :values, :description, :pattern, :list, :label, :group) do
+    class MarkerOption < ::Data.define(:name, :values, :description, :pattern, :list, :label, :group)
       # Returns +true+ when +value+ is one of #values, or, for a key with a
       # #pattern, 1 to #list names (separated by spaces or commas) that all
       # match it.
@@ -85,7 +85,7 @@ module WarpEngine
     # [when] the CI marker values that ask for it, by option name: the
     #        marker's value of each option is one of the listed ones (+nil+:
     #        the option is not set); empty for every project
-    ProjectFile = ::Data.define(:path, :alternatives, :need, :why, :when) do
+    class ProjectFile < ::Data.define(:path, :alternatives, :need, :why, :when)
       # Returns +true+ when the path names a folder.
       def folder? = path.end_with?("/")
 
@@ -93,12 +93,13 @@ module WarpEngine
       def to_h = { "path" => path, "alternatives" => alternatives, "folder" => folder?, "need" => need, "why" => why, "when" => self.when }
     end
 
+    # The needs a ProjectFile may have, from the strictest.
     ProjectFile::NEEDS = %w[required recommended optional].freeze
 
     # The libretro core a platform's releases run on: its +key+ (the core's
     # name, e.g. +vice_x64sc+; the web runtimes load it by that name, and
     # RetroArch as <tt>key_libretro</tt>) and the human +name+.
-    LibretroCore = ::Data.define(:key, :name) do
+    class LibretroCore < ::Data.define(:key, :name)
       # Returns the core's file name without the extension, as RetroArch
       # names it (<tt>vice_x64sc_libretro</tt>).
       def file = "#{key}_libretro"
@@ -135,9 +136,9 @@ module WarpEngine
     #                  the platform, or +nil+ (Paint off)
     # [files]          the ProjectFile list: what a project of the platform
     #                  holds besides the files every project has
-    Definition = ::Data.define(:name, :label, :kind_specs, :metadata, :release_rule, :directory_folder,
-                               :ci_template, :ci_variables, :version_source, :web_bindings,
-                               :version_file, :variants, :default_app, :app, :options, :libretro, :graphics, :files) do
+    class Definition < ::Data.define(:name, :label, :kind_specs, :metadata, :release_rule, :directory_folder,
+                                   :ci_template, :ci_variables, :version_source, :web_bindings,
+                                   :version_file, :variants, :default_app, :app, :options, :libretro, :graphics, :files)
       # Builds a Definition; +web_bindings+, +variants+, +options+ and +files+ default
       # to none, +version_file+, +default_app+, +app+, +libretro+ and +graphics+ to +nil+.
       def initialize(web_bindings: [], version_file: nil, variants: {}, default_app: nil, app: nil, options: [], libretro: nil,
@@ -239,12 +240,14 @@ module WarpEngine
         raise ArgumentError, "platform #{@name}: variant #{key} is declared twice" if @variants.key?(key)
 
         shared = @kind_specs
-        @kind_specs = []
-        instance_eval(&block)
-        @variants[key] = @kind_specs
-        @default_app = key if default || @default_app.nil?
-      ensure
-        @kind_specs = shared
+        begin
+          @kind_specs = []
+          instance_eval(&block)
+          @variants[key] = @kind_specs
+          @default_app = key if default || @default_app.nil?
+        ensure
+          @kind_specs = shared
+        end
       end
 
       # Declares the CI marker key +name+ taking one of +values+, or with
@@ -267,7 +270,7 @@ module WarpEngine
         raise ArgumentError, "platform #{@name}: file #{path} takes only when:, not #{(condition.keys - [ :when ]).join(', ')}" if (condition.keys - [ :when ]).any?
 
         first, *others = Array(path).map(&:to_s)
-        spec = ProjectFile.new(path: first.to_s, alternatives: others.freeze, need: need.to_s, why: why.to_s, when: normalize_when(condition.fetch(:when, {})))
+        spec = ProjectFile.new(path: first.to_s, alternatives: others.freeze, need: need.to_s, why: why.to_s, when: normalize_when(condition.fetch(:when, nil)))
         raise ArgumentError, "platform #{@name}: file #{path} needs one of #{ProjectFile::NEEDS.join(', ')}" unless ProjectFile::NEEDS.include?(spec.need)
         raise ArgumentError, "platform #{@name}: file #{path} is declared twice" if @files.any? { |other| other.path == spec.path && other.when == spec.when }
 
@@ -310,9 +313,10 @@ module WarpEngine
       # before #libretro.
       def web(runtime, **options)
         if options[:core] == :libretro
-          raise ArgumentError, "platform #{@name}: web binding names core: :libretro before libretro" if @libretro.nil?
+          core = @libretro
+          raise ArgumentError, "platform #{@name}: web binding names core: :libretro before libretro" if core.nil?
 
-          options = options.merge(core: @libretro.key)
+          options = options.merge(core: core.key)
         end
         binding = WebBinding.build(runtime, **options)
         raise ArgumentError, "platform #{@name}: web binding #{binding.key} is declared twice" if @web_bindings.any? { |other| other.key == binding.key }
@@ -341,7 +345,7 @@ module WarpEngine
       def build
         check_files
         variants = @variants.transform_values { |specs| (@kind_specs + specs).freeze }
-        variants = variants.slice(@default_app).merge(variants).freeze
+        variants = variants.slice(@default_app).merge(variants).freeze #: Hash[String, Array[KindSpec]]
         base = Definition.new(name: @name, label: @label, kind_specs: @kind_specs.freeze, metadata: @metadata,
                               release_rule: @release_rule, directory_folder: @directory_folder, ci_template: @ci[:template],
                               ci_variables: @ci[:variables], version_source: @version_source, version_file: @version_file,
@@ -354,7 +358,9 @@ module WarpEngine
       private
 
       def normalize_when(value)
-        value.to_h.to_h { |option, values| [ option.to_s, Array(values).map { |item| item&.to_s }.freeze ] }.freeze
+        value.to_h.to_h do |option, values|
+          [ option.to_s, Array(values).map { |item| item&.to_s }.freeze ] #: [String, Array[String?]]
+        end.freeze
       end
 
       def check_files

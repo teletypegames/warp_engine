@@ -1,0 +1,173 @@
+module WarpEngine
+  module Admin
+    module Api
+      # One Admin API operation: an HTTP route, an MCP tool and an OpenAPI operation
+      # at once. Declared through Resource; run by Runner.
+      class Operation
+        # A path param schema: the schema itself, or a callable building it on use.
+        type path_param = ::WarpEngine::Admin::Api::json_schema | ::WarpEngine::Admin::Api::Operation::_SchemaBuilder
+
+        # Builds a path param schema when called.
+        interface _SchemaBuilder
+          def call: () -> json_schema
+
+          def respond_to?: (Symbol name, ?boolish include_all) -> bool
+        end
+
+        @resource: Resource
+
+        @name: Symbol
+
+        @verb: Symbol
+
+        @path: String
+
+        @summary: String
+
+        @description: String?
+
+        @handler: handler
+
+        @query: json_properties
+
+        @body: json_schema?
+
+        @body_required: Array[String]
+
+        @path_params: Hash[Symbol, path_param]
+
+        @response: response_shape
+
+        @status: Integer
+
+        @multipart: bool
+
+        @mcp: bool
+
+        @destructive: bool
+
+        @idempotent: bool
+
+        @scope: scope_name?
+
+        @tool_name: String?
+
+        @sort_columns: Hash[String, Symbol]
+
+        @default_sort: String?
+
+        # The URL prefix of every operation route.
+        PREFIX: String
+
+        # The declaration: owning Resource, name, HTTP verb, path (with <tt>:param</tt>
+        # segments), summary, description, query and body schemas, required body
+        # fields, path param schemas, response shape (<tt>{ kind:, item: }</tt>),
+        # handler, success status, sort key to column map and default sort key.
+        attr_reader resource: Resource
+
+        # The operation name.
+        attr_reader name: Symbol
+
+        # The HTTP verb (<tt>:get</tt>, <tt>:post</tt>, ...).
+        attr_reader verb: Symbol
+
+        # The path under PREFIX, with <tt>:param</tt> segments.
+        attr_reader path: String
+
+        # One line on what it does.
+        attr_reader summary: String
+
+        # A longer description, or +nil+.
+        attr_reader description: String?
+
+        # The query param schemas by name.
+        attr_reader query: json_properties
+
+        # The body object schema, or +nil+ without a body.
+        attr_reader body: json_schema?
+
+        # The names of the required body fields (and required query params).
+        attr_reader body_required: Array[String]
+
+        # The path param schemas (or callables building them) by name.
+        attr_reader path_params: Hash[Symbol, path_param]
+
+        # The response shape.
+        attr_reader response: response_shape
+
+        # The handler, called with the Context.
+        attr_reader handler: handler
+
+        # The success status.
+        attr_reader status: Integer
+
+        # The sort key to column map.
+        attr_reader sort_columns: Hash[String, Symbol]
+
+        # The default sort key, or +nil+.
+        attr_reader default_sort: String?
+
+        # Takes the declaration as keywords; besides the readers' values:
+        #
+        # [multipart]   the body is multipart form data (not offered over MCP)
+        # [mcp]         offer it as an MCP tool
+        # [destructive] mark it destructive for MCP (deletes always are)
+        # [idempotent]  mark it idempotent for MCP (GET, PUT, PATCH, DELETE always are)
+        # [scope]       the scope it needs, overriding the resource's
+        # [tool_name]   the MCP tool name, overriding the default
+        def initialize: (resource: Resource, name: Symbol | String, verb: Symbol | String, path: String, summary: String,
+                         handler: handler, ?description: String?, ?query: json_properties, ?body: json_schema?,
+                         ?body_required: Array[Symbol | String], ?path_params: Hash[Symbol, path_param],
+                         ?response: response_shape, ?status: Integer, ?multipart: bool, ?mcp: bool,
+                         ?destructive: bool, ?idempotent: bool, ?scope: scope_name?, ?tool_name: String?,
+                         ?sort: Hash[Symbol | String, Symbol], ?default_sort: String?) -> void
+
+        # The unique key: <tt>resource.name</tt>, a dot, then #name.
+        def key: () -> String
+
+        # Whether it is a GET.
+        def read?: () -> bool
+
+        # Whether the body is multipart form data.
+        def multipart?: () -> bool
+
+        # Whether it is offered as an MCP tool.
+        def mcp?: () -> bool
+
+        # Whether it destroys data.
+        def destructive?: () -> bool
+
+        # Whether repeating it changes nothing further.
+        def idempotent?: () -> bool
+
+        # The scope the caller needs: its own, the resource's, or Scopes::READ for reads
+        # and Scopes::WRITE for writes. <tt>:any</tt> means any admin caller.
+        def required_scope: () -> scope_name
+
+        # The full route path, with PREFIX.
+        def route_path: () -> String
+
+        # The path with <tt>{param}</tt> segments, as OpenAPI writes it.
+        def openapi_path: () -> String
+
+        # The names of the path params.
+        def path_param_names: () -> Array[String]
+
+        # The MCP tool name and OpenAPI operationId: its own, or <tt>singular_name</tt>.
+        def tool_name: () -> String
+
+        # The schema of path param +param+, an id by default.
+        def path_param_schema: (Symbol | String param) -> json_schema
+
+        # Every input schema by name: path params, query params and body properties.
+        def inputs: () -> Hash[String, json_schema]
+
+        # The names of the required inputs: the path params and the required body fields.
+        def required_inputs: () -> Array[String]
+
+        # The JSON schema object of all #inputs, the MCP tool input schema.
+        def input_schema: () -> json_schema
+      end
+    end
+  end
+end

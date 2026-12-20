@@ -1,0 +1,43 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # A fork of a software of this engine that lives on another engine and
+      # announced itself (table +software_forks+): the +engine_url+ (the base
+      # URL of that engine), the +name+ there, its +title+, and the moderation
+      # +status+ —
+      # +pending+ until an administrator decides, +visible+ (listed by
+      # <tt>GET /api/softwares/:name/forks</tt>), +hidden+, or +gone+ when the
+      # recheck no longer finds it. +checked_at+ and +last_error+ record the
+      # newest verification (WarpEngine::Feeds::Forks::ForkService). Soft-deletable.
+      class SoftwareFork < ApplicationRecord
+        include SoftDeletable
+
+        # The kept (not soft-deleted) forks (WarpEngine::SoftDeletable).
+        def self.kept: () -> ActiveRecord_Relation
+
+        # The soft-deleted forks (WarpEngine::SoftDeletable).
+        def self.discarded: () -> ActiveRecord_Relation
+
+        # The soft-deleted fork matching +keys+ restored in memory, else a new
+        # one (WarpEngine::SoftDeletable::ClassMethods#revive).
+        def self.revive: (Hash[Symbol | String, untyped] keys) -> SoftwareFork
+
+        class ActiveRecord_Relation
+          # The kept forks of the relation.
+          def kept: () -> ActiveRecord_Relation
+
+          # The soft-deleted forks of the relation.
+          def discarded: () -> ActiveRecord_Relation
+        end
+
+        class ActiveRecord_Associations_CollectionProxy
+          # The kept forks of the association.
+          def kept: () -> ActiveRecord_Relation
+        end
+
+        # The moderation statuses.
+        STATUSES: Array[String]
+      end
+    end
+  end
+end

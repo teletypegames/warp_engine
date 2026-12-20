@@ -1,0 +1,70 @@
+module WarpEngine
+  module Admin
+    module Api
+      # What a host's authenticator returns for an authenticated request.
+      interface _Authenticator
+        def call: (untyped request) -> Principal?
+      end
+
+      # The authenticated caller of the Admin API: who owns it, which scopes it holds
+      # and, when it came from one, the WarpEngine::Access::ApplicationToken behind it.
+      # Returned by the Authenticator (or the host's own authenticator).
+      #
+      # Who calls the Admin API, with the scopes they hold.
+      class Principal
+        @owner: untyped
+
+        @scopes: Array[String]
+
+        @unrestricted: bool
+
+        @label: String?
+
+        @token: untyped
+
+        # The owning record (the host's token owner, e.g. a user), the frozen scope
+        # strings, a display label and the application token, when there is one.
+        #
+        # The owner record (the host's admin user), or +nil+: any record of the host.
+        attr_reader owner: untyped
+
+        # The frozen scope strings the caller holds.
+        attr_reader scopes: Array[String]
+
+        # The display label, or +nil+.
+        attr_reader label: String?
+
+        # The WarpEngine::Access::ApplicationToken behind it, or +nil+ (untyped: a host's
+        # authenticator may pass its own token object).
+        attr_reader token: untyped
+
+        # Builds the principal of an authenticated WarpEngine::Access::ApplicationToken +token+.
+        def self.from_token: (untyped token) -> Principal
+
+        # [owner]        the record the caller acts for
+        # [scopes]       the scopes it holds, strings or symbols
+        # [unrestricted] whether it may grant unrestricted tokens
+        # [label]        a display name
+        # [token]        the WarpEngine::Access::ApplicationToken it came from, if any
+        def initialize: (owner: untyped, scopes: Array[String | Symbol] | String | Symbol, ?unrestricted: boolish,
+                         ?label: String?, ?token: untyped) -> void
+
+        # Whether the caller is unrestricted.
+        def unrestricted?: () -> bool
+
+        # Whether the caller holds +scope+.
+        def scope?: (String | Symbol scope) -> bool
+
+        # When the caller's token expires, or +nil+ when it never does or there is no token.
+        def expires_at: () -> untyped
+
+        # The key the RateLimiter counts requests under: the token id, or the owner and label.
+        def rate_limit_key: () -> String
+
+        # The JSON form shown by <tt>GET /me</tt>: label, ownerType, ownerId, scopes,
+        # unrestricted, tokenPrefix and expiresAt.
+        def as_json: (*untyped) -> Hash[Symbol, untyped]
+      end
+    end
+  end
+end

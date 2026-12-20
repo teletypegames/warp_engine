@@ -15,7 +15,7 @@ module WarpEngine
     module Storefronts
       # One storefront: its +key+ (Tags::KEY_FORMAT), +label+, the store's
       # home +url+ (or +nil+) and its +position+ in the declaration.
-      Storefront = ::Data.define(:key, :label, :url, :position) do
+      class Storefront < ::Data.define(:key, :label, :url, :position)
         # Returns the storefront as the catalog API answers it.
         def to_payload = { key: key, label: label, url: url, position: position }
       end

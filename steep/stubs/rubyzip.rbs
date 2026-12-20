@@ -1,0 +1,10 @@
+# The part of rubyzip its collection signatures leave out.
+module Zip
+  # The base of rubyzip's errors.
+  class Error < StandardError
+  end
+
+  class Entry
+    def directory?: () -> bool
+  end
+end

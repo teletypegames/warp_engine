@@ -1,0 +1,116 @@
+module WarpEngine
+  class Platform
+    # A runtime environment a release plays in on the web: EmulatorJS, the
+    # TIC-80 player, ... A runtime knows nothing of platforms; a platform binds
+    # to a runtime (WarpEngine::Platform::WebBinding) with the parameters it
+    # needs, so one runtime serves many platforms and a platform may offer more
+    # than one runtime.
+    #
+    # Everything the engine knows of a runtime is its Definition: where its
+    # files come from (downloaded from a pinned source with a SHA-256 per file,
+    # or uploaded by a build), its components (e.g. the cores of EmulatorJS),
+    # its parameters and its page template. The builtin runtimes are in
+    # <tt>app/modules/platform/lib/runtime/builtin.rb</tt>; a host adds its own with
+    # WarpEngine::Configuration#register_runtime. The installed copies are
+    # WarpEngine::Platform::RuntimeVersion records, their files under
+    # <tt>_runtimes/<name>-<version>/</tt> of the file container.
+    # Runtimes compare equal by name, also to a String.
+    class Runtime
+      # Returns the builtin Definitions, keyed by name.
+      self.@builtin_definitions: Hash[String, Definition]?
+
+      @name: String
+
+      # The form a runtime name must have.
+      FORMAT: ::Regexp
+
+      # The directory of the file container the installed runtimes live under.
+      ROOT: String
+
+      # The name the licence notice of a runtime has in its installed folder.
+      NOTICE: String
+
+      # Declares the builtin runtime +name+ with the Builder DSL. Returns its
+      # Definition.
+      def self.define: (String | Symbol name) { (Builder) [self: Builder] -> void } -> Definition
+
+      # Returns the builtin Definitions, keyed by name.
+      def self.builtin_definitions: () -> Hash[String, Definition]
+
+      # Returns the builtin names followed by the registered ones.
+      def self.names: () -> Array[String]
+
+      # Returns a Runtime for every name.
+      def self.all: () -> Array[Runtime]
+
+      # Returns +true+ when +name+ is a builtin or registered runtime.
+      def self.exists?: (_ToS name) -> bool
+
+      # Returns +true+ when +name+ is a builtin runtime.
+      def self.builtin?: (_ToS name) -> bool
+
+      # Returns the Runtime named +name+, or +nil+ when there is none.
+      def self.find: (_ToS name) -> Runtime?
+
+      # Returns the Runtime named +name+. Raises ArgumentError when there is none.
+      def self.find!: (_ToS name) -> Runtime
+
+      # Returns the directory of the version +version+ of the runtime +name+,
+      # relative to the file container.
+      def self.directory: (_ToS name, _ToS version) -> String
+
+      # The runtime name as a String.
+      attr_reader name: String
+
+      # Creates the runtime +name+ without checking that it exists.
+      def initialize: (_ToS name) -> void
+
+      # Returns the Definition: the one the host registered, or the builtin one.
+      # Raises ArgumentError for an unknown runtime.
+      def definition: () -> Definition
+
+      # Returns the human-readable name.
+      def label: () -> String
+
+      # Returns +true+ when the files are downloaded from a pinned source.
+      def download?: () -> bool
+
+      # Returns +true+ when a build uploads the files.
+      def upload?: () -> bool
+
+      # Returns the version the host chose (WarpEngine::Configuration#runtime),
+      # else the newest declared one, else +nil+ (an uploaded runtime then uses
+      # its newest installed version).
+      def chosen_version: () -> String?
+
+      # Returns the installed WarpEngine::Platform::RuntimeVersion the new releases bind
+      # to: the chosen version, or for an uploaded runtime without a choice the
+      # newest installed one. +nil+ when it is not installed.
+      def current_version: () -> RuntimeVersion?
+
+      # Returns the platform web bindings that use this runtime, as
+      # [WarpEngine::Platform, WarpEngine::Platform::WebBinding] pairs (enabled
+      # ones only, unless +all+).
+      def bindings: (?all: bool) -> Array[[Platform, WebBinding]]
+
+      # Returns the names of the platforms bound to this runtime.
+      def platforms: () -> Array[String]
+
+      # Returns the component keys the enabled bindings need, as a Hash of
+      # component kind to keys, e.g. <tt>{ "core" => ["vice_x64sc"] }</tt>.
+      def required_components: () -> Hash[String, Array[String]]
+
+      # Returns the name.
+      def to_s: () -> String
+
+      # Returns +true+ when +other+ is a Runtime of the same name or a value
+      # whose +to_s+ is the name. Also available as +eql?+.
+      def ==: (untyped other) -> bool
+
+      alias eql? ==
+
+      # Returns the hash of the name, so equal runtimes hash alike.
+      def hash: () -> Integer
+    end
+  end
+end

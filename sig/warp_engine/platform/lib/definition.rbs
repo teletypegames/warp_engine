@@ -1,0 +1,493 @@
+module WarpEngine
+  class Platform
+    # One asset kind a platform publishes.
+    #
+    # [kind]     the WarpEngine::AssetKind
+    # [kind]     the WarpEngine::AssetKind
+    # [ext]      the extension of a kind without a suffix (<tt>.prg</tt>), or
+    #            the alternatives it may have, the preferred first
+    #            (<tt>[".prg", ".d64"]</tt>): a release carries one of them
+    # [required] a publish fails without it
+    # [optional] the build checks do not miss it
+    # [built]    the platform's pipeline produces it (else it is a manual upload)
+    # [always]   the pipeline always produces it: its upload step fails without it
+    class KindSpec < Data
+      # The extension of a kind without a suffix, or its alternatives, the
+      # preferred first; +nil+ for a kind with a suffix of its own.
+      type ext = String | Array[String] | nil
+
+      # The WarpEngine::AssetKind.
+      attr_reader kind: AssetKind
+
+      # The extension, or the alternatives, the preferred first.
+      attr_reader ext: ext
+
+      # A publish fails without it.
+      attr_reader required: bool
+
+      # The build checks do not miss it.
+      attr_reader optional: bool
+
+      # The platform's pipeline produces it.
+      attr_reader built: bool
+
+      # The pipeline always produces it.
+      attr_reader always: bool
+
+      def self.new: (AssetKind kind, ext ext, bool required, bool optional, bool built, bool always) -> instance
+                  | (kind: AssetKind, ext: ext, required: bool, optional: bool, built: bool, always: bool) -> instance
+
+      # Returns a copy with the given members changed.
+      def with: (?kind: AssetKind, ?ext: ext, ?required: bool, ?optional: bool, ?built: bool, ?always: bool) -> instance
+
+      # Returns the kind name.
+      def name: () -> String
+
+      # Returns the extensions the kind may have, the preferred first; one
+      # +nil+ for a kind with a suffix of its own.
+      def extensions: () -> Array[String?]
+
+      # Returns the uploaded file name for +versioned+ (<tt>name-version</tt>)
+      # with the preferred extension.
+      def upload_name: (String versioned) -> String
+
+      # Returns the uploaded file name for +versioned+ with each of the
+      # #extensions, the preferred first.
+      def upload_names: (String versioned) -> Array[String]
+
+      # Returns the name of the asset in the file container for +versioned+
+      # with the preferred extension.
+      def asset_name: (String versioned) -> String
+
+      # Returns the asset names for +versioned+ with each of the #extensions.
+      def asset_names: (String versioned) -> Array[String]
+
+      # Returns what follows <tt>name-version</tt> in the upload name, with the
+      # preferred extension.
+      def upload_suffix: () -> String
+
+      # Returns what follows <tt>name-version</tt> in each upload name the
+      # kind may have, the preferred first.
+      def upload_suffixes: () -> Array[String]
+    end
+
+    # One key the CI marker of a platform may set (<tt>media: d64</tt>).
+    #
+    # [name]        the key
+    # [values]      the values it takes; empty for a key that takes names
+    # [description] what it changes, for the developer tools
+    # [pattern]     the Regexp every name must match, for a key that takes
+    #               names (<tt>programs: GAME GAMEW</tt>) instead of #values
+    # [list]        how many names it takes at most (1: a single value)
+    # [label]       the short name a form shows for it (<tt>Toolchain</tt>)
+    # [group]       the part of the pipeline it changes, one of GROUPS: a
+    #               form's section
+    class MarkerOption < Data
+      # The parts of the pipeline a MarkerOption changes: what is built, what is
+      # checked, what is released.
+      GROUPS: Array[String]
+
+      # The key.
+      attr_reader name: String
+
+      # The values it takes; empty for a key that takes names.
+      attr_reader values: Array[String]
+
+      # What it changes, for the developer tools.
+      attr_reader description: String
+
+      # The Regexp every name must match, or +nil+.
+      attr_reader pattern: Regexp?
+
+      # How many names it takes at most.
+      attr_reader list: Integer
+
+      # The short name a form shows for it.
+      attr_reader label: String
+
+      # The part of the pipeline it changes, one of GROUPS.
+      attr_reader group: String
+
+      def self.new: (String name, Array[String] values, String description, Regexp? pattern, Integer list, String label, String group) -> instance
+                  | (name: String, values: Array[String], description: String, pattern: Regexp?, list: Integer, label: String, group: String) -> instance
+
+      # Returns +true+ when +value+ is one of #values, or, for a key with a
+      # #pattern, 1 to #list names (separated by spaces or commas) that all
+      # match it.
+      def allows?: (_ToS value) -> bool
+    end
+
+    # A file or folder a project of the platform holds, for the developer
+    # tools to check (Builder#file).
+    #
+    # [path] the path from the project root; a folder ends in <tt>/</tt>, a
+    #        <tt>*</tt> in the last segment matches any name
+    # [alternatives] other paths that do as well (the project has one of
+    #        them); empty for most files
+    # [need] +required+, +recommended+ or +optional+
+    # [why]  what it is for, in a sentence
+    # [when] the CI marker values that ask for it, by option name: the
+    #        marker's value of each option is one of the listed ones (+nil+:
+    #        the option is not set); empty for every project
+    class ProjectFile < Data
+      # The marker values that ask for a file, by option name (+nil+: the
+      # option is not set).
+      type condition = Hash[String, Array[String?]]
+
+      # The file as a platform description shows it (#to_h).
+      type json = { "path" => String, "alternatives" => Array[String], "folder" => bool, "need" => String, "why" => String, "when" => condition }
+
+      # The needs a file may have.
+      NEEDS: Array[String]
+
+      # The path from the project root.
+      attr_reader path: String
+
+      # Other paths that do as well.
+      attr_reader alternatives: Array[String]
+
+      # +required+, +recommended+ or +optional+.
+      attr_reader need: String
+
+      # What it is for.
+      attr_reader why: String
+
+      # The CI marker values that ask for it, by option name.
+      def `when`: () -> condition
+
+      def self.new: (String path, Array[String] alternatives, String need, String why, condition `when`) -> instance
+                  | (path: String, alternatives: Array[String], need: String, why: String, when: condition) -> instance
+
+      # Returns +true+ when the path names a folder.
+      def folder?: () -> bool
+
+      # Returns the file as a Hash with String keys, for a platform description.
+      def to_h: () -> json
+    end
+
+    # The libretro core a platform's releases run on: its +key+ (the core's
+    # name, e.g. +vice_x64sc+; the web runtimes load it by that name, and
+    # RetroArch as <tt>key_libretro</tt>) and the human +name+.
+    class LibretroCore < Data
+      # The core's name.
+      attr_reader key: String
+
+      # The human name.
+      attr_reader name: String
+
+      def self.new: (String key, String name) -> instance
+                  | (key: String, name: String) -> instance
+
+      # Returns the core's file name without the extension, as RetroArch
+      # names it (<tt>vice_x64sc_libretro</tt>).
+      def file: () -> String
+    end
+
+    # Everything the engine knows of a platform, built by a Builder.
+    #
+    # [name]           the platform name
+    # [label]          the human-readable name
+    # [kind_specs]     the KindSpec list
+    # [metadata]       where a publish reads the software metadata: +:json+
+    #                  (<tt>name-version.metadata.json</tt>), +:lua+ (the header
+    #                  comments of <tt>name-version.lua</tt>) or a callable taking
+    #                  the WarpEngine::Publish::Upload
+    # [release_rule]   the CI release rule it forces (<tt>"tag"</tt>), or +nil+
+    # [directory_folder]   a callable <tt>(metadata, kind)</tt> returning the folder
+    #                  spec of a +folders+ directory, or +nil+
+    # [ci_template]    the CI-neutral pipeline template: a builtin name or a path
+    # [ci_variables]   extra variables the template sees
+    # [version_source] the shell command that prints the version of the source
+    # [version_file]   the file that command reads, for the tools that write the
+    #                  version (a JSON file with a top-level +version+), or +nil+
+    # [web_bindings]   the WebBinding list: the runtimes its releases play in
+    # [variants]       the KindSpec list of each variant, by name (see
+    #                  Builder#variant), the kinds every variant shares included;
+    #                  empty for a platform without variants
+    # [default_app]    the variant a software without an +app+ is, or +nil+
+    # [app]            the variant this Definition describes (#variant), or +nil+
+    # [options]        the MarkerOption list: the keys besides +platform+,
+    #                  +name+, +release+ and +app+ the CI marker may set
+    # [libretro]       the LibretroCore its releases run on, or +nil+: the one
+    #                  place the web runtimes and the store engines take it from
+    # [graphics]       the GraphicsReference that turns WarpEngine Paint on for
+    #                  the platform, or +nil+ (Paint off)
+    # [files]          the ProjectFile list: what a project of the platform
+    #                  holds besides the files every project has
+    class Definition < Data
+      # A host's metadata reader: called with the WarpEngine::Publish::Upload,
+      # it returns the metadata (its keys and values are the host's).
+      interface _MetadataReader
+        def call: (Publish::Upload upload) -> Hash[untyped, untyped]
+
+        def to_s: () -> String
+      end
+
+      # Where a publish reads the software metadata.
+      type metadata_reader = :json | :lua | _MetadataReader
+
+      # A host's reader of a +folders+ directory's folder spec: called with
+      # the release metadata (JSON, any shape) and the asset kind, it returns
+      # the spec (WarpEngine::Platform::DosFolder.call), or +nil+.
+      interface _DirectoryFolder
+        def call: (untyped metadata, String | Symbol kind) -> Hash[Symbol, untyped]?
+      end
+
+      # The CI-neutral pipeline template: a builtin name or a path.
+      type ci_template = String | Pathname
+
+      # The platform name.
+      attr_reader name: String
+
+      # The human-readable name.
+      attr_reader label: String
+
+      # The KindSpec list.
+      attr_reader kind_specs: Array[KindSpec]
+
+      # Where a publish reads the software metadata.
+      attr_reader metadata: metadata_reader
+
+      # The CI release rule it forces, or +nil+.
+      attr_reader release_rule: String?
+
+      # The folder spec reader of a +folders+ directory, or +nil+.
+      attr_reader directory_folder: _DirectoryFolder?
+
+      # The CI-neutral pipeline template, or +nil+ for a legacy platform's
+      # definition (WarpEngine::Publish::Updatable), whose CI comes from its
+      # registration's templates.
+      attr_reader ci_template: ci_template?
+
+      # Extra variables the template sees (their values are the platform's).
+      attr_reader ci_variables: Hash[Symbol, untyped]
+
+      # The shell command that prints the version of the source, or +nil+.
+      attr_reader version_source: String?
+
+      # The WebBinding list.
+      attr_reader web_bindings: Array[WebBinding]
+
+      # The file the version source reads, or +nil+.
+      attr_reader version_file: String?
+
+      # The KindSpec list of each variant, by name.
+      attr_reader variants: Hash[String, Array[KindSpec]]
+
+      # The variant a software without an +app+ is, or +nil+.
+      attr_reader default_app: String?
+
+      # The variant this Definition describes, or +nil+.
+      attr_reader app: String?
+
+      # The MarkerOption list.
+      attr_reader options: Array[MarkerOption]
+
+      # The LibretroCore its releases run on, or +nil+.
+      attr_reader libretro: LibretroCore?
+
+      # The GraphicsReference that turns WarpEngine Paint on, or +nil+.
+      attr_reader graphics: GraphicsReference?
+
+      # The ProjectFile list.
+      attr_reader files: Array[ProjectFile]
+
+      def self.new: (name: String, label: String, kind_specs: Array[KindSpec], metadata: metadata_reader, release_rule: String?,
+                     directory_folder: _DirectoryFolder?, ci_template: ci_template?, ci_variables: Hash[Symbol, untyped],
+                     version_source: String?, ?web_bindings: Array[WebBinding], ?version_file: String?,
+                     ?variants: Hash[String, Array[KindSpec]], ?default_app: String?, ?app: String?, ?options: Array[MarkerOption],
+                     ?libretro: LibretroCore?, ?graphics: GraphicsReference?, ?files: Array[ProjectFile]) -> instance
+
+      # Builds a Definition; +web_bindings+, +variants+, +options+ and +files+ default
+      # to none, +version_file+, +default_app+, +app+, +libretro+ and +graphics+ to +nil+.
+      def initialize: (?web_bindings: Array[WebBinding], ?version_file: String?, ?variants: Hash[String, Array[KindSpec]],
+                       ?default_app: String?, ?app: String?, ?options: Array[MarkerOption], ?libretro: LibretroCore?,
+                       ?graphics: GraphicsReference?, ?files: Array[ProjectFile], **untyped attributes) -> void
+
+      # Returns a copy with the given members changed.
+      def with: (?name: String, ?label: String, ?kind_specs: Array[KindSpec], ?metadata: metadata_reader, ?release_rule: String?,
+                 ?directory_folder: _DirectoryFolder?, ?ci_template: ci_template?, ?ci_variables: Hash[Symbol, untyped],
+                 ?version_source: String?, ?web_bindings: Array[WebBinding], ?version_file: String?,
+                 ?variants: Hash[String, Array[KindSpec]], ?default_app: String?, ?app: String?, ?options: Array[MarkerOption],
+                 ?libretro: LibretroCore?, ?graphics: GraphicsReference?, ?files: Array[ProjectFile]) -> instance
+
+      # Returns the variant names, the default first; empty without variants.
+      def apps: () -> Array[String]
+
+      # Returns +true+ when the platform has variants.
+      def variants?: () -> bool
+
+      # Returns the Definition of the variant +name+ (blank: the default one):
+      # its kinds, and +app+ among the CI template variables. A platform
+      # without variants returns itself for a blank +name+. Raises
+      # ArgumentError for a variant the platform does not have.
+      def variant: (_ToS? name) -> Definition
+
+      # Returns the names of every kind the platform publishes.
+      def expected_kinds: () -> Array[String]
+
+      # Returns the kinds a release must have.
+      def required_kinds: () -> Array[String]
+
+      # Returns the kinds a release may lack without counting as missing.
+      def optional_kinds: () -> Array[String]
+
+      # Returns the kinds the platform's pipeline builds.
+      def built_kinds: () -> Array[String]
+    end
+
+    # The platform DSL. WarpEngine::Platform.define (the builtin platforms) and
+    # WarpEngine::Configuration#register_platform with a block (a host's own)
+    # evaluate their block with it:
+    #
+    #   label "Amiga"
+    #   kind :package, ext: ".adf", required: true
+    #   kinds :html, :win_x64
+    #   kind :mac_arm64, built: false
+    #   libretro "puae", name: "PUAE"
+    #   web :emulatorjs, core: :libretro
+    #   ci template: Rails.root.join("ci/amiga.yaml.erb")
+    #   file "main.asm", need: :required, why: "the program ACME assembles"
+    #
+    # A platform whose software comes in kinds of program that publish
+    # different assets declares a #variant for each; the software's +app+
+    # picks one (WarpEngine::Platform.for):
+    #
+    #   variant :cli, default: true do
+    #     kind :cli_linux_x64, required: true
+    #   end
+    #   variant :gui do
+    #     kind :linux_x64, required: true
+    #   end
+    class Builder
+      @name: String
+
+      @label: String
+
+      @kind_specs: Array[KindSpec]
+
+      @metadata: Definition::metadata_reader
+
+      @ci: { template: Definition::ci_template, variables: Hash[Symbol, untyped] }
+
+      @web_bindings: Array[WebBinding]
+
+      @variants: Hash[String, Array[KindSpec]]
+
+      @options: Array[MarkerOption]
+
+      @files: Array[ProjectFile]
+
+      @default_app: String?
+
+      @graphics: GraphicsReference?
+
+      @release_rule: String?
+
+      @directory_folder: Definition::_DirectoryFolder?
+
+      @libretro: LibretroCore?
+
+      @version_source: String?
+
+      @version_file: String?
+
+      # [name] the platform name
+      def initialize: (String | Symbol name) -> void
+
+      # Sets the human-readable name (default: the titleized name).
+      def label: (_ToS value) -> String
+
+      # Adds the asset kind +name+ (a WarpEngine::AssetKinds name).
+      #
+      # [ext]      the extension, for +package+ and +source+, or a list of
+      #            alternatives, the preferred first
+      # [required] a publish fails without it (it is then also always built)
+      # [optional] the build checks do not miss it
+      # [built]    the pipeline builds it (default +true+)
+      # [always]   the pipeline always builds it (default: +required+)
+      def kind: (String | Symbol name, ?ext: KindSpec::ext, ?required: bool, ?optional: bool, ?built: bool, ?always: bool) -> Array[KindSpec]
+
+      # Adds each of +names+ with the defaults of #kind.
+      def kinds: (*String | Symbol | Array[String | Symbol] names) -> Array[String | Symbol]
+
+      # Declares the variant +name+: the #kind calls of the block are its own
+      # kinds, next to the ones declared outside every variant. The first
+      # variant, or the one with <tt>default: true</tt>, is the default.
+      # Raises ArgumentError when the variant is declared twice.
+      def variant: (String | Symbol name, ?default: bool) { (Builder) [self: Builder] -> void } -> String?
+
+      # Declares the CI marker key +name+ taking one of +values+, or with
+      # +pattern+ up to +list+ names matching it; a marker with any other
+      # value is refused. +description+ tells the developer tools what it
+      # changes, +label+ is the short name a form shows (the key when missing),
+      # +group+ the part of the pipeline it changes (MarkerOption::GROUPS).
+      def option: (String | Symbol name, description: String, ?values: Array[String | Symbol] | String | Symbol, ?pattern: Regexp?,
+                   ?list: Integer, ?label: String?, ?group: String | Symbol) -> Array[MarkerOption]
+
+      # Declares the file or folder +path+ a project of the platform holds
+      # (ProjectFile); a list of paths declares the first with the others as
+      # its alternatives, the project having one of them. +need+ is +:required+, +:recommended+ or +:optional+,
+      # +why+ what it is for, +when+ the marker values that ask for it, by
+      # option name (+nil+ in the list: the option is not set). Raises
+      # ArgumentError for an unknown need or a path declared twice.
+      def file: (String | Array[String] path, why: String, ?need: String | Symbol, **Hash[String | Symbol, Array[String?] | String | nil] condition) -> Array[ProjectFile]
+
+      # Turns WarpEngine Paint on for the platform with the graphics profile
+      # +name+ (WarpEngine::Platform.graphics); +meta+ is the animation data
+      # its exports add (<tt>:aseprite_json</tt>, <tt>:godot_tres</tt>,
+      # <tt>:love_lua</tt>). Without this line the platform has no Paint.
+      def graphics: (String | Symbol name, ?meta: String | Symbol | nil) -> GraphicsReference
+
+      # Sets where the metadata is read: +:json+ (default), +:lua+ or a callable.
+      def metadata: (Definition::metadata_reader reader) -> Definition::metadata_reader
+
+      # Forces the CI release rule (<tt>:tag</tt>).
+      def release_rule: (String | Symbol value) -> String
+
+      # Sets the callable that reads a +folders+ directory's folder spec from the
+      # release metadata.
+      def directory_folder: (Definition::_DirectoryFolder callable) -> Definition::_DirectoryFolder
+
+      # Sets the libretro core the platform's releases run on (LibretroCore):
+      # +key+ the core's name, +name+ the human one. A #web binding takes it
+      # with <tt>core: :libretro</tt>, the store engines from the platform.
+      def libretro: (String | Symbol key, name: String) -> LibretroCore
+
+      # Binds the platform to the runtime +runtime+ (see WebBinding): its
+      # releases play in it on the web. Call it again for more runtimes; the
+      # first binding, or the one with <tt>default: true</tt>, is the default.
+      #
+      # [as]       the binding key, needed when two bindings use one runtime
+      # [payload]  the asset kind the runtime plays (default +:package+)
+      # [default]  makes this the default binding
+      # [isolated] serves the page cross-origin isolated
+      # [params]   the runtime parameters; <tt>core: :libretro</tt> is the
+      #            core #libretro set
+      #
+      # Raises ArgumentError when the key is taken, or for <tt>core: :libretro</tt>
+      # before #libretro.
+      def web: (String | Symbol runtime, **untyped options) -> Array[WebBinding]
+
+      # Sets the shell command that prints the version of the source, and the
+      # +file+ it reads when that is a JSON file with a top-level +version+ (so
+      # a tool releasing the software knows where to write the new version).
+      def version_source: (_ToS command, ?file: _ToS?) -> String?
+
+      # Sets the pipeline: the CI-neutral +template+ (a builtin name or a path;
+      # default the platform name) and extra template +variables+.
+      def ci: (?template: Definition::ci_template?, **untyped variables) -> Hash[Symbol, untyped]
+
+      # Returns the Definition; with variants it describes the default one.
+      # Raises ArgumentError when a #file asks for an option the platform does
+      # not declare.
+      def build: () -> Definition
+
+      private
+
+      def normalize_when: (Hash[String | Symbol, Array[String?] | String | nil]? value) -> ProjectFile::condition
+
+      def check_files: () -> void
+    end
+  end
+end

@@ -1,0 +1,79 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the blocked domains of the public receiving feeds:
+      # the domain blocks of HailingFrequencies (HailingFrequencies::Block of
+      # scope +domain+, table +hf_blocks+), shared with the host's own
+      # fediverse actors.
+      class BlockedDomainRepository < ApplicationRepository
+        # The domain names a block may take.
+        FORMAT: ::Regexp
+
+        # Returns the model the repository works on, HailingFrequencies::Block.
+        def self.model: () -> singleton(HailingFrequencies::Block)
+
+        # The relation of HailingFrequencies::Block the repository reads from and writes through.
+        def scope: () -> HailingFrequencies::Block::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> HailingFrequencies::Block
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> HailingFrequencies::Block
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> HailingFrequencies::Block?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> HailingFrequencies::Block?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> HailingFrequencies::Block
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> HailingFrequencies::Block
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (HailingFrequencies::Block) -> void } -> HailingFrequencies::Block
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (HailingFrequencies::Block) -> void } -> HailingFrequencies::Block
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # A repository over +scope+, by default the domain blocks.
+        def initialize: (?HailingFrequencies::Block::ActiveRecord_Relation? scope) -> void
+
+        # Blocks +domain+ (lowercased, a leading <tt>@</tt> dropped) for
+        # +reason+. Returns the block. Raises ActiveRecord::RecordInvalid for a
+        # malformed or already blocked domain.
+        def block!: (domain: _ToS?, ?reason: String?) -> HailingFrequencies::Block
+
+        # Calls #block! on a repository over the whole table.
+        def self.block!: (domain: _ToS?, ?reason: String?) -> HailingFrequencies::Block
+
+        # Returns the blocks.
+        def listing: () -> HailingFrequencies::Block::ActiveRecord_Relation
+
+        # Calls #listing on a repository over the whole table.
+        def self.listing: () -> HailingFrequencies::Block::ActiveRecord_Relation
+
+        # Returns the blocked domain names.
+        def domains: () -> Array[String]
+
+        # Calls #domains on a repository over the whole table.
+        def self.domains: () -> Array[String]
+      end
+    end
+  end
+end

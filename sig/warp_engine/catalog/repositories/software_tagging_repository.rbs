@@ -1,0 +1,69 @@
+module WarpEngine
+  module Catalog
+    # Reads the named tag values of the softwares
+    # (WarpEngine::Catalog::SoftwareTagging).
+    #
+    #   SoftwareTaggingRepository.value_counts("origin", softwares)
+    class SoftwareTaggingRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::SoftwareTagging.
+      def self.model: () -> singleton(SoftwareTagging)
+
+      # The relation of WarpEngine::Catalog::SoftwareTagging the repository reads from and writes through.
+      def scope: () -> SoftwareTagging::ActiveRecord_Relation
+
+      def initialize: (?SoftwareTagging::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> SoftwareTagging
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> SoftwareTagging
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> SoftwareTagging?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> SoftwareTagging?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> SoftwareTagging
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> SoftwareTagging
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (SoftwareTagging) -> void } -> SoftwareTagging
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (SoftwareTagging) -> void } -> SoftwareTagging
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns how many of +softwares+ (a relation of
+      # WarpEngine::Catalog::Software) carry each value of the tag +tag_key+: a
+      # Hash of value key to count; the softwares without a value are counted
+      # under the empty key.
+      def value_counts: (_ToS tag_key, Software::ActiveRecord_Relation softwares) -> Hash[String, Integer]
+
+      # Calls #value_counts on a repository over the whole table.
+      def self.value_counts: (_ToS tag_key, Software::ActiveRecord_Relation softwares) -> Hash[String, Integer]
+
+      # Returns the rows whose tag the host does not declare, or whose value
+      # is not one of the tag's (WarpEngine::Catalog::Tags), with their software.
+      def orphans: () -> Array[SoftwareTagging]
+
+      # Calls #orphans on a repository over the whole table.
+      def self.orphans: () -> Array[SoftwareTagging]
+    end
+  end
+end

@@ -57,6 +57,7 @@ module WarpEngine
               open_world_hint:  false
             }
           ) do |server_context: nil, **arguments|
+            # @type var arguments: Hash[Symbol, untyped]
             Mcp.call(operation, arguments, principal: principal, base_url: base_url)
           end
         end

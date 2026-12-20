@@ -1,0 +1,10 @@
+# Parts of Date the collection and the rbs stdlib miss: ActiveSupport's
+# Date#to_time(form) (active_support/core_ext/date/conversions) and the
+# date library's Date::Error (raised by Date.iso8601 on a malformed date).
+class Date
+  def to_time: (Symbol form) -> Time
+             | ...
+
+  class Error < ArgumentError
+  end
+end

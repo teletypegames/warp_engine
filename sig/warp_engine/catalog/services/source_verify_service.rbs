@@ -1,0 +1,59 @@
+module WarpEngine
+  module Catalog
+    # Checks whether the source of a software can be read without a
+    # sign-in: <tt>git ls-remote</tt> with every credential helper and prompt
+    # turned off, so a private repository answers as private. The result goes
+    # onto the WarpEngine::Catalog::SoftwareSource (+public+, +verified_at+,
+    # +verify_error+); a fork is only offered for a public source.
+    class SourceVerifyService
+      @runner: _Runner
+
+      @timeout: Numeric
+
+      # The environment of the git call: no terminal prompt, no askpass, an ssh
+      # that never asks.
+      GIT_ENV: Hash[String, String]
+
+      # A check of one URL: whether it answered (+public+) and the +error+ when not.
+      # What runs git: takes the command and the timeout, returns
+      # <tt>[output, success]</tt>.
+      interface _Runner
+        def call: (Array[String] command, Numeric timeout) -> [String?, bool]
+      end
+
+      class Result < Data
+        # Whether the URL answered; +nil+ when it could not be checked.
+        attr_reader public: bool?
+
+        # Why it did not answer, or +nil+.
+        attr_reader error: String?
+
+        def self.new: (public: bool?, error: String?) -> instance
+                    | (bool? public, String? error) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+
+      # [runner]  callable taking the command Array and the timeout, returning
+      #           <tt>[output, success]</tt> (default: runs git)
+      # [timeout] seconds the check may take (default WarpEngine::Feeds::Forks::Configuration#timeout)
+      def initialize: (?runner: _Runner?, ?timeout: Numeric) -> void
+
+      # Checks the WarpEngine::Catalog::SoftwareSource +source+ and saves the result on
+      # it without touching its timestamps' meaning for the URL (the URL and
+      # ref stay). Returns the Result, or +nil+ without a source.
+      def verify: (SoftwareSource? source) -> Result?
+
+      # Checks +url+ without saving anything. Returns a Result.
+      def check: (_ToS? url) -> Result
+
+      # Checks every source that was never checked, and the ones checked longer
+      # ago than +older_than+. Returns how many were checked.
+      def verify_due: (?older_than: ActiveSupport::Duration) -> Integer
+
+      private
+
+      def run_git: (Array[String] command, Numeric timeout) -> [String?, bool]
+    end
+  end
+end

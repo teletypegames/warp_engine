@@ -1,0 +1,72 @@
+module WarpEngine
+  module Feeds
+    # Reads and writes the feeds' own metadata of the softwares
+    # (WarpEngine::Feeds::SoftwareMetadata).
+    class SoftwareMetadataRepository < ApplicationRepository
+      # Returns WarpEngine::Feeds::SoftwareMetadata.
+      def self.model: () -> singleton(SoftwareMetadata)
+
+      # The relation of WarpEngine::Feeds::SoftwareMetadata the repository reads from and writes through.
+      def scope: () -> SoftwareMetadata::ActiveRecord_Relation
+
+      def initialize: (?SoftwareMetadata::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> SoftwareMetadata
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> SoftwareMetadata
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> SoftwareMetadata?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> SoftwareMetadata?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> SoftwareMetadata
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> SoftwareMetadata
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (SoftwareMetadata) -> void } -> SoftwareMetadata
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (SoftwareMetadata) -> void } -> SoftwareMetadata
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the own metadata of +software_id+ on the feed +feed_key+, or +nil+.
+      def find_for: (_ToS feed_key, Integer software_id) -> SoftwareMetadata?
+
+      # Calls #find_for on a repository over the whole table.
+      def self.find_for: (_ToS feed_key, Integer software_id) -> SoftwareMetadata?
+
+      # Returns the own values of the softwares +software_ids+ on the feed
+      # +feed_key+ in one query: a Hash of software id to its values (a Hash
+      # with String keys); a software without any is left out.
+      def values_for: (_ToS feed_key, Array[Integer] software_ids) -> Hash[Integer, Hash[String, untyped]]
+
+      # Calls #values_for on a repository over the whole table.
+      def self.values_for: (_ToS feed_key, Array[Integer] software_ids) -> Hash[Integer, Hash[String, untyped]]
+
+      # Returns the own metadata of +software_id+ on +feed_key+, or a new
+      # record (not saved).
+      def find_or_initialize_for: (_ToS feed_key, Integer software_id) -> SoftwareMetadata
+
+      # Calls #find_or_initialize_for on a repository over the whole table.
+      def self.find_or_initialize_for: (_ToS feed_key, Integer software_id) -> SoftwareMetadata
+    end
+  end
+end

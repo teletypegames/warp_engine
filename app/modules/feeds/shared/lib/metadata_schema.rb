@@ -30,7 +30,7 @@ module WarpEngine
       # +required+, the name of the boolean field beside it that makes it
       # required when +true+ (+required_if+, or +nil+), its +default+, the
       # longest text (+limit+) and a +label+.
-      Field = ::Data.define(:name, :type, :values, :fields, :required, :required_if, :default, :limit, :label) do
+      class Field < ::Data.define(:name, :type, :values, :fields, :required, :required_if, :default, :limit, :label)
         # Returns the field as the Admin API describes it.
         def to_payload
           { name: name, type: type, values: values, required: required, requiredIf: required_if, default: default, limit: limit, label: label,
@@ -42,7 +42,7 @@ module WarpEngine
       # Symbol, <tt>"tag:KEY"</tt>, or +nil+) and a +block+ that turns the
       # source's value (or, without a source, the MetadataComposer::Context)
       # into the field's value.
-      Mapping = ::Data.define(:name, :source, :block)
+      class Mapping < ::Data.define(:name, :source, :block); end
 
       # The block of #field for an +object+ and of the schema: collects fields.
       class FieldBuilder
@@ -149,7 +149,8 @@ module WarpEngine
       # recursively. Keys the schema does not have are dropped.
       def coerce(data, fields = self.fields)
         data = data.to_h.stringify_keys
-        fields.each_with_object({}) do |field, result|
+        coerced = {} #: data
+        fields.each_with_object(coerced) do |field, result|
           next unless data.key?(field.name)
 
           value = coerce_value(field, data[field.name])
@@ -159,8 +160,10 @@ module WarpEngine
 
       # Returns the defaults of the fields as a Hash (objects recursively).
       def defaults(fields = self.fields)
-        fields.each_with_object({}) do |field, result|
-          value = field.type == "object" ? defaults(field.fields) : field.default
+        found = {} #: data
+        fields.each_with_object(found) do |field, result|
+          sub_fields = field.fields #: Array[Field]
+          value = field.type == "object" ? defaults(sub_fields) : field.default
           result[field.name] = value unless value.nil? || value == {}
         end
       end
@@ -173,10 +176,12 @@ module WarpEngine
       def field_problems(field, value, path, required)
         return required ? [ "#{path} is missing" ] : [] if blank?(value)
 
+        values = field.values #: Array[String]
+        sub_fields = field.fields #: Array[Field]
         case field.type
-        when "enum" then field.values.include?(value.to_s) ? [] : [ "#{path} must be one of #{field.values.join(', ')}" ]
+        when "enum" then values.include?(value.to_s) ? [] : [ "#{path} must be one of #{values.join(', ')}" ]
         when "array" then array_problems(field, value, path)
-        when "object" then value.is_a?(Hash) ? problems(value, field.fields, "#{path}.") : [ "#{path} must be an object" ]
+        when "object" then value.is_a?(Hash) ? problems(value, sub_fields, "#{path}.") : [ "#{path} must be an object" ]
         when "boolean" then [ true, false ].include?(value) ? [] : [ "#{path} must be true or false" ]
         when "integer" then value.is_a?(Integer) ? [] : [ "#{path} must be a whole number" ]
         else field.limit && value.to_s.length > field.limit ? [ "#{path} is longer than #{field.limit}" ] : []
@@ -186,18 +191,21 @@ module WarpEngine
       def array_problems(field, value, path)
         return [ "#{path} must be a list" ] unless value.is_a?(Array)
 
-        unknown = value.map(&:to_s) - field.values
-        unknown.any? ? [ "#{path}: #{unknown.join(', ')} not in #{field.values.join(', ')}" ] : []
+        values = field.values #: Array[String]
+        unknown = value.map(&:to_s) - values
+        unknown.any? ? [ "#{path}: #{unknown.join(', ')} not in #{values.join(', ')}" ] : []
       end
 
       def blank?(value) = value.nil? || (value.respond_to?(:empty?) && value.empty?)
 
       def coerce_value(field, value)
+        list = value #: Object
+        sub_fields = field.fields #: Array[Field]
         case field.type
         when "boolean" then value.is_a?(String) ? ActiveModel::Type::Boolean.new.cast(value.presence) : value
         when "integer" then value.is_a?(String) ? (value.strip.empty? ? nil : Integer(value, exception: false)) : value
-        when "array" then Array(value).map(&:to_s).reject(&:empty?)
-        when "object" then coerce(value, field.fields)
+        when "array" then Array(list).map(&:to_s).reject(&:empty?)
+        when "object" then coerce(value, sub_fields)
         else value.is_a?(String) ? value.presence : value
         end
       end

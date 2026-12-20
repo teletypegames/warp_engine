@@ -1,0 +1,42 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +downloads+ resource: the download log and its statistics.
+        module Statistics
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # Declares the +downloads+ resource on +api+: the filtered log, one download,
+          # the summary, the top files and softwares and one software's statistics.
+          def self?.define: (Registry::Builder api) -> void
+
+          # The kept downloads matching the filters of +ctx+ (substring matches, the exact feed key, software
+          # title, +from+/+to+ times or dates; a +to+ date takes in the whole day). Raises a 400
+          # Error for a malformed time.
+          def self?.filtered: (Context ctx) -> WarpEngine::Catalog::Download::ActiveRecord_Relation
+
+          # A new WarpEngine::Catalog::DownloadStatsService.
+          def self?.service: () -> WarpEngine::Catalog::DownloadStatsService
+
+          # The +limit+ param of +ctx+, or +default+, clamped to 1..100.
+          def self?.limit: (Context ctx, Integer default) -> Integer
+
+          # Parses the ISO 8601 time or date +value+; a date is its midnight (UTC), or with
+          # +day_after+ the next midnight. Raises a 400 Error naming the param +name+ when malformed.
+          def self?.time: (untyped value, Symbol name, ?day_after: bool) -> Time
+
+          # +value+ with every hash key, at any depth, in lower camel case.
+          # (untyped: any JSON value, hashes and arrays walked through.)
+          def self?.camelize: (untyped value) -> untyped
+
+          # A LIKE pattern matching +value+ anywhere, with its wildcards escaped.
+          def self?.like: (_ToS? value) -> String
+        end
+      end
+    end
+  end
+end

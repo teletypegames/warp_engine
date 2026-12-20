@@ -8,8 +8,8 @@ module WarpEngine
       class RunnerForm
         # [params] the request params (ActionController::Parameters or a Hash)
         def initialize(params)
-          @params = params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h
-          @params = @params.stringify_keys
+          hash = params.is_a?(ActionController::Parameters) ? params.to_unsafe_h : params.to_h
+          @params = hash.stringify_keys
         end
 
         # Returns +true+ when the form was sent (the params carry a mode).
@@ -24,7 +24,8 @@ module WarpEngine
         def peers
           return available_peers unless submitted? || @params.key?("peer_ids")
 
-          ids = Array(@params["peer_ids"]).map(&:to_i)
+          given = Array(@params["peer_ids"]) #: Array[_ToI]
+          ids = given.map(&:to_i)
           available_peers.select { |peer| ids.include?(peer.id) }
         end
 
@@ -65,7 +66,8 @@ module WarpEngine
         # <tt>"name: values"</tt> lines, with the per-software switch first.
         def configured_filters
           config = Sync.config.outbound
-          lines = config.software_switch ? [ "software_switch: #{config.software_switch}" ] : []
+          none = [] #: Array[String]
+          lines = config.software_switch ? [ "software_switch: #{config.software_switch}" ] : none
           lines + (Outbound.lists - [ :allowed_channels ]).filter_map do |name|
             values = Array(config.public_send(name))
             "#{name}: #{values.join(', ')}" if values.any?

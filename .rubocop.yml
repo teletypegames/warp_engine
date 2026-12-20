@@ -11,3 +11,7 @@ AllCops:
     - "examples/**/*"
     - "spec/dummy/**/*"
     - "vendor/**/*"
+
+# `#: Type` is an RBS inline annotation for Steep, not a comment.
+Layout/LeadingCommentSpace:
+  AllowRBSInlineAnnotation: true

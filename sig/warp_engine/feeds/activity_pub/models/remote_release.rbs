@@ -1,0 +1,97 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # A release another engine posted, from an engine the catalog follows,
+      # kept by HailingFrequencies as a +feed+ post of the catalog's own actor
+      # (table +hf_inbounds+): the post's +object_uri+ and +actor_uri+
+      # (+author_uri+), the software's +software_name+ (+key+), the +page_url+
+      # (+url+), the +notes+ (+text+), and in +data+ its +title+ and
+      # +platform+, the +version+ and +channel+, the +play_url+ and
+      # +image_url+ and the +assets+ (kind to address on that engine); then
+      # +published_at+. Nothing is copied: the files stay on the other engine.
+      # An administrator can set it +hidden+. Soft-deletable.
+      class RemoteRelease < HailingFrequencies::Inbound
+        @remote_follow: RemoteFollow?
+
+        include SoftDeletable
+
+        # The keys of +data+ it reads and writes.
+        DATA_KEYS: Array[String]
+
+        # Returns the relation of the kept releases (WarpEngine::SoftDeletable).
+        def self.kept: () -> ActiveRecord_Relation
+
+        # Returns the relation of the soft-deleted releases (WarpEngine::SoftDeletable).
+        def self.discarded: () -> ActiveRecord_Relation
+
+        # Returns the soft-deleted record matching +keys+ restored in memory,
+        # or a new one (WarpEngine::SoftDeletable).
+        def self.revive: (Hash[Symbol | String, untyped] keys) -> RemoteRelease
+
+        module GeneratedRelationMethods
+          # Narrows the relation to the kept releases.
+          def kept: () -> ActiveRecord_Relation
+
+          # Narrows the relation to the soft-deleted releases.
+          def discarded: () -> ActiveRecord_Relation
+        end
+
+        # The software's title on the other engine (in +data+).
+        def title: () -> String?
+
+        # Sets the title (in +data+).
+        def title=: (String? value) -> String?
+
+        # The version (in +data+).
+        def version: () -> String?
+
+        # Sets the version (in +data+).
+        def version=: (String? value) -> String?
+
+        # The release channel (in +data+).
+        def channel: () -> String?
+
+        # Sets the release channel (in +data+).
+        def channel=: (String? value) -> String?
+
+        # The software's platform (in +data+).
+        def platform: () -> String?
+
+        # Sets the platform (in +data+).
+        def platform=: (String? value) -> String?
+
+        # Where it plays on the other engine (in +data+).
+        def play_url: () -> String?
+
+        # Sets where it plays (in +data+).
+        def play_url=: (String? value) -> String?
+
+        # Its cover image on the other engine (in +data+).
+        def image_url: () -> String?
+
+        # Sets its cover image (in +data+).
+        def image_url=: (String? value) -> String?
+
+        # Its assets, kind to address on the other engine (in +data+).
+        def assets: () -> Hash[String, String]?
+
+        # Sets its assets (in +data+).
+        def assets=: (Hash[String, String]? value) -> Hash[String, String]?
+
+        # Whether an administrator hid it.
+        def hidden: () -> bool
+
+        # Hides it (+true+) or shows it again. +value+ is anything
+        # ActiveModel::Type::Boolean casts (a form's or an API's value).
+        def hidden=: (untyped value) -> ActiveSupport::TimeWithZone?
+
+        # Returns the WarpEngine::Feeds::ActivityPub::RemoteFollow of its engine, or +nil+.
+        def remote_follow: () -> RemoteFollow?
+
+        private
+
+        def version_is_present: () -> void
+      end
+    end
+  end
+end

@@ -1,0 +1,47 @@
+module WarpEngine
+  class Configuration
+    # The <tt>forks do ... end</tt> block of WarpEngine::Configuration::DSL;
+    # every method writes one setting of WarpEngine::Feeds::Forks::Configuration.
+    #
+    #   forks do
+    #     engine_url "https://games.example"
+    #     announce true
+    #     accept_announcements true
+    #     moderation :pending
+    #     denied_engines %w[spam.example]
+    #   end
+    class ForksDSL
+      @settings: Feeds::Forks::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Feeds::Forks::Configuration +settings+.
+      def initialize: (Feeds::Forks::Configuration settings) -> void
+
+      # Sets this engine's public base URL.
+      def engine_url: (String value) -> String
+
+      # Turns announcing our forks to their parents on (or off with +false+).
+      def announce: (?bool value) -> bool
+
+      # Turns taking announcements on (or off with +false+).
+      def accept_announcements: (?bool value) -> bool
+
+      # Sets the moderation of announced forks: +:pending+ or +:auto+.
+      def moderation: (String | Symbol value) -> Symbol
+
+      # Sets the host names whose announcements are dropped, as arguments or one Array.
+      def denied_engines: (*String | Array[String] names) -> Array[String]
+
+      # Sets how many announcements one address may send in an hour.
+      def announcements_per_hour: (Integer | String value) -> Integer
+
+      # Sets after how many days an announced fork is verified again.
+      def recheck_days: (Integer | String value) -> Integer
+
+      # Treats private and loopback addresses as public (or not with +false+).
+      def allow_private_engines: (?bool value) -> bool
+
+      # Sets the seconds one request to another engine or SCM may take.
+      def timeout: (Integer | String value) -> Integer
+    end
+  end
+end

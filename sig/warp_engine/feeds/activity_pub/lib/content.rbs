@@ -1,0 +1,46 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Renders the text of a post from Configuration#note_template: plain
+      # text, one paragraph a line, with placeholders:
+      #
+      # [<tt>%{title}</tt>, <tt>%{version}</tt>, <tt>%{platform}</tt>] the software, the version, the platform's label
+      # [<tt>%{beta}</tt>]     a line saying it is a pre-release, empty on +stable+
+      # [<tt>%{summary}</tt>]  the release notes, else the software's description, cut to SUMMARY_LENGTH
+      # [<tt>%{notes}</tt>, <tt>%{desc}</tt>] the two in full
+      # [<tt>%{url}</tt>]      the public page of the software
+      # [<tt>%{play_url}</tt>] where it plays in the browser
+      # [<tt>%{hashtags}</tt>] the hashtags, <tt>#name</tt> each
+      #
+      # A line whose placeholder is empty is left out. The text is escaped;
+      # addresses and hashtags become links.
+      module Content
+        # How long %{summary} may be.
+        SUMMARY_LENGTH: Integer
+
+        # The line of %{beta}.
+        BETA_LINE: String
+
+        # A placeholder in the template.
+        PLACEHOLDER: Regexp
+
+        # An address in the text.
+        URL: Regexp
+
+        # Returns the HTML of a post: +template+ with +values+ (a Hash of
+        # placeholder name to text), one <tt><p></tt> a line. +tags+ (Hash of
+        # hashtag name to its address) turns the hashtags into links.
+        def self?.render: (String? template, Hash[Symbol, String?] values, ?tags: Hash[String, String?]) -> String
+
+        # Returns +text+ escaped, with every address and every hashtag of +tags+ as a link.
+        def self?.linkify: (String text, Hash[String, String?] tags) -> String
+
+        # Returns +text+ cut to +length+ characters on a word boundary, with an ellipsis when cut.
+        def self?.summary: (_ToS? text, ?Integer length) -> String
+
+        # Returns +name+ as a hashtag word: letters and digits only, or +nil+ when none is left.
+        def self?.hashtag: (_ToS? name) -> String?
+      end
+    end
+  end
+end

@@ -1,0 +1,50 @@
+module WarpEngine
+  class Configuration
+    # The <tt>local_providers do ... end</tt> block of
+    # WarpEngine::Configuration::DSL; every method writes one
+    # WarpEngine::Local::Configuration setting.
+    #
+    #   local_providers do
+    #     enable
+    #     engine_url "http://warp-engine-local:7470"
+    #     scm_port 7471
+    #   end
+    class LocalDSL
+      @settings: Local::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Local::Configuration +settings+.
+      def initialize: (Local::Configuration settings) -> void
+
+      # Turns the local providers on (or off with +false+).
+      def enable: (?bool value) -> bool
+
+      # Sets the container runtime: +:docker+, +:null+ or a runtime object.
+      # A runtime object is the host's own (see WarpEngine::Local).
+      def runtime: (untyped value) -> untyped
+
+      # Sets the Docker Engine socket inside this container.
+      def socket: (String | Pathname path) -> String
+
+      # Sets the Docker Engine socket's path on the machine.
+      def host_socket: (String | Pathname path) -> String
+
+      # Sets the docker network the providers join.
+      def network: (String | Symbol name) -> String
+
+      # Sets where the providers reach this engine.
+      def engine_url: (String url) -> String
+
+      # Sets the port the git server answers on, on 127.0.0.1.
+      def scm_port: (Integer | String port) -> Integer
+
+      # Publishes the CI's web UI on 127.0.0.1 at +port+.
+      def ci_port: (Integer | String | nil port) -> Integer?
+
+      # Sets the start of the providers' container and volume names.
+      def name_prefix: (String | Symbol prefix) -> String
+
+      # Sets the organisation the repositories go to.
+      def owner: (String | Symbol name) -> String
+    end
+  end
+end

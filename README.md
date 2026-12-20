@@ -289,10 +289,16 @@ The block may also take the configuration as a parameter and set its attributes
 Both write the same `WarpEngine.config`, and the attribute names are the ones the
 sections below mention.
 
-## Typed adapter contracts (RBS)
+## Types (RBS)
 
-The seams a host fills with an object of its own have RBS signatures in `sig/`, shipped
-with the gem. The rest of the engine is not typed: its reference is the RDoc.
+The whole engine is typed: every module, class, constant and method of `app/` and `lib/`
+has an RBS signature in `sig/`, shipped with the gem (`sig/warp_engine/` mirrors the source
+file by file; `sig/rbs_rails/` holds the models' columns, associations and scopes;
+`sig/manifest.yaml` names the standard libraries they use). Steep checks the engine at the
+strict level, and `sig/` resolves on its own with the Rails signatures of
+[gem_rbs_collection](https://github.com/ruby/gem_rbs_collection), the way a host loads it.
+
+The seams a host fills with an object of its own are interfaces and base classes there:
 
 | Seam | Interface | Set with |
 |---|---|---|
@@ -309,12 +315,6 @@ with the gem. The rest of the engine is not typed: its reference is the RDoc.
 | Admin API authentication | `WarpEngine::Admin::Api::_Authenticator` | `admin_api { authenticator … }` |
 | Local component | subclass of `WarpEngine::Local::Provider` | `WarpEngine::Local::Providers.register` |
 
-The value objects the seams pass around are typed with them (`Storage::Location`,
-`Access`, `Access::Grant`, `Ci::Repo`, `Ci::Run`, `Ci::Ping`, `Scm::Repo`,
-`StoreRegistry::Entry`, the transport's `Option`, `CheckResult` and `Delivery`, the
-`Catalog::Event` a pushing feed gets, the `Feeds::Delivery` lines of its log and the
-`Admin::Api::Principal` an authenticator returns).
-
 A host that type-checks its own adapter declares it against the interface and lets
 Steep compare the two; [`rbs collection`](https://github.com/ruby/rbs/blob/master/docs/collection.md)
 picks up the gem's `sig/` from the `Gemfile.lock`:
@@ -326,10 +326,13 @@ class MyStorage
 end
 ```
 
-In the engine, `bundle exec steep check` (the `Steepfile`) checks the seam files and the
-builtin adapters against `sig/` (`steep/stubs` stands in for Rails and the untyped rest;
-it is not shipped), and CI runs it with `rbs validate`. A seam method that changes its
-parameters or its return changes its signature in the same commit.
+In the engine, `bundle exec rake types` checks it all: `sig/` alone (as a host loads it),
+then Steep over `app/` and `lib/` (the `Steepfile`; `steep/stubs` declares the few
+libraries without collection signatures, such as ActiveAdmin and apipie, and is not
+shipped). CI runs it in the `steep` step. A method that changes its parameters or its
+return changes its signature in the same commit. After a migration,
+`RAILS_ENV=test bundle exec rake types:models` regenerates `sig/rbs_rails` from the test
+database ([rbs_rails](https://github.com/pocke/rbs_rails), a development dependency).
 
 ## Host records on a catalog page
 
@@ -3216,6 +3219,23 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 18.2
+
+18.2 types the whole engine (see *Types (RBS)*); the behaviour is unchanged apart from
+three fixes:
+
+- A `file_container_path` given as a `Pathname` (as the initializer example does with
+  `Rails.root.join`) no longer raises in the catalog serializers and the client config.
+- `Platform::Builder#variant` keeps the builder's shared kinds when it refuses a variant
+  declared twice.
+- The value objects made with `Data.define`/`Struct.new` and a block are now classes
+  (`class X < Data.define(...)`): same members, same construction. A host that reopened one
+  with `X.class_eval` still can; one that compared `X.superclass` sees the anonymous class.
+
+A host that type-checks with Steep gets the engine's signatures from `sig/` through
+`rbs collection` (with the Rails gems of gem_rbs_collection); the old `steep/stubs`
+stand-ins for the untyped engine are gone.
+
 ## Upgrading to 18.0
 
 A store engine's listing rule is the initializer's alone: `client_rule :KEY, allow: [...],
@@ -3457,7 +3477,7 @@ character or a color map per screen (WarpEngine Toolbox 2.20+ writes and imports
 
 Nothing to change. More seams are typed in `sig/`: the catalog event and the delivery
 log of a pushing feed, the Admin API authenticator and its `Principal`, the
-`subject_resolver` and `WarpEngine::Local::Provider` (see *Typed adapter contracts*).
+`subject_resolver` and `WarpEngine::Local::Provider` (see *Types (RBS)*).
 A host that type-checks its own adapters can declare them against these.
 
 ## Upgrading to 11.0

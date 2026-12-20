@@ -22,13 +22,15 @@ module WarpEngine
         # WarpEngine::Feeds::ActivityPub::PAGE_SIZE activities
         # (WarpEngine::Feeds::ActivityPub::CatalogService#outbox). 404 for an unknown actor.
         def show
-          return head(:not_found) if served_actor.nil?
+          actor = served_actor
+          return head(:not_found) if actor.nil?
 
-          url = "#{served_actor.uri}/outbox"
-          return render_document(Documents.collection(url, service.outbox_size(served_actor))) if page_param.nil?
+          url = "#{actor.uri}/outbox"
+          page = page_param
+          return render_document(Documents.collection(url, service.outbox_size(actor))) if page.nil?
 
-          items, more = service.outbox(served_actor, page: page_param)
-          render_document(Documents.page(url, page_param, items, more: more))
+          items, more = service.outbox(actor, page: page)
+          render_document(Documents.page(url, page, items, more: more))
         end
       end
     end

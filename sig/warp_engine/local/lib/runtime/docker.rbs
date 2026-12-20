@@ -1,0 +1,106 @@
+module WarpEngine
+  module Local
+    class Runtime
+      # The Docker Engine API on its unix socket (Docker Desktop, OrbStack,
+      # Docker Engine; Podman answers the same API). Every container it
+      # creates carries WarpEngine::Local::LABEL, and it stops or removes no
+      # container without it.
+      class Docker < Runtime
+        # The HTTP methods the Docker Engine API is called with.
+        type http_method = :get | :post | :delete
+
+        @socket: String
+
+        @timeout: Integer
+
+        # The label holding a digest of the ContainerSpec a container was made from.
+        SPEC_LABEL: String
+
+        # One answer of the Docker Engine API: the HTTP +status+ and the +body+.
+        class Response < Data
+          # The HTTP status.
+          attr_reader status: Integer
+
+          # The body.
+          attr_reader body: String
+
+          def self.new: (status: Integer, body: String) -> instance
+                      | (Integer status, String body) -> instance
+
+          def initialize: (status: Integer, body: String) -> void
+
+          # Whether the status is 2xx.
+          def success?: () -> bool
+
+          # Returns the body parsed as JSON, or an empty Hash. Untyped: the
+          # JSON the Docker Engine answered (an object or an array).
+          def json: () -> untyped
+
+          # Returns the API's +message+, else <tt>HTTP <status></tt>.
+          def message: () -> String
+        end
+
+        # [socket]  the path of the Docker Engine socket
+        # [timeout] seconds one call may take (an image pull more)
+        def initialize: (socket: String, ?timeout: Integer) -> void
+
+        # Returns +true+ when the socket is there.
+        def available?: () -> bool
+
+        # Returns why there is no runtime, or +nil+.
+        def unavailable_reason: () -> String?
+
+        # Creates the network +name+ unless it exists.
+        def ensure_network: (String name) -> void
+
+        # Pulls +image+ unless it is here. Raises Runtime::Error when the pull fails.
+        def pull: (String image) -> void
+
+        # Starts the container of +spec+ on +network+ (see Runtime#run); a
+        # container made from another spec (SPEC_LABEL) is replaced.
+        def run: (ContainerSpec spec, network: String) -> void
+
+        # Returns the state of the container +name+, or +nil+.
+        def state: (String name) -> String?
+
+        # Stops the container +name+ when it runs and is ours.
+        def stop: (String name) -> void
+
+        # Removes the container +name+ when it is ours (its volumes stay).
+        def remove: (String name) -> void
+
+        # Removes the volume +name+ when it is ours.
+        def remove_volume: (String name) -> void
+
+        # Runs +cmd+ in the container +name+ as +user+. Returns <tt>[exit_code, output]</tt>.
+        def exec: (String name, Array[String] cmd, ?user: String?) -> [Integer, String]
+
+        # Sends one request to the Docker Engine API and returns a Response.
+        # Raises Runtime::Error when the socket does not answer in time.
+        def call: (http_method method, String path, ?Hash[Symbol, untyped]? body, ?timeout: Integer) -> Response
+
+        private
+
+        def create: (ContainerSpec spec, String network) -> Response
+
+        def digest: (ContainerSpec spec) -> String
+
+        def inspect_container: (String name) -> Hash[String, untyped]?
+
+        def ours?: (String name) -> bool
+
+        def check!: (Response response, String what) -> Response
+
+        def escape: (_ToS value) -> String
+
+        def request_text: (http_method method, String path, String payload) -> String
+
+        def parse: (String? raw) -> Response
+
+        def dechunk: (String body) -> String
+
+        def demultiplex: (String stream) -> String
+      end
+    end
+  end
+end

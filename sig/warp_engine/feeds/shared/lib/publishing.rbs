@@ -1,0 +1,50 @@
+module WarpEngine
+  module Feeds
+    # The capability of a pushing feed (WarpEngine::Feeds::Pushing) that puts
+    # titles up at a partner store and keeps track of them: what is up
+    # (WarpEngine::Feeds::FeedPublication), a Publish page in the admin and the
+    # Admin API to send titles by hand (WarpEngine::Feeds::PublishingService),
+    # the metadata the partner asks for (Base#metadata_schema)
+    # and whether a publish goes out by itself or waits for the admin.
+    #
+    # Options it reads:
+    #
+    # [publish]     +auto+ (default: every admitted event goes out) or
+    #               +manual+ (it waits as a +pending+ line of the delivery
+    #               log until the admin sends it); set only in the host's
+    #               configuration
+    # [catalog_url] the address of a software's page here, with
+    #               <tt>%{name}</tt>; default the site URL's <tt>/catalog/%{name}</tt>
+    #
+    # A pushing feed that puts titles up at a partner store and keeps track of them.
+    module Publishing : Base
+      # The publish modes: every admitted event goes out, or waits for the admin.
+      PUBLISH_MODES: Array[String]
+
+      # Marks the including class as publishing.
+      def self.included: (Class base) -> void
+
+      # Returns the publish mode of the host's configuration: +auto+ or +manual+.
+      def publish_mode: () -> String
+
+      # Returns +true+ when a publish waits for the admin.
+      def manual?: () -> bool
+
+      # Returns the address of +software+'s page in this catalog, or +nil+
+      # when neither the +catalog_url+ option nor the site URL is set.
+      def catalog_url: (Catalog::Software software) -> String?
+
+      # Returns the newest kept stable WarpEngine::Catalog::Release of
+      # +software+, the one a publish sends, or +nil+ (Base#metadata_release).
+      def publishable_release: (Catalog::Software software) -> Catalog::Release?
+
+      # Returns why +software+ and +release+ cannot go out for their
+      # metadata (the schema's problems in one sentence), or +nil+.
+      def metadata_refusal: (Catalog::Software software, Catalog::Release? release) -> String?
+
+      private
+
+      def check_publishing!: () -> void
+    end
+  end
+end

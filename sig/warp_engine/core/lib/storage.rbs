@@ -1,0 +1,95 @@
+module WarpEngine
+  # The storage adapter that serves build artifacts. The default is
+  # LocalAdapter (the filesystem under +file_container_path+); a host can set
+  # any object answering +file?+, +directory?+ and +locate+ with +storage+.
+  module Storage
+    # A path the storage adapter takes: relative to the file container.
+    type path = String | Pathname
+
+    # Where a stored file is served from: +kind+ is +:file+ (an absolute +path+
+    # the engine sends) or +:redirect+ (a +url+ the engine redirects to).
+    # Build one with <tt>Location.file(path)</tt> or <tt>Location.redirect(url)</tt>;
+    # +file?+ and +redirect?+ tell the two apart.
+    class Location < Struct[Symbol | String | nil]
+      # Builds a location; use Location.file or Location.redirect.
+      def self.new: (kind: :file | :redirect, ?path: String?, ?url: String?) -> instance
+
+      # +:file+ or +:redirect+.
+      attr_accessor kind: :file | :redirect
+
+      # The absolute path of a +:file+ location, +nil+ otherwise.
+      attr_accessor path: String?
+
+      # The address of a +:redirect+ location, +nil+ otherwise.
+      attr_accessor url: String?
+
+      # Returns +true+ when the file is sent from #path.
+      def file?: () -> bool
+
+      # Returns +true+ when the client is redirected to #url.
+      def redirect?: () -> bool
+
+      # Returns a Location of the local file at the absolute +path+.
+      def self.file: (String path) -> Location
+
+      # Returns a Location redirecting to +url+.
+      def self.redirect: (String url) -> Location
+    end
+
+    # The storage adapter a host sets with +storage+.
+    interface _Adapter
+      # Returns +true+ when +relative_path+ is a stored file.
+      def file?: (path relative_path) -> bool
+
+      # Returns +true+ when +relative_path+ is a stored directory.
+      def directory?: (path relative_path) -> bool
+
+      # Returns where the file at +relative_path+ is served from; +filename+
+      # and +expires_in+ (seconds) are hints for a redirecting adapter.
+      def locate: (path relative_path, ?filename: String?, ?expires_in: Numeric?) -> Location
+    end
+
+    # The default storage adapter: files under +file_container_path+ on the
+    # local disk. Paths resolving outside that directory count as missing.
+    class LocalAdapter
+      # Returns the configured +file_container_path+ as a Pathname.
+      def base_path: () -> Pathname
+
+      # Returns +relative_path+ joined onto #base_path, without any check.
+      def absolute_path: (path relative_path) -> Pathname
+
+      # Returns +true+ when +relative_path+ is a file inside #base_path.
+      def file?: (path relative_path) -> bool
+
+      # Returns +true+ when +relative_path+ is a directory inside #base_path.
+      def directory?: (path relative_path) -> bool
+
+      # Returns a Location.file with the absolute path of +relative_path+; the
+      # +filename+ and +expires_in+ hints are ignored.
+      def locate: (path relative_path, ?filename: String?, ?expires_in: Numeric?) -> Location
+
+      private
+
+      def inside_base?: (path path) -> bool
+    end
+
+    # Returns the Mime::Type for the extension of +path+, or
+    # <tt>"application/octet-stream"</tt> when it is unknown.
+    def self.mime_for: (path path) -> (Mime::Type | String)
+
+    # Returns the configured storage adapter; +nil+, +:local+ or <tt>"local"</tt>
+    # give the shared LocalAdapter instance.
+    def self.adapter: () -> (Object & _Adapter)
+
+    # Returns +true+ when the adapter is a LocalAdapter.
+    def self.local?: () -> bool
+
+    # Returns the memoized LocalAdapter instance.
+    def self.local_adapter: () -> LocalAdapter
+
+    # Drops the memoized LocalAdapter instance.
+    def self.reset!: () -> nil
+
+    self.@local_adapter: LocalAdapter?
+  end
+end

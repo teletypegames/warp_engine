@@ -1,0 +1,93 @@
+module WarpEngine
+  module Feeds
+    # Reads and writes the general delivery log (WarpEngine::Feeds::FeedDelivery).
+    #
+    #   FeedDeliveryRepository.for_feed("forks").order(created_at: :desc)
+    #   FeedDeliveryRepository.create!(feed_key: "forks", recipient: url)
+    class FeedDeliveryRepository < ApplicationRepository
+      # Returns WarpEngine::Feeds::FeedDelivery.
+      def self.model: () -> singleton(FeedDelivery)
+
+      # The relation of WarpEngine::Feeds::FeedDelivery the repository reads from and writes through.
+      def scope: () -> FeedDelivery::ActiveRecord_Relation
+
+      def initialize: (?FeedDelivery::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> FeedDelivery
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> FeedDelivery
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> FeedDelivery?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> FeedDelivery?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> FeedDelivery
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> FeedDelivery
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (FeedDelivery) -> void } -> FeedDelivery
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (FeedDelivery) -> void } -> FeedDelivery
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the lines of the feed +feed_key+.
+      def for_feed: (String feed_key) -> FeedDelivery::ActiveRecord_Relation
+
+      # Calls #for_feed on a repository over the whole table.
+      def self.for_feed: (String feed_key) -> FeedDelivery::ActiveRecord_Relation
+
+      # Removes the lines of +feed_key+ created before +time+, except the
+      # +pending+ ones. Returns how many it removed.
+      def prune_before: (String feed_key, ActiveSupport::TimeWithZone | Time time) -> Integer
+
+      # Calls #prune_before on a repository over the whole table.
+      def self.prune_before: (String feed_key, ActiveSupport::TimeWithZone | Time time) -> Integer
+
+      # Returns the +pending+ lines of +feed_key+, newest first; only those of
+      # +software_id+ when given.
+      def pending: (String feed_key, ?software_id: Integer?) -> FeedDelivery::ActiveRecord_Relation
+
+      # Calls #pending on a repository over the whole table.
+      def self.pending: (String feed_key, ?software_id: Integer?) -> FeedDelivery::ActiveRecord_Relation
+
+      # Returns the newest +limit+ lines of +software_id+ on +feed_key+, newest first.
+      def recent_for_software: (String feed_key, Integer software_id, ?limit: Integer) -> FeedDelivery::ActiveRecord_Relation
+
+      # Calls #recent_for_software on a repository over the whole table.
+      def self.recent_for_software: (String feed_key, Integer software_id, ?limit: Integer) -> FeedDelivery::ActiveRecord_Relation
+
+      # Returns the +pending+ lines of +feed_key+ as a Hash of software id to
+      # the newest one.
+      def pending_by_software: (String feed_key) -> Hash[Integer?, FeedDelivery]
+
+      # Calls #pending_by_software on a repository over the whole table.
+      def self.pending_by_software: (String feed_key) -> Hash[Integer?, FeedDelivery]
+
+      # Marks the +pending+ lines of +software_id+ on +feed_key+ but +except_id+
+      # as +skipped+ with +message+. Returns how many it changed.
+      def skip_pending: (String feed_key, Integer software_id, message: _ToS, ?except_id: Integer?) -> Integer
+
+      # Calls #skip_pending on a repository over the whole table.
+      def self.skip_pending: (String feed_key, Integer software_id, message: _ToS, ?except_id: Integer?) -> Integer
+    end
+  end
+end

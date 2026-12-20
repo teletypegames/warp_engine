@@ -38,7 +38,8 @@ module WarpEngine
         return unless admin_config.openapi_requires_auth?
 
         authenticate!
-        return if current_principal.scope?(Api::Scopes::READ)
+        principal = current_principal #: Api::Principal
+        return if principal.scope?(Api::Scopes::READ)
 
         raise Api::Error.forbidden("This needs the #{Api::Scopes::READ} scope")
       end

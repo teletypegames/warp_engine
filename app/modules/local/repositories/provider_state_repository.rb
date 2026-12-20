@@ -21,7 +21,7 @@ module WarpEngine
       def find_by_key(key) = scope.find_by(key: key.to_s)
 
       # Returns every record as a Hash by +key+.
-      def by_key = scope.index_by(&:key)
+      def by_key = scope.index_by(&:key) # steep:ignore BlockTypeMismatch
 
       # Returns the +ready+ record with +role+, or +nil+.
       def ready_with_role(role) = scope.ready.find_by(role: role.to_s)

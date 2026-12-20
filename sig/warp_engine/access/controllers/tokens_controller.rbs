@@ -1,0 +1,12 @@
+module WarpEngine
+  class Access
+    # Revokes client bearer tokens (signing a client out).
+    class TokensController < ApiController
+      # <tt>DELETE /api/auth/token</tt>.
+      #
+      # Revokes the catalog bearer token the request carries and responds 204, or
+      # 401 when the request carries no usable token.
+      def destroy: () -> void
+    end
+  end
+end

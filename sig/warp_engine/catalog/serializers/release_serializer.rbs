@@ -1,0 +1,74 @@
+module WarpEngine
+  module Catalog
+    # Catalog view of a WarpEngine::Catalog::Release: id, timestamps (see
+    # WarpEngine::TimestampFields), software id, version, +channel+, +notes+ (what changed, or +null+), the paths of the
+    # package (+packagePath+, and under its old name +cartridgePath+ for the
+    # clients of API 5), source, HTML and docs assets, every asset as kind and path
+    # (and <tt>launch: false</tt> for a kind a client only downloads, see
+    # WarpEngine::AssetKind),
+    # +downloadCount+, and how it plays on the web: +playUrl+ (the page of the
+    # runtime it was published with, <tt>/play/<name>/<version></tt>, else its
+    # +html+ folder, else empty) and +players+ (every web binding of the
+    # platform it can play in now: +binding+, +runtime+, +label+, +url+,
+    # +default+). The kinds the software turns off
+    # (WarpEngine::Catalog::Software#disabled_kinds) are left out, and with the web
+    # turned off it plays nowhere. Asset paths are rewritten from the file container to
+    # <tt>/file/...</tt> URLs. The +download_counts+ render option, a Hash of
+    # release id to count, saves a count query per release.
+    class ReleaseSerializer < Blueprinter::Base
+      include TimestampFields
+
+      # One web binding a release plays in (#players). +controls+ is the
+      # runtime's controls help (WarpEngine::Platform::WebBinding#controls_for).
+      type player = { binding: String, runtime: String, label: String?, url: String, default: bool, controls: untyped }
+
+      # URL prefix that replaces the file container path in asset paths.
+      FILE_PATH_TO: String
+
+      # Returns the configured file container path with one trailing slash, the
+      # prefix rewritten to FILE_PATH_TO.
+      def self.file_path_from: () -> ::String
+
+      # Returns the kept release assets of +release+, using the loaded
+      # association when it is loaded, without the kinds its software turns
+      # off (WarpEngine::Catalog::Software#kind_disabled?).
+      def self.assets_of: (Release release) -> (Array[ReleaseAsset] | ReleaseAsset::ActiveRecord_Associations_CollectionProxy)
+
+      # Returns the <tt>/file/...</tt> path of the +kind+ asset of +release+, or
+      # an empty String when it has none.
+      def self.asset_path: (Release release, String kind) -> String
+
+      # URL prefix of the web player pages.
+      PLAY_PATH: String
+
+      # Returns the URL the release plays at: its runtime page when it was
+      # published bound to an installed runtime, else its +html+ folder, else
+      # an empty String. A release whose metadata says <tt>web.enabled:
+      # false</tt>, or whose software turns the web off, does not play on the
+      # web at all.
+      def self.play_url: (Release release) -> String
+
+      # Returns the web bindings +release+ can play in now, as Hashes of
+      # +binding+, +runtime+, +label+, +url+, +default+ (the release's own
+      # binding) and +controls+ (the keys of the runtime with the release's
+      # parameters, see WarpEngine::Platform::WebBinding#controls_for); empty
+      # when it does not play in a runtime.
+      def self.players: (Release release) -> Array[player]
+
+      # Returns the controls help of +release+ playing in +binding+, with the
+      # parameters the page resolves (the binding's, then the release's).
+      def self.player_controls: (Release release, Platform::WebBinding binding) -> untyped
+
+      # Returns +true+ when +release+ was published bound to a runtime version
+      # that is still installed.
+      def self.bound?: (Release release) -> bool
+
+      # Returns the <tt>/play/<name>/<version></tt> path of +release+.
+      def self.play_path: (Release release) -> String
+
+      # Returns the WarpEngine::Platform::RuntimeVersion +release+ plays in with
+      # +binding+: its own for its own binding, else the runtime's current one.
+      def self.player_version: (Release release, Platform::WebBinding binding) -> Platform::RuntimeVersion?
+    end
+  end
+end

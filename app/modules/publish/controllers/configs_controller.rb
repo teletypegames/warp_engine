@@ -24,8 +24,8 @@ module WarpEngine
       # platform the CI adapter does not serve, or 422 with the problems of
       # +options+ (Ci::InvalidMarker).
       def show
-        config = render_config(platform: params[:platform], name: params[:name].presence || "example",
-                               options: params[:options].respond_to?(:to_unsafe_h) ? params[:options].to_unsafe_h : {})
+        options = params[:options].respond_to?(:to_unsafe_h) ? params[:options].to_unsafe_h : {} #: Hash[untyped, untyped]
+        config = render_config(platform: params[:platform], name: params[:name].presence || "example", options: options)
         return render json: { error: "Unknown platform" }, status: :not_found if config.nil?
 
         render plain: config, content_type: "text/yaml"
@@ -77,9 +77,10 @@ module WarpEngine
       end
 
       def render_config(platform:, name:, options: nil)
-        arguments = { platform: platform, name: name, update_server: ci.update_server.presence || request.base_url }
-        arguments[:options] = options if options.present?
-        ci.pipeline_config(**arguments)
+        update_server = ci.update_server.presence || request.base_url
+        return ci.pipeline_config(platform: platform, name: name, update_server: update_server) unless options.present?
+
+        ci.pipeline_config(platform: platform, name: name, update_server: update_server, options: options)
       end
     end
   end

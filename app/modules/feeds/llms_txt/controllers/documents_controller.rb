@@ -20,7 +20,10 @@ module WarpEngine
 
         private
 
-        def builder = LlmsTxt.serving(request).builder(base_url: request.base_url + request.script_name.to_s)
+        def builder
+          feed = LlmsTxt.serving(request) #: LlmsTxt
+          feed.builder(base_url: request.base_url + request.script_name.to_s)
+        end
 
         def render_markdown(body)
           expires_in 5.minutes, public: true

@@ -1,0 +1,12 @@
+module WarpEngine
+  # Timestamp formatting constants shared by the catalog serializers, which
+  # keep the timestamp shape of the original Go service.
+  module TimestampFields
+    # Rendered in place of a missing creation or update time: Go's zero
+    # <tt>time.Time</tt>.
+    GO_ZERO_TIME: String
+
+    # +strftime+ format of a rendered timestamp: UTC ISO 8601 with milliseconds.
+    TS_FORMAT: String
+  end
+end

@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Admin API view of a WarpEngine::Feeds::Sync::Event: id, peer id, software id, direction,
+      # status, the release (software name, platform, version, release id), the
+      # step, HTTP status and message, the files and bytes sent, the duration,
+      # the attempt, the token prefix of an inbound push, and timestamps.
+      class EventAdminSerializer < Blueprinter::Base
+        include Admin::Timestamps
+      end
+    end
+  end
+end

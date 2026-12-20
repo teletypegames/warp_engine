@@ -1,0 +1,64 @@
+module WarpEngine
+  module Catalog
+    # Where the files of a release live in the file container: every release
+    # has its own folder, <tt><name>/<version>/</tt>. The uploaded files keep
+    # their names (<tt><name>-<version>.prg</tt>, ...), so a download is named
+    # as before; a kind the engine unpacks (WarpEngine::AssetKind#unpacked?)
+    # becomes a folder named after the kind (<tt>html/</tt>, <tt>docs/</tt>).
+    #
+    # Before 3.4 the container was flat: every file and unpacked folder sat in
+    # its root, named <tt><name>-<version>...</tt>. #legacy_parts tells which
+    # release such a name belonged to; WarpEngine::Catalog::ReleaseLayoutService moves
+    # the old files and answers the old URLs.
+    module ReleaseLayout
+      # A feed with a +path+ (a directory), whose first folder is reserved.
+      interface _Located
+        def path: () -> _ToS?
+      end
+
+      # Returns the folder of the release +version+ of the software +name+,
+      # relative to the file container (<tt>name/version</tt>).
+      def self?.directory: (_ToS? name, _ToS? version) -> String
+
+      # Returns the absolute folder of the release +version+ of +name+.
+      def self?.absolute_directory: (_ToS? name, _ToS? version) -> String
+
+      # Returns the names of the root folders of the file container that are no
+      # software's: the runtimes (WarpEngine::Platform::Runtime::ROOT) and the first
+      # folder of every feed with a +path+ (the directories).
+      def self?.reserved: () -> Array[String]
+
+      # Returns +true+ when +name+ cannot be a software's folder (#reserved).
+      def self?.reserved?: (_ToS? name) -> bool
+
+      # Splits +entry+, a name of the flat layout, into the release it belonged
+      # to and its name in that release's folder.
+      #
+      # [entry]  a root entry of the old layout, e.g. <tt>game-1.0.prg</tt>
+      # [owners] a Hash of <tt>name-version</tt> prefix to the
+      #          <tt>[name, version]</tt> it stands for (#owners); the longest
+      #          prefix that +entry+ starts with wins
+      #
+      # Returns <tt>[name, version, new_name]</tt>, or +nil+ when +entry+ is no
+      # release's. An unpacked folder (<tt>game-1.0</tt>, <tt>game-1.0-docs</tt>)
+      # gets its kind's name, a file keeps its own.
+      def self?.legacy_parts: (_ToS entry, Hash[String, [String, String]] owners) -> [String, String, String]?
+
+      # Returns the owners #legacy_parts takes: <tt>name-version</tt> of every
+      # <tt>[name, version]</tt> in +releases+, plus the prefix of every
+      # +aliases+ entry (an asset name of the flat layout to its release's
+      # <tt>[name, version]</tt>), so the files of a renamed software, still
+      # named after its old name, go with its release.
+      def self?.owners: (Array[[String, String]] releases, ?Hash[String, [String, String]] aliases) -> Hash[String, [String, String]]
+
+      # Returns the <tt>name-version</tt> part of +asset_name+, an asset of the
+      # flat layout: without the suffix of its kind (<tt>-win-x64.zip</tt>,
+      # <tt>-docs</tt>, ...), else without its extension.
+      def self?.legacy_prefix: (_ToS asset_name) -> String
+
+      # Returns +true+ when +entry+ is +versioned+ itself or starts with it and
+      # a dot or a dash.
+      def self?.owns?: (String entry, String versioned) -> bool
+    end
+  end
+end

@@ -40,7 +40,10 @@ module WarpEngine
             names = line.scan(PLACEHOLDER).flatten
             next nil if names.any? { |name| values[name.to_sym].to_s.strip.empty? }
 
-            text = line.gsub(PLACEHOLDER) { values[Regexp.last_match(1).to_sym].to_s.strip }
+            text = line.gsub(PLACEHOLDER) do
+              name = Regexp.last_match(1) #: String
+              values[name.to_sym].to_s.strip
+            end
             "<p>#{linkify(text, tags)}</p>"
           end
           paragraphs.join
@@ -53,8 +56,9 @@ module WarpEngine
             next %(<a href="#{ERB::Util.html_escape(part)}" rel="nofollow noopener" target="_blank">#{ERB::Util.html_escape(part)}</a>) if index.odd?
 
             ERB::Util.html_escape(part).gsub(/#(\w+)/) do
-              href = tags[Regexp.last_match(1).downcase]
-              href ? %(<a href="#{ERB::Util.html_escape(href)}" class="mention hashtag" rel="tag">#<span>#{Regexp.last_match(1)}</span></a>) : "##{Regexp.last_match(1)}"
+              word = Regexp.last_match(1) #: String
+              href = tags[word.downcase]
+              href ? %(<a href="#{ERB::Util.html_escape(href)}" class="mention hashtag" rel="tag">#<span>#{word}</span></a>) : "##{word}"
             end
           end.join
         end
@@ -62,7 +66,10 @@ module WarpEngine
         # Returns +text+ cut to +length+ characters on a word boundary, with an ellipsis when cut.
         def summary(text, length = SUMMARY_LENGTH)
           flat = text.to_s.gsub(/\s+/, " ").strip
-          flat.length > length ? "#{flat[0, length - 1].sub(/\s+\S*\z/, '')}…" : flat
+          return flat unless flat.length > length
+
+          head = flat[0, length - 1] #: String
+          "#{head.sub(/\s+\S*\z/, '')}…"
         end
 
         # Returns +name+ as a hashtag word: letters and digits only, or +nil+ when none is left.

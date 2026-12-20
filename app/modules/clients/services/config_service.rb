@@ -6,12 +6,13 @@ module WarpEngine
     # WarpEngine::Clients::Config wins; the rest is worked out from the catalog.
     class ConfigService
       # The release a store engine runs: the catalog +software+ name, the
-      #     # <tt>/file/</tt>) and its +size+ in bytes (+nil+ when the storage does
-      # not keep the file on this machine).
-      Target = ::Data.define(:software, :version, :path, :size)
+      # +version+, the +path+ of its archive (relative to the file container,
+      # as served under <tt>/file/</tt>) and its +size+ in bytes (+nil+ when
+      # the storage does not keep the file on this machine).
+      class Target < ::Data.define(:software, :version, :path, :size); end
 
       # The template of the installer #installer renders.
-      INSTALLER = File.expand_path("../lib/install.sh.erb", __dir__)
+      INSTALLER = File.expand_path("../lib/install.sh.erb", __dir__.to_s)
 
       # Returns the Target the machines of +client+ run: the pinned version of
       # the WarpEngine::Clients::Config, or else the newest stable release of the
@@ -24,9 +25,9 @@ module WarpEngine
         software = Catalog::SoftwareRepository.find_kept_by_name!(record.software_name.presence || definition.software)
         found = pick_release(software, record.pinned_version.presence)
         asset = found&.release_assets&.find { |a| a.kind == "package" }
-        raise ActiveRecord::RecordNotFound, "#{software.name} has no release to run" if asset.nil?
+        raise ActiveRecord::RecordNotFound, "#{software.name} has no release to run" if found.nil? || asset.nil?
 
-        path = asset.path.to_s.delete_prefix("#{WarpEngine.config.file_container_path.chomp("/")}/")
+        path = asset.path.to_s.delete_prefix("#{WarpEngine.config.file_container_path.to_s.chomp("/")}/")
         Target.new(software: software.name, version: found.version, path: path, size: size_of(path))
       end
 
@@ -113,7 +114,10 @@ module WarpEngine
 
       def size_of(path)
         location = WarpEngine.storage.locate(path)
-        location.file? && File.file?(location.path) ? File.size(location.path) : nil
+        return nil unless location.file?
+
+        file = location.path #: String
+        File.file?(file) ? File.size(file) : nil
       end
 
       def default_name(base_url)

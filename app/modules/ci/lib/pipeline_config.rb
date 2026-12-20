@@ -58,7 +58,7 @@ module WarpEngine
       # own pattern then decides each name.
       LIST_FORMAT = %r{\A[A-Za-z0-9_./, -]{1,128}\z}
       # The directory of the builtin CI-neutral platform templates.
-      TEMPLATES_DIR = Pathname.new(__dir__).join("platforms")
+      TEMPLATES_DIR = Pathname.new(__dir__.to_s).join("platforms")
       # The shared steps that release a build and run on tags only when releases follow tags.
       RELEASE_STEPS = %w[upload publish release].freeze
       # The image the +paint+ step runs in unless the host names another: Node 22 with +find+.
@@ -101,7 +101,9 @@ module WarpEngine
       #             settings (+builder+, +exporter+, +tools+, +web_shell+,
       #             +bundle_id_prefix+, +scm_release+)
       def initialize(platforms: {})
-        @platforms = platforms.to_h { |key, spec| [ key.to_s, spec.to_h.symbolize_keys ] }
+        @platforms = platforms.to_h do |key, spec|
+          [ key.to_s, spec.to_h.symbolize_keys ] #: [String, Hash[Symbol, untyped]]
+        end
       end
 
       # The configured platforms: a Hash of String platform name to a Hash of Symbol-keyed settings.
@@ -165,7 +167,8 @@ module WarpEngine
       # (<tt>outline: on</tt> reads as +true+) +on+ or +off+; the +disable+ key
       # (DISABLE_OPTION) becomes its kind names joined by commas.
       def clean_options(options)
-        options.to_h.each_with_object({}) do |(key, value), clean|
+        cleaned = {} #: Hash[String, String]
+        options.to_h.each_with_object(cleaned) do |(key, value), clean|
           key = key.to_s
           next if %w[platform name].include?(key)
 
@@ -185,7 +188,7 @@ module WarpEngine
       # one String per problem: a key the platform does not take, a value it
       # does not allow, a kind it cannot turn off. Empty when nothing is.
       def marker_problems(platform, options)
-        declared = platform.options.index_by(&:name)
+        declared = platform.options.index_by(&:name) # steep:ignore BlockTypeMismatch
         options.filter_map do |key, value|
           if key == DISABLE_OPTION
             unknown = Platform.kind_list(value) - platform.disableable_kinds
@@ -209,7 +212,7 @@ module WarpEngine
       def targets(platform)
         platform.kind_specs.select { |spec| spec.built && spec.name.match?(NATIVE_KIND) }.to_h do |spec|
           mode = if spec.required then "required" elsif spec.optional then "optional" else "expected" end
-          [ spec.name, "#{Scripts.quote(spec.upload_suffix)} #{mode}" ]
+          [ spec.name, "#{Scripts.quote(spec.upload_suffix)} #{mode}" ] #: [String, String]
         end
       end
 
@@ -297,7 +300,8 @@ module WarpEngine
         document = YAML.safe_load(evaluate(path, locals(platform, spec, name, update_server, options)))
         moving = [ spec[:builder], spec[:exporter] ].compact
         steps = Array(document["steps"]).map { |step| template_step(Step.from_template(step), moving, name.to_s) }
-        checks = Array(document["check"]).map(&:to_s).reject(&:empty?)
+        check_entries = Array(document["check"]) #: Array[untyped]
+        checks = check_entries.map(&:to_s).reject(&:empty?)
         steps.unshift(check_step(spec, checks)) if checks.any?
         steps.unshift(paint_step(spec, update_server.to_s)) if spec[:paint] && platform.graphics
         upload = document["upload"].to_h
@@ -337,7 +341,7 @@ module WarpEngine
       end
 
       def helper_commands(spec, packages, script)
-        (spec[:tools] ? [] : [ "apk add --no-cache #{packages.join(' ')}" ]) + [ script ]
+        spec[:tools] ? [ script ] : [ "apk add --no-cache #{packages.join(' ')}", script ]
       end
 
       def version_step(platform, spec)
@@ -347,8 +351,10 @@ module WarpEngine
       def upload_step(platform, spec, name, update_server, upload)
         specs = platform.kind_specs
         metadata = platform.definition.metadata.to_s == "json"
-        always = specs.select { |spec| spec.built && spec.always }.map { |spec| spec.upload_suffixes.join("|") } + (metadata ? [ ".metadata.json" ] : [])
-        maybe = specs.reject { |spec| spec.built && spec.always }.flat_map(&:upload_suffixes) + (metadata ? [] : [ ".metadata.json" ])
+        json = [ ".metadata.json" ]
+        none = [] #: Array[String]
+        always = specs.select { |spec| spec.built && spec.always }.map { |spec| spec.upload_suffixes.join("|") } + (metadata ? json : none)
+        maybe = specs.reject { |spec| spec.built && spec.always }.flat_map(&:upload_suffixes) + (metadata ? none : json)
         inputs = Scripts.assign(NAME: name, ALWAYS: always.join(" "), MAYBE: maybe.join(" "), METADATA: metadata ? "yes" : "")
         script = inputs + "VERSION=$(cat .version)\n" + upload["prepare"].to_s + Scripts.read("notes") + Scripts.read("upload")
         Step.new(name: "upload", image: spec[:tools] || "alpine", environment: { "UPDATE_SERVER" => update_server },
@@ -358,7 +364,8 @@ module WarpEngine
 
       def publish_step(platform, spec, name, update_server)
         inputs = { NAME: name, PLATFORM: platform.name }
-        inputs[:APP] = platform.app if platform.app
+        app = platform.app
+        inputs[:APP] = app if app
         inputs[:DISABLE] = platform.disabled_kinds.join(",") if platform.disabled_kinds.any?
         script = Scripts.assign(**inputs) + Scripts.read("publish")
         Step.new(name: "publish", image: spec[:tools] || "alpine", environment: { "UPDATE_SERVER" => update_server },

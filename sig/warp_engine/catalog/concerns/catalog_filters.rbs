@@ -1,0 +1,26 @@
+module WarpEngine
+  module Catalog
+    # Controller concern that reads the catalog filters <tt>GET /api/software</tt>
+    # and <tt>GET /api/software/facets</tt> share from the request parameters:
+    # +owner_id+, +status+ and +category+ (comma-separated), +platform+,
+    # <tt>tag[KEY]</tt>, +q+, and the tag rule: +allow+ and +deny+
+    # (comma-separated <tt>tag:value</tt> entries, WarpEngine::Catalog::TagRule)
+    # or else +audience+ (+clients+ or +public+, the rule in force of
+    # WarpEngine::Catalog::Audiences). A store engine passes these without
+    # knowing which tags the catalog has; a malformed entry is dropped.
+    module CatalogFilters : ActionController::Metal
+      # The filters #catalog_filters reads, as WarpEngine::Catalog::SoftwareService takes them.
+      type filters = { owner_id: untyped, statuses: Array[String], platform: String?, category: String?, tags: Hash[String, Array[String]], query: String?, rule: TagRule? }
+
+      extend ActiveSupport::Concern
+
+      private
+
+      def catalog_filters: () -> filters
+
+      def requested_rule: () -> TagRule?
+
+      def rule_entries: (untyped value) -> Array[String]
+    end
+  end
+end

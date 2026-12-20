@@ -16,12 +16,12 @@ module WarpEngine
       # <tt>*-version.metadata.json</tt>; a kind served unpacked whose zip is
       # gone is zipped again from its folder. Every file carries the name the
       # other side expects.
-      Package = ::Data.define(:release, :software, :platform, :files, :commit) do
+      class Package < ::Data.define(:release, :software, :platform, :files, :commit)
         # Returns the software name.
-        def name = software.name
+        def name = software.name #: String
 
         # Returns the version.
-        def version = release.version
+        def version = release.version #: String
 
         # Returns <tt>name-version</tt>, the prefix of every file name.
         def versioned = "#{name}-#{version}"
@@ -42,15 +42,16 @@ module WarpEngine
         def self.build(release, filter)
           software = release.software
           platform = Platform.find!(software.platform, app: software.try(:app))
-          upload = Publish::Upload.new(name: software.name, version: release.version,
-                                       root: Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
+          name = software.name #: String
+          version = release.version #: String
+          upload = Publish::Upload.new(name: name, version: version, root: Catalog::ReleaseLayout.absolute_directory(name, version))
           assets = recorded_paths(release)
           Dir.mktmpdir("warp-engine-sync") do |tmp|
             files = filter.kind_specs(platform).filter_map { |spec| file_of(spec, upload, assets, tmp) }
-            metadata = metadata_of(upload) if platform.definition.metadata.to_s == "json"
+            metadata = platform.definition.metadata.to_s == "json" ? metadata_of(upload) : nil
             files << PackageFile.new(path: metadata, name: "#{upload.versioned}.metadata.json", kind: nil) if metadata
             yield new(release: release, software: software, platform: platform, files: files.uniq(&:name),
-                      commit: release.try(:commit_sha))
+                      commit: release.commit_sha)
           end
         end
 
@@ -59,8 +60,9 @@ module WarpEngine
         def self.kinds_of(release, filter)
           software = release.software
           platform = Platform.find!(software.platform, app: software.try(:app))
-          upload = Publish::Upload.new(name: software.name, version: release.version,
-                                       root: Catalog::ReleaseLayout.absolute_directory(software.name, release.version))
+          name = software.name #: String
+          version = release.version #: String
+          upload = Publish::Upload.new(name: name, version: version, root: Catalog::ReleaseLayout.absolute_directory(name, version))
           assets = recorded_paths(release)
           filter.kind_specs(platform).select { |spec| source_of(spec, upload, assets) }.map(&:name)
         end
@@ -119,7 +121,7 @@ module WarpEngine
 
       # One file of a WarpEngine::Feeds::Sync::Package: where it is (+path+), the
       # +name+ it is sent under and the asset +kind+ it is (+nil+ for the metadata).
-      PackageFile = ::Data.define(:path, :name, :kind)
+      class PackageFile < ::Data.define(:path, :name, :kind); end
     end
   end
 end

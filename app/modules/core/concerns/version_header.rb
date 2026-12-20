@@ -7,6 +7,7 @@ module WarpEngine
     extend ActiveSupport::Concern
 
     included do
+      # @type self: singleton(ActionController::API)
       before_action :set_version_header
     end
 

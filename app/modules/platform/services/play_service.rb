@@ -24,7 +24,7 @@ module WarpEngine
       # [payload]         the payload WarpEngine::Catalog::ReleaseAsset
       # [params]          the runtime parameters, a Hash with String keys
       # [template]        the runtime's page template, a String
-      Page = ::Data.define(:software, :release, :binding, :runtime_version, :payload, :params, :template) do
+      class Page < ::Data.define(:software, :release, :binding, :runtime_version, :payload, :params, :template)
         # Returns the payload's path relative to the file container.
         def payload_path = payload.path.to_s.delete_prefix("#{WarpEngine.config.file_container_path.to_s.chomp('/')}/")
 
@@ -40,7 +40,7 @@ module WarpEngine
       # [runtime_version] the WarpEngine::Platform::RuntimeVersion the new releases get
       # [params]          the runtime parameters, a Hash with String keys
       # [template]        the runtime's page template, a String
-      Preview = ::Data.define(:platform, :binding, :runtime_version, :params, :template) do
+      class Preview < ::Data.define(:platform, :binding, :runtime_version, :params, :template)
         # Returns +true+ when the page must be served cross-origin isolated.
         def isolated? = binding.isolated
       end
@@ -55,7 +55,8 @@ module WarpEngine
         chosen = found.web_binding(binding) || raise(NotFound, "#{found.label} does not play on the web in #{binding.presence || 'a runtime'}")
         runtime_version = Publish::WebBinder.new(found).available_version(chosen) || raise(NotFound, "#{chosen.runtime} is not installed")
 
-        definition = chosen.runtime_object.definition
+        runtime = chosen.runtime_object #: Runtime
+        definition = runtime.definition
         Preview.new(found, chosen, runtime_version, definition.resolve_params(chosen.params, params), definition.template_source)
       end
 
@@ -75,7 +76,8 @@ module WarpEngine
         payload = release.release_assets.find { |asset| asset.kind == chosen.payload } || raise(NotFound, "no #{chosen.payload} asset")
         authorize_download!(asset: payload, subject: subject) if authorize
 
-        definition = chosen.runtime_object.definition
+        runtime = chosen.runtime_object #: Runtime
+        definition = runtime.definition
         params = definition.resolve_params(chosen.params, release.web_options.to_h["params"])
         Page.new(software, release, chosen, runtime_version, payload, params, definition.template_source)
       end

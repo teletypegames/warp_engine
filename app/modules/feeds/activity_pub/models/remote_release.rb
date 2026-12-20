@@ -22,7 +22,7 @@ module WarpEngine
         alias_attribute :notes, :text
 
         validates :software_name, presence: true
-        validate { errors.add(:version, "can't be blank") if version.blank? }
+        validate :version_is_present
 
         after_initialize { self.kind ||= "feed" }
 
@@ -30,8 +30,14 @@ module WarpEngine
         scope :newest_first, -> { order(published_at: :desc, id: :desc) }
 
         DATA_KEYS.each do |name|
-          define_method(name) { (data || {})[name] }
-          define_method(:"#{name}=") { |value| self.data = (data || {}).merge(name => value) }
+          define_method(name) do
+            # @type self: RemoteRelease
+            (data || {})[name]
+          end
+          define_method(:"#{name}=") do |value|
+            # @type self: RemoteRelease
+            self.data = (data || {}).merge(name => value)
+          end
         end
 
         # Whether an administrator hid it.
@@ -39,7 +45,8 @@ module WarpEngine
 
         # Hides it (+true+) or shows it again.
         def hidden=(value)
-          self.hidden_at = ActiveModel::Type::Boolean.new.cast(value) ? (hidden_at || Time.current) : nil
+          now = Time.current #: ActiveSupport::TimeWithZone
+          self.hidden_at = ActiveModel::Type::Boolean.new.cast(value) ? (hidden_at || now) : nil
         end
 
         # Returns the WarpEngine::Feeds::ActivityPub::RemoteFollow of its engine, or +nil+.
@@ -47,6 +54,12 @@ module WarpEngine
           return @remote_follow if defined?(@remote_follow)
 
           @remote_follow = RemoteFollow.of_engine.find { |follow| author_uri.to_s.start_with?("#{follow.engine_url}/") }
+        end
+
+        private
+
+        def version_is_present
+          errors.add(:version, "can't be blank") if version.blank?
         end
 
         ActiveSupport.run_load_hooks(:warp_engine_ap_remote_release, self)

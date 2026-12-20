@@ -70,6 +70,17 @@ RSpec.describe "platform variants" do
         end
       end.to raise_error(ArgumentError, /declared twice/)
     end
+
+    it "keeps the shared kinds when a variant is refused" do
+      builder = WarpEngine::Platform::Builder.new("demo")
+      builder.instance_eval do
+        kind :docs, required: true
+        variant(:a) { kind :html }
+      end
+
+      expect { builder.variant(:a) { kind :html } }.to raise_error(ArgumentError, /declared twice/)
+      expect(builder.build.variant("a").expected_kinds).to eq(%w[docs html])
+    end
   end
 
   describe "WarpEngine::Catalog::Software" do

@@ -1,0 +1,46 @@
+module WarpEngine
+  class Configuration
+    # The block of an +additional_resource+ line in WarpEngine::Configuration::DSL;
+    # it collects the parts of one WarpEngine::Feeds::AdditionalResource.
+    class AdditionalResourceDSL
+      # What #api_serializer takes: turns one entry, a record of the host's
+      # own model, into its API Hash.
+      interface _Serializer
+        def call: (untyped record) -> Hash[untyped, untyped]
+      end
+
+      @association: Symbol
+      @subject: Symbol
+      @label: String
+      @multiple: bool
+      @permitted: Array[Symbol | Hash[Symbol, untyped]]
+      # The ActiveAdmin form block: evaluated by ActiveAdmin's form builder.
+      @fields: Proc?
+      # An OpenAPI schema: arbitrary JSON keywords.
+      @api_schema: Hash[Symbol, untyped]?
+      # Turns the host's record (its own model) into its API Hash.
+      @api_serializer: (Object & _Serializer)?
+
+      # Creates a builder for +association+ on the engine resource +subject+,
+      # shown under +label+; +multiple+ is +false+ for a +has_one+.
+      def initialize: (Symbol association, subject: Symbol, label: String, multiple: bool) -> void
+
+      # Adds attributes to the strong parameters of the admin form; nested
+      # attributes as a Hash (<tt>{ tags: [] }</tt>).
+      def permit: (*Symbol | Hash[Symbol, untyped] | Array[Symbol | Hash[Symbol, untyped]] attributes) -> Array[Symbol | Hash[Symbol, untyped]]
+
+      # Sets the ActiveAdmin form block rendered in the resource's fieldset.
+      def form: () ?{ (?) -> untyped } -> Proc?
+
+      # Sets the OpenAPI schema of one entry: a Hash, or a block evaluated by
+      # WarpEngine::Configuration::SchemaDSL.
+      def api_schema: (?Hash[Symbol, untyped]? schema) ?{ (SchemaDSL) [self: SchemaDSL] -> void } -> Hash[Symbol, untyped]
+
+      # Sets the callable (or the block) that turns one entry into its API Hash.
+      def api_serializer: (?(Object & _Serializer)? callable) ?{ (untyped record) -> Hash[untyped, untyped] } -> (Object & _Serializer)?
+
+      # Returns the WarpEngine::Feeds::AdditionalResource built from the collected parts.
+      def build: () -> Feeds::AdditionalResource
+    end
+  end
+end

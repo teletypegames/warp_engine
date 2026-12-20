@@ -1,0 +1,54 @@
+module WarpEngine
+  class Platform
+    # Installs a version of an uploaded WarpEngine::Platform::Runtime (one declared with
+    # <tt>source :upload</tt>, e.g. the TIC-80 player taken from a Pro build)
+    # from a zip a build sends to <tt>POST /build/runtime</tt>. The files the
+    # runtime declares are taken from the zip (any other entry is ignored),
+    # their SHA-256 digests recorded on the WarpEngine::Platform::RuntimeVersion, and the
+    # files written under <tt>_runtimes/<name>-<version>/</tt>, with the
+    # runtime's licence notice beside them. A version is
+    # immutable: sending it again with the same files changes nothing, with
+    # other files it is refused.
+    class RuntimeUploadService
+      # Raised when the upload cannot be installed: unknown or downloaded
+      # runtime, malformed version, unsafe or missing file.
+      class Error < WarpEngine::Error
+      end
+
+      # Raised when the version is installed already with other files.
+      class Conflict < Error
+      end
+
+      # The form a runtime version must have.
+      VERSION_FORMAT: Regexp
+
+      # What an upload did.
+      #
+      # [runtime_version] the WarpEngine::Platform::RuntimeVersion
+      # [created]         +false+ when the version was there with the same files
+      class Result < Data
+        # The WarpEngine::Platform::RuntimeVersion.
+        attr_reader runtime_version: RuntimeVersion
+
+        # +false+ when the version was there with the same files.
+        attr_reader created: bool
+
+        def self.new: (RuntimeVersion runtime_version, bool created) -> instance
+                    | (runtime_version: RuntimeVersion, created: bool) -> instance
+      end
+
+      # Installs the zip at +zip_path+ as the version +version+ of the runtime
+      # +name+. Returns a Result. Raises Error or Conflict (see there). Writes
+      # the files and the records.
+      def upload: (name: String, version: String, zip_path: String) -> Result
+
+      private
+
+      def definition_for: (String name) -> Runtime::Definition
+
+      def extract: (String zip_path, String dir, Runtime::Definition definition) -> Hash[String, String]
+
+      def install: (String name, String version, String dir, Hash[String, String] digests) -> RuntimeVersion
+    end
+  end
+end

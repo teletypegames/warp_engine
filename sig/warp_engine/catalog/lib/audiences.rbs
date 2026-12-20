@@ -1,0 +1,45 @@
+module WarpEngine
+  module Catalog
+    # The audiences of the catalog and the rule (WarpEngine::Catalog::TagRule)
+    # each lets softwares through with:
+    #
+    # [public]  every public feed (RSS, ActivityPub, the directories,
+    #           Assembly64) through WarpEngine::Catalog::PublicRule, unless the
+    #           feed names its own +allowed_tags+/+denied_tags+
+    # [clients] the default list of the store engines
+    #           (WarpEngine::Clients::ConfigService) and the vocabulary's
+    #           +defaultVisible+ of a status
+    #
+    # The rule is the host's initializer's (WarpEngine::Configuration#audience),
+    # otherwise the engine's default (DEFAULT_DENY).
+    #
+    #   Audiences.rule(:public).admits?(software)
+    module Audiences
+      # The key of the audience of the public feeds.
+      PUBLIC: String
+
+      # The key of the audience of the store engines.
+      CLIENTS: String
+
+      # The audience keys.
+      KEYS: Array[String]
+
+      # What the engine's default rule of every audience denies, while the
+      # catalog has the +status+ tag with a +development+ value.
+      DEFAULT_DENY: Array[String]
+
+      # Returns the WarpEngine::Catalog::TagRule of the audience +key+: the one
+      # the host's code declares, or the engine's default. Raises ArgumentError
+      # for a key not in KEYS.
+      def self?.rule: (_ToS key) -> TagRule
+
+      # Returns the engine's default rule: DEFAULT_DENY, without the entries
+      # whose tag or value the catalog does not declare (a host without a
+      # +status+ tag lets everything through).
+      def self?.default_rule: () -> TagRule
+
+      # Returns +key+ as a String. Raises ArgumentError when it is not one of KEYS.
+      def self?.checked: (_ToS key) -> String
+    end
+  end
+end

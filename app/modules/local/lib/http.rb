@@ -28,7 +28,7 @@ module WarpEngine
       # no JSON). Raises Error when the server does not answer.
       def json(method, url, body = nil, basic: nil, token: nil, bearer: nil)
         response = perform(url, method) do |request|
-          request.basic_auth(*basic) if basic
+          request.basic_auth(basic.first, basic.last.to_s) if basic
           request["Authorization"] = "token #{token}" if token
           request["Authorization"] = "Bearer #{bearer}" if bearer
           request["Accept"] = "application/json"
@@ -67,8 +67,9 @@ module WarpEngine
 
       # Returns +true+ when +url+ answers 2xx within +timeout+ seconds.
       def up?(url, timeout: 3)
-        uri = URI(rewrite(url))
-        Net::HTTP.start(uri.host, uri.port, open_timeout: timeout, read_timeout: timeout) { |http| http.get(uri.request_uri) }
+        uri = URI(rewrite(url)) #: URI::HTTP
+        host = uri.host #: String
+        Net::HTTP.start(host, uri.port, open_timeout: timeout, read_timeout: timeout) { |http| http.get(uri.request_uri) }
                  .is_a?(Net::HTTPSuccess)
       rescue StandardError
         false
@@ -86,7 +87,8 @@ module WarpEngine
         end
         Array(response.get_fields("set-cookie")).each do |line|
           key, value = line.split(";").first.split("=", 2)
-          jar[key.strip] = value.to_s
+          name = key #: String
+          jar[name.strip] = value.to_s
         end
         response
       end
@@ -95,7 +97,8 @@ module WarpEngine
         uri = URI(rewrite(url))
         request = Net::HTTP.const_get(method.to_s.capitalize).new(uri)
         yield request
-        Net::HTTP.start(uri.host, uri.port, open_timeout: 10, read_timeout: 60) { |http| http.request(request) }
+        host = uri.host #: String
+        Net::HTTP.start(host, uri.port, open_timeout: 10, read_timeout: 60) { |http| http.request(request) }
       rescue SocketError, SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout => e
         raise Error, "#{uri&.host}: #{e.message}"
       end

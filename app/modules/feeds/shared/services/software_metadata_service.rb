@@ -20,7 +20,8 @@ module WarpEngine
       # +feed+ is +nil+ or has no metadata schema.
       def save(feed:, software:, data:)
         schema = schema_of(feed)
-        record = SoftwareMetadataRepository.find_or_initialize_for(feed.key, software.id)
+        owner = feed #: Base
+        record = SoftwareMetadataRepository.find_or_initialize_for(owner.key, software.id)
         record.update!(data: schema.coerce(data))
         record
       end
@@ -52,7 +53,7 @@ module WarpEngine
       end
 
       def merge(feed, software, values)
-        schema = feed.metadata_schema
+        schema = feed.metadata_schema #: MetadataSchema
         unknown = values.keys - schema.fields.map(&:name)
         warn_unknown(software, "#{feed.key} field(s) #{unknown.join(', ')}") if unknown.any?
         record = SoftwareMetadataRepository.find_or_initialize_for(feed.key, software.id)

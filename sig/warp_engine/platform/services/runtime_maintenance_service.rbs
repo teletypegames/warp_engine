@@ -1,0 +1,79 @@
+module WarpEngine
+  class Platform
+    # Keeps the installed runtimes and the releases bound to them in order:
+    # moves releases from one runtime version to another (#rebind), binds the
+    # releases that still play from a self-contained +html+ folder to the
+    # runtime version that folder holds (#migrate), removes those folders once
+    # the releases play in the runtime (#prune_html), and drops the versions no
+    # release uses (#gc). Every method takes +dry_run+ and reports what it does
+    # as a Report.
+    class RuntimeMaintenanceService
+      # What a maintenance step did (or would do): +lines+ to print, one per
+      # record, and +count+, the records it changed (would change).
+      class Report < Data
+        # The lines to print, one per record.
+        attr_reader lines: Array[String]
+
+        # The records it changed (would change).
+        attr_reader count: Integer
+
+        def self.new: (Array[String] lines, Integer count) -> instance
+                    | (lines: Array[String], count: Integer) -> instance
+      end
+
+      # Returns the runtimes as lines to print: per runtime its name, label,
+      # whether it is downloaded or uploaded, the chosen version and the
+      # platforms bound to it, then per installed version (oldest first) its
+      # size, how many releases play in it and its components; the current
+      # version is marked with <tt>*</tt>.
+      def listing: () -> Array[String]
+
+      # Moves the releases bound to the version +from+ of the runtime +name+ to
+      # its version +to+, which must be installed. Returns a Report. Raises
+      # ArgumentError when a version is not installed.
+      def rebind: (name: _ToS, from: _ToS, to: _ToS, ?dry_run: bool) -> Report
+
+      # Binds every release that plays from an +html+ folder but not in a
+      # runtime to its platform's default binding, in the installed version of
+      # that runtime the folder holds: the binding's component files are in it
+      # bit for bit, so is at least one base file, and every file of the folder
+      # named like a runtime file is that file bit for bit (a base file a later
+      # version of the recipe added may be missing). A release whose folder matches no
+      # installed version, or whose page would not resolve, is left alone and
+      # reported. With +unplayed+ the releases that never played on the web (no
+      # +html+ asset, e.g. the DOS programs) are bound too, to the runtime's
+      # current version. +platforms+ limits it to those platform names, and
+      # +exclude+ leaves those software names out. Returns a Report.
+      def migrate: (?dry_run: bool, ?platforms: Array[_ToS] | _ToS | nil, ?unplayed: bool, ?exclude: Array[_ToS] | _ToS | nil) -> Report
+
+      # Soft-deletes the +html+ asset of every release that plays in a runtime
+      # (its page resolves), and removes its folder and the uploaded
+      # <tt>.html.zip</tt> beside it. +platforms+ limits it to those platform
+      # names. Returns a Report.
+      def prune_html: (?dry_run: bool, ?platforms: Array[_ToS] | _ToS | nil) -> Report
+
+      # Soft-deletes the installed runtime versions no kept release is bound to
+      # and that are not the current version of their runtime, and removes
+      # their files. Returns a Report.
+      def gc: (?dry_run: bool) -> Report
+
+      private
+
+      def installed!: (_ToS name, _ToS version) -> RuntimeVersion
+
+      def current_version: (WebBinding binding) -> RuntimeVersion?
+
+      def candidates: (Array[_ToS] | _ToS | nil platforms, bool unplayed) -> Array[[Catalog::Release, WebBinding]]
+
+      def matching_version: (Catalog::Release release, WebBinding binding) -> RuntimeVersion?
+
+      def held?: (Hash[String, Set[String]] present, RuntimeVersion version, WebBinding binding) -> bool
+
+      def split_files: (RuntimeVersion version, WebBinding binding) -> [Array[String], Array[String]]
+
+      def playable?: (Catalog::Release release) -> bool
+
+      def check: (Catalog::Release release, Array[String] lines, String label) -> void
+    end
+  end
+end

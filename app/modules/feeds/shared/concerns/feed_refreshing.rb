@@ -10,6 +10,7 @@ module WarpEngine
       extend ActiveSupport::Concern
 
       included do
+        # @type self: singleton(ActiveRecord::Base)
         after_commit :refresh_feeds
       end
 

@@ -1,0 +1,260 @@
+module WarpEngine
+  class Platform
+    class Runtime
+      # A parameter a platform binding passes to the runtime's page.
+      #
+      # [name]      the parameter name, a Symbol
+      # [type]      +:string+ (default), +:hash+ or +:boolean+
+      # [required]  a binding without it is invalid
+      # [component] the component kind its value names (e.g. +:core+), or +nil+
+      # [default]   the value when neither the binding nor the release sets it
+      class Param < Data
+        # The parameter name.
+        attr_reader name: Symbol
+
+        # +:string+, +:hash+ or +:boolean+.
+        attr_reader type: Symbol
+
+        # A binding without it is invalid.
+        attr_reader required: bool
+
+        # The component kind its value names, or +nil+.
+        attr_reader component: String?
+
+        # The default value; of the parameter's type, so any of them.
+        attr_reader default: untyped
+
+        def self.new: (Symbol name, Symbol type, bool required, String? component, untyped default) -> instance
+                    | (name: Symbol, type: Symbol, required: bool, component: String?, default: untyped) -> instance
+
+        # Returns +true+ when +value+ fits the type (+nil+ always does).
+        def accepts?: (untyped value) -> bool
+      end
+
+      # A kind of installable part of a runtime, e.g. a core of EmulatorJS. Its
+      # +patterns+ are file globs relative to the runtime directory with
+      # <tt>%{key}</tt> for the component key; the files of a component are
+      # those of the version's checksum list that match them.
+      class Component < Data
+        # The component kind.
+        attr_reader kind: String
+
+        # The file globs with <tt>%{key}</tt>.
+        attr_reader patterns: Array[String]
+
+        def self.new: (String kind, Array[String] patterns) -> instance
+                    | (kind: String, patterns: Array[String]) -> instance
+
+        # Returns the files of +checksums+ (a Hash of file to SHA-256) that
+        # belong to the component +key+.
+        def files: (String key, Hash[String, String] checksums) -> Array[String]
+      end
+
+      # One version of a downloaded runtime: its +source+ URL prefix (each file
+      # is fetched from <tt>source + file</tt>) and its +checksums+ (a Hash of
+      # file, relative to the runtime directory, to SHA-256 hex digest).
+      class Version < Data
+        # The version.
+        attr_reader version: String
+
+        # The URL prefix the files are fetched from.
+        attr_reader source: String
+
+        # The SHA-256 of each file.
+        attr_reader checksums: Hash[String, String]
+
+        def self.new: (String version, String source, Hash[String, String] checksums) -> instance
+                    | (version: String, source: String, checksums: Hash[String, String]) -> instance
+      end
+
+      # Everything the engine knows of a runtime, built by a Builder.
+      #
+      # [name]       the runtime name
+      # [label]      the human-readable name
+      # [license]    the licence of its files (an SPDX id)
+      # [source]     +:download+ or +:upload+
+      # [versions]   the Version list of a downloaded runtime, keyed by version, oldest first
+      # [files]      the base files every version has (globs for an uploaded runtime too)
+      # [components] the Component list, keyed by kind
+      # [params]     the Param list, keyed by name
+      # [template]   the path of the page template
+      # [notice]     the path of the licence notice installed beside the files
+      #              as WarpEngine::Platform::Runtime::NOTICE, or +nil+
+      # [controls]   the Proc that turns the resolved parameters into
+      #              WarpEngine::Platform::Runtime::Controls rows, or +nil+
+      class Definition < Data
+        # The block that turns the resolved parameters into controls help rows.
+        type controls = ^(Hash[String, untyped] params) -> Controls::input
+
+        # The runtime name.
+        attr_reader name: String
+
+        # The human-readable name.
+        attr_reader label: String
+
+        # The licence of its files, or +nil+ when not declared.
+        attr_reader license: String?
+
+        # +:download+ or +:upload+.
+        attr_reader source: :download | :upload
+
+        # The versions of a downloaded runtime, keyed by version.
+        attr_reader versions: Hash[String, Version]
+
+        # The base files every version has.
+        attr_reader files: Array[String]
+
+        # The components, keyed by kind.
+        attr_reader components: Hash[String, Component]
+
+        # The parameters, keyed by name.
+        attr_reader params: Hash[Symbol, Param]
+
+        # The path of the page template.
+        attr_reader template: String
+
+        # The path of the licence notice, or +nil+.
+        attr_reader notice: String?
+
+        # The controls block, or +nil+.
+        attr_reader controls: controls?
+
+        def self.new: (name: String, label: String, license: String?, source: :download | :upload, versions: Hash[String, Version],
+                       files: Array[String], components: Hash[String, Component], params: Hash[Symbol, Param], template: String,
+                       notice: String?, controls: controls?) -> instance
+
+        # Returns +true+ when the files are downloaded from a pinned source.
+        def download?: () -> bool
+
+        # Returns +true+ when a build uploads the files.
+        def upload?: () -> bool
+
+        # Returns the page template as a String.
+        def template_source: () -> String
+
+        # Returns the base files of the version +version+: every checksum entry
+        # that is not a component's file. For an uploaded runtime, the declared
+        # file list.
+        def base_files: (?_ToS? version) -> Array[String]
+
+        # Returns the parameter values for the page: each Param's default,
+        # overridden by +layers+ (Hashes, later ones win; only known parameters
+        # are taken), as a Hash with String keys. A Hash value is merged one
+        # level deep, so a release can add one option to a binding's options.
+        #
+        # A layer is a binding's parameters or a release's metadata (JSON, any
+        # shape or +nil+), and the values are the parameters'.
+        def resolve_params: (*untyped layers) -> Hash[String, untyped]
+
+        # Returns the WarpEngine::Platform::Runtime::Controls rows the runtime generates
+        # from +params+ (resolved parameters, see #resolve_params); empty when it
+        # generates none.
+        def controls_for: (Hash[String, untyped] params) -> Array[Controls::row]
+
+        # Returns the errors of the binding parameters +params+ (a Hash), as an
+        # Array of messages; empty when they fit.
+        def param_errors: (Hash[String | Symbol, untyped] params) -> Array[String]
+      end
+
+      # The runtime DSL. WarpEngine::Platform::Runtime.define (the builtin runtimes) and
+      # WarpEngine::Configuration#register_runtime (a host's own) evaluate their
+      # block with it:
+      #
+      #   label "EmulatorJS"
+      #   license "GPL-3.0-only"
+      #   version "4.2.3", source: "https://cdn.emulatorjs.org/4.2.3/data/"
+      #   component :core, "cores/%{key}-*wasm.data", "cores/reports/%{key}.json"
+      #   param :core, required: true, component: :core
+      #   template "emulatorjs.html"
+      #
+      # A downloaded runtime takes its file list from the checksum file of each
+      # version: <tt>app/modules/platform/lib/runtime/checksums/<name>-<version>.sha256</tt>
+      # for a builtin one (the format of +sha256sum+), or the +checksums+ path a
+      # host gives.
+      class Builder
+        @name: String
+
+        @label: String
+
+        @source: :download | :upload
+
+        @versions: Hash[String, Version]
+
+        @files: Array[String]
+
+        @components: Hash[String, Component]
+
+        @params: Hash[Symbol, Param]
+
+        @template: String
+
+        @controls: Definition::controls?
+
+        @notice: String?
+
+        @license: String?
+
+        # The directory of the builtin page templates.
+        TEMPLATES: String
+
+        # The directory of the builtin checksum files.
+        CHECKSUMS: String
+
+        # The directory of the builtin licence notices.
+        NOTICES: String
+
+        # [name] the runtime name; must match WarpEngine::Platform::Runtime::FORMAT.
+        # Raises ArgumentError when it does not.
+        def initialize: (String | Symbol name) -> void
+
+        # Sets the human-readable name (default: the titleized name).
+        def label: (_ToS value) -> String
+
+        # Sets the licence of the files (an SPDX id).
+        def license: (_ToS value) -> String
+
+        # Declares that a build uploads the files (<tt>source :upload</tt>);
+        # the default is +:download+.
+        def source: (Symbol value) -> (:download | :upload)
+
+        # Adds the version +version+ of a downloaded runtime, fetched from the
+        # URL prefix +source+. +checksums+ is the path of its checksum file
+        # (default: the builtin one). Raises ArgumentError when the file is
+        # missing or empty.
+        def version: (_ToS version, source: _ToS, ?checksums: String | Pathname | nil) -> Version
+
+        # Sets the files every version of an uploaded runtime holds.
+        def files: (*_ToS | Array[_ToS] names) -> Array[String]
+
+        # Adds the component kind +kind+ whose files match the +patterns+
+        # (globs with <tt>%{key}</tt>).
+        def component: (String | Symbol kind, *_ToS | Array[_ToS] patterns) -> Component
+
+        # Adds the parameter +name+; see Param.
+        def param: (String | Symbol name, ?type: Symbol, ?required: bool, ?component: String | Symbol | nil, ?default: untyped) -> Param
+
+        # Sets the licence notice installed beside the files: a builtin notice
+        # name or a path (default: the builtin <tt><name>.txt</tt> when there is one).
+        def notice: (String | Pathname value) -> String
+
+        # Sets the block that generates the controls help from the resolved
+        # parameters (a Hash with String keys); it returns rows for
+        # WarpEngine::Platform::Runtime::Controls.normalize.
+        #
+        #   controls { |params| [ { "keys" => [params["fire"]], "action" => "Fire" } ] }
+        def controls: () { (Hash[String, untyped] params) -> Controls::input } -> Definition::controls
+
+        # Sets the page template: a builtin template name or a path.
+        def template: (String | Pathname value) -> String
+
+        # Returns the Definition. Raises ArgumentError when the template is
+        # missing or a downloaded runtime has no version.
+        def build: () -> Definition
+
+        # Returns the checksum file +path+ (lines of <tt>digest  file</tt>) as a
+        # Hash of file to digest; an empty Hash when the file is missing.
+        def self.read_checksums: (String | Pathname path) -> Hash[String, String]
+      end
+    end
+  end
+end

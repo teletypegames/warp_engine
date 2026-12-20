@@ -23,14 +23,14 @@ module WarpEngine
 
       # Returns the WarpEngine::Feeds::Delivery +id+. Raises
       # ActiveRecord::RecordNotFound when the log has no such line.
-      def find(id) = delivery(scope.find(id))
+      def find(id) = delivery(scope.find(id)) # steep:ignore UnresolvedOverloading
 
       # Sends the delivery +id+ again through the feed (Pushing#redeliver)
       # and returns it as a WarpEngine::Feeds::Delivery. Raises
       # ActiveRecord::RecordNotFound for an unknown line and
       # WarpEngine::ConfigurationError when the feed cannot send it again.
       def retry(id)
-        record = scope.find(id)
+        record = scope.find(id) # steep:ignore UnresolvedOverloading
         feed.redeliver(record)
         delivery(record.reload)
       end

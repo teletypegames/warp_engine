@@ -29,12 +29,13 @@ module WarpEngine
         # is redirected to the public page. 404 for an unknown, disabled or no
         # longer visible actor.
         def show
-          return head(:not_found) if served_actor.nil?
+          actor = served_actor
+          return head(:not_found) if actor.nil?
 
-          page = Documents.page_of(served_actor)
+          page = Documents.page_of(actor)
           return redirect_to(page, allow_other_host: true) if wants_html? && page.present?
 
-          render_document(Documents.actor(served_actor))
+          render_document(Documents.actor(actor))
         end
       end
     end

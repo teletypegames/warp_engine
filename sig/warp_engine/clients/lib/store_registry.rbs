@@ -1,0 +1,115 @@
+module WarpEngine
+  module Clients
+    # The store registry: the stores a graphical client (the WarpEngine Desktop)
+    # offers to install on its first run, served at <tt>GET /api/stores</tt> as
+    # name and catalog address pairs. A record says what a store is and nothing
+    # about how it works; how a store behaves is fixed in each installed client.
+    #
+    # The registry is set with <tt>store_registry</tt> in the configuration:
+    #
+    # [+:own+ (default)]  this catalog alone, under <tt>store_name</tt> or the host name of its address
+    # [an Array]          a fixed list: Hashes with +name+ and +catalog_url+, and +:own+ for this catalog
+    # [+:none+]           no registry; <tt>GET /api/stores</tt> answers 404
+    # [any other object]  a host adapter answering <tt>stores(catalog_url:)</tt> with Entry objects or
+    #                     Hashes with +name+ and +catalog_url+ (e.g. read from the host's own table)
+    #
+    #   WarpEngine.configure do
+    #     store_name "My Studio"
+    #     store_registry [ :own, { name: "Friends' Games", catalog_url: "https://friends.example" } ]
+    #   end
+    module StoreRegistry
+      # The +catalog_url+ an Entry must have: an absolute http or https address.
+      URL: Regexp
+
+      # One registry record: the display +name+ of a store and the +catalog_url+
+      # of the WarpEngine catalog it serves.
+      class Entry < ::Data
+        # The display name of the store.
+        attr_reader name: String
+
+        # The address of the WarpEngine catalog it serves.
+        attr_reader catalog_url: String
+
+        # Creates a record from +name+ and +catalog_url+.
+        def self.new: (name: String, catalog_url: String) -> instance
+                    | (String name, String catalog_url) -> instance
+
+        # The member names.
+        def self.members: () -> Array[Symbol]
+
+        # Creates a record from +name+ and +catalog_url+.
+        def initialize: (name: String, catalog_url: String) -> void
+
+        # Returns the record as the API serves it: <tt>{ name:, catalogUrl: }</tt>.
+        def as_json: (*untyped) -> { name: String, catalogUrl: String }
+      end
+
+      # A record a registry answers: an Entry, or a Hash with +name+ and
+      # +catalog_url+ (or +catalogUrl+), its values whatever the host stored.
+      type record = Entry | Hash[Symbol | String, untyped]
+
+      # The registry a host sets with +store_registry+ as an object.
+      interface _Registry
+        # Returns the records of the stores, given this catalog's own address.
+        def stores: (catalog_url: String) -> Array[record]
+      end
+
+      # The default registry: this catalog and nothing else.
+      class Own
+        # Returns the one Entry of the catalog at +catalog_url+
+        # (StoreRegistry.own_entry).
+        def stores: (catalog_url: String) -> Array[record]
+      end
+
+      # A registry written into the configuration as a list.
+      class Fixed
+        @entries: Array[record | :own | "own"]
+
+        # The configured list: Hashes with +name+ and +catalog_url+, and +:own+.
+        attr_reader entries: Array[record | :own | "own"]
+
+        # Creates the registry from the configured +entries+.
+        def initialize: (Array[record | :own | "own"] entries) -> void
+
+        # Returns the entries in their configured order, +:own+ replaced by this
+        # catalog's Entry (StoreRegistry.own_entry for +catalog_url+).
+        def stores: (catalog_url: String) -> Array[record]
+      end
+
+      self.@own_registry: Own?
+
+      # Returns the configured registry object, or +nil+ when the registry is
+      # off (+:none+, +false+). +nil+ and +:own+ give the shared Own instance,
+      # an Array a Fixed registry.
+      def self.current: () -> (Object & _Registry)?
+
+      # Returns +true+ unless the registry is off.
+      def self.enabled?: () -> bool
+
+      # Returns the registry of the catalog at +catalog_url+ (this deployment's
+      # own address) as Entry objects; records without a name or an http(s)
+      # catalog address are left out. Returns an empty Array when the registry
+      # is off.
+      def self.stores: (catalog_url: String) -> Array[Entry]
+
+      # Returns the Entry of this catalog at +catalog_url+: named by
+      # <tt>store_name</tt>, or by the host name of +catalog_url+ when that is
+      # not set.
+      def self.own_entry: (String catalog_url) -> Entry
+
+      # Returns the memoized Own instance.
+      def self.own_registry: () -> Own
+
+      # Drops the memoized Own instance.
+      def self.reset!: () -> nil
+
+      private
+
+      # Returns +record+ as a valid Entry, or +nil+. A host's record may be any
+      # object, hence untyped.
+      def self.entry: (untyped record) -> Entry?
+
+      def self.valid?: (_ToS? name, _ToS? url) -> bool
+    end
+  end
+end

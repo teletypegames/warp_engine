@@ -162,7 +162,8 @@ module WarpEngine
       # Returns the targets it sends (TARGETS): the +targets+ setting, else
       # all of them; +web+ is always among them.
       def targets
-        named = Array(options[:targets]).map(&:to_s)
+        listed = Array(options[:targets]) #: Array[untyped]
+        named = listed.map(&:to_s)
         named.empty? ? TARGETS.keys : ([ "web" ] | named)
       end
 
@@ -181,7 +182,8 @@ module WarpEngine
         check_platforms!(platforms)
         bad = ready_platforms.values - BUNDLES
         raise ConfigurationError, "#{key}: a ready platform is sent as #{BUNDLES.join(' or ')}, not #{bad.first}" if bad.any?
-        unknown_target = Array(options[:targets]).map(&:to_s) - TARGETS.keys
+        listed = Array(options[:targets]) #: Array[untyped]
+        unknown_target = listed.map(&:to_s) - TARGETS.keys
         raise ConfigurationError, "#{key}: unknown target #{unknown_target.first}; the targets are #{TARGETS.keys.join(', ')}" if unknown_target.any?
         raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if enabled? && !Catalog::Storefronts.exists?(storefront)
         size = options[:picture_min_size]
@@ -249,7 +251,7 @@ module WarpEngine
 
       def publish_refusal(event)
         software = event.software
-        release = event.release
+        release = event.release #: Catalog::Release
         selection = tag_rule&.reason(software)
         return "#{software.name} is not selected by #{key}: #{selection}" if selection
         return "#{software.platform} is not a ready platform of #{key}" if bundle_of(software).nil?

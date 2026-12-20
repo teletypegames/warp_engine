@@ -1,0 +1,43 @@
+module WarpEngine
+  module Feeds
+    # The engine's own feed: the WarpEngine Catalog Protocol, the JSON
+    # catalog API under <tt>/api</tt> with the files under <tt>/file</tt> and
+    # <tt>/api/download</tt>. It is always on and takes no configuration. It is
+    # the one feed without a WarpEngine::Catalog::Selection: its controllers
+    # (WarpEngine::Catalog::SoftwareController and the rest) decide visibility per
+    # caller through the access policy, so it alone knows a subject, a sign-in
+    # and a gated title.
+    #
+    # Endpoints (drawn by Wecp.draw_routes):
+    #
+    # [<tt>GET /api/service</tt>]                 the service descriptor
+    # [<tt>POST /api/auth/device</tt>, <tt>POST /api/auth/device/token</tt>, <tt>DELETE /api/auth/token</tt>]
+    #                                             the device sign-in
+    # [<tt>GET /api/software</tt>]                the catalog, with +highlighted+, +facets+ and +vocabulary+ beside it
+    # [<tt>GET /api/stores</tt>]                  the store registry (WarpEngine::Clients::StoreRegistry)
+    # [<tt>GET /api/remote_releases</tt>]       the releases of the engines this one follows (WarpEngine::Feeds::ActivityPub)
+    # [<tt>GET /api/download?path=</tt>]          a file, counted
+    # [<tt>GET /file/*path</tt>]                  a file or a web build
+    # [<tt>GET /play/:name/:version(/:binding)</tt>] the web player page of a release in a runtime
+    class Wecp < Base
+      include Dynamic
+
+      # Returns +wecp+.
+      def self.type_name: () -> String
+
+      # Draws the catalog API into the engine's routes (+mapper+). The
+      # routes take no constraint: the feed is always on.
+      def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+      # Creates the feed under the key +wecp+; it has no options.
+      def initialize: (?String | Symbol key, ?Hash[untyped, untyped] options) -> void
+
+      # Returns the API shape version (WarpEngine::API_VERSION), the
+      # +version+ of the descriptor.
+      def contract_version: () -> Integer
+
+      # Returns no lines: the catalog API lists every visible title.
+      def report: () -> Array[String]
+    end
+  end
+end

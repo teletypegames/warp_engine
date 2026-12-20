@@ -1,0 +1,29 @@
+module WarpEngine
+  module Ci
+    module Woodpecker
+      # Turns Ci::Step objects into a Woodpecker pipeline document, and a legacy
+      # Woodpecker template back into steps.
+      class Renderer
+        # The events a generated pipeline starts on: every one but +release+.
+        EVENTS: Array[String]
+
+        # The +when+ event of each Step#on value.
+        ON: Hash[Symbol, String | Array[String]]
+
+        # Returns the pipeline Hash of +steps+, with the document-level +extras+
+        # of a legacy template; the pipeline starts on EVENTS unless +extras+
+        # filter it already.
+        def render: (Array[Step] steps, ?Hash[String, untyped] extras) -> Hash[String, untyped]
+
+        # Returns <tt>[steps, extras]</tt> of a legacy template +document+: its
+        # steps as Ci::Step objects keeping their other keys raw, and its other
+        # top-level keys.
+        def parse: (Hash[String, untyped] document) -> Ci::PipelineConfig::body
+
+        private
+
+        def render_step: (Step step) -> Hash[String, untyped]
+      end
+    end
+  end
+end

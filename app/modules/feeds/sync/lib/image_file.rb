@@ -6,7 +6,7 @@ module WarpEngine
       # One image of a software's gallery as sync sends it: where its file is
       # (+path+), its +filename+ and +content_type+, its +sha256+ (the other side
       # keeps what it has by this) and whether it is the +default+ one.
-      ImageFile = ::Data.define(:path, :filename, :content_type, :sha256, :default) do
+      class ImageFile < ::Data.define(:path, :filename, :content_type, :sha256, :default)
         # Returns the images of +software+ in gallery order that have a file
         # here (WarpEngine::Catalog::Images.file_path_for); an image adapter that keeps
         # no files yields none.

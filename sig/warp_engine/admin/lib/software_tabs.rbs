@@ -1,0 +1,72 @@
+module WarpEngine
+  module Admin
+    # The tabs of a software's admin page, each on its own member route
+    # (<tt>/admin/softwares/:id/KEY</tt>, Details on the page itself): Details,
+    # Images, Links, Releases, one tab a host's additional resource
+    # (WarpEngine::Feeds::AdditionalResource, e.g. SEO) and Feed metadata when a
+    # feed has something to set per software.
+    #
+    #   WarpEngine::Admin::SoftwareTabs.all(software).map(&:label)
+    #   # => ["Details", "Images (2)", "Links (1)", "Releases (3)", "SEO", "Feed metadata"]
+    module SoftwareTabs
+      # One tab: its +key+ (the member action, +show+ for Details) and +label+.
+      class Tab < ::Data
+        # Builds a tab from its +key+ and +label+, by keyword or position.
+        def self.new: (key: String, label: String) -> instance
+                    | (String key, String label) -> instance
+
+        # Builds a tab from its +key+ and +label+.
+        def initialize: (key: String, label: String) -> void
+
+        # The member action showing the tab (+show+ for Details), or a section's key.
+        attr_reader key: String
+
+        # The tab's label.
+        attr_reader label: String
+      end
+
+      # The keys of the tabs every software page has besides Details.
+      FIXED: Array[String]
+
+      # The key of the Feed metadata tab.
+      FEEDS: String
+
+      # The key of the Directories section of the Feed metadata tab.
+      DIRECTORIES: String
+
+      # Returns the additional resources of the softwares, each with a tab.
+      def self?.additional_resources: () -> Array[Feeds::AdditionalResource]
+
+      # Returns the additional resource whose tab is +key+, or +nil+.
+      def self?.additional_resource: (_ToS key) -> Feeds::AdditionalResource?
+
+      # Returns the keys of the member actions that show a tab: FIXED, the
+      # additional resources' and FEEDS.
+      def self?.member_keys: () -> Array[String]
+
+      # Returns +true+ when +key+ names a tab other than Details.
+      def self?.member?: (_ToS key) -> bool
+
+      # Returns +true+ when the Feed metadata tab has something to show: a feed
+      # with a metadata schema, a publishing feed or a directory.
+      def self?.feeds?: () -> bool
+
+      # Returns the feeds on the Feed metadata tab: the publishing ones and
+      # the ones with a metadata schema, each once.
+      def self?.feeds: () -> Array[Feeds::Base]
+
+      # Returns the directory feeds (WarpEngine::Feeds::Directory) that take
+      # titles of +platform+, or of any platform without one.
+      def self?.directories: (?(String | Symbol)? platform) -> Array[Feeds::Directory]
+
+      # Returns the sections of +software+'s Feed metadata tab as a Tab list,
+      # each on its own address (<tt>/admin/softwares/:id/feeds?feed=KEY</tt>):
+      # Directories when a directory takes the software's platform, then one
+      # a feed (#feeds), named by its key.
+      def self?.feed_sections: (Catalog::Software software) -> Array[Tab]
+
+      # Returns the Tab list of +software+'s page, in order.
+      def self?.all: (Catalog::Software software) -> Array[Tab]
+    end
+  end
+end

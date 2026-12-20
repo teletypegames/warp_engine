@@ -1,0 +1,58 @@
+module WarpEngine
+  module Catalog
+    # What WarpEngine::Catalog::FileService#show decided for a requested path: send a
+    # local file, redirect to storage, show a folder's index page, send the
+    # caller to where a flat-layout path moved, or report it missing.
+    class FileResultDto
+      # What a result says to do.
+      type kind = :file | :redirect | :index | :moved | :not_found
+
+      @type: kind
+
+      @path: String?
+
+      @url: String?
+
+      # +type+ is <tt>:file</tt>, <tt>:redirect</tt>, <tt>:index</tt>,
+      # <tt>:moved</tt> or <tt>:not_found</tt>; +path+ is the local file to send
+      # (for <tt>:file</tt>), or the index page or the new place relative to the
+      # storage (for <tt>:index</tt> and <tt>:moved</tt>); +url+ is
+      # the redirect target (for <tt>:redirect</tt>).
+      attr_reader type: kind
+
+      # +type+ is <tt>:file</tt>, <tt>:redirect</tt>, <tt>:index</tt>,
+      # <tt>:moved</tt> or <tt>:not_found</tt>; +path+ is the local file to send
+      # (for <tt>:file</tt>), or the index page or the new place relative to the
+      # storage (for <tt>:index</tt> and <tt>:moved</tt>); +url+ is
+      # the redirect target (for <tt>:redirect</tt>).
+      attr_reader path: String?
+
+      # +type+ is <tt>:file</tt>, <tt>:redirect</tt>, <tt>:index</tt>,
+      # <tt>:moved</tt> or <tt>:not_found</tt>; +path+ is the local file to send
+      # (for <tt>:file</tt>), or the index page or the new place relative to the
+      # storage (for <tt>:index</tt> and <tt>:moved</tt>); +url+ is
+      # the redirect target (for <tt>:redirect</tt>).
+      attr_reader url: String?
+
+      # Builds a result of +type+ with an optional +path+ or +url+. The class
+      # methods ::file, ::redirect, ::index and ::not_found are the usual way in.
+      def initialize: (type: kind, ?path: String?, ?url: String?) -> void
+
+      # Returns a <tt>:file</tt> result for the local file at +path+.
+      def self.file: (String path) -> FileResultDto
+
+      # Returns a <tt>:redirect</tt> result pointing at +url+.
+      def self.redirect: (String url) -> FileResultDto
+
+      # Returns an <tt>:index</tt> result for the index page +path+ of a folder.
+      def self.index: (String path) -> FileResultDto
+
+      # Returns a <tt>:moved</tt> result for +path+, where a flat-layout path
+      # is now.
+      def self.moved: (String path) -> FileResultDto
+
+      # Returns a <tt>:not_found</tt> result.
+      def self.not_found: () -> FileResultDto
+    end
+  end
+end

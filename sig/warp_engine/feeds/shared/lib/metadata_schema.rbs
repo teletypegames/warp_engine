@@ -1,0 +1,203 @@
+module WarpEngine
+  module Feeds
+    # The metadata a feed type asks for (Base.builtin_metadata_schema): its
+    # fields (Field) and how each is mapped from the catalog
+    # (Mapping). What a field has no mapping for comes from the feed's own
+    # metadata of the software (WarpEngine::Feeds::SoftwareMetadata); an own
+    # value also wins over a mapped one. WarpEngine::Feeds::MetadataComposer
+    # puts the two together and checks the result against the schema.
+    #
+    #   MetadataSchema.build(:indie2go) do
+    #     field :title, required: true, limit: 60
+    #     field :genre, enum: %w[puzzle rpg], required: true
+    #     field :controls, array: %w[keyboard mouse touch gamepad], required: true
+    #     field :genai, type: :boolean
+    #     field :content, required: true do
+    #       field :violence, enum: %w[none mild], default: "none"
+    #     end
+    #     map :title, from: :title
+    #     map :genai, from: "tag:content" do |value|
+    #       %w[ai_generated ai_assisted].include?(value)
+    #     end
+    #     map(:catalog_url) { |context| context.catalog_url }
+    #   end
+    #
+    # The metadata values are JSON (from the admin form, a publish's
+    # metadata or a mapping), so a value is +untyped+ throughout.
+    class MetadataSchema
+      # A metadata object: field name to its value.
+      type data = Hash[String, untyped]
+
+      # What a mapping's block gets: the source's value, or without a
+      # source the MetadataComposer::Context; it returns the field's value.
+      type mapping_block = ^(untyped value) -> untyped
+
+      @key: String
+
+      @fields: Array[Field]
+
+      @mappings: Array[Mapping]
+
+      # The field types.
+      TYPES: Array[String]
+
+      # One field: its +name+, +type+ (one of TYPES), the allowed +values+ of
+      # an +enum+ or +array+, the sub-+fields+ of an +object+, whether it is
+      # +required+, the name of the boolean field beside it that makes it
+      # required when +true+ (+required_if+, or +nil+), its +default+, the
+      # longest text (+limit+) and a +label+.
+      class Field < Data
+        # The field name.
+        attr_reader name: String
+
+        # One of TYPES.
+        attr_reader type: String
+
+        # The allowed values of an +enum+ or +array+, else +nil+.
+        attr_reader values: Array[String]?
+
+        # The sub-fields of an +object+, else +nil+.
+        attr_reader fields: Array[Field]?
+
+        # Whether the field is required.
+        attr_reader required: bool
+
+        # The boolean field that makes it required, or +nil+.
+        attr_reader required_if: String?
+
+        # The default value (JSON), or +nil+.
+        attr_reader default: untyped
+
+        # The longest text, or +nil+.
+        attr_reader limit: Integer?
+
+        # The label, or +nil+.
+        attr_reader label: String?
+
+        def self.new: (name: String, type: String, values: Array[String]?, fields: Array[Field]?, required: bool,
+                       required_if: String?, default: untyped, limit: Integer?, label: String?) -> instance
+                    | (String name, String type, Array[String]? values, Array[Field]? fields, bool required,
+                       String? required_if, untyped default, Integer? limit, String? label) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns the field as the Admin API describes it.
+        def to_payload: () -> Hash[Symbol, untyped]
+      end
+
+      # One mapping: the field +name+, its +source+ (a Software attribute as a
+      # Symbol, <tt>"tag:KEY"</tt>, or +nil+) and a +block+ that turns the
+      # source's value (or, without a source, the MetadataComposer::Context)
+      # into the field's value.
+      class Mapping < Data
+        # The field name.
+        attr_reader name: String
+
+        # A Software attribute as a Symbol, <tt>"tag:KEY"</tt>, or +nil+.
+        attr_reader source: (Symbol | String)?
+
+        # Turns the source's value (or the context) into the field's value, or +nil+.
+        attr_reader block: mapping_block?
+
+        def self.new: (name: String, source: (Symbol | String)?, block: mapping_block?) -> instance
+                    | (String name, (Symbol | String)? source, mapping_block? block) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+
+      # The block of #field for an +object+ and of the schema: collects fields.
+      class FieldBuilder
+        @owner: String
+
+        @fields: Array[Field]
+
+        # The fields declared so far, a list of Field.
+        attr_reader fields: Array[Field]
+
+        # Creates an empty builder; +owner+ names it in messages.
+        def initialize: (String owner) -> void
+
+        # Declares the field +name+. The type is +type+, else +enum+ when
+        # +enum+ is given, +array+ when +array+ is, +object+ with a block,
+        # +string+ otherwise. +required_if+ names a boolean field beside it:
+        # the field is required when that one is +true+. Raises ArgumentError
+        # for a repeated or malformed name or an unknown type. +default+ is
+        # any JSON value.
+        def field: (String | Symbol name, ?type: (String | Symbol)?, ?enum: Array[_ToS]?, ?array: Array[_ToS]?, ?required: bool,
+                    ?required_if: _ToS?, ?default: untyped, ?limit: Integer?, ?label: _ToS?) ?{ (FieldBuilder builder) [self: FieldBuilder] -> void } -> Array[Field]
+      end
+
+      # The block of the schema: fields (FieldBuilder) and mappings.
+      class Builder < FieldBuilder
+        @mappings: Array[Mapping]
+
+        # The mappings declared so far, a list of Mapping.
+        attr_reader mappings: Array[Mapping]
+
+        # Creates an empty builder for the schema +key+.
+        def initialize: (String key) -> void
+
+        # Maps the field +name+ from +from+ (a Software attribute as a Symbol,
+        # or <tt>"tag:KEY"</tt>), turned by +block+ when given; without +from+
+        # the block gets the MetadataComposer::Context. Raises ArgumentError
+        # without either.
+        def map: (_ToS name, ?from: (Symbol | String)?) ?{ (untyped value) -> untyped } -> Array[Mapping]
+      end
+
+      # Returns the schema +key+ built from +block+ (Builder).
+      def self.build: (_ToS key) ?{ (Builder builder) [self: Builder] -> void } -> MetadataSchema
+
+      # The schema key, its fields (Field) and mappings (Mapping).
+      attr_reader key: String
+
+      # The schema key, its fields (Field) and mappings (Mapping).
+      attr_reader fields: Array[Field]
+
+      # The schema key, its fields (Field) and mappings (Mapping).
+      attr_reader mappings: Array[Mapping]
+
+      # [key]      the schema key
+      # [fields]   the Field list
+      # [mappings] the Mapping list
+      def initialize: (String key, Array[Field] fields, Array[Mapping] mappings) -> void
+
+      # Returns the Field +name+, or +nil+.
+      def field: (_ToS name) -> Field?
+
+      # Returns the names of the fields that have a mapping.
+      def mapped_names: () -> Array[String]
+
+      # Returns the names of the fields the feed's own metadata must hold:
+      # the fields without a mapping.
+      def own_names: () -> Array[String]
+
+      # Returns the problems of +data+ (a Hash with String keys) against the
+      # fields, as sentences: a missing required field (or one its
+      # +required_if+ field makes required), a value out of its list, a text
+      # too long, a wrong type. Empty when it fits.
+      def problems: (data | _ToH[String, untyped] data, ?Array[Field] fields, ?String prefix) -> Array[String]
+
+      # Returns +data+ with every field read from form input: Strings to
+      # booleans and integers, blanks dropped, arrays without blanks, objects
+      # recursively. Keys the schema does not have are dropped. +data+ is
+      # form input or JSON, anything answering +to_h+.
+      def coerce: (untyped data, ?Array[Field] fields) -> data
+
+      # Returns the defaults of the fields as a Hash (objects recursively).
+      def defaults: (?Array[Field] fields) -> data
+
+      # Returns the schema as the Admin API describes it.
+      def to_payload: () -> Hash[Symbol, untyped]
+
+      private
+
+      def field_problems: (Field field, untyped value, String path, boolish required) -> Array[String]
+
+      def array_problems: (Field field, untyped value, String path) -> Array[String]
+
+      def blank?: (untyped value) -> bool
+
+      def coerce_value: (Field field, untyped value) -> untyped
+    end
+  end
+end

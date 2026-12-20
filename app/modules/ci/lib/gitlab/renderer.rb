@@ -10,7 +10,9 @@ module WarpEngine
         # Returns the document Hash of +steps+: the +stages+ in step order, one
         # job a step, then the top-level +extras+ of a legacy template.
         def render(steps, extras = {})
-          jobs = steps.to_h { |step| [ step.name, render_job(step) ] }
+          jobs = steps.to_h do |step|
+            [ step.name, render_job(step) ] #: [String, Hash[String, untyped]]
+          end
           { "stages" => jobs.values.map { |job| job["stage"] }.uniq }.merge(jobs).merge(extras.except("stages"))
         end
 
@@ -28,7 +30,7 @@ module WarpEngine
         private
 
         def render_job(step)
-          job = { "stage" => step.raw["stage"] || step.name, "image" => step.image }
+          job = { "stage" => step.raw["stage"] || step.name, "image" => step.image } #: Hash[String, untyped]
           variables = step.environment.merge(step.secrets.transform_values { |secret| "$#{secret}" })
           job["variables"] = variables if variables.any?
           job["script"] = step.commands

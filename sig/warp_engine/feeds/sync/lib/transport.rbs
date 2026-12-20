@@ -1,0 +1,172 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # How a WarpEngine::Feeds::Sync::Package gets to a WarpEngine::Feeds::Sync::Peer: the base
+      # of the transports (WarpEngine::Feeds::Sync::Transports). The engine ships
+      # +http+ (WarpEngine::Feeds::Sync::Transports::Http, another WarpEngine's
+      # <tt>/build</tt> endpoints) and +rsync+ (WarpEngine::Feeds::Sync::Transports::Rsync,
+      # a file mirror over SSH); a host registers its own with
+      # <tt>register_sync_transport</tt>.
+      #
+      # A transport class names itself (+key+, +label+), describes its settings
+      # (+options+: the admin draws the peer form from them) and says whether
+      # the other side is a catalog that publishes (+publishes?+). An instance
+      # works for one peer: #check, #existing, #deliver and, when it carries
+      # images (+images?+), #deliver_images.
+      #
+      # This is the base a host's transport (registered with
+      # +register_sync_transport+) subclasses: a public contract.
+      class Transport
+        # The other side did not answer (refused, timed out, broken TLS): the
+        # push is tried again.
+        class Unreachable < Error
+        end
+
+        # The types an Option's field is drawn as.
+        type option_type = :string | :text | :boolean
+
+        # One setting of a transport: its +name+ (the key in the peer's
+        # +transport_options+), a +label+, its +type+ (+:string+, +:text+ for
+        # several lines, +:boolean+), whether it is +required+ for an outbound peer, whether it
+        # is the +secret+ (stored encrypted in the peer's +secret+) and a +hint+.
+        # The peer form draws it.
+        class Option < Data
+          # The key in the peer's +transport_options+.
+          attr_reader name: String | Symbol
+
+          # The field's label.
+          attr_reader label: String
+
+          # How the field is drawn.
+          attr_reader type: option_type
+
+          # Whether an outbound peer must set it.
+          attr_reader required: bool
+
+          # Whether it is the peer's encrypted +secret+.
+          attr_reader secret: bool
+
+          # A hint under the field, or +nil+.
+          attr_reader hint: String?
+
+          def self.new: (name: String | Symbol, label: String, type: option_type, required: bool, secret: bool, hint: String?) -> instance
+                      | (String | Symbol name, String label, option_type type, bool required, bool secret, String? hint) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          def initialize: (name: String | Symbol, label: String, type: option_type, required: bool,
+                           secret: bool, hint: String?) -> void
+        end
+
+        # What #check found: whether the other side takes us (+ok+), a +status+
+        # code (HTTP or exit status, or +nil+), its WarpEngine +version+ when it
+        # tells (or +nil+) and a +message+ for a person.
+        class CheckResult < Data
+          # Whether the other side takes us.
+          attr_reader ok: bool
+
+          # The HTTP or exit status, or +nil+.
+          attr_reader status: Integer?
+
+          # The other side's WarpEngine version, or +nil+.
+          attr_reader version: String?
+
+          # A message for a person, or +nil+.
+          attr_reader message: String?
+
+          def self.new: (ok: bool, status: Integer?, version: String?, message: String?) -> instance
+                      | (bool ok, Integer? status, String? version, String? message) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          def initialize: (ok: bool, status: Integer?, version: String?, message: String?) -> void
+        end
+
+        # What #deliver did: +status+ (+succeeded+, +skipped+ or +failed+, as a
+        # WarpEngine::Feeds::Sync::Event), the other side's +code+ (or +nil+) and a
+        # +message+ (+nil+ when it went through).
+        class Delivery < Data
+          # +succeeded+, +skipped+ or +failed+.
+          attr_reader status: String
+
+          # The other side's code, or +nil+.
+          attr_reader code: Integer | String | nil
+
+          # Why it did not go through, or +nil+.
+          attr_reader message: String?
+
+          def self.new: (status: String, code: Integer | String | nil, message: String?) -> instance
+                      | (String status, Integer | String | nil code, String? message) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          def initialize: (status: String, code: Integer | String | nil, message: String?) -> void
+        end
+
+        # Returns the transport's key, the value of a peer's +transport+.
+        def self.key: () -> String
+
+        # Returns the human name, by default the titleized key.
+        def self.label: () -> String
+
+        # Returns the Option list, by default none.
+        def self.options: () -> Array[Option]
+
+        # Returns +true+ when the other side is a catalog that publishes the
+        # release (a WarpEngine), +false+ for a file mirror.
+        def self.publishes?: () -> bool
+
+        # Returns +true+ when the transport sends a software's images too
+        # (#deliver_images), by default +false+.
+        def self.images?: () -> bool
+
+        # Returns the error messages of +peer+'s options for this transport:
+        # a required option missing on an outbound peer.
+        def self.errors_for: (Peer peer) -> Array[String]
+
+        # The WarpEngine::Feeds::Sync::Peer this instance works for.
+        attr_reader peer: Peer
+
+        # [peer] the WarpEngine::Feeds::Sync::Peer
+        def initialize: (Peer peer) -> void
+
+        # Checks that the other side answers and takes our credentials, without
+        # changing anything there. Returns a CheckResult.
+        def check: () -> CheckResult
+
+        # Returns the asset kinds the other side has of +package+'s version, or
+        # +nil+ when it cannot tell (then nothing is skipped as existing).
+        def existing: (Package package) -> Array[String]?
+
+        # Sends +package+, yielding each step's name (<tt>upload:<file></tt>,
+        # +publish+) before it runs. Returns a Delivery. Raises Unreachable when
+        # the other side does not answer.
+        def deliver: (Package package) ?{ (String step) -> void } -> Delivery
+
+        # Makes the gallery of the software +name+ on the other side what
+        # +images+ (WarpEngine::Feeds::Sync::ImageFile values, in order) say: sends
+        # the ones it lacks, orders them, and drops the ones it got by sync
+        # before and +images+ no longer has. Yields each step's name like
+        # #deliver. Returns a Delivery, or +nil+ when the transport carries no
+        # images (the default). Raises Unreachable.
+        def deliver_images: (String name, Array[ImageFile] images) ?{ (String step) -> void } -> Delivery?
+
+        # Removes from the other side what this engine pushed there of the
+        # software +name+: the release +version+, or every such release and
+        # the software itself when +version+ is +nil+. Returns a Delivery, or
+        # +nil+ when the transport carries no removals (the default). Raises
+        # Unreachable.
+        def deliver_removal: (String name, String? version) -> Delivery?
+
+        private
+
+        # The peer's option +name+: a value of its +transport_options+ JSON,
+        # whatever the admin stored there.
+        def option: (String | Symbol name) -> untyped
+
+        # The peer's decrypted secret, or +nil+.
+        def secret: () -> String?
+      end
+    end
+  end
+end

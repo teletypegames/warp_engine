@@ -16,7 +16,7 @@ module WarpEngine
 
         def renderer = Renderer.new
 
-        def scripts_dir = Pathname.new(__dir__).join("scripts")
+        def scripts_dir = Pathname.new(__dir__.to_s).join("scripts")
 
         def branch_expression = "${CI_COMMIT_SOURCE_BRANCH:-${CI_COMMIT_BRANCH:-}}"
 

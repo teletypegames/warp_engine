@@ -11,11 +11,13 @@ module WarpEngine
     extend ActiveSupport::Concern
 
     included do
-      scope :kept, -> { where(deleted_at: nil) }
-      scope :discarded, -> { where.not(deleted_at: nil) }
+      # @type self: singleton(ActiveRecord::Base)
+      scope :kept, -> { where(deleted_at: nil) } # steep:ignore NoMethod
+      scope :discarded, -> { where.not(deleted_at: nil) } # steep:ignore NoMethod
     end
 
-    class_methods do
+    # The class methods SoftDeletable adds to a model.
+    module ClassMethods
       # Returns the soft-deleted record matching +keys+ (its unique key, e.g.
       # <tt>name: "ariadne"</tt>), restored in memory and not yet saved, or a
       # new record with +keys+ when there is none. A kept record with the same
@@ -44,7 +46,8 @@ module WarpEngine
     # <tt>_destroy</tt> entry soft-deletes the record when its parent is
     # saved, instead of destroying it.
     def mark_for_destruction
-      self.deleted_at = Time.current
+      now = Time.current #: ActiveSupport::TimeWithZone
+      self.deleted_at = now
     end
 
     # Returns whether the record is soft-deleted.

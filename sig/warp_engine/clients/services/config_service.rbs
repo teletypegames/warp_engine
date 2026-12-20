@@ -1,0 +1,90 @@
+module WarpEngine
+  module Clients
+    # Serves the store engines of WarpEngine::Clients for this catalog: the
+    # release a machine runs, the store config it installs with, and the
+    # installer that puts both on the machine. What the host set on its
+    # WarpEngine::Clients::Config wins; the rest is worked out from the catalog.
+    #
+    # A store config is the parsed JSON template of the Client, hence a
+    # <tt>Hash[String, untyped]</tt>.
+    class ConfigService
+      # The release a store engine runs: the catalog +software+ name, the
+      # +version+, the +path+ of its archive (relative to the file container,
+      # as served under <tt>/file/</tt>) and its +size+ in bytes (+nil+ when
+      # the storage does not keep the file on this machine).
+      class Target < ::Data
+        # The catalog software name (a nullable column).
+        attr_reader software: String?
+
+        # The release version (a nullable column).
+        attr_reader version: String?
+
+        # The archive's path relative to the file container.
+        attr_reader path: String
+
+        # The archive's size in bytes, or +nil+.
+        attr_reader size: Integer?
+
+        # Creates a target from its members.
+        def self.new: (software: String?, version: String?, path: String, size: Integer?) -> instance
+                    | (String? software, String? version, String path, Integer? size) -> instance
+
+        # The member names.
+        def self.members: () -> Array[Symbol]
+
+        # Creates a target from its members.
+        def initialize: (software: String?, version: String?, path: String, size: Integer?) -> void
+      end
+
+      # The template of the installer #installer renders.
+      INSTALLER: String
+
+      # Returns the Target the machines of +client+ run: the pinned version of
+      # the WarpEngine::Clients::Config, or else the newest stable release of the
+      # store engine's software that has its archive. Raises
+      # ActiveRecord::RecordNotFound when +client+ is not a store engine or
+      # there is no such release.
+      def release: (client: _ToS?) -> Target
+
+      # Returns the store config of +client+ as a Hash: its template with this
+      # catalog's +base_url+, the store's name, id, folders and logo, what it
+      # lists (<tt>catalog.audience</tt> +clients+, and the store's own
+      # <tt>catalog.allow</tt>/<tt>catalog.deny</tt> <tt>tag:value</tt> lists
+      # when the WarpEngine::Clients::Config names any: the engine passes them
+      # to the catalog without reading them; <tt>catalog.statuses</tt>, the
+      # statuses the rule lets through, only while the catalog has a +status+
+      # tag, for engines before WECP api 12),
+      # the platforms the engine has (a platform's +core+, where the template
+      # has one, is the libretro core the platform declares, the one its web
+      # runtime loads too), and <tt>store.api.release</tt> set to
+      # +release_path+ so the engine updates itself. Raises
+      # ActiveRecord::RecordNotFound when +client+ is not a store engine.
+      def config: (client: _ToS?, base_url: _ToS?, release_path: String) -> Hash[String, untyped]
+
+      # Returns the installer of +client+, a shell script: it downloads the
+      # engine archive of the Target from +archive_url+, unpacks it and runs
+      # the engine's own <tt>install.sh</tt> with the store config at
+      # +config_url+. +install_url+ is where the script itself is served, for
+      # its usage line. Raises ActiveRecord::RecordNotFound as #release does.
+      def installer: (client: _ToS?, base_url: _ToS?, install_url: String, config_url: String, archive_url: String) -> String
+
+      private
+
+      def apply_listing: (Hash[String, untyped] catalog, Catalog::TagRule? own) -> void
+
+      def apply_cores: (Hash[String, Hash[String, untyped]] platforms) -> void
+
+      def client_definition: (_ToS? client) -> Client
+
+      def pick_release: (Catalog::Software software, String? pinned) -> Catalog::Release?
+
+      def size_of: (String path) -> Integer?
+
+      def default_name: (String base_url) -> String
+
+      def default_key: (String base_url) -> String
+
+      def apply_logo: (Hash[String, untyped] config, Array[String] urls) -> void
+    end
+  end
+end

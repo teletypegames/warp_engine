@@ -1,0 +1,17 @@
+module WarpEngine
+  module Catalog
+    # Downloads a published file and records the download.
+    class DownloadsController < ApiController
+      # <tt>GET /api/download?path=...</tt>.
+      #
+      # [path] the file path, relative to the file container
+      #
+      # Locates the file through WarpEngine::Catalog::DownloadService, which applies the
+      # access policy and records a WarpEngine::Catalog::Download. Sends the file as an
+      # attachment, or redirects (302) to its storage URL when the storage adapter
+      # is not local. Responds 400 for a blank path, 403 when the access policy
+      # refuses the caller and 404 when there is no such file.
+      def show: () -> void
+    end
+  end
+end

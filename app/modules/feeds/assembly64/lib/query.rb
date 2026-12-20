@@ -19,7 +19,13 @@ module WarpEngine
         attr_reader :conditions
 
         # Parses +text+ (the decoded +query+ parameter) into a Query.
-        def self.parse(text) = new(text.to_s.scan(CONDITION).map { |key, quoted, bare| [ key.downcase, (quoted || bare).strip ] })
+        def self.parse(text)
+          matches = text.to_s.scan(CONDITION) #: Array[[String, String?, String?]]
+          new(matches.map do |key, quoted, bare|
+            value = quoted || bare #: String
+            [ key.downcase, value.strip ]
+          end)
+        end
 
         # [conditions] the <tt>[key, value]</tt> pairs
         def initialize(conditions)

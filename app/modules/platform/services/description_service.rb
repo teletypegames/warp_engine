@@ -87,6 +87,7 @@ module WarpEngine
       #                  +path+, +alternatives+ (other paths that do as well), +folder+, +need+, +why+ and +when+, the marker
       #                  values that ask for it by option name, +null+ for unset)
       def describe(platform)
+        none = {} #: Hash[Symbol, untyped]
         {
           "name" => platform.name,
           "label" => platform.label,
@@ -99,8 +100,8 @@ module WarpEngine
           "libretro" => platform.libretro&.then { |core| { "key" => core.key, "file" => core.file, "name" => core.name } },
           "web" => platform.web_bindings.map { |binding| web_binding(binding) },
           "ci" => ci(platform),
-          "tooling" => WarpEngine.config.platform_toolings.fetch(platform.name, {}).deep_stringify_keys,
-          "graphics" => platform.graphics_profile&.to_h(meta: platform.graphics.meta),
+          "tooling" => WarpEngine.config.platform_toolings.fetch(platform.name, none).deep_stringify_keys,
+          "graphics" => platform.graphics_profile&.to_h(meta: platform.graphics&.meta),
           "files" => platform.files.map(&:to_h)
         }
       end
@@ -175,12 +176,15 @@ module WarpEngine
       end
 
       def options(platform)
+        # @type var common: Array[json]
         common = platform.release_rule ? [] : COMMON_OPTIONS
+        # @type var app: Array[json]
         app = if platform.apps.any?
           [ { "name" => "app", "label" => "Program kind", "group" => "build", "values" => platform.apps, "description" => "The kind of program; #{platform.apps.first} when missing" } ]
         else
           []
         end
+        # @type var disable: Array[json]
         disable = if platform.disableable_kinds.any?
           [ { "name" => Ci::PipelineConfig::DISABLE_OPTION, "label" => "Turned off", "group" => "release",
               "values" => platform.disableable_kinds,
@@ -213,6 +217,7 @@ module WarpEngine
 
       def web_binding(binding)
         runtime = binding.runtime_object
+        # @type var params: Array[json]
         params = runtime ? runtime.definition.params.values.map { |param| { "name" => param.name.to_s, "type" => param.type.to_s } } : []
         { "key" => binding.key, "runtime" => binding.runtime, "label" => runtime&.definition&.label,
           "payload" => binding.payload, "default" => binding.default, "params" => params, "controls" => binding.controls }
@@ -231,12 +236,14 @@ module WarpEngine
         return { "type" => "string", "description" => "This engine has no categories; a publish leaves it out" } if tag.nil?
 
         { "type" => "string", "maxLength" => CATEGORY_LENGTH, "enum" => tag.value_keys,
-          "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] },
+          "x-labels" => labels(tag),
           "description" => "A category key of this engine (see the vocabulary); another one is left out" }
       end
 
       def storefronts_schema
-        properties = Catalog::Storefronts.all.to_h { |storefront| [ storefront.key, { "type" => "string", "format" => "uri", "description" => storefront.label } ] }
+        properties = Catalog::Storefronts.all.to_h do |storefront|
+          [ storefront.key, { "type" => "string", "format" => "uri", "description" => storefront.label } ] #: [String, json]
+        end
         { "type" => "object", "properties" => properties, "additionalProperties" => { "type" => "string" },
           "description" => "Store links: storefront key => the software's page in that store; an undeclared storefront is left out" }
       end
@@ -244,7 +251,7 @@ module WarpEngine
       def tags_schema
         properties = (Catalog::Tags.own + Catalog::Tags.internal).to_h do |tag|
           [ tag.key, { "type" => [ "string", "null" ], "enum" => tag.value_keys + [ nil ], "description" => [ tag.label, tag.description ].compact.join(": "),
-                       "x-labels" => tag.values.to_h { |value| [ value.key, value.label ] } } ]
+                       "x-labels" => labels(tag) } ] #: [String, json]
         end
         { "type" => "object", "properties" => properties, "additionalProperties" => { "type" => [ "string", "null" ] },
           "description" => "Named tags: tag key => value key; null removes the tag, a tag not named keeps its value" }
@@ -253,6 +260,9 @@ module WarpEngine
       def web_schema(platform)
         bindings = platform.web_bindings
         params = bindings.flat_map { |binding| binding.runtime_object&.definition&.params&.values.to_a }.uniq(&:name)
+        param_properties = params.to_h do |param|
+          [ param.name.to_s, param_schema(param) ] #: [String, json]
+        end
         {
           "type" => "object",
           "description" => "How the release plays on the web",
@@ -260,12 +270,18 @@ module WarpEngine
             "enabled" => { "type" => "boolean", "description" => "false turns web play off for the release" },
             "runtime" => { "type" => "string", "enum" => bindings.map(&:key),
                            "description" => "The binding to play in; the platform's default when missing" },
-            "params" => { "type" => "object", "properties" => params.to_h { |param| [ param.name.to_s, param_schema(param) ] },
+            "params" => { "type" => "object", "properties" => param_properties,
                           "additionalProperties" => false },
             "start" => { "type" => "string", "description" => "The program a launcher starts" }
           },
           "additionalProperties" => false
         }
+      end
+
+      def labels(tag)
+        tag.values.to_h do |value|
+          [ value.key, value.label ] #: [String, String]
+        end
       end
 
       def param_schema(param)

@@ -1,0 +1,25 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +ci_repositories+ resource: the CI repositories (WarpEngine::Ci::Repository), syncing
+        # them, listing and triggering their pipeline runs. Answers 503 while CI is not configured.
+        module CiRepositories
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # The answer while CI is not configured.
+          UNAVAILABLE: unavailable_answer
+
+          # Declares the +ci_repositories+ resource on +api+: list, <tt>POST /ci_repositories/sync</tt>,
+          # get, update, <tt>GET /ci_repositories/:id/runs</tt> and <tt>POST /ci_repositories/:id/trigger</tt>
+          # (409 for an inactive CI repository).
+          def self?.define: (Registry::Builder api) -> void
+        end
+      end
+    end
+  end
+end

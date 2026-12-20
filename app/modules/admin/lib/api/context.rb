@@ -56,7 +56,12 @@ module WarpEngine
           page     = [ self[:page].to_i, 1 ].max
           total    = scope.count
           records  = sorted(scope).offset((page - 1) * per_page).limit(per_page).to_a
-          data     = block ? records.map(&block) : serializer.render_as_hash(records)
+          data     = if block
+            records.map(&block)
+          else
+            renderer = serializer #: _Serializer
+            renderer.render_as_hash(records)
+          end
           pages    = (total / per_page.to_f).ceil
 
           ok(data, meta: { page: page, perPage: per_page, total: total, totalPages: pages,

@@ -1,0 +1,78 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Sets a software's gallery from a manifest another engine (or the CI)
+      # sends through <tt>POST /build/images</tt>: the images are named by their
+      # SHA-256, so what the gallery has is kept and only reordered, and the
+      # files it lacks come one by one through <tt>POST /build/images/upload</tt>
+      # (#add). See WarpEngine::Feeds::Sync::Transports::Http#deliver_images.
+      class ImagesService
+        # The manifest is not an Array of entries with a 64 hex digit sha256.
+        class InvalidManifest < Error
+        end
+
+        # The uploaded file's digest is not the one it was sent with.
+        class DigestMismatch < Error
+        end
+
+        # One manifest entry: the image's +sha256+, +filename+, +content_type+
+        # and whether it is the +default+ one.
+        class Entry < Data
+          # The image's SHA-256 hex digest, down-cased.
+          attr_reader sha256: String
+
+          # Its file name.
+          attr_reader filename: String
+
+          # Its MIME type.
+          attr_reader content_type: String
+
+          # Whether it is the default image.
+          attr_reader default: bool
+
+          def self.new: (sha256: String, filename: String, content_type: String, default: bool) -> instance
+                      | (String sha256, String filename, String content_type, bool default) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        # What #apply did: whether the gallery now follows the manifest
+        # (+applied+), else the digests of the images to upload first (+missing+).
+        class Outcome < Data
+          # Whether the gallery now follows the manifest.
+          attr_reader applied: bool
+
+          # The digests of the images to upload first.
+          attr_reader missing: Array[String]
+
+          def self.new: (applied: bool, missing: Array[String]) -> instance
+                      | (bool applied, Array[String] missing) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        # The pattern of a SHA-256 hex digest.
+        SHA256: Regexp
+
+        # Returns the Entry list of +raw+ (an Array of Hashes with +sha256+,
+        # +filename+, +contentType+, +default+; string or symbol keys). Raises
+        # InvalidManifest. +raw+ is the JSON a request sent, so anything.
+        def self.entries: (untyped raw) -> Array[Entry]
+
+        # Makes the gallery of +software+ follow +entries+ (Entry values, in
+        # order): when it has every image by digest, sets their positions and the
+        # default, marks them with +origin+ (+sync+ or +local+), and unlinks the
+        # images +entries+ do not name; otherwise changes nothing. Returns an
+        # Outcome naming the digests it lacks.
+        def apply: (Catalog::Software software, Array[Entry] entries, origin: String) -> Outcome
+
+        # Adds the uploaded file +upload+ (an ActionDispatch::Http::UploadedFile)
+        # to the image library and to the end of +software+'s gallery with
+        # +origin+, unless an image with the digest +sha256+ is there already.
+        # Returns the WarpEngine::Catalog::SoftwareImage. Raises DigestMismatch when the
+        # file is not +sha256+, ActiveRecord::RecordInvalid when it does not save.
+        def add: (Catalog::Software software, ActionDispatch::Http::UploadedFile upload, sha256: _ToS? sha256, origin: String) -> Catalog::SoftwareImage
+      end
+    end
+  end
+end

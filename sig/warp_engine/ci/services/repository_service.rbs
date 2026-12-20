@@ -1,0 +1,33 @@
+module WarpEngine
+  module Ci
+    # Triggers and lists the CI runs of a WarpEngine::Ci::Repository through the CI adapter.
+    class RepositoryService
+      @ci: Object & _Adapter
+
+      # [ci] the CI adapter, by default WarpEngine.ci
+      def initialize: (?ci: Object & _Adapter) -> void
+
+      # Returns the active repositories with their softwares, as
+      # <tt>GET /api/ci/repositories</tt> lists them.
+      def active: () -> Repository::ActiveRecord_Relation
+
+      # Returns the kept repository with the id +id+. Raises
+      # ActiveRecord::RecordNotFound when there is none.
+      def find: (Integer id) -> Repository
+
+      # Starts a run of +repository+ on +branch+. Returns what the CI adapter answers.
+      def trigger: (Repository repository, ?branch: String?) -> Run
+
+      # Returns the page +page+ of the runs of +repository+, newest first. The first
+      # page also stores the newest run's status and time on the repository.
+      def runs: (Repository repository, ?page: Integer) -> Array[Run]
+
+      # Returns the run +number+ of +repository+.
+      def run: (Repository repository, Integer | String number) -> Run?
+
+      private
+
+      def refresh_last_run: (Repository repository, Run? run) -> bool?
+    end
+  end
+end

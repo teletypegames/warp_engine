@@ -1,0 +1,36 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +local_providers+ and +local_tasks+ resources of
+        # WarpEngine::Local: the git server and CI a local engine starts beside
+        # itself, and the long tasks that start them or set a software up
+        # on them. Served only while the providers are available (a local
+        # engine with the Docker socket); elsewhere they answer 404.
+        module Local
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # Declares the +local_providers+ and +local_tasks+ resources on +api+.
+          def self?.define: (Registry::Builder api) -> void
+
+          # Declares the provider operations on the resource +r+: list,
+          # enable, disable, remove (with +purge+) and the credentials.
+          def self?.providers: (Resource r) -> Operation
+
+          # The +LocalProvider+ answer of +line+ (a WarpEngine::Local::ProviderService::Line).
+          def self?.provider: (WarpEngine::Local::ProviderService::Line line) -> Hash[Symbol, untyped]
+
+          # The +LocalTask+ answer of +record+.
+          def self?.task: (WarpEngine::Local::Task record) -> Hash[Symbol, untyped]
+
+          # A 202 answer with +record+ (a WarpEngine::Local::Task); a 409 Error while the providers are unavailable.
+          def self?.accepted: (Context ctx, WarpEngine::Local::Task record) -> Result
+        end
+      end
+    end
+  end
+end

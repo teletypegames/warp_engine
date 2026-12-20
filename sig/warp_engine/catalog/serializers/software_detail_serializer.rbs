@@ -1,0 +1,12 @@
+module WarpEngine
+  module Catalog
+    # A software with its releases, as <tt>GET /api/software/highlighted</tt>
+    # returns it: +software+ (SoftwareSerializer), +releases+, +latestRelease+
+    # and +webPlayableRelease+ (ReleaseSerializer), +totalDownloads+ and
+    # +access+. The releases, counts and access come from the render options
+    # +releases+, +latest+, +web_playable+, +download_counts+,
+    # +total_downloads+ and +access+ (WarpEngine::Access::OPEN when absent).
+    class SoftwareDetailSerializer < Blueprinter::Base
+    end
+  end
+end

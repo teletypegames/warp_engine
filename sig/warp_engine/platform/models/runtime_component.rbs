@@ -1,0 +1,9 @@
+module WarpEngine
+  class Platform
+    # One installed component of a WarpEngine::Platform::RuntimeVersion: its +kind+ (a
+    # WarpEngine::Platform::Runtime::Component kind, e.g. +core+) and +key+ (e.g.
+    # +vice_x64sc+). Its files are in the version's +files+.
+    class RuntimeComponent < ApplicationRecord
+    end
+  end
+end

@@ -1,0 +1,10 @@
+module WarpEngine
+  class Access
+    # Admin API view of a WarpEngine::Access::DeviceGrant: id, formatted user code,
+    # client name, state, subject, issued token id, answer and expiry times and
+    # timestamps. Never the device code or the issued token.
+    class DeviceGrantAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

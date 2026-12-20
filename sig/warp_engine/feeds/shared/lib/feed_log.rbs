@@ -1,0 +1,55 @@
+module WarpEngine
+  module Feeds
+    # Writes what a pushing feed does to the Rails log, one JSON object per
+    # line after the feed type's mark (#mark), for a log collector (Loki) and
+    # a dashboard. Every line has +event+, +at+ and +feed+ (the feed key):
+    #
+    # [+call+]     one HTTP call to the other side (WarpEngine::Feeds::Indie2go)
+    # [+delivery+] one finished line of a delivery log: its +status+, the
+    #              HTTP status, the message and what it was about
+    #
+    # No key or secret is ever written.
+    #
+    #   [warp_engine.indie2go] {"event":"call","at":"…","feed":"indie2go","endpoint":"/warp-engine/image","status":422,...}
+    #   [warp_engine.sync] {"event":"delivery","at":"…","feed":"sync","recipient":"games.example","status":"failed",...}
+    module FeedLog
+      # A line of a delivery log as #delivery reads it: a
+      # WarpEngine::Feeds::FeedDelivery or anything with the same readers.
+      interface _DeliveryLine
+        def feed_key: () -> String
+        def id: () -> Integer
+        def event: () -> String?
+        def recipient: () -> String?
+        def subject: () -> String?
+        def software_id: () -> Integer?
+        def status: () -> String
+        def http_status: () -> Integer?
+        def message: () -> String?
+      end
+
+      # The longest piece of the other side's answer it writes, in characters.
+      ANSWER_LENGTH: Integer
+
+      # Returns what the lines of the feed type +type+ start with:
+      # <tt>[warp_engine.TYPE]</tt>. A log query filters on it.
+      def self?.mark: (_ToS type) -> String
+
+      # Writes the line +event+ of the feed type +type+ with +fields+ (a
+      # Hash; +nil+ values are left out) at +info+ level. Returns +nil+.
+      # The field values are whatever the line reports, written as JSON.
+      def self?.write: (_ToS type, String event, Hash[Symbol, untyped] fields) -> nil
+
+      # Writes the +delivery+ line of the delivery-log line +line+ (a
+      # WarpEngine::Feeds::FeedDelivery or anything with the same readers)
+      # of the feed type +type+, with +fields+ besides. Returns +nil+.
+      def self?.delivery: (_ToS type, _DeliveryLine line, **untyped fields) -> nil
+
+      # Returns the key of the feed that exists once (WarpEngine::Feeds::SINGLETONS)
+      # of the type +type+: the one its +feed+ line names, else +type+.
+      def self?.singleton_key: (_ToS type) -> String
+
+      # Returns +text+ cut to ANSWER_LENGTH characters, or +nil+ when blank.
+      def self?.excerpt: (_ToS? text) -> String?
+    end
+  end
+end

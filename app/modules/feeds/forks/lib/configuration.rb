@@ -44,7 +44,7 @@ module WarpEngine
         def validate!
           raise ArgumentError, "forks moderation must be one of #{MODERATIONS.inspect}" unless MODERATIONS.include?(moderation)
 
-          warnings = []
+          warnings = [] #: Array[String]
           if (announce || accept_announcements) && Forks.engine_url.blank?
             warnings << "forks: no engine_url (nor site_url) is set, so forks are neither announced nor verified"
           end

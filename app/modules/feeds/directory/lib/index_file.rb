@@ -28,7 +28,8 @@ module WarpEngine
         # Returns the entries of the current index as
         # <tt>{ file => { version:, size:, crc32: } }</tt>; empty without an index.
         def entries
-          (text || "").each_line.with_object({}) do |line, index|
+          index = {} #: Hash[String, index_entry]
+          (text || "").each_line do |line|
             next if line.start_with?("#")
 
             file, version, size, crc32 = line.chomp.split("|", 5)
@@ -36,6 +37,7 @@ module WarpEngine
 
             index[file] = { version: version, size: size.to_i, crc32: crc32 }
           end
+          index
         end
 
         # Returns the index text of +entries+ (objects answering +line+): the

@@ -1,0 +1,46 @@
+module WarpEngine
+  module Publish
+    # Registers uploaded build artifacts as a release. Needs the update
+    # credential in <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
+    class PublishController < ApiController
+      @inbound: Feeds::Sync::InboundService?
+
+      include Access::UpdateAuthentication
+
+      # The scopes that may publish: the CI's and another engine's.
+      PUBLISH_SCOPES: Array[String]
+
+      # <tt>POST /build/publish</tt>.
+      #
+      # [name]     the software name
+      # [platform] one of WarpEngine::Platform.names
+      # [version]  the version string
+      # [commit]   the commit the CI built, stored on the release (optional)
+      # [app]      the platform variant, stored on the software (optional)
+      # [disable]  the kinds the software turns off, stored on it as its
+      #            WarpEngine::Catalog::Software#disabled_kinds (optional; absent
+      #            leaves them as they are)
+      #
+      # Validates the input (WarpEngine::Publish::PublishInputDto), publishes through
+      # WarpEngine::Publish::PublishService (creating or updating the software, its release
+      # and release assets) and gives an unowned software to the token's owner.
+      # A token with the +sync+ scope (a WarpEngine::Feeds::Sync::Peer) must pass
+      # WarpEngine::Feeds::Sync::InboundService (403 when inbound sync or the peer is
+      # off or the lists refuse, 409 when +protect_local+ keeps a version the
+      # CI published here); it publishes with origin +sync+, so the release is
+      # not pushed on, and the outcome is logged as an inbound
+      # WarpEngine::Feeds::Sync::Event.
+      # Renders <tt>{ "published": true, "name", "platform", "version" }</tt>.
+      # Responds 401 without a valid credential, 400 for invalid input, 403 when
+      # the token does not own the software, 422 with +missing+ kinds when a
+      # required asset was not uploaded, and 409 when a newer version is published.
+      def create: () -> void
+
+      private
+
+      def inbound: () -> Feeds::Sync::InboundService
+
+      def log_inbound: (PublishInputDto input, status: Integer, ?release: Catalog::Release?, ?message: String?) -> void
+    end
+  end
+end

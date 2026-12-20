@@ -17,10 +17,11 @@ module WarpEngine
         # <tt>GET /ap/actors/:id/featured</tt>: renders the +OrderedCollection+
         # of WarpEngine::Feeds::ActivityPub::CatalogService#featured. 404 for an unknown actor.
         def show
-          return head(:not_found) if served_actor.nil?
+          actor = served_actor
+          return head(:not_found) if actor.nil?
 
-          url = "#{served_actor.uri}/featured"
-          render_document(Documents.featured(url, service.featured(served_actor)))
+          url = "#{actor.uri}/featured"
+          render_document(Documents.featured(url, service.featured(actor)))
         end
       end
     end

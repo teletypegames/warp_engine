@@ -104,7 +104,9 @@ module WarpEngine
       def dispatch(event)
         service = WarpEngine::Feeds::Sync::SyncService.new
         case event.kind
-        when :publish then service.dispatch(event.release, source: event.origin)
+        when :publish
+          release = event.release #: Catalog::Release
+          service.dispatch(release, source: event.origin)
         when :images then service.dispatch_images(event.software, origin: event.origin == :sync ? "sync" : "local")
         when :remove_release, :remove_software then service.dispatch_removal(event.record)
         end

@@ -25,7 +25,7 @@ module WarpEngine
       # an error. A bearer application token, when sent, makes the check of
       # software ownership count its owner. Writes nothing.
       def create
-        metadata = params[:metadata].respond_to?(:to_unsafe_h) ? params[:metadata].to_unsafe_h : {}
+        metadata = params[:metadata].respond_to?(:to_unsafe_h) ? params[:metadata].to_unsafe_h : {} #: Hash[untyped, untyped]
         kinds = params.key?(:kinds) ? Array(params[:kinds]) : nil
         problems = CheckService.new.check(platform: params[:platform].to_s, metadata: metadata,
                                                              version: params[:version].presence, kinds: kinds,

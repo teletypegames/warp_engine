@@ -17,6 +17,8 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
   filter :version
 
   controller do
+    # @implements CatalogAdmin::Controller
+
     def scoped_collection
       super.kept
     end
@@ -59,11 +61,11 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
     if WarpEngine::Feeds::Sync.config.events? && resource.sync_events.exists?
       panel "Sync" do
         table_for resource.sync_events.includes(:sync_peer).limit(20) do
-          column("When", &:created_at)
+          column("When") { |event| event.created_at }
           column("Peer") { |event| event.sync_peer ? link_to(event.sync_peer.label, admin_sync_peer_path(event.sync_peer)) : "-" }
-          column("Direction", &:direction)
+          column("Direction") { |event| event.direction }
           column("Status") { |event| status_tag event.status, class: event.succeeded? ? "yes" : (event.failed? ? "no" : nil) }
-          column("Step", &:step)
+          column("Step") { |event| event.step }
           column("Message") { |event| event.message.to_s.truncate(100) }
         end
       end

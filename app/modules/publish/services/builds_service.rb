@@ -7,7 +7,8 @@ module WarpEngine
       # expected +kinds+, +required+ and +optional+ kinds; +allKinds+ lists every
       # WarpEngine::Catalog::ReleaseAsset kind.
       def index
-        platforms = Platform.all.each_with_object({}) do |platform, hash|
+        described = {} #: Hash[String, platform_kinds]
+        platforms = Platform.all.each_with_object(described) do |platform, hash|
           hash[platform.name] = { label: platform.label, kinds: platform.expected_kinds,
                                   required: platform.required_kinds, optional: platform.optional_kinds }
         end
@@ -29,9 +30,11 @@ module WarpEngine
 
         releases = software.releases.includes(:release_assets).order(updated_at: :desc)
 
-        release_data = releases.each_with_object({}) do |release, hash|
+        listed = {} #: Hash[String, release_kinds]
+        release_data = releases.each_with_object(listed) do |release, hash|
           actual = release.release_assets.map(&:kind)
-          hash[release.version] = {
+          version = release.version #: String
+          hash[version] = {
             actual: actual,
             missing: expected - actual - platform.optional_kinds
           }

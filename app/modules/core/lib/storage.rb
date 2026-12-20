@@ -3,20 +3,23 @@ module WarpEngine
   # LocalAdapter (the filesystem under +file_container_path+); a host can set
   # any object answering +file?+, +directory?+ and +locate+ with +storage+.
   module Storage
-    # steep:ignore:start
-
     # Where a stored file is served from: +kind+ is +:file+ (an absolute +path+
     # the engine sends) or +:redirect+ (a +url+ the engine redirects to).
     # Build one with <tt>Location.file(path)</tt> or <tt>Location.redirect(url)</tt>;
     # +file?+ and +redirect?+ tell the two apart.
-    Location = Struct.new(:kind, :path, :url, keyword_init: true) do
+    class Location < Struct.new(:kind, :path, :url, keyword_init: true)
+      # Returns +true+ when the file is sent from #path.
       def file? = kind == :file
+
+      # Returns +true+ when the client is redirected to #url.
       def redirect? = kind == :redirect
 
+      # Returns a Location of the local file at the absolute +path+.
       def self.file(path) = new(kind: :file, path: path)
+
+      # Returns a Location redirecting to +url+.
       def self.redirect(url) = new(kind: :redirect, url: url)
     end
-    # steep:ignore:end
 
     # The default storage adapter: files under +file_container_path+ on the
     # local disk. Paths resolving outside that directory count as missing.

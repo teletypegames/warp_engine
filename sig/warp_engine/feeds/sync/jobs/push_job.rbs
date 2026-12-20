@@ -1,0 +1,20 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Background job that pushes one release to one sync peer through
+      # WarpEngine::Feeds::Sync::PushService. Queued by WarpEngine::Feeds::Sync::SyncService after a
+      # publish or a run; a peer that does not answer is tried again, five times
+      # in all with a growing wait, then the job gives up (the event and the
+      # peer's +last_error+ say why).
+      class PushJob < ApplicationJob
+        # Pushes the kept release +release_id+ to the peer +sync_peer_id+,
+        # logging on the WarpEngine::Feeds::Sync::Event +event_id+ (when the events are
+        # on), through the filter of +criteria+ (a WarpEngine::Feeds::Sync::Criteria as
+        # a Hash, from a run; it also says whether to skip what the peer has)
+        # or the configured one. A release or peer gone in the meantime marks
+        # the event +skipped+.
+        def perform: (Integer release_id, Integer sync_peer_id, ?Integer? event_id, ?Hash[String, untyped]? criteria) -> (PushService::Result | bool | nil)
+      end
+    end
+  end
+end

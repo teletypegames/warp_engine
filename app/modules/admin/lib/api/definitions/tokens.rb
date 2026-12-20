@@ -40,7 +40,8 @@ module WarpEngine
 
               r.create "/application_tokens", summary: "Issue a token; the plain token is in this answer only",
                        body: X.application_token_body, required: %i[name scopes], item: X.application_token do |ctx|
-                scopes = Array(ctx[:scopes]).map(&:to_s).uniq
+                requested = Array(ctx[:scopes]) #: Array[String | Symbol]
+                scopes = requested.map(&:to_s).uniq
                 unrestricted = ctx[:unrestricted] || scopes.include?(Access::ApplicationToken::SYNC_SCOPE) ? true : false
                 expires_at = granted_expiry(ctx)
                 authorize_grant!(ctx.principal, scopes: scopes, unrestricted: unrestricted, expires_at: expires_at)
@@ -60,7 +61,10 @@ module WarpEngine
                        item: X.application_token do |ctx|
                 token = token(ctx.id)
                 token.name = ctx[:name] if ctx.key?(:name)
-                token.scopes = Array(ctx[:scopes]).map(&:to_s).uniq if ctx.key?(:scopes)
+                if ctx.key?(:scopes)
+                  requested = Array(ctx[:scopes]) #: Array[String | Symbol]
+                  token.scopes = requested.map(&:to_s).uniq
+                end
                 token.unrestricted = ctx[:unrestricted] ? true : false if ctx.key?(:unrestricted)
                 token.unrestricted = true if token.sync?
                 token.expires_at = time(ctx[:expiresAt]) if ctx.key?(:expiresAt)
@@ -167,7 +171,8 @@ module WarpEngine
 
           # The answer of an issued +token+: its serialization, the plain token and the CI +sync+ counts.
           def issued_payload(token, sync)
-            Access::ApplicationTokenAdminSerializer.render_as_hash(token).merge(
+            data = Access::ApplicationTokenAdminSerializer.render_as_hash(token) #: Hash[Symbol, untyped]
+            data.merge(
               plainToken: token.plain_token,
               sync:       sync && { synced: Array(sync[:synced]).size, failed: Array(sync[:failed]).size }
             )

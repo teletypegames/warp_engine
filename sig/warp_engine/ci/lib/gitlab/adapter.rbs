@@ -1,0 +1,138 @@
+module WarpEngine
+  module Ci
+    # The GitLab CI provider: Ci::Gitlab::Adapter, its API client, the webhook
+    # secret check and the pipeline renderer with the bundled
+    # <tt>platforms/<platform>/pipeline.yaml.erb</tt> templates.
+    module Gitlab
+      # The CI adapter for GitLab CI. It talks to the GitLab REST API (v4) through a
+      # Ci::Gitlab::Client, accepts config requests carrying the webhook secret
+      # (Ci::Gitlab::SignatureVerifier) and renders pipelines with
+      # Ci::Gitlab::PipelineConfig. A GitLab project counts as a repository and its
+      # CI/CD variables as secrets.
+      class Adapter
+        @url: String?
+
+        @api_token: String?
+
+        @webhook_secret: String?
+
+        @update_server: String?
+
+        @config: PipelineConfig
+
+        @client: Client?
+
+        # The GitLab URL and the catalog URL the generated pipelines upload to (each +nil+ when unset).
+        attr_reader url: String?
+
+        # The GitLab URL and the catalog URL the generated pipelines upload to (each +nil+ when unset).
+        attr_reader update_server: String?
+
+        # Creates the adapter. Blank values count as unset.
+        #
+        # [url]            the GitLab URL (+GITLAB_URL+)
+        # [api_token]      the GitLab API token (+GITLAB_API_TOKEN+)
+        # [webhook_secret] the secret config requests must carry (+GITLAB_WEBHOOK_SECRET+)
+        # [platforms]      the platforms to build, see Ci::PipelineConfig.new
+        # [update_server]  the catalog URL the pipelines upload to
+        def initialize: (?url: String?, ?api_token: String?, ?webhook_secret: String?, ?platforms: Hash[String | Symbol, Hash[Symbol | String, untyped]]?, ?update_server: String?) -> void
+
+        # Returns the display name, <tt>"GitLab"</tt>.
+        def name: () -> String
+
+        # Returns what the admin may see of the configuration, as
+        # <tt>[label, value]</tt> pairs; the token and the secret only as set or not.
+        def settings: () -> Array[[String, String]]
+
+        # Returns +true+ when both the server URL and the API token are set.
+        def configured?: () -> bool
+
+        # Returns the configured platforms (see Ci::PipelineConfig#platforms).
+        def platforms: () -> Hash[String, Ci::PipelineConfig::spec]
+
+        # Returns the release file kinds the pipeline of +platform+ (its variant
+        # +app+) builds, or +nil+ (see Ci::PipelineConfig#built_kinds).
+        def built_kinds: (String | Symbol platform, ?app: String?) -> Array[String]?
+
+        # Asks the GitLab server who the API token belongs to, with short
+        # timeouts (3 s to connect, 5 s to answer), for the SysInfo page.
+        # Returns a Ci::Ping; never raises. Without a URL or an API token it asks
+        # nothing and answers not ok; a URL that is no HTTP address is not ok either.
+        def ping: () -> Ping
+
+        # Returns the memoized Ci::Gitlab::Client for the configured URL and token.
+        def client: () -> Client
+
+        # Returns every repository the API token can see, as an Array of Ci::Repo.
+        # Raises Ci::ConnectionError or Ci::ApiError.
+        def repos: () -> Array[Repo]
+
+        # Returns the Ci::Repo of +project_id+ (the GitLab project id). Raises Ci::ApiError when it is not found.
+        def repo: (repo_id project_id) -> Repo
+
+        # Returns the Ci::Repo of the SCM project +project_id+: on GitLab the
+        # SCM is the CI, so a new project needs no activation.
+        def activate_scm_repo: (repo_id project_id) -> Repo
+
+        # Does nothing on GitLab, where CI needs no activation. Returns +nil+.
+        def activate_repo: (repo_id project_id) -> nil
+
+        # Does nothing on GitLab, where CI needs no activation. Returns +nil+.
+        def deactivate_repo: (repo_id project_id) -> nil
+
+        # Returns one page (25 runs, newest first) of the pipeline runs of +project_id+ as an Array of Ci::Run.
+        def runs: (repo_id project_id, ?page: Integer) -> Array[Run]
+
+        # Returns the Ci::Run numbered +number+ of +project_id+, or the latest run when
+        # +number+ is <tt>"latest"</tt>; +nil+ when there is no latest run. Raises
+        # Ci::ApiError when the run is not found.
+        def run: (repo_id project_id, Integer | String number) -> Run?
+
+        # Starts a pipeline of +project_id+ on +branch+ (+main+ when +nil+). Returns the new Ci::Run.
+        def trigger: (repo_id project_id, ?branch: String?) -> Run
+
+        # Returns the names of the secrets of +project_id+ as an Array of Strings: the
+        # project's CI/CD variable keys.
+        def secret_names: (repo_id project_id) -> Array[String]
+
+        # Creates or updates the CI/CD variable +name+ of +project_id+ with +value+ (a new
+        # one is masked and unprotected). Returns +nil+.
+        def secret_set: (repo_id project_id, name: String, value: String) -> nil
+
+        # Deletes the secret +name+ of +project_id+. Returns +nil+. Raises Ci::ApiError when it does not exist.
+        def secret_delete: (repo_id project_id, String name) -> nil
+
+        # Returns +true+ when the config +request+ carries the configured webhook secret in <tt>X-Gitlab-Token</tt>.
+        def verify_config_request: (ActionDispatch::Request request) -> bool
+
+        # Finds the marker among the repository's configs in a config request.
+        #
+        # [params] the request parameters: +configuration+ (or +configs+), an Array of
+        #          Hashes with the config file's +name+ and +data+, and +repo+ with its +name+
+        #
+        # Returns +nil+ when no config is a YAML mapping with a +platform+ key.
+        # Otherwise returns a Hash with +platform+, +name+ (the marker's, else the
+        # repository's), +options+ (the marker's other keys, when any) and +others+
+        # (the remaining configs as +name+/+data+ Hashes, when any).
+        def config_marker: (untyped params) -> Hash[Symbol, untyped]?
+
+        # Renders the pipeline of +platform+. Returns the YAML String or +nil+ (see Ci::PipelineConfig#render).
+        def pipeline_config: (platform: String, name: String, update_server: String?, ?options: Hash[untyped, untyped]) -> String?
+
+        # Returns the body of the config response: the generated +config+ named after
+        # +platform+, followed by the repository's +others+ configs unchanged.
+        def config_response: (platform: String, config: String?, ?others: Array[Hash[Symbol, String]]) -> Hash[Symbol, untyped]
+
+        private
+
+        def parse_marker: (String data) -> Hash[String, untyped]?
+
+        def to_repo: (Hash[String, untyped] remote) -> Repo
+                   | (nil remote) -> nil
+
+        def to_run: (Hash[String, untyped] remote) -> Run
+                  | (nil remote) -> nil
+      end
+    end
+  end
+end

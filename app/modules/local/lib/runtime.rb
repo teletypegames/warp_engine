@@ -6,7 +6,7 @@ module WarpEngine
     # inside), the +binds+ (<tt>host:container</tt> strings), the +ports+
     # published on 127.0.0.1 (host port to container port), more network
     # +aliases+, the +cmd+ (or +nil+) and the +user+ (or +nil+).
-    ContainerSpec = ::Data.define(:name, :image, :env, :volumes, :binds, :ports, :aliases, :cmd, :user) do
+    class ContainerSpec < ::Data.define(:name, :image, :env, :volumes, :binds, :ports, :aliases, :cmd, :user)
       # Builds a spec with empty defaults for what is not given.
       def self.build(name:, image:, env: {}, volumes: {}, binds: [], ports: {}, aliases: [], cmd: nil, user: nil)
         new(name: name, image: image, env: env, volumes: volumes, binds: binds, ports: ports, aliases: aliases, cmd: cmd, user: user)

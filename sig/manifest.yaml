@@ -1,0 +1,7 @@
+dependencies:
+  - name: uri
+  - name: net-http
+  - name: openssl
+  - name: ipaddr
+  - name: stringio
+  - name: pathname

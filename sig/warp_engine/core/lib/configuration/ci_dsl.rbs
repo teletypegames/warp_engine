@@ -1,0 +1,86 @@
+module WarpEngine
+  class Configuration
+    # Builds a CI adapter: its connection settings, a +tools+ image every
+    # platform shares unless it names its own, and one +platform+ line each.
+    #
+    #   ci :woodpecker do
+    #     url       ENV["WOODPECKER_URL"]
+    #     api_token ENV["WOODPECKER_API_TOKEN"]
+    #     platform :godot, builder: "registry.example/godot-builder:4.6"
+    #   end
+    #
+    # Every connection setting (+url+, +api_token+, +repo_owner+, +public_key+,
+    # +public_key_url+, +update_server+, +webhook_secret+) is a method taking the
+    # value; it raises ArgumentError when the chosen adapter has no such setting.
+    class CIDSL
+      # One platform line: the PLATFORM_KEYS, each an image name, a flag or
+      # (+paint+) the Paint check's settings, as the adapter takes them.
+      type platform_spec = Hash[Symbol, untyped]
+
+      # The adapter kinds and the class each builds.
+      ADAPTERS: Hash[Symbol, String]
+
+      # The connection settings each adapter kind accepts.
+      SETTINGS: Hash[Symbol, Array[Symbol]]
+
+      # The keys a +platform+ line accepts.
+      PLATFORM_KEYS: Array[Symbol]
+
+      # Evaluates +block+ for the adapter +kind+ and returns the built adapter.
+      def self.build: (String | Symbol kind) { (CIDSL) [self: CIDSL] -> void } -> (Object & Ci::_Adapter)
+
+      @kind: Symbol
+      @settings: Hash[Symbol, String?]
+      @defaults: platform_spec
+      @platforms: Hash[String, platform_spec]
+
+      # Creates a builder for the adapter +kind+ (+:woodpecker+ or +:gitlab+).
+      # Raises ArgumentError for any other kind.
+      def initialize: (String | Symbol kind) -> void
+
+      # Sets the CI server's address.
+      def url: (String? value) -> String?
+
+      # Sets the CI server's API token.
+      def api_token: (String? value) -> String?
+
+      # Sets the owner of the repositories (Woodpecker).
+      def repo_owner: (String? value) -> String?
+
+      # Sets the public key the config extension requests are signed with (Woodpecker).
+      def public_key: (String? value) -> String?
+
+      # Sets the address the public key is read from (Woodpecker).
+      def public_key_url: (String? value) -> String?
+
+      # Sets the address the pipelines upload their builds to.
+      def update_server: (String? value) -> String?
+
+      # Sets the secret of the webhooks (GitLab).
+      def webhook_secret: (String? value) -> String?
+
+      # Sets the default +tools+ image of every platform that names none.
+      def tools: (String image) -> String
+
+      # Turns on the Paint check of the pipelines whose platform has a graphics
+      # profile (WarpEngine::Platform#graphics): a +paint+ step downloads the
+      # WarpEngine Toolbox's command line from +cli+ (the URL of
+      # <tt>warpengine-paint.cjs</tt>, pinned to a release) and runs
+      # <tt>warpengine-paint check</tt> in +image+, failing the build when a
+      # committed graphics export is not what Paint writes from its
+      # <tt>.aseprite</tt> source; without an +image+ it runs in
+      # WarpEngine::Ci::PipelineConfig::PAINT_IMAGE. A platform line may name
+      # its own +paint+.
+      def paint: (cli: String, ?image: String?) -> Hash[Symbol, String]
+
+      # Configures one platform for the adapter; +spec+ takes the PLATFORM_KEYS,
+      # +builder+ being required. Raises ArgumentError on an unknown key or a
+      # missing builder.
+      def platform: (String | Symbol name, **untyped spec) -> platform_spec
+
+      # Returns a new adapter instance built from the collected settings and
+      # platforms.
+      def adapter: () -> (Object & Ci::_Adapter)
+    end
+  end
+end

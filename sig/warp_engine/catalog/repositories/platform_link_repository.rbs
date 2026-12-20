@@ -1,0 +1,71 @@
+module WarpEngine
+  module Catalog
+    # Reads the platform links (WarpEngine::Catalog::PlatformLink).
+    #
+    #   PlatformLinkRepository.for_platform("tic80")
+    class PlatformLinkRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::PlatformLink.
+      def self.model: () -> singleton(PlatformLink)
+
+      # The relation of WarpEngine::Catalog::PlatformLink the repository reads from and writes through.
+      def scope: () -> PlatformLink::ActiveRecord_Relation
+
+      def initialize: (?PlatformLink::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> PlatformLink
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> PlatformLink
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> PlatformLink?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> PlatformLink?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> PlatformLink
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> PlatformLink
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (PlatformLink) -> void } -> PlatformLink
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (PlatformLink) -> void } -> PlatformLink
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the kept links, narrowed to +platform+ when it
+      # is given.
+      def kept: (?platform: String?) -> PlatformLink::ActiveRecord_Relation
+
+      # Calls #kept on a repository over the whole table.
+      def self.kept: (?platform: String?) -> PlatformLink::ActiveRecord_Relation
+
+      # Returns the kept link +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> PlatformLink
+
+      # Calls #find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> PlatformLink
+
+      # Returns the kept links of +platform+ in position order, as an Array.
+      def for_platform: (String? platform) -> Array[PlatformLink]
+
+      # Calls #for_platform on a repository over the whole table.
+      def self.for_platform: (String? platform) -> Array[PlatformLink]
+    end
+  end
+end

@@ -8,7 +8,7 @@ module WarpEngine
       # [required]  a binding without it is invalid
       # [component] the component kind its value names (e.g. +:core+), or +nil+
       # [default]   the value when neither the binding nor the release sets it
-      Param = ::Data.define(:name, :type, :required, :component, :default) do
+      class Param < ::Data.define(:name, :type, :required, :component, :default)
         # Returns +true+ when +value+ fits the type (+nil+ always does).
         def accepts?(value)
           return true if value.nil?
@@ -25,7 +25,7 @@ module WarpEngine
       # +patterns+ are file globs relative to the runtime directory with
       # <tt>%{key}</tt> for the component key; the files of a component are
       # those of the version's checksum list that match them.
-      Component = ::Data.define(:kind, :patterns) do
+      class Component < ::Data.define(:kind, :patterns)
         # Returns the files of +checksums+ (a Hash of file to SHA-256) that
         # belong to the component +key+.
         def files(key, checksums)
@@ -37,7 +37,7 @@ module WarpEngine
       # One version of a downloaded runtime: its +source+ URL prefix (each file
       # is fetched from <tt>source + file</tt>) and its +checksums+ (a Hash of
       # file, relative to the runtime directory, to SHA-256 hex digest).
-      Version = ::Data.define(:version, :source, :checksums)
+      class Version < ::Data.define(:version, :source, :checksums); end
 
       # Everything the engine knows of a runtime, built by a Builder.
       #
@@ -54,8 +54,8 @@ module WarpEngine
       #              as WarpEngine::Platform::Runtime::NOTICE, or +nil+
       # [controls]   the Proc that turns the resolved parameters into
       #              WarpEngine::Platform::Runtime::Controls rows, or +nil+
-      Definition = ::Data.define(:name, :label, :license, :source, :versions, :files, :components, :params, :template,
-                                 :notice, :controls) do
+      class Definition < ::Data.define(:name, :label, :license, :source, :versions, :files, :components, :params, :template,
+                                     :notice, :controls)
         # Returns +true+ when the files are downloaded from a pinned source.
         def download? = source == :download
 
@@ -80,7 +80,8 @@ module WarpEngine
         # are taken), as a Hash with String keys. A Hash value is merged one
         # level deep, so a release can add one option to a binding's options.
         def resolve_params(*layers)
-          params.each_value.with_object({}) do |param, values|
+          resolved = {} #: Hash[String, untyped]
+          params.each_value.with_object(resolved) do |param, values|
             value = param.default
             layers.each do |layer|
               next unless layer.respond_to?(:key?)
@@ -130,13 +131,13 @@ module WarpEngine
       # host gives.
       class Builder
         # The directory of the builtin page templates.
-        TEMPLATES = File.expand_path("templates", __dir__)
+        TEMPLATES = File.expand_path("templates", __dir__.to_s)
 
         # The directory of the builtin checksum files.
-        CHECKSUMS = File.expand_path("checksums", __dir__)
+        CHECKSUMS = File.expand_path("checksums", __dir__.to_s)
 
         # The directory of the builtin licence notices.
-        NOTICES = File.expand_path("notices", __dir__)
+        NOTICES = File.expand_path("notices", __dir__.to_s)
 
         # [name] the runtime name; must match WarpEngine::Platform::Runtime::FORMAT.
         # Raises ArgumentError when it does not.
@@ -165,9 +166,10 @@ module WarpEngine
         # Declares that a build uploads the files (<tt>source :upload</tt>);
         # the default is +:download+.
         def source(value)
-          raise ArgumentError, "a runtime source is :download or :upload" unless %i[download upload].include?(value)
-
-          @source = value
+          case value
+          when :download, :upload then @source = value
+          else raise ArgumentError, "a runtime source is :download or :upload"
+          end
         end
 
         # Adds the version +version+ of a downloaded runtime, fetched from the
@@ -222,7 +224,8 @@ module WarpEngine
         def build
           raise ArgumentError, "runtime #{@name}: no template at #{@template}" unless File.file?(@template)
           raise ArgumentError, "runtime #{@name}: a downloaded runtime needs a version" if @source == :download && @versions.empty?
-          raise ArgumentError, "runtime #{@name}: no notice at #{@notice}" if @notice && !File.file?(@notice)
+          notice = @notice
+          raise ArgumentError, "runtime #{@name}: no notice at #{notice}" if notice && !File.file?(notice)
 
           Definition.new(name: @name, label: @label, license: @license, source: @source, versions: @versions.freeze,
                          files: @files.freeze, components: @components.freeze, params: @params.freeze,
@@ -234,7 +237,8 @@ module WarpEngine
         def self.read_checksums(path)
           return {} unless File.file?(path.to_s)
 
-          File.foreach(path.to_s).each_with_object({}) do |line, list|
+          checksums = {} #: Hash[String, String]
+          File.foreach(path.to_s).each_with_object(checksums) do |line, list|
             digest, file = line.strip.split(/\s+\*?/, 2)
             list[file] = digest.downcase if digest&.match?(/\A\h{64}\z/) && file.present?
           end

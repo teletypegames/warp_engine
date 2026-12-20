@@ -3,7 +3,7 @@ module WarpEngine
     # The files a CI uploaded for one release: the software +name+, the
     # +version+ and the +root+ folder they are in (the release's folder,
     # WarpEngine::Catalog::ReleaseLayout).
-    Upload = ::Data.define(:name, :version, :root) do
+    class Upload < ::Data.define(:name, :version, :root)
       # Returns <tt>name-version</tt>, the prefix of every uploaded file.
       def versioned = "#{name}-#{version}"
 

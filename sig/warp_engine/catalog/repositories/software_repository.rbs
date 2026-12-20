@@ -1,0 +1,211 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the softwares (WarpEngine::Catalog::Software): the kept
+    # ones by id or name, the admin listings and the counts the admin screens
+    # show.
+    #
+    #   SoftwareRepository.find_kept_by_name!("impostor")
+    #   SoftwareRepository.by_name.includes(:releases)
+    class SoftwareRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::Software.
+      def self.model: () -> singleton(Software)
+
+      # The relation of WarpEngine::Catalog::Software the repository reads from and writes through.
+      def scope: () -> Software::ActiveRecord_Relation
+
+      def initialize: (?Software::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> Software
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> Software
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> Software?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> Software?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> Software
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> Software
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (Software) -> void } -> Software
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (Software) -> void } -> Software
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the kept softwares.
+      def kept: () -> Software::ActiveRecord_Relation
+
+      # Calls #kept on a repository over the whole table.
+      def self.kept: () -> Software::ActiveRecord_Relation
+
+      # Returns an empty relation of softwares.
+      def none: () -> Software::ActiveRecord_Relation
+
+      # Calls #none on a repository over the whole table.
+      def self.none: () -> Software::ActiveRecord_Relation
+
+      # Returns the newest kept software, newest first: those on +platforms+
+      # (empty for all), at most +limit+.
+      def newest: (?platforms: Array[String], ?limit: Integer) -> Software::ActiveRecord_Relation
+
+      # Calls #newest on a repository over the whole table.
+      def self.newest: (?platforms: Array[String], ?limit: Integer) -> Software::ActiveRecord_Relation
+
+      # Returns the kept software +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> Software
+
+      # Calls #find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> Software
+
+      # Returns the kept software +id+, or +nil+.
+      def find_kept_by_id: (untyped id) -> Software?
+
+      # Calls #find_kept_by_id on a repository over the whole table.
+      def self.find_kept_by_id: (untyped id) -> Software?
+
+      # Returns the software +id+, kept or soft-deleted. Raises ActiveRecord::RecordNotFound.
+      def find_any: (Integer id) -> Software
+
+      # Calls #find_any on a repository over the whole table.
+      def self.find_any: (Integer id) -> Software
+
+      # Returns the kept software named +name+, or +nil+.
+      def find_kept_by_name: (String? name) -> Software?
+
+      # Calls #find_kept_by_name on a repository over the whole table.
+      def self.find_kept_by_name: (String? name) -> Software?
+
+      # Returns the kept software named +name+. Raises ActiveRecord::RecordNotFound.
+      def find_kept_by_name!: (String? name) -> Software
+
+      # Calls #find_kept_by_name! on a repository over the whole table.
+      def self.find_kept_by_name!: (String? name) -> Software
+
+      # Returns the software named +name+, kept or soft-deleted, or a new one
+      # with that name (not saved).
+      def find_or_initialize_by_name: (String name) -> Software
+
+      # Calls #find_or_initialize_by_name on a repository over the whole table.
+      def self.find_or_initialize_by_name: (String name) -> Software
+
+      # Returns the soft-deleted software named +name+ restored in memory, or a
+      # new one (WarpEngine::SoftDeletable::ClassMethods#revive); not saved.
+      def revive_by_name: (String name) -> Software
+
+      # Calls #revive_by_name on a repository over the whole table.
+      def self.revive_by_name: (String name) -> Software
+
+      # Returns the id of the software named +name+ (kept or not), or +nil+.
+      def id_of: (String? name) -> Integer?
+
+      # Calls #id_of on a repository over the whole table.
+      def self.id_of: (String? name) -> Integer?
+
+      # Returns the id of the kept software named +name+, or +nil+.
+      def kept_id_of: (String? name) -> Integer?
+
+      # Calls #kept_id_of on a repository over the whole table.
+      def self.kept_id_of: (String? name) -> Integer?
+
+      # Returns the names of every software that has one, kept or not.
+      def names: () -> Array[String]
+
+      # Calls #names on a repository over the whole table.
+      def self.names: () -> Array[String]
+
+      # Returns the relation of the kept softwares ordered by +name+.
+      def by_name: () -> Software::ActiveRecord_Relation
+
+      # Calls #by_name on a repository over the whole table.
+      def self.by_name: () -> Software::ActiveRecord_Relation
+
+      # Returns the relation of the kept softwares ordered by +title+.
+      def by_title: () -> Software::ActiveRecord_Relation
+
+      # Calls #by_title on a repository over the whole table.
+      def self.by_title: () -> Software::ActiveRecord_Relation
+
+      # Returns the relation of the kept softwares with their releases loaded.
+      def with_releases: () -> Software::ActiveRecord_Relation
+
+      # Calls #with_releases on a repository over the whole table.
+      def self.with_releases: () -> Software::ActiveRecord_Relation
+
+      # Returns the kept softwares ordered by name with their releases loaded,
+      # of the platforms +platforms+ only when given.
+      def by_name_with_releases: (?platforms: Array[String]) -> Software::ActiveRecord_Relation
+
+      # Calls #by_name_with_releases on a repository over the whole table.
+      def self.by_name_with_releases: (?platforms: Array[String]) -> Software::ActiveRecord_Relation
+
+      # Returns the relation of the kept softwares the Admin API lists: on
+      # +platform+, with one of +statuses+, in +category+, with the named +tags+
+      # (tag key to value keys, see WarpEngine::Catalog::Tags.filter) and matching the
+      # +search+ text (each filter skipped when blank).
+      def admin_listing: (?platform: String?, ?statuses: String | Array[String] | nil, ?category: String?, ?tags: Hash[String, untyped], ?search: String?) -> Software::ActiveRecord_Relation
+
+      # Calls #admin_listing on a repository over the whole table.
+      def self.admin_listing: (?platform: String?, ?statuses: String | Array[String] | nil, ?category: String?, ?tags: Hash[String, untyped], ?search: String?) -> Software::ActiveRecord_Relation
+
+      # Returns the relation of the kept softwares on the platforms +names+.
+      def on_platforms: (Array[String] | String names) -> Software::ActiveRecord_Relation
+
+      # Calls #on_platforms on a repository over the whole table.
+      def self.on_platforms: (Array[String] | String names) -> Software::ActiveRecord_Relation
+
+      # Returns a Hash of platform name => count of the kept softwares on a
+      # platform not in +names+.
+      def counts_off_platforms: (Array[String] names) -> Hash[String?, Integer]
+
+      # Calls #counts_off_platforms on a repository over the whole table.
+      def self.counts_off_platforms: (Array[String] names) -> Hash[String?, Integer]
+
+      # Returns a Hash of status key => count of the kept softwares (the
+      # builtin +status+ tag); empty when the catalog has no status.
+      def counts_by_status: () -> Hash[String, Integer]
+
+      # Calls #counts_by_status on a repository over the whole table.
+      def self.counts_by_status: () -> Hash[String, Integer]
+
+      # Returns the kept softwares that turn off some asset kind, as an Array
+      # (the column is set but may hold no kind).
+      def with_disabled_kinds: () -> Array[Software]
+
+      # Calls #with_disabled_kinds on a repository over the whole table.
+      def self.with_disabled_kinds: () -> Array[Software]
+
+      # Returns the ids of the kept softwares owned by +owner_type+ and
+      # +owner_id+.
+      def kept_ids_owned_by: (owner_type: String?, owner_id: Integer | String | nil) -> Array[Integer]
+
+      # Calls #kept_ids_owned_by on a repository over the whole table.
+      def self.kept_ids_owned_by: (owner_type: String?, owner_id: Integer | String | nil) -> Array[Integer]
+
+      # Returns +true+ when a kept software other than +name+ on +platform+
+      # uses the directory name +directory_name+.
+      def directory_name_taken?: (platform: String?, directory_name: String?, name: String?) -> bool
+
+      # Calls #directory_name_taken? on a repository over the whole table.
+      def self.directory_name_taken?: (platform: String?, directory_name: String?, name: String?) -> bool
+    end
+  end
+end

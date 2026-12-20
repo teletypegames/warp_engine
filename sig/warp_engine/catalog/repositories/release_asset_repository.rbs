@@ -1,0 +1,109 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the release assets (WarpEngine::Catalog::ReleaseAsset):
+    # by id, by file path and the kept assets of a software's kept releases.
+    #
+    #   ReleaseAssetRepository.for_relative_path("impostor/1.0/impostor.tic")
+    class ReleaseAssetRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::ReleaseAsset.
+      def self.model: () -> singleton(ReleaseAsset)
+
+      # The relation of WarpEngine::Catalog::ReleaseAsset the repository reads from and writes through.
+      def scope: () -> ReleaseAsset::ActiveRecord_Relation
+
+      def initialize: (?ReleaseAsset::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> ReleaseAsset
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> ReleaseAsset
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> ReleaseAsset?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> ReleaseAsset?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> ReleaseAsset
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> ReleaseAsset
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (ReleaseAsset) -> void } -> ReleaseAsset
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (ReleaseAsset) -> void } -> ReleaseAsset
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the kept asset +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> ReleaseAsset
+
+      # Calls #find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> ReleaseAsset
+
+      # Finds the asset of the file at +relative+, a path relative to the file
+      # container: by its exact absolute path, else by the first path ending in
+      # it. Returns the WarpEngine::Catalog::ReleaseAsset or +nil+.
+      def for_relative_path: (_ToS relative) -> ReleaseAsset?
+
+      # Calls #for_relative_path on a repository over the whole table.
+      def self.for_relative_path: (_ToS relative) -> ReleaseAsset?
+
+      # Returns the first asset (kept or not) whose path ends in
+      # <tt>/entry</tt>, or +nil+.
+      def ending_in: (_ToS entry) -> ReleaseAsset?
+
+      # Calls #ending_in on a repository over the whole table.
+      def self.ending_in: (_ToS entry) -> ReleaseAsset?
+
+      # Returns the relation of the assets (kept or not) whose path starts with
+      # +prefix+.
+      def under: (String prefix) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Calls #under on a repository over the whole table.
+      def self.under: (String prefix) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Returns the asset of +kind+ of the release +release_id+ (kept or not),
+      # or a new one (not saved).
+      def find_or_initialize_kind: (release_id: Integer, kind: String) -> ReleaseAsset
+
+      # Calls #find_or_initialize_kind on a repository over the whole table.
+      def self.find_or_initialize_kind: (release_id: Integer, kind: String) -> ReleaseAsset
+
+      # Returns the relation of the kept assets of the release +release_id+
+      # whose kind is none of +kinds+.
+      def kept_of_release_except: (Integer release_id, Array[String] kinds) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Calls #kept_of_release_except on a repository over the whole table.
+      def self.kept_of_release_except: (Integer release_id, Array[String] kinds) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Returns the relation of the kept assets of the kept releases of
+      # +software+.
+      def kept_of_software: (Software software) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Calls #kept_of_software on a repository over the whole table.
+      def self.kept_of_software: (Software software) -> ReleaseAsset::ActiveRecord_Relation
+
+      # Points the assets at +from+ (with or without a trailing slash) to +to+
+      # without callbacks. Returns the number of rows changed.
+      def move_path: (String from, String to) -> Integer
+
+      # Calls #move_path on a repository over the whole table.
+      def self.move_path: (String from, String to) -> Integer
+    end
+  end
+end

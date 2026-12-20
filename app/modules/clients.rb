@@ -8,7 +8,7 @@ module WarpEngine
     # One store engine: its +key+ (also the platform it is released on), the
     # +label+ of the machine, the catalog +software+ it is released as by
     # default, and the +template+ its store config starts from.
-    Client = ::Data.define(:key, :label, :software, :template) do
+    class Client < ::Data.define(:key, :label, :software, :template)
       # Returns the store config template as a fresh Hash.
       def config_template = JSON.parse(File.read(template))
     end
@@ -16,9 +16,9 @@ module WarpEngine
     # The store engines, by key.
     ALL = {
       "batocera"  => Client.new(key: "batocera", label: "Batocera", software: "we-batocera",
-                                template: File.expand_path("clients/lib/batocera.json", __dir__)),
+                                template: File.expand_path("clients/lib/batocera.json", __dir__.to_s)),
       "retroarch" => Client.new(key: "retroarch", label: "RetroArch", software: "we-retroarch",
-                                template: File.expand_path("clients/lib/retroarch.json", __dir__))
+                                template: File.expand_path("clients/lib/retroarch.json", __dir__.to_s))
     }.freeze
 
     module_function
@@ -31,7 +31,10 @@ module WarpEngine
 
     # Returns the platform names any store engine's config template carries.
     def platforms
-      @platforms ||= ALL.values.flat_map { |client| client.config_template.fetch("platforms", {}).keys }.uniq.freeze
+      @platforms ||= ALL.values.flat_map do |client|
+        none = {} #: Hash[String, untyped]
+        client.config_template.fetch("platforms", none).keys
+      end.uniq.freeze
     end
   end
 end

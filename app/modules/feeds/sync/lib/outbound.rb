@@ -35,8 +35,12 @@ module WarpEngine
         # Returns a copy that holds nothing back: no switch, no lists, every
         # kind, only the +channels+ (default every channel).
         def permissive(channels: Catalog::ReleaseChannel::ALL)
-          with(software_switch: false, **(self.class.lists - [ :allowed_channels ]).to_h { |list| [ list, [] ] },
-               allowed_channels: Array(channels).map(&:to_s))
+          cleared = (self.class.lists - [ :allowed_channels ]).to_h do |list|
+            empty = [] #: Array[String]
+            [ list, empty ] #: [Symbol, Array[String]]
+          end
+          given = Array(channels) #: Array[_ToS]
+          with(software_switch: false, **cleared, allowed_channels: given.map(&:to_s))
         end
 
         # Checks the settings (see Direction#validate!) and the switch and kind

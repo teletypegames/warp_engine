@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # Background job that reads an announced fork back from its engine and
+      # records it (WarpEngine::Feeds::Forks::ForkService#verify). Queued by
+      # <tt>POST /api/forks</tt>.
+      class VerifyJob < ApplicationJob
+        # Verifies the fork +name+ on the engine +engine+.
+        def perform: (String engine, String name) -> void
+      end
+    end
+  end
+end

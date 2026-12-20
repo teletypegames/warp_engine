@@ -1,0 +1,39 @@
+module WarpEngine
+  module Catalog
+    # The rule every public feed (WarpEngine::Feeds::Base#public?) holds and no
+    # setting turns off: a development build never goes out, and neither does
+    # a software that is removed, that the tag rule keeps out (the +public+
+    # audience's, WarpEngine::Catalog::Audiences, or a feed's own), that the
+    # access policy hides from an anonymous caller or that it gates. The
+    # trusted sync feed is not under it; its own filters decide.
+    #
+    #   WarpEngine::Catalog::PublicRule.new.reason(release) # => nil or "the dev channel never goes out"
+    class PublicRule
+      @rule: TagRule?
+
+      @tag_rule: TagRule?
+
+      # [rule] the WarpEngine::Catalog::TagRule softwares must pass; +nil+ for
+      #        the +public+ audience's in force (read once, on first use)
+      def initialize: (?rule: TagRule?) -> void
+
+      # Returns the WarpEngine::Catalog::TagRule the rule applies.
+      def tag_rule: () -> TagRule
+
+      # Returns why +release+ may not go out on a public feed, as a sentence,
+      # or +nil+ when it may.
+      def reason: (Release release) -> String?
+
+      # Returns why +software+ may not appear on a public feed, as a
+      # sentence, or +nil+ when it may.
+      def software_reason: (Software? software) -> String?
+
+      # Returns +true+ when +release+ passes (#reason is +nil+).
+      def admits?: (Release release) -> bool
+
+      private
+
+      def visible?: (Software software) -> bool
+    end
+  end
+end

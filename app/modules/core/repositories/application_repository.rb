@@ -54,7 +54,7 @@ module WarpEngine
     def find_by!(**attributes) = scope.find_by!(**attributes)
 
     # Returns +true+ when a record matches +attributes+.
-    def exists?(**attributes) = scope.exists?(**attributes)
+    def exists?(**attributes) = scope.exists?(**attributes) # steep:ignore ArgumentTypeMismatch
 
     # Creates and returns a record. Raises ActiveRecord::RecordInvalid.
     def create!(**attributes, &block) = scope.create!(**attributes, &block)

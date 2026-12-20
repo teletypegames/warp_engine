@@ -20,7 +20,7 @@ module WarpEngine
       extend ActiveSupport::Concern
 
       # Class-level declarations of a legacy platform service.
-      class_methods do
+      module ClassMethods
         # The platform name. With +value+ sets it; without, defaults to the
         # downcased name of the enclosing module.
         def platform(value = nil)
@@ -47,15 +47,15 @@ module WarpEngine
 
         # The kinds an upload must contain. With +kinds+ adds them.
         def required_kinds(*kinds)
-          @required_kinds ||= []
-          @required_kinds |= AssetKinds.canonical_list(kinds.flatten)
+          current = @required_kinds || [] #: Array[String]
+          @required_kinds = current | AssetKinds.canonical_list(kinds.flatten)
         end
 
         # The kinds a release may lack without counting as missing. With +kinds+
         # adds them.
         def optional_kinds(*kinds)
-          @optional_kinds ||= []
-          @optional_kinds |= AssetKinds.canonical_list(kinds.flatten)
+          current = @optional_kinds || [] #: Array[String]
+          @optional_kinds = current | AssetKinds.canonical_list(kinds.flatten)
         end
 
         # The CI release rule (<tt>"tag"</tt>), or +nil+. With +value+ sets it.
@@ -102,8 +102,10 @@ module WarpEngine
       def update(name, version)
         @release_directory = Catalog::ReleaseLayout.absolute_directory(name, version)
         versioned = "#{name}-#{version}"
-        self.class.prepare_steps.each { |step| send(step, versioned) }
-        Publisher.new(self.class.definition, metadata: ->(upload) { parse_metadata(upload.versioned) })
+        # @type var service: ClassMethods
+        service = _ = self.class
+        service.prepare_steps.each { |step| send(step, versioned) }
+        Publisher.new(service.definition, metadata: ->(upload) { parse_metadata(upload.versioned) })
                                       .publish(name, version)
       end
 

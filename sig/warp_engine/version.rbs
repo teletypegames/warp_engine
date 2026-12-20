@@ -1,0 +1,10 @@
+module WarpEngine
+  # The gem version of the engine.
+  VERSION: String
+
+  # The name of the HTTP header that carries the engine VERSION.
+  VERSION_HEADER: String
+
+  # The version of the catalog API envelope served to clients.
+  API_VERSION: Integer
+end

@@ -1,0 +1,61 @@
+module WarpEngine
+  module Local
+    # The HTTP the providers' bootstrap speaks: JSON API calls
+    # (#json) and a small browser (#get, #post_form, #post_json) that keeps
+    # cookies per host, for the sign-ins that have no API. Addresses under
+    # one of the +rewrites+ prefixes are fetched from the address they map to,
+    # so a page that names the git server's public address
+    # (<tt>http://localhost:7471</tt>) is followed on the network the engine
+    # shares with it.
+    class Http
+      # The HTTP methods #json and the browser send.
+      type http_method = :get | :post | :patch | :put | :delete
+
+      @rewrites: Hash[String, String]
+
+      @cookies: Hash[String?, Hash[String, String]]
+
+      # A call did not go through: the server is down, or it refused.
+      class Error < Local::Error
+      end
+
+      # [rewrites] a Hash of public URL prefix to the URL prefix to fetch instead
+      def initialize: (?rewrites: Hash[String, String]) -> void
+
+      # Sends a JSON request: +method+ (+:get+, +:post+, +:patch+, +:put+,
+      # +:delete+) to +url+ with +body+ (or +nil+), HTTP basic auth +basic+
+      # (<tt>[user, password]</tt>) or +token+ (<tt>Authorization: token</tt>,
+      # or +bearer+). Returns <tt>[status, parsed body]</tt> (an empty Hash for
+      # no JSON). Raises Error when the server does not answer.
+      #
+      # The parsed body is untyped: it is the JSON the server answered.
+      def json: (http_method method, String url, ?Hash[Symbol | String, untyped]? body, ?basic: [String, String?]?, ?token: String?, ?bearer: String?) -> [Integer, untyped]
+
+      # Fetches +url+ with the cookies of its host. Returns the Net::HTTPResponse.
+      def get: (String url, ?headers: Hash[String, String]) -> Net::HTTPResponse
+
+      # Posts +form+ to +url+. Returns the Net::HTTPResponse.
+      def post_form: (String url, Hash[String, String?] form, ?headers: Hash[String, String]) -> Net::HTTPResponse
+
+      # Posts +body+ as JSON to +url+. Returns the Net::HTTPResponse.
+      def post_json: (String url, Hash[Symbol | String, untyped] body, ?headers: Hash[String, String]) -> Net::HTTPResponse
+
+      # Returns the cookie +name+ the host of +url+ set.
+      def cookie: (String url, String name) -> String?
+
+      # Returns +url+ with a rewritten prefix, or as it is.
+      def rewrite: (String url) -> String
+
+      # Returns +true+ when +url+ answers 2xx within +timeout+ seconds.
+      def up?: (String url, ?timeout: Integer) -> bool
+
+      private
+
+      def browse: (String url, http_method method, Hash[String, String] headers) ?{ (Net::HTTPGenericRequest request) -> void } -> Net::HTTPResponse
+
+      def perform: (String url, http_method method) { (Net::HTTPGenericRequest request) -> void } -> Net::HTTPResponse
+
+      def parse: (String? body) -> untyped
+    end
+  end
+end

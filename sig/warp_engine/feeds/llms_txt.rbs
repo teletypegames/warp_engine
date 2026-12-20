@@ -1,0 +1,97 @@
+module WarpEngine
+  module Feeds
+    # The catalog for AI agents, in the llms.txt format (https://llmstxt.org):
+    # one Markdown document at <tt>/llms.txt</tt> that names this deployment
+    # and links its machine-readable ways in (the catalog API, the feeds, the
+    # Admin API, the build platforms), and one at <tt>/llms-full.txt</tt> that
+    # adds every title the public rule lets out. Nothing in it calls a model.
+    #
+    #   feed :llms, type: :llms_txt, title: "Acme Games", summary: "Retro games, free and open source.",
+    #               software_url: "https://acme.example/games/%{name}",
+    #               sections: [ { title: "Games", links: [ { title: "Catalog", url: "https://acme.example/games",
+    #                                                         description: "every game" } ] } ]
+    #
+    # Options:
+    #
+    # [title]        the document's title (default: Configuration#store_name, else the host name)
+    # [summary]      the one-paragraph summary under the title
+    # [details]      paragraphs under the summary, as a String or a list
+    # [sections]     the host's own link sections before the engine's: a list of
+    #                <tt>{ title:, links: [{ title:, url:, description: }] }</tt>
+    # [software_url] the public page of a software, with <tt>%{name}</tt> for
+    #                its name (default: Configuration#site_url)
+    # [platforms]    the platforms of the titles in <tt>/llms-full.txt</tt>; empty for all
+    # [allowed_tags] <tt>tag:value</tt> entries a software must match (WarpEngine::Catalog::TagRule);
+    #                with +denied_tags+ it replaces the +public+ audience's rule
+    # [denied_tags]  <tt>tag:value</tt> entries that keep a software out
+    # [hosts]        the host names it answers; empty for any (+host+ takes one)
+    #
+    # Endpoints (GET, at the root of the engine's mount):
+    #
+    # [<tt>/llms.txt</tt>]       the index
+    # [<tt>/llms-full.txt</tt>]  the index and the catalog
+    #
+    # Of several +llms_txt+ feeds the first that answers the request's host
+    # answers (LlmsTxt.serving). LlmsTxt::Builder writes the documents.
+    class LlmsTxt < Base
+      include Dynamic
+
+      # The options an llms_txt feed takes.
+      OPTIONS: Array[Symbol]
+
+      # The keys a link of a section takes.
+      LINK_KEYS: Array[Symbol]
+
+      # A link of a section: its +title+, +url+ and +description+.
+      type link = Hash[Symbol, String]
+
+      # A section of links: its +title+ and +links+.
+      type section = { title: String, links: Array[link] }
+
+      # Returns +llms_txt+.
+      def self.type_name: () -> String
+
+      # Draws <tt>/llms.txt</tt> and <tt>/llms-full.txt</tt> into the
+      # engine's routes (+mapper+), behind a constraint that lets a request
+      # through only when an llms_txt feed answers it (LlmsTxt.serving).
+      def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+      # Returns the first llms_txt feed that answers +request+, or +nil+.
+      def self.serving: (ActionDispatch::Request request) -> LlmsTxt?
+
+      # Returns the platforms of the titles in <tt>/llms-full.txt</tt>; empty for all.
+      def platforms: () -> Array[String]
+
+      # Returns the title of the documents: the +title+ option, else
+      # Configuration#store_name, else the host name of Configuration#site_url,
+      # else <tt>"WarpEngine"</tt>.
+      def title: () -> String
+
+      # Returns the summary under the title, or +nil+.
+      def summary: () -> String?
+
+      # Returns the paragraphs under the summary.
+      def details: () -> Array[String]
+
+      # Returns the host's sections: a list of Hashes with +title+ and
+      # +links+, each link a Hash with +title+, +url+ and +description+.
+      def sections: () -> Array[section]
+
+      # Returns the public page of the software +name+: the +software_url+
+      # option with the name in it, else Configuration#site_url, else +nil+.
+      def software_page: (_ToS name) -> String?
+
+      # Checks the option keys, the tag rule, the platforms and the sections.
+      # Raises ConfigurationError when one is invalid; returns +self+.
+      def validate!: () -> self
+
+      # Returns the Base#descriptor with the +hosts+ and the +documents+: the
+      # paths of the two documents.
+      def descriptor: () -> Hash[Symbol, untyped]
+
+      # Returns the LlmsTxt::Builder of the feed for the engine mounted at
+      # +base_url+.
+      def builder: (base_url: _ToS base_url) -> Builder
+    end
+  end
+end

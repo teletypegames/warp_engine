@@ -1,0 +1,10 @@
+module WarpEngine
+  class Platform
+    # Admin API view of a WarpEngine::Platform::RuntimeVersion: id, runtime name and
+    # version, source, path, size, the installed components (+kind+ and
+    # +key+), the number of releases bound to it, and timestamps.
+    class RuntimeVersionAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

@@ -84,7 +84,8 @@ module WarpEngine
 
       # Returns whether +expires_at+ is set and has passed.
       def expired?
-        expires_at.present? && expires_at <= Time.current
+        expiry = expires_at
+        !expiry.nil? && expiry <= Time.current
       end
 
       # Revokes the token by soft-deleting it.
@@ -122,7 +123,7 @@ module WarpEngine
       def permitted_owner_types
         [ WarpEngine.config.application_token_owner_class,
           WarpEngine.config.access_token_owner_class,
-          admin_owner_type ].compact_blank.uniq
+          admin_owner_type ].compact_blank.uniq #: Array[String]
       end
 
       def admin_owner_type
@@ -150,9 +151,10 @@ module WarpEngine
       def generate_token
         return if token_digest.present?
 
-        @plain_token = SecureRandom.hex(24)
-        self.token_prefix = @plain_token.first(8)
-        self.token_digest = self.class.digest(@plain_token)
+        plain = SecureRandom.hex(24)
+        @plain_token = plain
+        self.token_prefix = plain.first(8)
+        self.token_digest = self.class.digest(plain)
       end
 
       def owner_type_matches_configuration

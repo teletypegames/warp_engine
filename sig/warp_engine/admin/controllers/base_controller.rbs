@@ -1,0 +1,36 @@
+module WarpEngine
+  module Admin
+    # Base controller of the Admin API.
+    #
+    # Every response carries the Admin API version header
+    # (WarpEngine::Admin::Api::HEADER). Responds 404 for everything while the Admin
+    # API is disabled. A raised WarpEngine::Admin::Api::Error is rendered as its
+    # JSON body with its status and headers. Subclasses call the private
+    # +authenticate!+, which requires an admin bearer token
+    # (WarpEngine::Admin::Api::Authenticator, 401 without one) and applies the
+    # rate limit (429 with <tt>Retry-After</tt>).
+    class BaseController < ApiController
+      @current_principal: Api::Principal?
+
+      private
+
+      def admin_config: () -> Api::Configuration
+
+      def set_admin_api_header: () -> void
+
+      def require_enabled!: () -> nil
+
+      def current_principal: () -> Api::Principal?
+
+      def authenticate!: () -> nil
+
+      def throttle!: () -> nil
+
+      def render_admin_error: (Api::Error error) -> void
+
+      def engine_base_url: () -> ::String
+
+      def server_url: () -> ::String
+    end
+  end
+end

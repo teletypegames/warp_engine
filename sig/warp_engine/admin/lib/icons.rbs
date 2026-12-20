@@ -1,0 +1,48 @@
+module WarpEngine
+  module Admin
+    # The icons of the engine's admin pages: stroke icons in the style of
+    # Lucide (24 px grid, round caps), drawn as inline SVG in +currentColor+, so
+    # they take the text color of the theme around them. The pages use no
+    # emoji.
+    #
+    #   WarpEngine::Admin::Icons.svg(:folder)                  # decorative
+    #   WarpEngine::Admin::Icons.svg(:trash, label: "Delete")  # announced
+    module Icons
+      # The path data of every icon by name; an icon of several strokes lists
+      # them separated by <tt>|</tt>.
+      PATHS: Hash[Symbol, String]
+
+      # The icon of a file in the admin's file browser per group of lower-case
+      # extensions (with the leading dot): images, audio, video, archives,
+      # documents, spreadsheets, web files, source code, cartridge and disk
+      # images, and executables.
+      FILE_ICONS: Hash[Array[String], Symbol]
+
+      # The icon of a file whose extension is in none of the FILE_ICONS groups.
+      FILE_DEFAULT: Symbol
+
+      # The icon of a folder in the file browser.
+      FOLDER: Symbol
+
+      # Returns the icon +name+ (a key of PATHS) as an html_safe inline
+      # <tt><svg></tt> of +size+ pixels drawn in +currentColor+. With +label+
+      # it is announced as an image of that name; without, it is hidden from
+      # assistive technology as decoration. Raises KeyError for an unknown name.
+      #
+      # [name]       the icon
+      # [size]       width and height in pixels (default 16)
+      # [label]      the accessible name, or +nil+ for a decorative icon
+      # [css_class]  extra classes on the <tt><svg></tt>
+      # [stroke]     the stroke width (default 2)
+      def self?.svg: (Symbol | String name, ?size: Integer, ?label: String?, ?css_class: String?, ?stroke: Integer | Float) -> ActiveSupport::SafeBuffer
+
+      # Returns the icon name of the file +name+ by its extension (case does
+      # not matter): its FILE_ICONS group, or FILE_DEFAULT.
+      def self?.for_file: (_ToS name) -> Symbol
+
+      # Returns the icon of the file +name+ (FOLDER when +directory+) as inline
+      # SVG (#svg) with the file browser's class.
+      def self?.file_svg: (_ToS name, ?directory: boolish) -> ActiveSupport::SafeBuffer
+    end
+  end
+end

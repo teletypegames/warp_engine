@@ -9,6 +9,8 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
   end
 
   controller do
+    # @implements CatalogAdmin::Controller
+
     def scoped_collection
       super.kept
     end

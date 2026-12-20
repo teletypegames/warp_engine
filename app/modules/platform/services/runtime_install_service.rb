@@ -27,13 +27,14 @@ module WarpEngine
       # [kept]            the files already in place
       # [components]      the components installed, a Hash of kind to keys
       # [dry_run]         +true+ when nothing was written
-      Result = ::Data.define(:runtime_version, :name, :version, :fetched, :kept, :components, :dry_run)
+      class Result < ::Data.define(:runtime_version, :name, :version, :fetched, :kept, :components, :dry_run); end
 
       # The fetcher used when none is given: a GET that follows up to five
       # redirects and returns the body; raises Error on any other answer.
       HTTP_FETCHER = lambda do |url, redirects = 5|
         uri = URI(url)
-        response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 120) do |http|
+        host = uri.host #: String
+        response = Net::HTTP.start(host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 120) do |http|
           http.request(Net::HTTP::Get.new(uri))
         end
         case response
@@ -41,7 +42,8 @@ module WarpEngine
         when Net::HTTPRedirection
           raise Error, "too many redirects for #{url}" if redirects.zero?
 
-          HTTP_FETCHER.call(URI.join(url, response["location"]).to_s, redirects - 1)
+          location = response["location"] #: String
+          HTTP_FETCHER.call(URI.join(url, location).to_s, redirects - 1)
         else raise Error, "GET #{url}: #{response.code}"
         end
       end
@@ -106,7 +108,8 @@ module WarpEngine
       # Returns the components a <tt>COMPONENTS=core:vice_x64,core:puae</tt>
       # value asks for, as a Hash of kind to keys; empty for a blank +text+.
       def self.parse_components(text)
-        text.to_s.split(",").each_with_object({}) do |pair, all|
+        components = {} #: Hash[String, Array[String]]
+        text.to_s.split(",").each_with_object(components) do |pair, all|
           kind, key = pair.split(":", 2).map { |part| part.to_s.strip }
           (all[kind] ||= []) << key if kind.present? && key.present?
         end
@@ -168,7 +171,7 @@ module WarpEngine
         end
       end
 
-      def digest_of(path) = File.file?(path) ? Digest::SHA256.file(path).hexdigest : nil
+      def digest_of(path) = File.file?(path) ? Digest::SHA256.file(path.to_s).hexdigest : nil
 
       def fetch(spec, file, target)
         body = @fetcher.call("#{spec.source}#{file}")
@@ -181,14 +184,14 @@ module WarpEngine
 
       def save(record, name, version, directory, root, digests, wanted)
         ActiveRecord::Base.transaction do
-          record ||= RuntimeVersion.new(name: name, version: version)
-          record.update!(source: "download", path: directory, deleted_at: nil,
-                         files: record.file_digests.merge(digests),
-                         size_bytes: record.file_digests.merge(digests).keys.sum { |file| File.size(root.join(file)) })
+          saved = record || RuntimeVersion.new(name: name, version: version)
+          saved.update!(source: "download", path: directory, deleted_at: nil,
+                        files: saved.file_digests.merge(digests),
+                        size_bytes: saved.file_digests.merge(digests).keys.sum { |file| File.size(root.join(file)) })
           wanted.each do |kind, keys|
-            keys.each { |key| record.runtime_components.find_or_create_by!(kind: kind, key: key) }
+            keys.each { |key| saved.runtime_components.find_or_create_by!(kind: kind, key: key) }
           end
-          record
+          saved
         end
       end
     end

@@ -16,12 +16,13 @@ module WarpEngine
       # no CI repository or no open pull request; an SCM error is logged, not raised.
       def perform(release_id)
         release = Catalog::ReleaseRepository.find_kept_by_id(release_id)
-        return unless release&.dev? && release.branch
+        branch = release&.branch
+        return unless release&.dev? && branch
 
         repository = release.software&.ci_repository
         return if repository.nil? || !WarpEngine.scm.configured?
 
-        number = WarpEngine.scm.open_pull_request(owner: repository.repo_owner, name: repository.repo_name, branch: release.branch)
+        number = WarpEngine.scm.open_pull_request(owner: repository.repo_owner, name: repository.repo_name, branch: branch)
         return if number.nil?
 
         WarpEngine.scm.upsert_comment(owner: repository.repo_owner, name: repository.repo_name, number: number,
@@ -36,7 +37,8 @@ module WarpEngine
       def self.body(release)
         site = WarpEngine.config.site_url.to_s.chomp("/")
         play = Catalog::ReleaseSerializer.play_url(release)
-        commit = release.commit_sha.present? ? " (commit `#{release.commit_sha.first(7)}`)" : ""
+        sha = release.commit_sha
+        commit = sha.present? ? " (commit `#{sha.to_s.first(7)}`)" : ""
         lines = [ "**#{release.software.title}** `#{release.version}`#{commit} is built and published for this branch.", "" ]
         lines << "- [Play it in the browser](#{site}#{play})" if play.present?
         release.release_assets.sort_by(&:kind).each do |asset|

@@ -1,0 +1,98 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Following other engines over ActivityPub: the catalog's actor follows
+      # the catalog actor of another WarpEngine (WarpEngine::Feeds::ActivityPub::RemoteFollow), and
+      # the posts that engine sends, read by their <tt>we:</tt> terms, become
+      # WarpEngine::Feeds::ActivityPub::RemoteRelease records. Nothing is copied: the files stay
+      # on the other engine. Taken only while
+      # WarpEngine::Feeds::ActivityPub::Configuration#follow_engines holds.
+      class RemoteService
+        @service: CatalogService?
+
+        # Raised when the address to follow is not another WarpEngine's catalog actor.
+        class NotAnEngine < Error
+        end
+
+        # Starts following the catalog actor +target+ of another engine: a
+        # handle (<tt>catalog@games.example</tt>) or the actor's address. Sends
+        # a +Follow+ and returns the WarpEngine::Feeds::ActivityPub::RemoteFollow, +pending+ until
+        # the other side accepts. Raises NotAnEngine when +target+ is not a
+        # WarpEngine catalog actor or is this server,
+        # WarpEngine::Feeds::ActivityPub::Http::Failed when it cannot be read.
+        def follow: (_ToS target) -> RemoteFollow
+
+        # Stops following: sends the +Undo+ of the +Follow+, deletes +follow+
+        # and soft-deletes its releases. Returns the follow.
+        def unfollow: (RemoteFollow follow) -> RemoteFollow
+
+        # Records the +Accept+ or +Reject+ (+accepted+) of our +Follow+ sent by
+        # +sender+ (a WarpEngine::Feeds::ActivityPub::RemoteActor); an accept queues the reading of
+        # its outbox (WarpEngine::Feeds::ActivityPub::RemoteBackfillJob). Returns the
+        # follow, or +nil+ when it answers none of ours.
+        def answered: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender, accepted: bool) -> RemoteFollow?
+
+        # Takes the post +object+ (an embedded Hash, or its address to read)
+        # that +sender+ sent with a +Create+ or +Update+. Returns the
+        # WarpEngine::Feeds::ActivityPub::RemoteRelease, or +nil+ when it is not from an engine
+        # this one follows or not a release post.
+        #
+        # +object+ is any JSON value a remote server sent.
+        def received: (untyped object, HailingFrequencies::RemoteActor sender) -> RemoteRelease?
+
+        # Takes the boost +object_uri+ of the catalog actor +sender+ of an engine
+        # this one follows: reads the post and takes it (#ingest). Returns the
+        # WarpEngine::Feeds::ActivityPub::RemoteRelease or +nil+.
+        def announced: (String? object_uri, HailingFrequencies::RemoteActor sender) -> RemoteRelease?
+
+        # Soft-deletes the release of the post +object_uri+ when +sender+ is of
+        # the engine that posted it. Returns how many went.
+        def deleted: (String? object_uri, HailingFrequencies::RemoteActor sender) -> Integer
+
+        # Reads the first outbox page of the followed engine of +follow+ and
+        # takes the release posts in it. Returns how many it took.
+        def backfill: (RemoteFollow follow) -> Integer
+
+        # Writes the WarpEngine::Feeds::ActivityPub::RemoteRelease of the post +object+ under
+        # +follow+: only a post of that engine's host with the <tt>we:</tt>
+        # terms of a release. Returns it, or +nil+ for anything else.
+        #
+        # +object+ is any JSON value a remote server sent.
+        def ingest: (RemoteFollow follow, untyped object) -> RemoteRelease?
+
+        # Returns the listed WarpEngine::Feeds::ActivityPub::RemoteRelease records (of accepted
+        # follows, not hidden), newest first, at most +limit+, as the Hashes of
+        # <tt>GET /api/remote_releases</tt>.
+        def listed: (limit: Integer) -> Array[Hash[Symbol, untyped]]
+
+        private
+
+        def following: (String? actor_uri) -> RemoteFollow?
+
+        def resolve: (_ToS target) -> String
+
+        def engine_of!: (String actor_uri) -> String
+
+        def fetch_object: (String? uri) -> HailingFrequencies::document
+
+        def remote_json: (_ToS uri) -> HailingFrequencies::document
+
+        def we_terms: (HailingFrequencies::document object) -> Hash[String, untyped]
+
+        def release_attributes: (RemoteFollow follow, HailingFrequencies::document object, Hash[String, untyped] terms) -> Hash[Symbol, untyped]
+
+        # +value+ is any JSON value of a remote post (an address or a Link).
+
+        def url: (untyped value) -> String?
+
+        # +value+ is any JSON value of a remote post (normally an ISO 8601 string).
+
+        def time: (untyped value) -> (Time | ActiveSupport::TimeWithZone)
+
+        def remote_actor: (String uri) -> HailingFrequencies::RemoteActor
+
+        def service: () -> CatalogService
+      end
+    end
+  end
+end

@@ -1,0 +1,12 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The +Create+ activity of a post.
+      class ActivitiesController < BaseController
+        # <tt>GET /ap/notes/:id/activity</tt>: renders the +Create+
+        # (WarpEngine::Feeds::ActivityPub::Documents.create). 404 for an unknown or deleted post.
+        def show: () -> void
+      end
+    end
+  end
+end

@@ -1,0 +1,51 @@
+module WarpEngine
+  class Configuration
+    # The block of the <tt>feed :indie2go, type: :indie2go</tt> line of
+    # WarpEngine::Configuration::DSL; every method writes one setting of
+    # WarpEngine::Feeds::Indie2go::Configuration.
+    #
+    #   feed :indie2go, type: :indie2go do
+    #     api_key ENV["INDIE2GO_API_KEY"]
+    #     allowed_tags %w[publish_indie2go:true]
+    #     ready_platforms tic80: :runtime_bundle, phaser: :html
+    #     targets :web, :win64, :linux64
+    #     picture_min_size 320, 180
+    #     publish :manual
+    #   end
+    class Indie2goDSL
+      @settings: Feeds::Indie2go::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Feeds::Indie2go::Configuration +settings+.
+      def initialize: (Feeds::Indie2go::Configuration settings) -> void
+
+      # Sets the store's address, instead of https://indie2go.com.
+      def base_url: (String? value) -> String?
+
+      # Sets the upload key of the store; without one the feed is off.
+      def api_key: (String? value) -> String?
+
+      # Sets the platforms the store takes and the form of their web build,
+      # platform name to +:html+ or +:runtime_bundle+.
+      def ready_platforms: (?Hash[Symbol | String, Symbol | String]? value, **Symbol | String platforms) -> Hash[Symbol | String, Symbol | String]
+
+      # Sets the targets it sends (+:web+, +:win64+, +:linux64+), as arguments
+      # or one Array; +:web+ always goes.
+      def targets: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Sets the <tt>tag:value</tt> pairs a title must have to go, as arguments or one Array.
+      def allowed_tags: (*String | Array[String] pairs) -> Array[String]
+
+      # Sets the <tt>tag:value</tt> pairs that keep a title out, as arguments or one Array.
+      def denied_tags: (*String | Array[String] pairs) -> Array[String]
+
+      # Sets the publish mode: +:auto+ or +:manual+.
+      def publish: (:auto | :manual | "auto" | "manual" mode) -> (:auto | :manual | "auto" | "manual")
+
+      # Sets a software's page here, a format string with <tt>%{name}</tt>.
+      def catalog_url: (String value) -> String
+
+      # Sets the smallest picture the store takes, as width and height or one Array.
+      def picture_min_size: (*Integer | Array[Integer] size) -> Array[Integer]
+    end
+  end
+end

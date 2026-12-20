@@ -1,0 +1,177 @@
+module WarpEngine
+  module Feeds
+    # The Indie 2 Go store (https://indie2go.com), which takes titles through
+    # its partner API: three endpoints under +base_url+ (default
+    # DEFAULT_BASE_URL), and this feed sends a release to it in three calls grouped by one
+    # +transaction_id+ (WarpEngine::Feeds::Indie2go::Client):
+    #
+    # [<tt>POST /warp-engine/metadata</tt>] the game and its release, a JSON object:
+    #                                       +external_id+ (the software name),
+    #                                       +transaction_id+, the fields Indie 2 Go
+    #                                       asks for (Indie2go.builtin_metadata_schema),
+    #                                       +catalog_url+ and +release+ with the size and
+    #                                       SHA-256 of every target's ZIP; the answer
+    #                                       gives each target its upload addresses
+    # [<tt>POST /warp-engine/image</tt>]    the cover and the screenshots, one per call
+    # [upload addresses]                    every target's ZIP (TARGETS): the web build with
+    #                                       an +index.html+, and the release's Windows and
+    #                                       Linux ZIPs; one above CHUNKED_FROM goes in chunks
+    #
+    # Every call overwrites; a new version is a new release at the partner,
+    # which shows it once every target's ZIP is in and passed its virus check.
+    # After a send the feed keeps what is up (WarpEngine::Feeds::FeedPublication)
+    # and puts the store link of its +storefront+ on the software
+    # (WarpEngine::Catalog::SoftwareLink). A removal takes the link and the
+    # publication away; the partner API has no removal of its own.
+    #
+    # The feed is pushing and publishing (WarpEngine::Feeds::Publishing):
+    # +publish: :manual+ makes every send wait for the admin. It is for a
+    # partner the host set up, so its audience is +trusted+.
+    #
+    # One per host. Its settings are the +indie2go+ settings
+    # (WarpEngine::Feeds::Indie2go::Configuration), set in the block of its
+    # +feed+ line; the line also declares the +indie2go+ storefront unless
+    # the host did (STOREFRONT).
+    #
+    #   feed :indie2go, type: :indie2go do
+    #     api_key ENV["INDIE2GO_API_KEY"]
+    #     allowed_tags %w[publish_indie2go:true]
+    #     ready_platforms tic80: :runtime_bundle, phaser: :html
+    #     targets :web, :win64, :linux64
+    #     picture_min_size 320, 180
+    #     publish :manual
+    #   end
+    class Indie2go < Base
+      self.@builtin_metadata_schema: MetadataSchema?
+
+      @line_options: Hash[Symbol, untyped]
+
+      include Pushing
+
+      include Publishing
+
+      # The forms a ready platform's web build is sent in: +html+ (its
+      # <tt>.html.zip</tt> as it is) or +runtime_bundle+ (the web runtime, the
+      # payload and a filled-in page, WarpEngine::Feeds::Indie2go::Artifact).
+      BUNDLES: Array[String]
+
+      # The targets the store takes: +web+, the web build every send carries,
+      # and the desktop ones with the release's asset kind each is made of.
+      TARGETS: Hash[String, String?]
+
+      # The largest ZIP the store takes per target, in bytes: 300 MB for the
+      # web build, 2 GB for a desktop one.
+      MAX_BYTES: Hash[String, Integer]
+
+      # The address of the store when the +base_url+ setting is not given.
+      DEFAULT_BASE_URL: String
+
+      # The storefront of the store links it writes.
+      STOREFRONT: String
+
+      # The label of STOREFRONT when the feed declares it.
+      STOREFRONT_LABEL: String
+
+      # The genres of the +genre+ field.
+      GENRES: Array[String]
+
+      # The content ratings of the +content+ field: rating to its
+      # values, the first one the default.
+      CONTENT_RATINGS: Hash[Symbol, Array[String]]
+
+      # The options its +feed+ line takes; the rest is in its settings block.
+      OPTIONS: Array[Symbol]
+
+      # Returns +indie2go+.
+      def self.type_name: () -> String
+
+      # Returns +:trusted+: a partner the host set up.
+      def self.audience: () -> Symbol
+
+      # Returns the host's WarpEngine::Feeds::Indie2go::Configuration.
+      def self.config: () -> Configuration
+
+      # Declares STOREFRONT in the WarpEngine::Configuration +config+ unless
+      # the host declared it. Returns the storefront.
+      def self.declare_storefront: (::WarpEngine::Configuration config) -> Catalog::Storefronts::Storefront
+
+      # Returns the schema of the metadata Indie 2 Go takes: the
+      # title and the short descriptions, the +genre+ (GENRES), whether
+      # generative AI was used (+genai+, mapped from the +content+ tag when
+      # the host has one) and its note, the release mode, +demo+ (mapped
+      # from the +status+ tag), the platforms, mobile, orientation and
+      # controls, and the +content+ ratings (CONTENT_RATINGS).
+      def self.builtin_metadata_schema: () -> MetadataSchema
+
+      # [key]     the feed key, +indie2go+ unless the +feed+ line names another
+      # [options] the options of the +feed+ line (OPTIONS); the settings
+      #           (Indie2go.config) come with them
+      def initialize: (?String | Symbol key, ?Hash[untyped, untyped] options) -> void
+
+      # Returns the store's base URL without a trailing slash: the +base_url+
+      # setting, else DEFAULT_BASE_URL.
+      def base_url: () -> String
+
+      # Returns the Indie 2 Go API key.
+      def api_key: () -> String
+
+      # Returns the storefront key of the store links it writes (STOREFRONT).
+      def storefront: () -> String
+
+      # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
+      # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
+      # whole number, pixel for pixel (WarpEngine::Feeds::Indie2go::Picture).
+      def picture_min_size: () -> Array[Integer]?
+
+      # Returns the ready platforms as a Hash of platform name to bundle form (BUNDLES).
+      def ready_platforms: () -> Hash[String, String]
+
+      # Returns the targets it sends (TARGETS): the +targets+ setting, else
+      # all of them; +web+ is always among them.
+      def targets: () -> Array[String]
+
+      # Returns the names of the ready platforms.
+      def platforms: () -> Array[String]
+
+      # Returns +true+ when an API key is set.
+      def enabled?: () -> bool
+
+      # Checks the options and the settings. Raises ConfigurationError on an
+      # unknown option, platform, bundle, storefront, publish mode, tag or
+      # origin. Returns +self+.
+      def validate!: () -> self
+
+      # Returns the ZIP files of +release+ for the desktop targets the feed
+      # sends, a Hash of target to path; a target without a ZIP is left out.
+      def desktop_files: (Catalog::Release release) -> Hash[String, String]
+
+      # Returns why +event+ does not go out: a publish of a title the feed's
+      # tag rule keeps out, of a platform that is
+      # not ready, of a release that is not stable or without the web build,
+      # or with incomplete metadata; a removal or an image change of a title
+      # that is not up. +nil+ when it goes.
+      def refusal: (Catalog::Event event) -> String?
+
+      # Queues the delivery of +event+: a +queued+ line of the general
+      # delivery log and a WarpEngine::Feeds::Indie2go::DeliveryJob.
+      # Returns the line.
+      def dispatch: (Catalog::Event event) -> FeedDelivery
+
+      # Sends the line +record+ again: back to +queued+ and a new
+      # WarpEngine::Feeds::Indie2go::DeliveryJob. Returns the line.
+      def redeliver: (FeedDelivery record) -> FeedDelivery
+
+      # Returns the Base#descriptor with +baseUrl+, +storefront+, the +publish+ mode and the +targets+.
+      def descriptor: () -> Hash[Symbol, untyped]
+
+      # Returns the bundle form of +software+'s platform (BUNDLES), or +nil+ when it is not ready.
+      def bundle_of: (Catalog::Software software) -> String?
+
+      private
+
+      def publish_refusal: (Catalog::Event event) -> String?
+
+      def published?: (Catalog::Software? software) -> bool?
+    end
+  end
+end

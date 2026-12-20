@@ -1,0 +1,21 @@
+module WarpEngine
+  module Publish
+    # Finds the asset of every kind a platform publishes in an Upload,
+    # unpacking the zips of the kinds that are served unpacked.
+    class Collector
+      @definition: Platform::Definition
+
+      @unpacker: Unpacker
+
+      # [definition] the WarpEngine::Platform::Definition
+      # [unpacker]   what unpacks the zips (an Unpacker)
+      def initialize: (Platform::Definition definition, ?unpacker: Unpacker) -> void
+
+      # Returns <tt>{ kind => absolute path }</tt> of the kinds present in
+      # +upload+. An unpacked kind's zip is unpacked first, replacing what an
+      # earlier publish of the same version left; a kind with alternative
+      # extensions takes the first of them that is there.
+      def collect: (Upload upload) -> Hash[String, String]
+    end
+  end
+end

@@ -1,0 +1,54 @@
+module WarpEngine
+  module Feeds
+    class Directory < Base
+      # The <tt>INDEX.TXT</tt> of a directory folder: reads the entries a previous
+      # sync wrote and writes the new list in one rename.
+      class IndexFile
+        # What the index records of one file: its +version+, +size+ and +crc32+.
+        type index_entry = { version: String?, size: Integer, crc32: String? }
+
+        # An object that renders as one index line (Directory::Builder::Entry).
+        interface _Line
+          def line: () -> String
+        end
+
+        @path: String
+
+        # The name of the index file in every directory folder.
+        NAME: String
+
+        # The first line of the index: the format version and the field names.
+        # Version 2 added the last two fields, so a version 1 reader that stops
+        # after the description still reads the rest of the line right. The
+        # <tt>#SHELF</tt> token keeps its old name on purpose: it is part of the
+        # file format the clients (WE64, WEDOS, the FTP tests) read, so renaming
+        # the directory feed did not change it.
+        HEADER: String
+
+        # The absolute path of the index file.
+        attr_reader path: String
+
+        # [directory] the absolute path of the directory folder
+        def initialize: (String directory) -> void
+
+        # Returns the current text of the index, or +nil+ when there is none.
+        def text: () -> String?
+
+        # Returns the entries of the current index as
+        # <tt>{ file => { version:, size:, crc32: } }</tt>; empty without an index.
+        def entries: () -> Hash[String, index_entry]
+
+        # Returns the index text of +entries+ (objects answering +line+): the
+        # HEADER and one line each.
+        def render: (Array[_Line] entries) -> String
+
+        # Returns +true+ when #render of +entries+ differs from the current text.
+        def changed?: (Array[_Line] entries) -> bool
+
+        # Writes the index of +entries+ through WarpEngine::Files.atomic when it
+        # changed. Returns whether it wrote.
+        def write: (Array[_Line] entries) -> bool
+      end
+    end
+  end
+end

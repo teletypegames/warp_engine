@@ -1,0 +1,40 @@
+module WarpEngine
+  module Admin
+    module Api
+      # The Admin API as an MCP server: every Operation the caller may run becomes a
+      # tool. Needs the +mcp+ gem in the host's Gemfile.
+      #
+      # The +mcp+ gem ships no signatures, so its objects (<tt>MCP::Server</tt>,
+      # <tt>MCP::Tool</tt>, <tt>MCP::Tool::Response</tt>) are +untyped+ here.
+      module Mcp
+        # The instructions the MCP server gives the client.
+        INSTRUCTIONS: String
+
+        # Whether the +mcp+ gem is loaded or loadable; requires it when needed.
+        def self?.available?: () -> bool
+
+        # Raises ConfigurationError unless #available?.
+        def self?.ensure_available!: () -> nil
+
+        # The operations offered as tools to +principal+: MCP-enabled, not excluded, permitted.
+        def self?.operations_for: (Principal? principal) -> Array[Operation]
+
+        # Builds an <tt>MCP::Server</tt> with the tools of +principal+, whose calls see +base_url+.
+        def self?.server: (principal: Principal?, base_url: String?) -> untyped
+
+        # Defines the <tt>MCP::Tool</tt> of +operation+, run as +principal+, with MCP hints from the operation.
+        def self?.tool: (Operation operation, Principal? principal, String? base_url) -> untyped
+
+        # Runs +operation+ with +arguments+ through Runner and returns its tool
+        # response; an Error becomes an error response carrying its body and status.
+        def self?.call: (Operation operation, Hash[Symbol | String, untyped] arguments, principal: Principal?, base_url: String?) -> untyped
+
+        # An <tt>MCP::Tool::Response</tt> with +payload+ as JSON text and structured content.
+        def self?.response: (Hash[String, untyped] payload, ?error: bool) -> untyped
+
+        # The tool description of +operation+: summary, description, route and needed scope.
+        def self?.description: (Operation operation) -> String
+      end
+    end
+  end
+end

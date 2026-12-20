@@ -1,0 +1,5 @@
+# The part of open3 its stdlib signatures leave out (popen2e).
+module Open3
+  def self.popen2e: [T] (*untyped, **untyped) { (IO stdin, IO stdout_and_stderr, Process::Waiter wait_thread) -> T } -> T
+                  | (*untyped, **untyped) -> [IO, IO, Process::Waiter]
+end

@@ -1,0 +1,138 @@
+module WarpEngine
+  class Configuration
+    # The <tt>sync do ... end</tt> block of WarpEngine::Configuration::DSL: the
+    # event log, and the two directions in their own blocks
+    # (WarpEngine::Configuration::SyncDirectionDSL).
+    #
+    #   sync do
+    #     events :verbose
+    #     outbound do
+    #       enabled true
+    #       allowed_platforms %w[c64]
+    #       denied_kinds %w[win_x64 mac_universal]
+    #     end
+    #     inbound do
+    #       enabled true
+    #       allowed_platforms %w[c64 plus4]
+    #     end
+    #   end
+    class SyncDSL
+      # The settings that moved into the direction blocks in 5.0; naming one
+      # here raises ArgumentError with where it went.
+      MOVED: Array[Symbol]
+
+      @settings: Feeds::Sync::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Feeds::Sync::Configuration +settings+.
+      def initialize: (Feeds::Sync::Configuration settings) -> void
+
+      # Sets the event log: +false+, +true+ or +:verbose+.
+      def events: (?bool | :verbose value) -> (bool | :verbose)
+
+      # Sets how many days the events are kept.
+      def event_retention_days: (Integer | String value) -> Integer
+
+      # Evaluates +block+ on the WarpEngine::Feeds::Sync::Outbound settings.
+      def outbound: [T] () { (SyncDirectionDSL) [self: SyncDirectionDSL] -> T } -> T
+
+      # Evaluates +block+ on the WarpEngine::Feeds::Sync::Inbound settings.
+      def inbound: [T] () { (SyncDirectionDSL) [self: SyncDirectionDSL] -> T } -> T
+
+      # Raises ArgumentError: +enabled+ moved into the outbound block.
+      def enabled: (*untyped) -> bot
+
+      # Raises ArgumentError: +software_switch+ moved into the outbound block.
+      def software_switch: (*untyped) -> bot
+
+      # Raises ArgumentError: +timeout+ moved into the outbound block.
+      def timeout: (*untyped) -> bot
+
+      # Raises ArgumentError: +allowed_softwares+ moved into the outbound block.
+      def allowed_softwares: (*untyped) -> bot
+
+      # Raises ArgumentError: +denied_softwares+ moved into the outbound block.
+      def denied_softwares: (*untyped) -> bot
+
+      # Raises ArgumentError: +allowed_platforms+ moved into the outbound block.
+      def allowed_platforms: (*untyped) -> bot
+
+      # Raises ArgumentError: +denied_platforms+ moved into the outbound block.
+      def denied_platforms: (*untyped) -> bot
+
+      # Raises ArgumentError: +allowed_tags+ moved into the outbound block.
+      def allowed_tags: (*untyped) -> bot
+
+      # Raises ArgumentError: +denied_tags+ moved into the outbound block.
+      def denied_tags: (*untyped) -> bot
+
+      # Raises ArgumentError: +allowed_channels+ moved into the outbound block.
+      def allowed_channels: (*untyped) -> bot
+
+      # Raises ArgumentError: +allowed_kinds+ moved into the outbound block.
+      def allowed_kinds: (*untyped) -> bot
+
+      # Raises ArgumentError: +denied_kinds+ moved into the outbound block.
+      def denied_kinds: (*untyped) -> bot
+    end
+
+    # The <tt>outbound do ... end</tt> and <tt>inbound do ... end</tt> blocks of
+    # WarpEngine::Configuration::SyncDSL; every method writes one setting of the
+    # direction (WarpEngine::Feeds::Sync::Outbound or WarpEngine::Feeds::Sync::Inbound), and a
+    # setting the direction does not have raises ArgumentError.
+    class SyncDirectionDSL
+      # A list setting's values, as arguments or one Array.
+      type list_values = String | Symbol | Array[String | Symbol]
+
+      @settings: Feeds::Sync::Outbound | Feeds::Sync::Inbound
+
+      # Creates a DSL writing into the direction settings +settings+.
+      def initialize: (Feeds::Sync::Outbound | Feeds::Sync::Inbound settings) -> void
+
+      # Turns the direction on (or off with +false+).
+      def enabled: (?bool value) -> bool
+
+      # Sets the per-software switch (outbound): +false+, +:opt_out+ or +:opt_in+.
+      def software_switch: (false | :opt_out | :opt_in value) -> (false | :opt_out | :opt_in)
+
+      # Sets the seconds one request to a peer may take (outbound).
+      def timeout: (Integer | String value) -> Integer
+
+      # Keeps a version published here from sync, or not (inbound).
+      def protect_local: (?bool value) -> bool
+
+      # Sets who may pair (inbound): +:admin+ or +:anyone+.
+      def pairing: (String | Symbol value) -> Symbol
+
+      # Sets the software names (<tt>*</tt> wildcards) that may pass.
+      def allowed_softwares: (*list_values values) -> Array[String]
+
+      # Sets the software names (<tt>*</tt> wildcards) that may not pass.
+      def denied_softwares: (*list_values values) -> Array[String]
+
+      # Sets the platforms that may pass.
+      def allowed_platforms: (*list_values values) -> Array[String]
+
+      # Sets the platforms that may not pass.
+      def denied_platforms: (*list_values values) -> Array[String]
+
+      # Sets the <tt>tag:value</tt> pairs that may pass.
+      def allowed_tags: (*list_values values) -> Array[String]
+
+      # Sets the <tt>tag:value</tt> pairs that may not pass.
+      def denied_tags: (*list_values values) -> Array[String]
+
+      # Sets the release channels that may pass.
+      def allowed_channels: (*list_values values) -> Array[String]
+
+      # Sets the asset kinds that may pass (outbound).
+      def allowed_kinds: (*list_values values) -> Array[String]
+
+      # Sets the asset kinds that may not pass (outbound).
+      def denied_kinds: (*list_values values) -> Array[String]
+
+      private
+
+      def write: [T] (Symbol name, T value) -> T
+    end
+  end
+end

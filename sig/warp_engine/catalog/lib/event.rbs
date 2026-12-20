@@ -1,0 +1,63 @@
+module WarpEngine
+  module Catalog
+    # One change of the catalog as the feeds see it (WarpEngine::Feeds.dispatch):
+    # the +kind+ (+:publish+, +:remove_release+, +:remove_software+ or
+    # +:images+), the +software+ and the +release+ it is about (+nil+ where the
+    # kind has none), the removed +record+, the +platform+ of a publish and the
+    # +origin+ of the change (+:ci+ for what was published or changed here,
+    # +:sync+ for what came from a sync peer, +:remote+ for what another
+    # engine announced). Built from the engine's ActiveSupport::Notifications
+    # by ::from_notification.
+    #
+    # A change a pushing feed delivers (WarpEngine::Feeds::Pushing).
+    class Event < Data
+      # The notifications an event is built from.
+      NOTIFICATIONS: Array[String]
+
+      # The origins a change may have.
+      ORIGINS: Array[String]
+
+      # +:publish+, +:remove_release+, +:remove_software+ or +:images+.
+      attr_reader kind: Symbol
+
+      # The WarpEngine::Catalog::Software the event is about.
+      attr_reader software: Software
+
+      # The WarpEngine::Catalog::Release, or +nil+ for a software-wide event.
+      attr_reader release: Release?
+
+      # The record that changed: the release or the software.
+      attr_reader record: Release | Software
+
+      # The platform of a publish, or +nil+.
+      attr_reader platform: String?
+
+      # +:ci+, +:sync+ or +:remote+.
+      attr_reader origin: Symbol
+
+      def self.new: (kind: Symbol, software: Software, release: Release?, record: Release | Software,
+                     platform: String?, origin: Symbol) -> instance
+                  | (Symbol kind, Software software, Release? release, Release | Software record, String? platform, Symbol origin) -> instance
+
+      def self.members: () -> Array[Symbol]
+
+      # Returns the event of the notification +name+ with +payload+, or +nil+
+      # when the payload names nothing an event is about (a removal of another
+      # record, images of a software that is gone).
+      def self.from_notification: (String name, Hash[Symbol, untyped] payload) -> Event?
+
+      # Returns the +:publish+ event of a <tt>warp_engine.publish</tt>
+      # +payload+, or +nil+ when it carries no WarpEngine::Catalog::Release.
+      def self.publish: (Hash[Symbol, untyped] payload) -> Event?
+
+      # Returns the removal event of the soft-deleted +record+ (a
+      # WarpEngine::Catalog::Release or WarpEngine::Catalog::Software), or +nil+ for another record.
+      # +record+ is whatever the <tt>warp_engine.remove</tt> notification carried.
+      def self.removal: (untyped record) -> Event?
+
+      # Returns the +:images+ event of a <tt>warp_engine.software_images</tt>
+      # +payload+ (+software_id+, +origin+), or +nil+ when the software is gone.
+      def self.images: (Hash[Symbol, untyped] payload) -> Event?
+    end
+  end
+end

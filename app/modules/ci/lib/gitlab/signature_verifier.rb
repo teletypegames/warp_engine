@@ -14,9 +14,10 @@ module WarpEngine
         # secret (constant-time comparison); +false+ when either is blank or they differ.
         def valid?
           token = @request.headers["X-Gitlab-Token"]
-          return false if token.blank? || @webhook_secret.blank?
+          secret = @webhook_secret
+          return false if token.blank? || secret.nil? || secret.blank?
 
-          ActiveSupport::SecurityUtils.secure_compare(token, @webhook_secret)
+          ActiveSupport::SecurityUtils.secure_compare(token, secret)
         end
       end
     end

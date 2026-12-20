@@ -48,8 +48,9 @@ module WarpEngine
       end
 
       def filename_prefixed
-        return if filename.nil? || errors.include?(:name) || errors.include?(:version)
-        return if filename.start_with?("#{name}-#{version}.", "#{name}-#{version}-")
+        uploaded = filename
+        return if uploaded.nil? || errors.include?(:name) || errors.include?(:version)
+        return if uploaded.start_with?("#{name}-#{version}.", "#{name}-#{version}-")
 
         errors.add(:file, "name must be prefixed with #{name}-#{version}")
       end

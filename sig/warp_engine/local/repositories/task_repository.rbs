@@ -1,0 +1,61 @@
+module WarpEngine
+  module Local
+    # Reads and writes the long tasks on the local providers
+    # (WarpEngine::Local::Task).
+    #
+    #   TaskRepository.create!(kind: "enable", target: "gitea")
+    #   TaskRepository.find_queued(id)
+    class TaskRepository < ApplicationRepository
+      # Returns WarpEngine::Local::Task.
+      def self.model: () -> singleton(Task)
+
+      # The relation of WarpEngine::Local::Task the repository reads from and writes through.
+      def scope: () -> Task::ActiveRecord_Relation
+
+      def initialize: (?Task::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer | String id) -> Task
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer | String id) -> Task
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> Task?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> Task?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> Task
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> Task
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (Task) -> void } -> Task
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (Task) -> void } -> Task
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the +queued+ task +id+, or +nil+ when it is gone or no
+      # longer queued.
+      def find_queued: (Integer | String id) -> Task?
+
+      # Calls #find_queued on a repository over the whole table.
+      def self.find_queued: (Integer | String id) -> Task?
+    end
+  end
+end

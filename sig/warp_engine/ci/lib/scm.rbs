@@ -1,0 +1,116 @@
+module WarpEngine
+  module Ci
+    # The SCM seam: where the engine creates a new software's repository
+    # (WarpEngine::Publish::ScaffoldService). The host picks it with
+    # WarpEngine::Configuration#scm; without one, the engine creates no
+    # repositories (Scm::Null).
+    module Scm
+      self.@adapter: (Object & _Adapter)?
+
+      self.@settings: Hash[Symbol, untyped]?
+
+      # A repository on the SCM.
+      #
+      # [id]        the SCM's id of the repository (what a CI activates)
+      # [owner]     the owner or organisation
+      # [name]      the repository name
+      # [html_url]  the web page of the repository
+      # [clone_url] the HTTPS clone URL
+      # [ssh_url]   the SSH clone URL
+      class Repo < Data
+        # The SCM's id of the repository (what a CI activates).
+        attr_reader id: Integer | String
+
+        # The owner or organisation.
+        attr_reader owner: String
+
+        # The repository name.
+        attr_reader name: String
+
+        # The web page of the repository.
+        attr_reader html_url: String?
+
+        # The HTTPS clone URL.
+        attr_reader clone_url: String?
+
+        # The SSH clone URL.
+        attr_reader ssh_url: String?
+
+        def self.new: (id: Integer | String, owner: String, name: String, html_url: String?,
+                       clone_url: String?, ssh_url: String?) -> instance
+                    | (Integer | String id, String owner, String name, String? html_url, String? clone_url,
+                       String? ssh_url) -> instance
+
+        def initialize: (id: Integer | String, owner: String, name: String, html_url: String?,
+                         clone_url: String?, ssh_url: String?) -> void
+      end
+
+      # Raised when the SCM cannot be reached or refuses a call.
+      class Error < WarpEngine::Error
+      end
+
+      # Raised when an operation needs an SCM and none is configured.
+      class NotConfigured < Error
+      end
+
+      # Where the engine creates a new software's repository (Gitea, a local
+      # SCM provider, or Null).
+      interface _Adapter
+        # The display name.
+        def name: () -> String
+
+        # +true+ when the SCM can be asked.
+        def configured?: () -> bool
+
+        # The repository +name+, or +nil+ when there is none.
+        def find_repo: (String name) -> Repo?
+
+        # Creates the empty repository +name+.
+        def create_repo: (name: String, ?description: String?) -> Repo
+
+        # The number of the open pull request of +branch+, or +nil+.
+        def open_pull_request: (owner: String, name: String, branch: String) -> Integer?
+
+        # The id of the comment written.
+        def upsert_comment: (owner: String, name: String, number: Integer, marker: String, body: String) -> Integer
+      end
+
+      # The SCM used when the host configured none: it creates nothing.
+      class Null
+        # Returns <tt>"none"</tt>.
+        def name: () -> String
+
+        # Returns +false+.
+        def configured?: () -> bool
+
+        # Returns +nil+: there is no SCM to ask.
+        def find_repo: (String _name) -> nil
+
+        # Raises NotConfigured.
+        def create_repo: (**untyped) -> bot
+
+        # Returns +nil+: there is no SCM to ask.
+        def open_pull_request: (**untyped) -> nil
+
+        # Raises NotConfigured.
+        def upsert_comment: (**untyped) -> bot
+      end
+
+      # Returns the SCM adapter: the ready local SCM provider's
+      # (WarpEngine::Local.scm_adapter), else the one the configuration
+      # names, built again when the settings change.
+      def self.adapter: () -> (Object & _Adapter)
+
+      # Forgets the built adapter (after a configuration change).
+      def self.reset!: () -> nil
+
+      # Returns the adapter of +settings+ (the configuration's +scm+ Hash,
+      # with its +type+): Null without settings. Raises
+      # WarpEngine::ConfigurationError for an unknown type.
+      private def self.build: (Hash[Symbol, untyped]? settings) -> (Object & _Adapter)
+    end
+  end
+
+  # Returns the SCM adapter (WarpEngine::Ci::Scm.adapter).
+  def self.scm: () -> (Object & Ci::Scm::_Adapter)
+end

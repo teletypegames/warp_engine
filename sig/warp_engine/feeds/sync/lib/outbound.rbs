@@ -1,0 +1,59 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # The <tt>outbound</tt> settings: whether this engine pushes its releases
+      # to the sync peers, and which. Besides the lists of WarpEngine::Feeds::Sync::Direction:
+      #
+      # [software_switch] one of SOFTWARE_SWITCHES (default +false+)
+      # [allowed_kinds]   asset kinds whose files go (required kinds always do)
+      # [denied_kinds]    asset kinds whose files stay (required kinds still go)
+      # [timeout]         seconds one request to a peer may take (default 120)
+      class Outbound < Direction
+        # A value of #software_switch.
+        type software_switch = false | :opt_out | :opt_in
+
+        # The values of #software_switch: no switch, every software unless
+        # switched off, no software unless switched on.
+        SOFTWARE_SWITCHES: Array[bool | Symbol]
+
+        # The kind lists, which choose a release's files rather than the release.
+        KIND_LISTS: Array[Symbol]
+
+        # The per-software switch (see above).
+        attr_accessor software_switch: software_switch
+
+        # The request timeout in seconds (see above).
+        attr_accessor timeout: Integer
+
+        # The asset kinds whose files go (see above).
+        attr_accessor allowed_kinds: Array[String]
+
+        # The asset kinds whose files stay (see above).
+        attr_accessor denied_kinds: Array[String]
+
+        # Sets the defaults.
+        def initialize: () -> void
+
+        # Returns the list settings: Direction::LISTS and KIND_LISTS.
+        def self.lists: () -> Array[Symbol]
+
+        # Whether the software admin shows the per-software switch.
+        def software_switch?: () -> bool
+
+        # Returns a copy that holds nothing back: no switch, no lists, every
+        # kind, only the +channels+ (default every channel).
+        def permissive: (?channels: Array[_ToS] | String) -> Outbound
+
+        # Checks the settings (see Direction#validate!) and the switch and kind
+        # lists. Raises ArgumentError for an unknown value. Returns the warnings:
+        # the kinds a list leaves out although a platform requires them, which
+        # still go.
+        def validate!: () -> Array[String]
+
+        private
+
+        def required_kind_warnings: () -> Array[String]
+      end
+    end
+  end
+end

@@ -1,0 +1,9 @@
+module WarpEngine
+  module Catalog
+    # One named tag value of a software (table +software_taggings+): the
+    # +software+, the +tag_key+ and the +value_key+ (see
+    # WarpEngine::Catalog::Tags). A software has at most one row a tag.
+    class SoftwareTagging < ApplicationRecord
+    end
+  end
+end

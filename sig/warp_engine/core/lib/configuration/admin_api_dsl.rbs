@@ -1,0 +1,53 @@
+module WarpEngine
+  class Configuration
+    # The <tt>admin_api do ... end</tt> block of WarpEngine::Configuration::DSL;
+    # every method writes one WarpEngine::Admin::Api::Configuration setting.
+    class AdminApiDSL
+      @settings: Admin::Api::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Admin::Api::Configuration +settings+.
+      def initialize: (Admin::Api::Configuration settings) -> void
+
+      # Turns the admin API on (or off with +false+).
+      def enable: (?bool value) -> bool
+
+      # Turns the MCP endpoint on (or off with +false+).
+      def mcp: (?bool value) -> bool
+
+      # Refuses every write with 405 when +true+.
+      def read_only: (?bool value) -> bool
+
+      # Serves the Redoc documentation page when +true+.
+      def docs_ui: (?bool value) -> bool
+
+      # Names the host's page that shows the public OpenAPI document to
+      # everyone (a Swagger UI, say); SysInfo links it while the document is public.
+      def public_docs_url: (String url) -> String
+
+      # Serves the OpenAPI document without authentication when +true+.
+      def public_openapi: (?bool value) -> bool
+
+      # Limits each caller to +to+ requests within +per+ seconds.
+      def rate_limit: (Integer to, per: Integer) -> { to: Integer, within: Integer }
+
+      # Names the resources the admin API exposes, or <tt>:all</tt>.
+      def resources: (*Symbol | String | Array[Symbol | String] names) -> (:all | Array[Symbol])
+
+      # Names the resources the MCP endpoint leaves out.
+      def exclude_from_mcp: (*Symbol | String | Array[Symbol | String] names) -> Array[Symbol]
+
+      # Sets the class name of the owner admin tokens belong to.
+      def token_owner: (String | Module class_name) -> String
+
+      # Sets the authenticator: <tt>:application_token</tt>, or a callable taking
+      # the request and returning a WarpEngine::Admin::Api::Principal or +nil+.
+      def authenticator: (:application_token | Admin::Api::_Authenticator value) -> (:application_token | Admin::Api::_Authenticator)
+
+      # Sets the default list page size.
+      def page_size: (Integer value) -> Integer
+
+      # Sets the largest list page size a caller may ask for.
+      def max_page_size: (Integer value) -> Integer
+    end
+  end
+end

@@ -41,6 +41,14 @@ RSpec.describe WarpEngine::Clients::ConfigService do
       expect(service.release(client: "batocera").version).to eq("4.3.0")
     end
 
+    it "takes a Pathname file_container_path, as the initializer example sets it" do
+      release("4.4.0")
+      allow(WarpEngine.config).to receive(:file_container_path).and_return(Pathname.new(tmpdir))
+
+      expect(service.release(client: "batocera"))
+        .to have_attributes(path: "softwares/we-batocera/4.4.0/we-batocera-4.4.0.tar.gz", size: 7)
+    end
+
     it "reads the software the host names" do
       other = create(:software, name: "my-batocera", platform: "batocera")
       create(:release, software: other, version: "1.0.0").release_assets.create!(kind: "package", path: "/x/a.tar.gz")

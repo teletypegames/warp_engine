@@ -51,6 +51,7 @@ module WarpEngine
       # the token does not own the software, 422 with +missing+ kinds when a
       # required asset was not uploaded, and 409 when a newer version is published.
       def create
+        # @type var input: PublishInputDto
         unless update_authorized?(required_scope: PUBLISH_SCOPES)
           return render json: { error: "Unauthorized" }, status: :unauthorized
         end
@@ -65,7 +66,8 @@ module WarpEngine
         )
         return render json: { error: input.error_message }, status: :bad_request unless input.valid?
 
-        unless software_ownership_authorized?(input.name)
+        name = input.name #: String
+        unless software_ownership_authorized?(name)
           return render json: { error: "Forbidden" }, status: :forbidden
         end
 
@@ -76,7 +78,7 @@ module WarpEngine
 
         release = PublishService.new.publish(input, source: sync_request? ? :sync : :ci,
                                                                 peer: sync_request? ? inbound.peer_of(current_application_token) : nil)
-        claim_software_ownership(input.name)
+        claim_software_ownership(name)
         log_inbound(input, release: release, status: 200)
 
         render json: { published: true, name: input.name, platform: input.platform, version: input.version }

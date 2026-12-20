@@ -30,7 +30,7 @@ module WarpEngine
 
       # Returns the +pending+ lines of +feed_key+ as a Hash of software id to
       # the newest one.
-      def pending_by_software(feed_key) = pending(feed_key).to_a.uniq(&:software_id).index_by(&:software_id)
+      def pending_by_software(feed_key) = pending(feed_key).to_a.uniq(&:software_id).index_by(&:software_id) # steep:ignore BlockTypeMismatch
 
       # Marks the +pending+ lines of +software_id+ on +feed_key+ but +except_id+
       # as +skipped+ with +message+. Returns how many it changed.

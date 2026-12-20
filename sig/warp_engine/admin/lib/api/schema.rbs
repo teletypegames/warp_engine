@@ -1,0 +1,49 @@
+module WarpEngine
+  module Admin
+    module Api
+      # Builders of the JSON schema hashes the Admin API documents its inputs and answers with.
+      module Schema
+        # A string schema with an optional description and further keywords.
+        def self?.string: (?String? description, **untyped options) -> json_schema
+
+        # An integer schema.
+        def self?.integer: (?String? description, **untyped options) -> json_schema
+
+        # A boolean schema.
+        def self?.boolean: (?String? description, **untyped options) -> json_schema
+
+        # A <tt>date-time</tt> formatted string schema.
+        def self?.datetime: (?String? description, **untyped options) -> json_schema
+
+        # A positive integer identifier schema.
+        def self?.id: (?String description) -> json_schema
+
+        # A string schema restricted to +values+.
+        def self?.enum: (Array[_ToS] values, ?String? description, **untyped options) -> json_schema
+
+        # An array schema of +items+.
+        def self?.array: (json_schema items, ?String? description, **untyped options) -> json_schema
+
+        # An object schema of +properties+.
+        #
+        # [required]    the required property names
+        # [description] an optional description
+        # [additional]  the +additionalProperties+ value (default +false+)
+        def self?.object: (json_properties properties, ?required: Array[Symbol | String], ?description: String?,
+                           ?additional: bool | json_schema) -> json_schema
+
+        # +schema+ also allowing +null+; a schema without a type is returned as is.
+        def self?.nullable: (json_schema schema) -> json_schema
+
+        # A reference to the component schema +name+.
+        def self?.ref: (String name) -> json_schema
+
+        # The type names of +schema+ as strings; empty for +nil+ or an untyped schema.
+        def self?.types: (json_schema? schema) -> Array[String]
+
+        # A schema of +type+ with +description+ and +options+, nil values dropped.
+        def self?.typed: (String type, String? description, Hash[Symbol, untyped] options) -> json_schema
+      end
+    end
+  end
+end

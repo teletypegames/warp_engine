@@ -75,9 +75,10 @@ module WarpEngine
 
         # Whether the resource named +name+ is served under #resources.
         def resource_enabled?(name)
-          return true if resources.nil? || resources == :all
-
-          Array(resources).map(&:to_sym).include?(name.to_sym)
+          case (names = resources)
+          when nil, :all then true
+          else Array(names).map(&:to_sym).include?(name.to_sym)
+          end
         end
 
         # Whether the resource named +name+ is left out of the MCP tools.

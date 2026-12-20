@@ -64,11 +64,11 @@ module WarpEngine
         def png
           raise Client::Failure, "not a GIF" unless @data.start_with?("GIF87a", "GIF89a")
 
-          width, height, flags = @data.unpack("@6vvC")
+          width, height, flags = @data.unpack("@6vvC") #: [Integer, Integer, Integer]
           pos = 13
-          colors = nil
+          colors = nil #: Array[Integer]?
           colors, pos = palette(pos, flags) if flags.anybits?(0x80)
-          transparent = nil
+          transparent = nil #: Integer?
           loop do
             case byte(pos)
             when 0x21
@@ -102,7 +102,7 @@ module WarpEngine
         end
 
         def frame(pos, width, height, colors, transparent)
-          left, top, frame_width, frame_height, flags = @data.unpack("@#{pos + 1}vvvvC")
+          left, top, frame_width, frame_height, flags = @data.unpack("@#{pos + 1}vvvvC") #: [Integer, Integer, Integer, Integer, Integer]
           pos += 10
           colors, pos = palette(pos, flags) if flags.anybits?(0x80)
           raise Client::Failure, "a GIF without colours" if colors.nil?
@@ -123,7 +123,9 @@ module WarpEngine
         def rows(height, interlaced)
           return (0...height).to_a unless interlaced
 
-          [ [ 0, 8 ], [ 4, 8 ], [ 2, 4 ], [ 1, 2 ] ].flat_map { |start, step| (start...height).step(step).to_a }
+          [ [ 0, 8 ], [ 4, 8 ], [ 2, 4 ], [ 1, 2 ] ].flat_map do |start, step|
+            (start...height).step(step).to_a #: Array[Integer]
+          end
         end
 
         def decode(pos, count)
@@ -132,8 +134,8 @@ module WarpEngine
           clear = 1 << minimum
           table = initial_table(clear)
           size = minimum + 1
-          output = []
-          previous = nil
+          output = [] #: Array[Integer]
+          previous = nil #: Array[Integer]?
           bit = 0
           while bit + size <= bytes.bytesize * 8 && output.size < count
             code = read_code(bytes, bit, size)
@@ -146,11 +148,11 @@ module WarpEngine
             end
             break if code == clear + 1
 
-            entry = code < table.size ? table[code] : previous && (previous + [ previous.first ])
+            entry = code < table.size ? table[code] : previous && (previous + [ previous[0] ])
             raise Client::Failure, "a broken GIF" if entry.nil?
 
             output.concat(entry)
-            table << (previous + [ entry.first ]) if previous && table.size < 4096
+            table << (previous + [ entry[0] ]) if previous && table.size < 4096
             size += 1 if table.size == (1 << size) && size < 12
             previous = entry
           end
@@ -163,7 +165,8 @@ module WarpEngine
           code = 0
           size.times do |offset|
             position = bit + offset
-            code |= ((bytes.getbyte(position >> 3) >> (position & 7)) & 1) << offset
+            value = bytes.getbyte(position >> 3) #: Integer
+            code |= ((value >> (position & 7)) & 1) << offset
           end
           code
         end
@@ -171,7 +174,8 @@ module WarpEngine
         def sub_blocks(pos)
           out = +""
           until (length = byte(pos)).zero?
-            out << @data.byteslice(pos + 1, length)
+            block = @data.byteslice(pos + 1, length) #: String
+            out << block
             pos += length + 1
           end
           out

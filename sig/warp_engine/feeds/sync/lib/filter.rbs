@@ -1,0 +1,68 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Decides whether a release passes a sync direction, and which of its
+      # files, from the direction's settings (WarpEngine::Feeds::Sync::Outbound or
+      # WarpEngine::Feeds::Sync::Inbound). In order: the channel,
+      # the software switch, the +denied_*+ lists (softwares, platforms, named
+      # tags), then the +allowed_*+ lists (software name, platform, named
+      # tags): every list given must match. The tag lists are a
+      # WarpEngine::Catalog::TagRule over every tag the catalog has, +status+
+      # and +category+ among them (<tt>status:released</tt>, <tt>category:game</tt>).
+      # A filter #for a WarpEngine::Feeds::Sync::Peer also holds back the channels the
+      # peer leaves out of its own +allowed_channels+.
+      class Filter
+        # What #reason_for judges: a WarpEngine::Catalog::Software, or the
+        # WarpEngine::Feeds::Sync::InboundService::Candidate an inbound push names.
+        type software = Catalog::Software | InboundService::Candidate
+
+        @config: Direction
+
+        @peer: Peer?
+
+        # [config] the direction's settings, by default WarpEngine::Feeds::Sync.config.outbound
+        # [peer]   the WarpEngine::Feeds::Sync::Peer whose channels narrow it, or +nil+
+        def initialize: (?Direction config, ?peer: Peer?) -> void
+
+        # Returns a filter with the same settings, narrowed to the channels of
+        # +peer+ (a WarpEngine::Feeds::Sync::Peer, or +nil+ for none).
+        def for: (Peer? peer) -> Filter
+
+        # Returns why +release+ does not pass, as a sentence, or +nil+ when it
+        # does. Does not look at whether the direction is enabled.
+        def reason: (Catalog::Release release) -> String?
+
+        # Returns why the +version+ of +software+ (a
+        # WarpEngine::Catalog::Software, or anything answering +name+,
+        # +platform+ and +tags+ with the builtin tags in it) does not pass, or +nil+.
+        def reason_for: (software? software, String? version) -> String?
+
+        # Returns +true+ when #reason has nothing against +release+.
+        def allowed?: (Catalog::Release release) -> bool
+
+        # Returns the WarpEngine::Platform::KindSpec list of +platform+ whose
+        # files go: the required ones and those the kind lists allow.
+        def kind_specs: (Platform platform) -> Array[Platform::KindSpec]
+
+        # Returns +true+ when the kind lists of +config+ let the files of +kind+ go.
+        def self.kind_allowed?: (_ToS kind, Direction config) -> bool
+
+        # Returns +true+ when +name+ matches one of +patterns+, strings in which
+        # <tt>*</tt> stands for any text; the match is case-insensitive and whole.
+        def self.name_matches?: (_ToS? name, Array[_ToS] | _ToS | nil patterns) -> bool
+
+        private
+
+        def list: (Symbol name) -> Array[String]
+
+        def peer_refuses?: (Peer peer, String channel) -> bool
+
+        def switch_reason: (software software) -> String?
+
+        def denied_reason: (software software) -> String?
+
+        def allowed_reason: (software software) -> String?
+      end
+    end
+  end
+end

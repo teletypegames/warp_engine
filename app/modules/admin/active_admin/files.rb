@@ -10,7 +10,7 @@ ActiveAdmin.register_page "Files" do
     begin
       entries = service.list(current_dir, with_download_counts: true)
     rescue ArgumentError
-      entries = []
+      entries = [] #: Array[WarpEngine::Admin::FileManagerService::entry]
     end
 
     if picker_mode
@@ -27,7 +27,7 @@ ActiveAdmin.register_page "Files" do
 
       div class: "fm-breadcrumbs" do
         parts = current_dir.split("/").reject(&:blank?)
-        picker_params = picker_mode ? { picker: 1, field: picker_field } : {}
+        picker_params = picker_mode ? { picker: 1, field: picker_field } : {} #: Hash[Symbol, untyped]
 
         a "#{File.basename(WarpEngine.config.file_container_path.to_s)}/", href: admin_files_path(picker_params)
         accumulated = ""
@@ -68,7 +68,7 @@ ActiveAdmin.register_page "Files" do
           if current_dir.present?
             parent = File.dirname(current_dir)
             parent = "" if parent == "."
-            picker_params = picker_mode ? { picker: 1, field: picker_field } : {}
+            picker_params = picker_mode ? { picker: 1, field: picker_field } : {} #: Hash[Symbol, untyped]
 
             tr do
               td do
@@ -85,10 +85,10 @@ ActiveAdmin.register_page "Files" do
           entries.each do |entry|
             tr do
               td do
-                picker_params = picker_mode ? { picker: 1, field: picker_field } : {}
+                entry_params = picker_mode ? { picker: 1, field: picker_field } : {} #: Hash[Symbol, untyped]
                 if entry[:type] == :directory
                   text_node WarpEngine::Admin::Icons.file_svg(entry[:name], directory: true)
-                  a entry[:name], href: admin_files_path(picker_params.merge(dir: entry[:path]))
+                  a entry[:name], href: admin_files_path(entry_params.merge(dir: entry[:path]))
                 else
                   text_node WarpEngine::Admin::Icons.file_svg(entry[:name])
                   span entry[:name]
@@ -162,7 +162,8 @@ ActiveAdmin.register_page "Files" do
       render json: { entries: entries, dir: dir, root: WarpEngine.config.file_container_path.to_s,
                      rootName: File.basename(WarpEngine.config.file_container_path.to_s) }
     rescue ArgumentError => e
-      render json: { entries: [], dir: dir, error: e.message }
+      none = [] #: Array[untyped]
+      render json: { entries: none, dir: dir, error: e.message }
     end
   end
 
@@ -205,12 +206,12 @@ ActiveAdmin.register_page "Files" do
   controller do
     private
 
-    def redirect_to_files(dir: nil, notice: nil, alert: nil)
-      target = admin_files_path(dir: dir || params[:dir], picker: params[:picker], field: params[:field])
-      redirect_to target, notice: notice, alert: alert
+    def redirect_to_files(dir: nil, notice: nil, alert: nil) # steep:ignore UndeclaredMethodDefinition
+      target = admin_files_path(dir: dir || params[:dir], picker: params[:picker], field: params[:field]) # steep:ignore NoMethod
+      redirect_to target, notice: notice, alert: alert # steep:ignore NoMethod
     end
 
-    def parent_dir_of(path)
+    def parent_dir_of(path) # steep:ignore UndeclaredMethodDefinition
       parent = File.dirname(path.to_s)
       parent == "." ? "" : parent
     end

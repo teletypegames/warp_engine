@@ -76,7 +76,10 @@ module WarpEngine
 
         # Returns the channels this peer narrows the outbound pushes to, as
         # strings; empty when it takes what the global list allows.
-        def channels = Array(allowed_channels).map(&:to_s).compact_blank.uniq
+        def channels
+          values = Array(allowed_channels) #: Array[_ToS]
+          values.map(&:to_s).compact_blank.uniq
+        end
 
         # Sets the channels from an Array or a comma or space separated string;
         # blank clears them.

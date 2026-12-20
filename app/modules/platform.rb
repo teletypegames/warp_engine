@@ -19,7 +19,7 @@ module WarpEngine
     # WarpEngine::Publish::Updatable: its +name+, +service+ class name,
     # +built_kinds+, adapter-specific CI +templates+ (adapter name to path) and
     # +version_source+ command. Deprecated: register a platform with a block.
-    Registration = Struct.new(:name, :service, :built_kinds, :templates, :version_source, keyword_init: true)
+    class Registration < ::Struct.new(:name, :service, :built_kinds, :templates, :version_source, keyword_init: true); end
 
     class << self
       # Declares the builtin platform +name+ with the Builder DSL. Returns its
@@ -67,7 +67,7 @@ module WarpEngine
       # with +platform+ and +app+) for its variant, without the kinds it
       # disables (+disabled_kinds+, see #without), or +nil+.
       def for(software)
-        return nil if software.nil?
+        return nil unless software
 
         find(software.platform, app: software.try(:app))&.without(software.try(:disabled_kinds))
       end
@@ -184,7 +184,10 @@ module WarpEngine
 
     # Returns the Graphics profile the platform names, or +nil+ when Paint is
     # off for it or the profile is not declared.
-    def graphics_profile = graphics && self.class.graphics_profiles[graphics.name]
+    def graphics_profile
+      reference = graphics
+      reference && self.class.graphics_profiles[reference.name]
+    end
 
     # Returns the KindSpec list, without the disabled kinds.
     def kind_specs = definition.kind_specs.reject { |spec| disabled?(spec.name) }
@@ -234,6 +237,7 @@ module WarpEngine
     # changes applied (a change to an existing key merges into it, any other
     # adds a binding). A legacy platform has none.
     def all_web_bindings
+      # @type var bindings: Array[WebBinding]
       bindings = legacy? ? [] : definition.web_bindings.dup
       chosen = nil
       WarpEngine.config.platform_web_changes.fetch(name, []).each do |change|
@@ -276,7 +280,8 @@ module WarpEngine
     # WarpEngine::Publish::Publisher. Returns the WarpEngine::Catalog::Release; raises
     # WarpEngine::Publish::MissingAssetsError when a required kind is missing.
     def publish(software_name, version)
-      return legacy_service_class.new.update(software_name, version) if legacy_registration
+      registration = legacy_registration
+      return legacy_service_class(registration).new.update(software_name, version) if registration
 
       Publish::Publisher.new(definition).publish(software_name, version)
     end
@@ -301,7 +306,7 @@ module WarpEngine
     def base_definition
       registered = self.class.registration(name)
       return registered if registered.is_a?(Definition)
-      return legacy_service_class.definition if registered
+      return legacy_service_class(registered).definition if registered
 
       self.class.builtin_definitions.fetch(name) { raise ArgumentError, "Unsupported platform: #{name}" }
     end
@@ -311,6 +316,6 @@ module WarpEngine
       registered if registered.is_a?(Registration)
     end
 
-    def legacy_service_class = legacy_registration.service.to_s.constantize
+    def legacy_service_class(registration) = registration.service.to_s.constantize
   end
 end

@@ -1,0 +1,29 @@
+module WarpEngine
+  module Ci
+    module Woodpecker
+      # The Woodpecker pipeline of a platform: Ci::PipelineConfig rendered by
+      # Woodpecker::Renderer, with the Gitea/Forgejo SCM scripts
+      # (<tt>woodpecker/scripts/</tt>) and the +gitea_token+ secret for the tag
+      # and release steps.
+      class PipelineConfig < Ci::PipelineConfig
+        # The events a generated pipeline starts on (Renderer::EVENTS).
+        EVENTS: Array[String]
+
+        # Returns +:woodpecker+.
+        def self.adapter: () -> Symbol
+
+        private
+
+        def renderer: () -> Renderer
+
+        def scripts_dir: () -> Pathname
+
+        def branch_expression: () -> String
+
+        def default_branch_expression: () -> String
+
+        def scm_secrets: () -> Hash[String, String]
+      end
+    end
+  end
+end

@@ -1,0 +1,16 @@
+module WarpEngine
+  module Clients
+    # The installer of a store engine (WarpEngine::Clients) for this
+    # catalog: a shell script a machine pipes into its shell.
+    class InstallersController < ApiController
+      include ConfigUrls
+
+      # <tt>GET /api/stores/:client/install.sh</tt>.
+      #
+      # Renders WarpEngine::Clients::ConfigService#installer as
+      # <tt>text/x-shellscript</tt>; 404 when +client+ is not a store engine
+      # or its software has no release to run.
+      def show: () -> void
+    end
+  end
+end

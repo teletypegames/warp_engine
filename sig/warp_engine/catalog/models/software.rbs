@@ -1,0 +1,141 @@
+module WarpEngine
+  module Catalog
+    # A title in the catalog (table +softwares+): unique +name+, +title+,
+    # author, descriptions, license, +platform+ (one of
+    # WarpEngine::Platform.names), +app+ (the platform variant, +cli+ or +gui+,
+    # for a platform with variants; +nil+ otherwise), +status+ and +category+
+    # (the values of the builtin named tags, see #status and #category),
+    # +highlighted+ flag, optional +directory_name+ (its name on the platform's
+    # directory), +disabled_kinds+ (the asset kinds it turns off, see
+    # #disabled_kinds), its named tags (#tags, rows of
+    # WarpEngine::Catalog::SoftwareTagging) and an optional polymorphic +owner+, the publisher.
+    #
+    # Has its gallery (+software_images+, +images+), kept +releases+ and their
+    # +downloads+, kept +links+ (WarpEngine::Catalog::SoftwareLink), its kept +source+
+    # (WarpEngine::Catalog::SoftwareSource), its +ci_repository+, the +forks+ other
+    # engines announced (WarpEngine::Feeds::Forks::SoftwareFork) and its +sync_events+;
+    # images, links, the source and releases are editable as nested attributes. Filter scopes:
+    # +with_statuses+, +with_platform+, +with_category+, +with_tags+, +with_owner+ (each a
+    # no-op for a blank value) and +search+ (title or name contains the text).
+    # Soft-deletable; changes refresh the feeds (directories) of its platform.
+    class Software < ApplicationRecord
+      include SoftDeletable
+
+      include Feeds::FeedRefreshing
+
+      include Feeds::RemovalNotifying
+
+      # Returns the relation of the kept softwares (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted softwares (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted software matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> Software
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept softwares.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted softwares.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept softwares.
+        def kept: () -> Software::ActiveRecord_Relation
+      end
+
+      # Returns the ransack scopes the admin may filter on: one per declared
+      # tag (Tags.scope_name), internal ones too, each defined on first use
+      # as a call of +with_tags+ with that tag's value (Tags::NONE for none).
+      def self.ransackable_scopes: (?untyped _auth_object) -> Array[String]
+
+      # Returns the tag scopes, whose value ransack passes on as it came
+      # (a value key such as +true+ stays a String).
+      def self.ransackable_scopes_skip_sanitize_args: () -> Array[String]
+
+      private
+
+      def self.define_tag_scope: (String key) -> String
+
+      public
+
+      # Whether the developer tools may offer a fork: the author allows it and
+      # the source repository is known to be readable without a sign-in.
+      def forkable?: () -> bool
+
+      # Whether this software is a fork of another one.
+      def fork?: () -> bool
+
+      # Returns the named tags of this software as a Hash of tag key to value
+      # key, in the order the host declared them (WarpEngine::Catalog::Tags);
+      # values of tags the host no longer declares are left out. The builtin
+      # +status+ and +category+ are in it only when +builtin+ (they have
+      # their own readers, #status and #category).
+      #
+      #   software.tags                # => { "origin" => "adaptation", "content" => "handwritten" }
+      #   software.tags(builtin: true) # => { "status" => "released", "category" => "game", "origin" => ... }
+      def tags: (?builtin: bool) -> Hash[String, String]
+
+      # Returns the status key (the builtin +status+ tag), or its default
+      # (+development+ unless the host changes it) while none is set; +nil+
+      # when the catalog has no +status+ tag.
+      def status: () -> String?
+
+      # Sets the status (the builtin +status+ tag) to the key +value+; on a
+      # catalog without the tag it fails the validation.
+      def status=: (String? value) -> void
+
+      # Returns the category key (the builtin +category+ tag), or +nil+.
+      def category: () -> String?
+
+      # Sets the category (the builtin +category+ tag) to the key +value+; blank removes it.
+      def category=: (String? value) -> void
+
+      # Sets named tags from +assignments+ (a Hash of tag key to value key, or
+      # the String form WarpEngine::Catalog::Tags.parse reads), the builtin
+      # +status+ and +category+ among them. Only the tags named change: a value replaces the tag's value, a blank value removes
+      # it; the others are kept. Saved with the software (a change touches its
+      # +updated_at+, so the feeds refresh); an undeclared tag or value fails
+      # its validation.
+      #
+      #   software.update!(tags: { origin: "original", content: nil })
+      def tags=: (Tags::assignments assignments) -> void
+
+      # Returns the asset kinds this software turns off, a list of Strings
+      # (empty by default): kinds its platform does not require, and
+      # WarpEngine::Platform::WEB for the web play. Its CI pipeline neither builds
+      # nor uploads them, its releases are not expected to have them and the
+      # catalog leaves them out (WarpEngine::Platform#without). Set from code
+      # (an Array, or a String of names separated by commas or spaces), in the
+      # admin, or by the CI marker's +disable+ key on publish.
+      #
+      #   software.update!(disabled_kinds: %w[web win_x64 linux_x64 mac_arm64])
+      def disabled_kinds: () -> Array[String]
+
+      # Returns +true+ when the asset kind +kind+ (or WarpEngine::Platform::WEB)
+      # is turned off (#disabled_kinds).
+      def kind_disabled?: (String | Symbol kind) -> bool
+
+      # Returns +true+ when the web play is turned off (#disabled_kinds).
+      def web_disabled?: () -> bool
+
+      private
+
+      def feed_platform: () -> String?
+
+      def default_tags: () -> void
+
+      def required_tags_set: () -> void
+
+      def app_of_platform: () -> void
+
+      def tags_declared: () -> void
+
+      def disabled_kinds_of_platform: () -> void
+    end
+  end
+end

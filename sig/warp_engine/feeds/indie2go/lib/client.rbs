@@ -1,0 +1,111 @@
+module WarpEngine
+  module Feeds
+    class Indie2go
+      # The HTTP side of the partner API: the calls of one send, with the
+      # feed's API key as a bearer token and no +Origin+ header.
+      #
+      #   client = Client.new(feed)
+      #   client.metadata(body)                           # POST /warp-engine/metadata
+      #   client.image(params, path, "image/png")         # POST /warp-engine/image
+      #   client.upload(entry, zip_path, transaction_id)  # POST to the target's upload address
+      class Client
+        @feed: Indie2go
+
+        # Raised when the partner answers a call with anything but a 2xx, or
+        # not with JSON; +status+ is the HTTP status (or +nil+), +code+ the
+        # partner's error code (or +nil+) and +body+ its answer (a Hash).
+        class Failure < Error
+          @status: Integer?
+
+          @code: String?
+
+          @body: Hash[String, untyped]
+
+          # The HTTP status of the answer, or +nil+.
+          attr_reader status: Integer?
+
+          # The partner's error code, such as +update_in_review+, or +nil+.
+          attr_reader code: String?
+
+          # The partner's answer, a Hash (empty when there was none).
+          attr_reader body: Hash[String, untyped]
+
+          # [message] what went wrong
+          # [status]  the HTTP status, or +nil+
+          # [code]    the partner's error code, or +nil+
+          # [body]    the partner's answer
+          def initialize: (String message, ?status: Integer?, ?code: String?, ?body: Hash[String, untyped]) -> void
+        end
+
+        # A ZIP from this size on goes in chunks, in bytes (100 MB).
+        CHUNKED_FROM: Integer
+
+        # How many times a chunked upload picks up again after a +bad_offset+.
+        OFFSET_RETRIES: Integer
+
+        # How long a call may take to connect, in seconds.
+        OPEN_TIMEOUT: Integer
+
+        # How long a call may wait for the answer, in seconds.
+        READ_TIMEOUT: Integer
+
+        # The answer of a call: its HTTP +status+ and its JSON +body+ (a Hash).
+        class Answer < ::Data
+          # The HTTP status.
+          attr_reader status: Integer
+
+          # The parsed JSON object of the answer (the store's JSON; empty when it was not an object).
+          attr_reader body: Hash[String, untyped]
+
+          def self.new: (status: Integer, body: Hash[String, untyped]) -> instance
+                      | (Integer status, Hash[String, untyped] body) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          def initialize: (status: Integer, body: Hash[String, untyped]) -> void
+        end
+
+        # [feed] the WarpEngine::Feeds::Indie2go whose +base_url+ and +api_key+ it uses
+        def initialize: (Indie2go feed) -> void
+
+        # Sends the metadata +body+ (a Hash) to <tt>POST /warp-engine/metadata</tt>.
+        # Returns the Answer. Raises Failure.
+        def metadata: (Hash[String, untyped] body) -> Answer
+
+        # Sends the image file +path+ of +content_type+ to <tt>POST /warp-engine/image</tt>
+        # with the query +params+ (+external_id+, +kind+, +position+,
+        # +transaction_id+). Returns the Answer. Raises Failure.
+        def image: (Hash[Symbol, untyped] params, String path, String content_type) -> Answer
+
+        # Sends the ZIP file +path+ of one target to the upload addresses the
+        # metadata call answered for it, +entry+ (a Hash with +target+,
+        # +upload_url+ and +chunked_start_url+): in one streamed call with its
+        # SHA-256 in the +X-Content-SHA256+ header, or in chunks when it is
+        # CHUNKED_FROM or bigger. Returns the Answer of the last call, whose
+        # +state+ is +waiting+ (another target is still missing), +in_review+
+        # or +published+. Raises Failure.
+        def upload: (Hash[String, untyped] entry, String path, String transaction_id) -> Answer
+
+        private
+
+        def upload_chunked: (Hash[String, untyped] entry, String path, String transaction_id) -> Answer
+
+        def send_chunks: (Hash[String, untyped] started, String path, String transaction_id, Hash[Symbol, untyped] ids) -> Integer
+
+        def address: (_ToS? url, Hash[Symbol, untyped] params) -> URI::Generic
+
+        def post: (_ToS? url, Hash[Symbol, untyped] params, String | IO body, String content_type, ?size: Integer?, ?ids: Hash[Symbol, untyped], ?headers: Hash[String, String]) -> Answer
+
+        def log_call: (String? path, Hash[Symbol, untyped] params, String content_type, Integer? bytes, Float started, Net::HTTPResponse? response, Exception? failure) -> nil
+
+        def attach: (Net::HTTPRequest request, String | IO body, Integer? size) -> void
+
+        def http: (URI::Generic uri) -> Net::HTTP
+
+        def answer: (Net::HTTPResponse response, String? path) -> Answer
+
+        def parse: (String? text) -> Hash[String, untyped]
+      end
+    end
+  end
+end

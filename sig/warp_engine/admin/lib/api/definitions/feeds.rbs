@@ -1,0 +1,60 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +feeds+ resource: every feed (WarpEngine::Feeds), the trusted sync
+        # feed among them, what each of them offers (the Admin API side of
+        # <tt>rake warp_engine:feeds:check</tt>), and the delivery log of the
+        # pushing feeds with a retry.
+        module Feeds
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # Declares the +feeds+ resource on +api+: the list, the check of one
+          # feed, the delivery log of a pushing feed and the retry of one delivery.
+          def self?.define: (Registry::Builder api) -> void
+
+          # Declares the actions of the publishing feeds on the resource +r+:
+          # the title states and a manual publish.
+          def self?.publishing: (Resource r) -> Operation
+
+          # Declares the metadata actions of the feeds with a metadata schema
+          # (a publishing feed's +schema+, Assembly64, ActivityPub) on +r+.
+          def self?.metadata_actions: (Resource r) -> Operation
+
+          # The publishing feed under +key+. Raises a 404 Error when there is
+          # none.
+          def self?.publishing_feed: (_ToS key) -> WarpEngine::Feeds::Base
+
+          # The feed and the kept software of +ctx+. Raises a 404 Error when
+          # either is missing, a 409 when the feed has no metadata schema.
+          def self?.metadata_target: (Context ctx) -> [WarpEngine::Feeds::Base, WarpEngine::Catalog::Software]
+
+          # The +FeedMetadata+ answer for +feed+ and +software+.
+          def self?.metadata_payload: (WarpEngine::Feeds::Base feed, WarpEngine::Catalog::Software software) -> Hash[Symbol, untyped]
+
+          # Every configured feed, checked (WarpEngine::Feeds.validate!). Raises a 409
+          # Error with the reason when the configuration is invalid.
+          def self?.feeds: () -> Array[WarpEngine::Feeds::Base]
+
+          # The pushing feed under +key+. Raises a 404 Error when there is no
+          # feed under it and a 409 when it does not push.
+          def self?.pushing_feed: (_ToS key) -> (WarpEngine::Feeds::Base & WarpEngine::Feeds::Pushing)
+
+          # The +Feed+ answer for +feed+: its key, type, platforms and description,
+          # its audience, capabilities and whether it is on, whether it writes
+          # files or answers requests, and the rest of its descriptor.
+          def self?.feed_payload: (WarpEngine::Feeds::Base feed) -> Hash[Symbol, untyped]
+
+          # The +FeedCheck+ answer for +feed+: the titles in its selection and the skipped
+          # softwares with the reason. A feed without a selection (the catalog API)
+          # has both empty and +selection+ false.
+          def self?.check_payload: (WarpEngine::Feeds::Base feed) -> Hash[Symbol, untyped]
+        end
+      end
+    end
+  end
+end

@@ -22,17 +22,17 @@ module WarpEngine
         # +transport_options+), a +label+, its +type+ (+:string+, +:text+ for
         # several lines, +:boolean+), whether it is +required+ for an outbound peer, whether it
         # is the +secret+ (stored encrypted in the peer's +secret+) and a +hint+.
-        Option = ::Data.define(:name, :label, :type, :required, :secret, :hint)
+        class Option < ::Data.define(:name, :label, :type, :required, :secret, :hint); end
 
         # What #check found: whether the other side takes us (+ok+), a +status+
         # code (HTTP or exit status, or +nil+), its WarpEngine +version+ when it
         # tells (or +nil+) and a +message+ for a person.
-        CheckResult = ::Data.define(:ok, :status, :version, :message)
+        class CheckResult < ::Data.define(:ok, :status, :version, :message); end
 
         # What #deliver did: +status+ (+succeeded+, +skipped+ or +failed+, as a
         # WarpEngine::Feeds::Sync::Event), the other side's +code+ (or +nil+) and a
         # +message+ (+nil+ when it went through).
-        Delivery = ::Data.define(:status, :code, :message)
+        class Delivery < ::Data.define(:status, :code, :message); end
 
         class << self
           # Returns the transport's key, the value of a peer's +transport+.

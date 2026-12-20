@@ -66,7 +66,8 @@ module WarpEngine
 
         def check_keys(lists, known, what)
           lists.each do |list|
-            unknown = Array(public_send(list)).map(&:to_s) - known
+            values = Array(public_send(list)) #: Array[_ToS]
+            unknown = values.map(&:to_s) - known
             next if unknown.empty?
 
             raise ArgumentError, "sync #{self.class.label} #{list}: unknown #{what} #{unknown.join(', ')} (#{known.join(', ')})"

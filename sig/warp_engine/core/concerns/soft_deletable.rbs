@@ -1,0 +1,52 @@
+module WarpEngine
+  # Model concern for soft deletion through a +deleted_at+ column. Adds the
+  # scopes +kept+ (not deleted) and +discarded+ (deleted).
+  #
+  # Deleting such a record anywhere in the engine (the Admin API, the admin
+  # screens, a nested <tt>_destroy</tt>, a publish that drops an asset) is a
+  # soft delete; only the records without the column are destroyed. Writing a
+  # record whose unique key a soft-deleted one holds brings that one back
+  # (::revive) instead of failing on the key.
+  #
+  # The +kept+ and +discarded+ scopes are declared by each model's own
+  # signature, on its relation.
+  module SoftDeletable : ActiveRecord::Base, _Record
+    extend ActiveSupport::Concern
+
+    # A record with a +deleted_at+ column.
+    interface _Record
+      def deleted_at: () -> ActiveSupport::TimeWithZone?
+      def deleted_at=: (ActiveSupport::TimeWithZone? value) -> ActiveSupport::TimeWithZone?
+    end
+
+    # A model class including SoftDeletable.
+    interface _Model
+      def discarded: () -> ActiveRecord::Relation
+      def new: (Hash[Symbol | String, untyped] attributes) -> (ActiveRecord::Base & _Record)
+    end
+
+    # The class methods SoftDeletable adds.
+    module ClassMethods : _Model
+      # Returns the soft-deleted record matching +keys+ (its unique key, e.g.
+      # <tt>name: "ariadne"</tt>), restored in memory and not yet saved, or a
+      # new record with +keys+ when there is none. A kept record with the same
+      # key is left alone, so saving the new one fails its validation as before.
+      def revive: (Hash[Symbol | String, untyped] keys) -> (ActiveRecord::Base & _Record)
+    end
+
+    # Marks the record deleted by setting +deleted_at+ to now, without
+    # validations or callbacks.
+    def soft_delete!: () -> bool
+
+    # Clears +deleted_at+, without validations or callbacks.
+    def restore!: () -> bool
+
+    # Takes the place of the nested-attributes destroy mark: a
+    # <tt>_destroy</tt> entry soft-deletes the record when its parent is
+    # saved, instead of destroying it.
+    def mark_for_destruction: () -> ActiveSupport::TimeWithZone
+
+    # Returns whether the record is soft-deleted.
+    def discarded?: () -> bool
+  end
+end

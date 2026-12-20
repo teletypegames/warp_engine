@@ -127,8 +127,8 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   end
 
   controller do
-    def scoped_collection
-      super.kept.includes(:software)
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.kept.includes(:software) # steep:ignore FallbackAny
     end
   end
 end

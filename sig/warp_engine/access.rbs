@@ -1,28 +1,83 @@
 module WarpEngine
-  # What a client is told about one title (AccessPolicy::_Policy#access_for).
+  # What a client is told about one title, as returned by the access policy's
+  # +access_for+ (WarpEngine::Access::Policy::_Policy#access_for) and rendered
+  # as the +access+ block of every catalog entry.
   class Access
+    # The JSON form of an Access (#as_json).
+    type json = {
+      gated: bool,
+      entitled: bool?,
+      price: { amountCents: Integer, currency: String? }?,
+      purchaseUrl: String?,
+      webUrl: String?
+    }
+
+    @gated: bool
+
+    @entitled: bool?
+
+    @price_cents: Integer?
+
+    @currency: String?
+
+    @purchase_url: String?
+
+    @web_url: String?
+
+    # [gated]        +true+ when the title needs an entitlement
+    # [entitled]     whether this caller holds it, or +nil+ when unknown
+    # [price_cents]  the price in cents, or +nil+
+    # [currency]     the price currency, e.g. <tt>"EUR"</tt>
+    # [purchase_url] where the title can be bought
+    # [web_url]      where it can be played in a browser; +nil+ keeps the engine's own path
     attr_reader gated: bool
+
+    # Whether this caller holds the entitlement, or +nil+ when unknown.
     attr_reader entitled: bool?
+
+    # The price in cents, or +nil+.
     attr_reader price_cents: Integer?
+
+    # The price currency, e.g. <tt>"EUR"</tt>.
     attr_reader currency: String?
+
+    # Where the title can be bought.
     attr_reader purchase_url: String?
+
+    # Where it can be played in a browser; +nil+ keeps the engine's own path.
     attr_reader web_url: String?
 
+    # Creates the access answer from the attributes of the same names; +gated+
+    # is coerced to a boolean.
     def initialize: (?gated: boolish, ?entitled: bool?, ?price_cents: Integer?, ?currency: String?,
                      ?purchase_url: String?, ?web_url: String?) -> void
 
+    # The answer for an ungated, free title.
     OPEN: Access
 
-    def as_json: (*untyped) -> Hash[Symbol, untyped]
+    # Returns the JSON Hash: +gated+, +entitled+, +price+
+    # (<tt>{ amountCents:, currency: }</tt> or +nil+), +purchaseUrl+, +webUrl+.
+    def as_json: (*untyped) -> json
 
-    # The policy's permission for one download (AccessPolicy::_Policy#authorize_download).
+    # The access policy's permission for one download
+    # (WarpEngine::Access::Policy::_Policy#authorize_download).
     class Grant
+      @filename: String?
+
+      @expires_in: Numeric?
+
+      # [filename]   the file name to serve the download under, or +nil+ for the stored name
+      # [expires_in] how long a redirect URL from the storage adapter stays valid, or +nil+
       attr_reader filename: String?
-      # Seconds, or an ActiveSupport::Duration.
+
+      # How long a redirect URL from the storage adapter stays valid: seconds,
+      # or an ActiveSupport::Duration; +nil+ for the adapter's default.
       attr_reader expires_in: Numeric?
 
+      # Creates a grant with the given +filename+ and +expires_in+.
       def initialize: (?filename: String?, ?expires_in: Numeric?) -> void
 
+      # The grant with no file name or expiry.
       OPEN: Grant
     end
   end

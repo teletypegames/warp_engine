@@ -1,0 +1,27 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Gives a record of the engine kept by HailingFrequencies (an Actor, a
+      # Note) its own address, <tt>BASE/ap/KIND/N</tt> (see
+      # HailingFrequencies::Actor), once it is created: +N+ is its id, unless
+      # an address moved in from before holds that number; then one more than
+      # the highest number and id in its table.
+      module OwnAddress : ActiveRecord::Base
+        extend ActiveSupport::Concern
+
+        # The class methods OwnAddress adds to a model.
+        module ClassMethods
+          # The path segment of the addresses of the model (+actors+, +notes+).
+          attr_accessor address_kind: String
+
+          # Returns the address of the model's record numbered +number+.
+          def address_of: (_ToS number) -> String
+        end
+
+        private
+
+        def take_address: () -> bool
+      end
+    end
+  end
+end

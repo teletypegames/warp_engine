@@ -31,7 +31,8 @@ module WarpEngine
         when :redirect      then redirect_to result.url, status: :moved_permanently
         when :file
           expires_in 1.year, public: true, immutable: true if params[:path].to_s.start_with?("#{Platform::Runtime::ROOT}/")
-          send_file result.path, disposition: "inline", type: resolve_mime(result.path)
+          file = result.path #: String
+          send_file file, disposition: "inline", type: resolve_mime(file)
         when :not_found     then head :not_found
         end
       end

@@ -1,0 +1,69 @@
+module WarpEngine
+  module Catalog
+    # The catalog read API: the paged software list, its facet counts and the
+    # status and category vocabulary, all limited to what the access policy shows
+    # the subject.
+    class SoftwareService
+      include SoftwareResponseBuilder
+
+      # The orders #index accepts by name: +title+ (default), +updated+ and +newest+.
+      SORTS: Hash[String, Array[Arel::Nodes::SqlLiteral]]
+
+      # Returns a page of the catalog as a Hash: +api+ (WarpEngine::API_VERSION),
+      # +page+, +perPage+, +total+, +totalPages+, +nextPage+ (+nil+ on the last
+      # page) and +softwares+, the catalog entries.
+      #
+      # [owner_id]  only the softwares of this owner
+      # [subject]   the caller, or +nil+ when anonymous
+      # [page]      the page number (from 1); without it and +per_page+ every software is on one page
+      # [per_page]  the page size, clamped to <tt>WarpEngine.config.catalog_max_page_size</tt>;
+      #             defaults to <tt>catalog_page_size</tt> when +page+ is given
+      # [statuses]  only these statuses
+      # [platform]  only this platform
+      # [category]  only this category
+      # [tags]      only these named tag values: tag key => value keys (see WarpEngine::Catalog::Tags.filter)
+      # [query]     a search text
+      # [rule]      only the softwares this WarpEngine::Catalog::TagRule lets through, or +nil+
+      # [sort]      a key of SORTS
+      # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
+      def index: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?, ?page: untyped, ?per_page: untyped, ?sort: _ToS?, ?channel: String) -> { api: Integer, page: Integer, perPage: Integer, total: Integer, totalPages: Integer, nextPage: Integer?, softwares: Array[Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]]] }
+
+      # Returns the facet counts of the catalog as a Hash: +api+, the +total+
+      # matching every filter, and +statuses+, +platforms+, +categories+
+      # (empty when the catalog has no such tag; the softwares without a
+      # value counted under the empty key) and +tags+ (the host's own
+      # tags: tag key to a Hash of value key to count), each counted with
+      # every filter but its own. Takes the filters of #index.
+      def facets: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?) -> { api: Integer, total: Integer, statuses: Hash[String, Integer], platforms: Hash[String?, Integer], categories: Hash[String, Integer], tags: Hash[String, Hash[String, Integer]] }
+
+      # Returns the vocabulary of the catalog as a Hash: +api+, the
+      # +statuses+ (the values of the builtin +status+ tag: +key+, +label+,
+      # +badgeLabel+, +abbr+, +position+, +badge+ and +defaultVisible+, whether
+      # the +clients+ audience lets the status through), the +categories+ (the
+      # values of the builtin +category+ tag: +key+, +label+, +badgeLabel+,
+      # +abbr+, +position+ and the +count+ of softwares visible to +subject+),
+      # both empty when the catalog has no such tag; the host's own named
+      # +tags+ (+key+, +label+, +description+, +position+ among them and their +values+:
+      # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
+      # the +storefronts+ the store links name (+key+, +label+, +url+,
+      # +position+; WarpEngine::Catalog::Storefronts);
+      # and the +audiences+ a client may ask the catalog to apply (+clients+:
+      # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
+      def vocabulary: (?subject: untyped) -> { api: Integer, statuses: Array[Hash[Symbol, untyped]], categories: Array[Hash[Symbol, untyped]], tags: Array[Hash[Symbol, untyped]], storefronts: Array[{ key: String, label: String, url: String?, position: Integer }], audiences: Hash[String, { allow: Array[String], deny: Array[String] }] }
+
+      private
+
+      def filtered: (Software::ActiveRecord_Relation scope, ?owner_id: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?) -> Software::ActiveRecord_Relation
+
+      def builtin_counts: (String key, Software::ActiveRecord_Relation scope) -> Hash[String, Integer]
+
+      def builtin_values: (String key, Software::ActiveRecord_Relation visible) { (Tags::Value, Integer) -> Hash[Symbol, untyped] } -> Array[Hash[Symbol, untyped]]
+
+      def tag_facets: (Software::ActiveRecord_Relation base, statuses: String | Array[String] | nil, platform: String?, category: String?, tags: Hash[String, untyped]) -> Hash[String, Hash[String, Integer]]
+
+      def tag_vocabulary: (Software::ActiveRecord_Relation visible) -> Array[Hash[Symbol, untyped]]
+
+      def page_size: (untyped per_page, Integer total, paged: bool) -> Integer
+    end
+  end
+end

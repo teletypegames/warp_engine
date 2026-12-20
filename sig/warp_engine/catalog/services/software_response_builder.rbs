@@ -1,0 +1,30 @@
+module WarpEngine
+  module Catalog
+    # Mixin of the catalog services: builds the catalog entry of a software and
+    # reads through the access policy, falling back to the safe answer when the
+    # policy raises.
+    module SoftwareResponseBuilder
+      private
+
+      # Renders +software+ with WarpEngine::Catalog::SoftwareDetailSerializer: its listed
+      # +releases+ (every channel but +dev+) newest first, the latest release for
+      # a caller asking for +channel+ (WarpEngine::Catalog::ReleaseChannel.latest: +stable+, or
+      # +beta+ too), the web playable release (the latest, when it plays on the
+      # web: ReleaseSerializer.play_url), the download totals from
+      # +download_counts+ (release id => count) and the access of +subject+.
+      # Returns a Hash.
+      def build_response: (Software software, Array[Release] releases, Hash[Integer, Integer] download_counts, ?subject: untyped, ?channel: String) -> (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]])
+
+      # The WarpEngine::Access of +subject+ to +software+ from the access policy;
+      # a gated, not entitled Access when the policy raises (the error is logged).
+      def access_for: (Software software, untyped subject) -> Access
+
+      # The softwares the access policy shows +subject+; an empty relation when
+      # the policy raises (the error is logged).
+      def visible_scope: (untyped subject) -> Software::ActiveRecord_Relation
+
+      # Returns a Hash of release id => count of kept downloads for +release_ids+.
+      def download_counts_for: (Array[Integer] release_ids) -> Hash[Integer, Integer]
+    end
+  end
+end

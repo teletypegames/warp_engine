@@ -24,8 +24,8 @@ module WarpEngine
         # directory the +folder+ spec, and the
         # +preview+ file name with the +preview_source+ image it is made from
         # (both +nil+ without a preview).
-        Entry = Struct.new(:file, :kind, :version, :size, :crc32, :title, :author, :description, :source, :software,
-                           :folder, :category, :year, :preview, :preview_source, keyword_init: true) do
+        class Entry < Struct.new(:file, :kind, :version, :size, :crc32, :title, :author, :description, :source, :software,
+                                 :folder, :category, :year, :preview, :preview_source, keyword_init: true)
           # The abbreviations of the software's named tags separated by spaces
           # (WarpEngine::Catalog::Tags.abbrs), empty without a software or tags.
           def tags = software ? Catalog::Tags.abbrs(software.tags) : ""
@@ -40,14 +40,15 @@ module WarpEngine
             fields = [ file, version, size, crc32, Names.clean(title), Names.clean(author) ]
             head = fields.join("|") + "|"
             tail = "|#{Names.clean(category)}|#{preview}|#{Names.clean(tags)}"
-            head + Names.clean(description)[0, [ LINE_LIMIT - head.bytesize - tail.bytesize, 0 ].max] + tail
+            cut = Names.clean(description)[0, [ LINE_LIMIT - head.bytesize - tail.bytesize, 0 ].max] #: String
+            head + cut + tail
           end
         end
 
         # The outcome of #sync!: the +directory+, the +entries+ on it, the +skipped+
         # softwares, the entries +written+, the file names +removed+, and whether the
         # index text changed.
-        Result = Struct.new(:directory, :entries, :skipped, :written, :removed, :index_changed, keyword_init: true) do
+        class Result < Struct.new(:directory, :entries, :skipped, :written, :removed, :index_changed, keyword_init: true)
           # Whether the sync wrote a file, removed one or changed the index.
           def changed? = index_changed || written.any? || removed.any?
 
@@ -80,9 +81,9 @@ module WarpEngine
         # Returns <tt>[entries, skipped]</tt>: the Entry list sorted by title, and the
         # WarpEngine::Catalog::Selection::Skip list.
         def plan
-          entries = []
-          skipped = []
-          taken = {}
+          entries = [] #: Array[Entry]
+          skipped = [] #: Array[Catalog::Selection::Skip]
+          taken = {} #: Hash[String, Catalog::Software]
 
           selection.candidates.each do |software|
             found, reasons = consider(software)
@@ -140,11 +141,17 @@ module WarpEngine
         def target(file) = File.join(directory.directory, file)
 
         def consider(software)
-          entries = []
-          reasons = []
-          selection.consider(software).each do |reason, item|
+          entries = [] #: Array[Entry]
+          reasons = [] #: Array[String]
+          considered = selection.consider(software) #: Array[[String?, Catalog::Selection::Item?]]
+          considered.each do |reason, item|
             reason, entry = entry_for(item) if item
-            reason ? reasons << reason : entries << entry
+            if reason
+              reasons << reason
+            else
+              found = entry #: Entry
+              entries << found
+            end
           end
           [ entries, reasons ]
         end
@@ -153,18 +160,19 @@ module WarpEngine
           reason, file, folder = @layout.name_for(item)
           return [ reason ] if reason
 
+          name = file #: String
           software = item.software
-          entry = Entry.new(file: file, kind: item.kind, version: item.release.version, size: item.size, title: software.title,
+          entry = Entry.new(file: name, kind: item.kind, version: item.release.version, size: item.size, title: software.title,
                             author: software.author, description: software.desc, category: software.category,
                             year: item.release.created_at&.year, source: item.source, software: software, folder: folder)
-          add_preview(entry)
+          add_preview(entry, software)
           [ nil, entry ]
         end
 
-        def add_preview(entry)
+        def add_preview(entry, software)
           return unless @layout.previews?
 
-          image = (entry.software.software_images.detect(&:is_default?) || entry.software.software_images.first)&.image
+          image = (software.software_images.detect(&:is_default?) || software.software_images.first)&.image #: untyped
           path = image.respond_to?(:file_path) ? image.file_path.to_s : ""
           return unless File.file?(path)
 
@@ -173,14 +181,17 @@ module WarpEngine
         end
 
         def place_preview(entry, rewritten)
-          preview = target(entry.preview)
-          return if !rewritten && File.file?(preview) && File.mtime(entry.preview_source) <= File.mtime(preview)
+          name = entry.preview #: String
+          source = entry.preview_source #: String
+          renderer = directory.preview_renderer #: singleton(Preview::C64)
+          preview = target(name)
+          return if !rewritten && File.file?(preview) && File.mtime(source) <= File.mtime(preview)
 
-          picture = directory.preview_renderer.new(entry.preview_source).render
+          picture = renderer.new(source).render
           Files.atomic(preview) { |temporary| File.binwrite(temporary, picture) }
         rescue StandardError => e
           Rails.logger.error("[WarpEngine::Feeds::Directory] preview of #{entry.file}: #{e.class}: #{e.message}")
-          entry.preview = nil unless File.file?(preview)
+          entry.preview = nil unless File.file?(preview) # steep:ignore ArgumentTypeMismatch
         end
 
         def stale?(entry, previous)

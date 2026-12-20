@@ -51,7 +51,9 @@ module WarpEngine
       def runtime_file?(relative) = relative.start_with?("#{Platform::Runtime::ROOT}/")
 
       def to_result(location)
-        location.redirect? ? FileResultDto.redirect(location.url) : FileResultDto.file(location.path)
+        url = location.url #: String
+        path = location.path #: String
+        location.redirect? ? FileResultDto.redirect(url) : FileResultDto.file(path)
       end
     end
   end

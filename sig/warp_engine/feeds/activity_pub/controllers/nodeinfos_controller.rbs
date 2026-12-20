@@ -1,0 +1,18 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # NodeInfo: what kind of server this is, for the fediverse's directories
+      # and for servers that show where an account lives.
+      class NodeinfosController < BaseController
+        # <tt>GET /.well-known/nodeinfo</tt>: renders
+        # WarpEngine::Feeds::ActivityPub::Documents.nodeinfo_links.
+        def index: () -> void
+
+        # <tt>GET /ap/nodeinfo/2.1</tt>: renders
+        # WarpEngine::Feeds::ActivityPub::Documents.nodeinfo with the counts of
+        # WarpEngine::Feeds::ActivityPub::CatalogService#node_stats.
+        def show: () -> void
+      end
+    end
+  end
+end

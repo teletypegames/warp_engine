@@ -12,6 +12,7 @@ module WarpEngine
     extend ActiveSupport::Concern
 
     included do
+      # @type self: singleton(ActionController::API)
       rescue_from StandardError do |e|
         Rails.logger.error("[#{self.class.name}] #{e.class}: #{e.message}")
         render json: { error: "Internal server error" }, status: :internal_server_error

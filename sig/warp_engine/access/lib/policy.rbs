@@ -1,0 +1,58 @@
+module WarpEngine
+  class Access
+    # Decides who may see a title and who may download it. The policy is an
+    # object with three methods (+visible_software_scope+, +access_for+,
+    # +authorize_download+), set with <tt>access_policy</tt> in the configuration;
+    # the default is WarpEngine::Access::Policy::Open.
+    module Policy
+      # The access policy a host sets with +access_policy+. +subject+ is the
+      # signed-in owner of the host's access token, or whatever the host's
+      # +subject_resolver+ returned: a host object, hence untyped; +nil+ when
+      # anonymous.
+      interface _Policy
+        # Returns the scope of the titles the catalog lists for +subject+: an
+        # ActiveRecord scope of WarpEngine::Catalog::Software.
+        def visible_software_scope: (?subject: untyped) -> Catalog::Software::ActiveRecord_Relation
+
+        # Returns the WarpEngine::Access answer for +software+ and +subject+.
+        def access_for: (software: Catalog::Software, ?subject: untyped) -> Access
+
+        # Returns the WarpEngine::Access::Grant for the download of +asset+ (a
+        # WarpEngine::Catalog::ReleaseAsset, or +nil+ for a file no asset owns)
+        # by +subject+; +request+ is the Rack request when there is one. +nil+
+        # refuses the download.
+        def authorize_download: (?asset: Catalog::ReleaseAsset?, ?subject: untyped, ?request: ActionDispatch::Request?) -> Access::Grant?
+      end
+
+      # The default policy: every kept software is listed, nothing is gated and
+      # every download is allowed.
+      class Open
+        # Returns the scope of the titles the catalog lists for +subject+: every
+        # kept WarpEngine::Catalog::Software.
+        def visible_software_scope: (?subject: untyped) -> Catalog::Software::ActiveRecord_Relation
+
+        # Returns WarpEngine::Access::OPEN for any +software+ and +subject+.
+        def access_for: (software: Catalog::Software, ?subject: untyped) -> Access
+
+        # Allows every download: returns WarpEngine::Access::Grant::OPEN. A policy
+        # returning +nil+ here refuses the download.
+        def authorize_download: (?asset: Catalog::ReleaseAsset?, ?subject: untyped, ?request: ActionDispatch::Request?) -> Access::Grant
+      end
+
+      self.@open_policy: Open?
+
+      # Returns the configured policy object; +nil+, +:open+ or <tt>"open"</tt>
+      # give the shared Open instance.
+      def self.current: () -> (Object & _Policy)
+
+      # Returns +true+ when the current policy is Open.
+      def self.open?: () -> bool
+
+      # Returns the memoized Open instance.
+      def self.open_policy: () -> Open
+
+      # Drops the memoized Open instance.
+      def self.reset!: () -> nil
+    end
+  end
+end

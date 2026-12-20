@@ -1,0 +1,10 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of a WarpEngine::Catalog::Release: id, software id, version, +channel+, the
+    # commit the CI built it from, its +notes+, its assets sorted by kind (as
+    # ReleaseAssetSerializer) and timestamps.
+    class ReleaseAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

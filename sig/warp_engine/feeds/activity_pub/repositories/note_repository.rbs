@@ -1,0 +1,134 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the posts of the releases
+      # (WarpEngine::Feeds::ActivityPub::Note, the engine's rows of
+      # HailingFrequencies' +hf_items+).
+      class NoteRepository < ApplicationRepository
+        # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::Note.
+        def self.model: () -> singleton(Note)
+
+        # The relation of Note the repository reads from and writes through.
+        def scope: () -> Note::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> Note
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> Note
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> Note?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> Note?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> Note
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> Note
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (Note) -> void } -> Note
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (Note) -> void } -> Note
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # A repository over +scope+, by default the posts of the releases.
+        def initialize: (?Note::ActiveRecord_Relation? scope) -> void
+
+        # Writes the post of +release+ by +actor+ with +attributes+
+        # (+published_at+, +delivered+). Returns it. Raises
+        # ActiveRecord::RecordInvalid or ActiveRecord::RecordNotUnique.
+        def create_for!: (Actor actor, Catalog::Release release, **untyped attributes) -> Note
+
+        # Calls #create_for! on a repository over the whole table.
+        def self.create_for!: (Actor actor, Catalog::Release release, **untyped attributes) -> Note
+
+        # Returns the post of +release+ by +actor+ (deleted too), or +nil+.
+        def find_for: (Actor actor, Catalog::Release release) -> Note?
+
+        # Calls #find_for on a repository over the whole table.
+        def self.find_for: (Actor actor, Catalog::Release release) -> Note?
+
+        # Whether +actor+ has a post of +release+ (deleted too).
+        def posted?: (Actor actor, Catalog::Release release) -> bool
+
+        # Calls #posted? on a repository over the whole table.
+        def self.posted?: (Actor actor, Catalog::Release release) -> bool
+
+        # Returns the kept post at the address +uri+, or +nil+.
+        def find_kept_by_uri: (_ToS? uri) -> Note?
+
+        # Calls #find_kept_by_uri on a repository over the whole table.
+        def self.find_kept_by_uri: (_ToS? uri) -> Note?
+
+        # Returns the post at the address +uri+ (+deleted+ ones too), with its
+        # release, or +nil+.
+        def find_by_uri: (_ToS? uri, ?deleted: bool) -> Note?
+
+        # Calls #find_by_uri on a repository over the whole table.
+        def self.find_by_uri: (_ToS? uri, ?deleted: bool) -> Note?
+
+        # Returns the kept posts of +actor+.
+        def kept_of: (Actor actor) -> Note::ActiveRecord_Relation
+
+        # Calls #kept_of on a repository over the whole table.
+        def self.kept_of: (Actor actor) -> Note::ActiveRecord_Relation
+
+        # Returns the kept posts of the enabled actors.
+        def of_enabled_actors: () -> Note::ActiveRecord_Relation
+
+        # Calls #of_enabled_actors on a repository over the whole table.
+        def self.of_enabled_actors: () -> Note::ActiveRecord_Relation
+
+        # Returns page +page+ (from 1) of +relation+ (posts), newest first,
+        # +size+ of them and one more to tell whether there is a next page,
+        # with their releases.
+        def page: (Note::ActiveRecord_Relation relation, page: Integer, size: Integer) -> Array[Note]
+
+        # Calls #page on a repository over the whole table.
+        def self.page: (Note::ActiveRecord_Relation relation, page: Integer, size: Integer) -> Array[Note]
+
+        # Returns the newest kept post of +actor+ in an Array (empty when it has none).
+        def newest_of: (Actor actor) -> Array[Note]
+
+        # Calls #newest_of on a repository over the whole table.
+        def self.newest_of: (Actor actor) -> Array[Note]
+
+        # Returns the likes and boosts of the kept posts per actor, as a Hash
+        # of actor id to <tt>[likes, boosts]</tt>.
+        def reaction_totals_by_actor: () -> Hash[Integer, [Integer, Integer]]
+
+        # Calls #reaction_totals_by_actor on a repository over the whole table.
+        def self.reaction_totals_by_actor: () -> Hash[Integer, [Integer, Integer]]
+
+        # Returns the kept posts of +release+, with their actors.
+        def kept_for_release: (Catalog::Release release) -> Note::ActiveRecord_Relation
+
+        # Calls #kept_for_release on a repository over the whole table.
+        def self.kept_for_release: (Catalog::Release release) -> Note::ActiveRecord_Relation
+
+        # Returns the kept posts, narrowed by +filters+: +actor_id+ and
+        # +delivered+.
+        def listing: (?Hash[Symbol | String, untyped] filters) -> Note::ActiveRecord_Relation
+
+        # Calls #listing on a repository over the whole table.
+        def self.listing: (?Hash[Symbol | String, untyped] filters) -> Note::ActiveRecord_Relation
+      end
+    end
+  end
+end

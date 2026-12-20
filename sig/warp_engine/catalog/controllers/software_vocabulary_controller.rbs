@@ -1,0 +1,13 @@
+module WarpEngine
+  module Catalog
+    # The status, category and named tag vocabulary of the catalog.
+    class SoftwareVocabularyController < ApiController
+      # <tt>GET /api/software/vocabulary</tt>.
+      #
+      # Renders WarpEngine::Catalog::SoftwareService#vocabulary: the statuses and
+      # categories (the builtin tags' values; empty without the tag), the host's named
+      # tags with their values in display order, and the +clients+ audience rule.
+      def show: () -> void
+    end
+  end
+end

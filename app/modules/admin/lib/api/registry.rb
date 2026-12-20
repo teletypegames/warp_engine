@@ -73,7 +73,7 @@ module WarpEngine
           # Declares a Resource named +name+ with +options+ (see Resource.new), yields it
           # for its operations and returns it.
           def resource(name, **options)
-            resource = Resource.new(name, **options)
+            resource = Resource.new(name, **options) # steep:ignore InsufficientKeywordArguments
             yield resource
             @resources << resource
             resource

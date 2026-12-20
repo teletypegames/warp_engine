@@ -1,0 +1,15 @@
+module WarpEngine
+  module Feeds
+    class Indie2go
+      # Background job that carries out one line of a partner store's delivery
+      # log (WarpEngine::Feeds::Indie2go::DeliveryService); retried on
+      # network errors.
+      class DeliveryJob < ApplicationJob
+        # Carries out the WarpEngine::Feeds::FeedDelivery +line_id+ of the feed
+        # +feed_key+. Does nothing when the feed or the line is gone or the
+        # feed is not a partner store.
+        def perform: (String feed_key, Integer line_id) -> void
+      end
+    end
+  end
+end

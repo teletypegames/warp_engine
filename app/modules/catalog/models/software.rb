@@ -27,7 +27,7 @@ module WarpEngine
 
       belongs_to :owner, polymorphic: true, optional: true
 
-      has_many :software_images, -> { ordered }, foreign_key: :software_id, dependent: :destroy, class_name: "WarpEngine::Catalog::SoftwareImage"
+      has_many :software_images, -> { ordered }, foreign_key: :software_id, dependent: :destroy, class_name: "WarpEngine::Catalog::SoftwareImage" # steep:ignore NoMethod
       has_many :images, through: :software_images
       has_many :releases, -> { kept }, foreign_key: :software_id, class_name: "WarpEngine::Catalog::Release"
       has_many :downloads, through: :releases
@@ -111,7 +111,7 @@ module WarpEngine
 
         def define_tag_scope(key)
           name = Tags.scope_name(key)
-          singleton_class.define_method(name) { |value| with_tags({ key => Array(value) }, true) } unless respond_to?(name)
+          singleton_class.define_method(name) { |value| with_tags({ key => Array(value) }, true) } unless respond_to?(name) # steep:ignore NoMethod
           name
         end
       end
@@ -134,8 +134,10 @@ module WarpEngine
       #   software.tags                # => { "origin" => "adaptation", "content" => "handwritten" }
       #   software.tags(builtin: true) # => { "status" => "released", "category" => "game", "origin" => ... }
       def tags(builtin: false)
-        Tags.ordered(taggings.reject(&:marked_for_destruction?).to_h { |tagging| [ tagging.tag_key, tagging.value_key ] },
-                     builtin: builtin)
+        own = taggings.reject(&:marked_for_destruction?).to_h do |tagging|
+          [ tagging.tag_key, tagging.value_key ] #: [String, String?]
+        end
+        Tags.ordered(own, builtin: builtin)
       end
 
       # Returns the status key (the builtin +status+ tag), or its default
@@ -177,7 +179,10 @@ module WarpEngine
             taggings.build(tag_key: tag, value_key: value)
           end
         end
-        self.updated_at = Time.current if persisted? && tags(builtin: true) != before
+        return unless persisted? && tags(builtin: true) != before
+
+        now = Time.current #: ActiveSupport::TimeWithZone
+        self.updated_at = now
       end
 
       # Returns the asset kinds this software turns off, a list of Strings
@@ -207,7 +212,9 @@ module WarpEngine
 
       def default_tags
         set = tags(builtin: true)
-        defaults = Tags.all.select { |tag| tag.default && !set.key?(tag.key) }.to_h { |tag| [ tag.key, tag.default ] }
+        defaults = Tags.all.select { |tag| tag.default && !set.key?(tag.key) }.to_h do |tag|
+          [ tag.key, tag.default ] #: [String, String?]
+        end
         self.tags = defaults if defaults.any?
       end
 
@@ -219,7 +226,8 @@ module WarpEngine
       def app_of_platform
         return unless Platform.exists?(platform)
 
-        apps = Platform.find(platform).apps
+        definition = Platform.find(platform) #: Platform
+        apps = definition.apps
         if apps.empty?
           errors.add(:app, "is not taken by the #{platform} platform") if app.present?
         elsif app.present? && !apps.include?(app)

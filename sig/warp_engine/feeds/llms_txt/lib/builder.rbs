@@ -1,0 +1,73 @@
+module WarpEngine
+  module Feeds
+    class LlmsTxt
+      # Writes the two Markdown documents of an llms_txt feed
+      # (WarpEngine::Feeds::LlmsTxt): the title, the summary, the host's
+      # sections, then the engine's own ways in read from the configuration
+      # and the feed descriptors; the full document adds the titles the
+      # public rule lets out, by name, each with its newest stable or beta
+      # release.
+      #
+      #   LlmsTxt::Builder.new(feed, base_url: "https://acme.example").index
+      class Builder
+        @feed: LlmsTxt
+
+        @base: String
+
+        @rule: Catalog::PublicRule
+
+        # The release channels a title's newest release is picked from.
+        CHANNELS: Array[String]
+
+        # The feed the documents are of.
+        attr_reader feed: LlmsTxt
+
+        # A builder for +feed+ (a WarpEngine::Feeds::LlmsTxt) of the engine
+        # mounted at +base_url+ (scheme, host and mount path, no trailing slash).
+        def initialize: (LlmsTxt feed, base_url: _ToS base_url) -> void
+
+        # Returns <tt>/llms.txt</tt> as a String.
+        def index: () -> String
+
+        # Returns <tt>/llms-full.txt</tt> as a String: the index and the catalog.
+        def full: () -> String
+
+        private
+
+        def document: (full: bool) -> String
+
+        def head: () -> String
+
+        def section_block: (String title, Array[link] links) -> String?
+
+        def link_line: (link link) -> String
+
+        def url: (_ToS path) -> String
+
+        def catalog_links: () -> Array[link]
+
+        def feed_links: () -> Array[link]
+
+        def descriptor_links: (Hash[Symbol, untyped] descriptor) -> Array[link]
+
+        def platform_words: (Hash[Symbol, untyped] descriptor) -> String
+
+        def admin_links: () -> Array[link]
+
+        def absolute: (_ToS? address) -> String
+
+        def build_links: () -> Array[link]
+
+        def full_link: () -> Array[link]
+
+        def catalog_block: () -> String?
+
+        def titles: () -> Array[Catalog::Software]
+
+        def title_block: (Catalog::Software software) -> String
+
+        def newest_release: (Catalog::Software software) -> Catalog::Release?
+      end
+    end
+  end
+end

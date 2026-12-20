@@ -1,0 +1,59 @@
+module WarpEngine
+  module Publish
+    # Reads the software metadata of an Upload. A platform names its reader
+    # (WarpEngine::Platform::Definition +metadata+): +:json+ reads
+    # <tt>name-version.metadata.json</tt>, +:lua+ the <tt>-- key: value</tt>
+    # header comments of <tt>name-version.lua</tt> (the TIC-80 cartridge
+    # style), overlaid by <tt>name-version.metadata.json</tt> when the upload
+    # has one (for the keys a header cannot hold: +web+, +fork_of+), a
+    # callable is called with the Upload.
+    #
+    # The metadata is the developer's JSON, so its values are untyped.
+    module MetadataReader
+      # The metadata keys a publish takes over: onto the WarpEngine::Catalog::Software,
+      # except +web+, which goes to the release (Publish::WebBinder), and
+      # +notes+, the release's own notes, and +tags+, the named tags (an object
+      # of tag key to value key, or in a Lua header <tt>origin=adaptation, content=handwritten</tt>;
+      # see WarpEngine::Catalog::Tags), +storefronts+, the store links (an
+      # object of storefront key to URL), and +feeds+, the feeds' own metadata
+      # (an object of feed key to an object; WarpEngine::Feeds::SoftwareMetadataService);
+      # every other key is dropped.
+      KEYS: Array[Symbol]
+
+      # The old names of metadata keys, read as their new name when the new
+      # one is not set: <tt>shelf_name</tt> is +directory_name+.
+      ALIASES: Hash[Symbol, Symbol]
+
+      # The keys of the nested <tt>fork_of</tt> object a JSON metadata may use
+      # instead of the flat +fork_of_*+ keys.
+      FORK_OF_KEYS: Array[Symbol]
+
+      # Returns the KEYS of +upload+'s metadata as a Hash with symbol keys, read
+      # the way +reader+ (+:json+, +:lua+ or a callable) says. Raises
+      # JSON::ParserError on invalid JSON and Errno::ENOENT when the file is
+      # missing.
+      def self?.read: (Platform::Definition::metadata_reader | String reader, Upload upload) -> Hash[Symbol, untyped]
+
+      # Returns +metadata+ (Symbol or String keys) with every ALIASES key
+      # under its new name: <tt>directory_name || shelf_name</tt>. The new key
+      # wins when both are set; the old key is removed.
+      def self?.canonical: [K < String | Symbol] (Hash[K, untyped] metadata) -> Hash[K, untyped]
+
+      # Returns +metadata+ with a nested <tt>fork_of</tt> Hash spread into the
+      # flat +fork_of_*+ keys (a flat key that is set wins).
+      def self?.flatten_fork_of: (Hash[Symbol, untyped] metadata) -> Hash[Symbol, untyped]
+
+      # Returns the Lua header of +upload+ (#lua) with the keys of its
+      # <tt>name-version.metadata.json</tt> over it, when that file exists.
+      def self?.lua_with_json: (Upload upload) -> Hash[Symbol, untyped]
+
+      # Returns the JSON object in the file +path+, with symbol keys.
+      def self?.json: (String path) -> Hash[Symbol, untyped]
+
+      # Returns the <tt>-- key: value</tt> lines at the top of the Lua file
+      # +path+, up to the first line that is not a comment, with downcased
+      # symbol keys and string values.
+      def self?.lua: (String path) -> Hash[Symbol, String]
+    end
+  end
+end

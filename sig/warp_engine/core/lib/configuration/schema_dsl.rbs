@@ -1,0 +1,62 @@
+module WarpEngine
+  class Configuration
+    # An OpenAPI object schema for one additional resource entry. The names are
+    # the attributes' own; the schema carries them in camelCase, as
+    # AdditionalResource#serialize does. <tt>null: true</tt> lets a property be null,
+    # its enum included.
+    #
+    #   api_schema do
+    #     string :locale, :title
+    #     string :og_type, null: true, enum: %w[website article]
+    #   end
+    #
+    # Each JSON type in TYPES is a method taking one or more property names and
+    # the +null+, +enum+ and extra schema options; it raises ArgumentError
+    # without a name.
+    class SchemaDSL
+      # A property schema: +type+, +enum+ and the extra OpenAPI keywords the
+      # caller gives, whose values are arbitrary JSON.
+      type property = Hash[Symbol, untyped]
+
+      # The schema #to_h returns.
+      type schema = { type: "object", properties: Hash[Symbol, property] }
+
+      # The JSON schema types that get a DSL method.
+      TYPES: Array[String]
+
+      # Evaluates +block+ in a new SchemaDSL and returns the schema Hash.
+      def self.build: () { (SchemaDSL) [self: SchemaDSL] -> void } -> schema
+
+      @properties: Hash[Symbol, property]
+
+      # Creates an empty object schema.
+      def initialize: () -> void
+
+      # Adds +string+ properties (see #property).
+      def string: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds +integer+ properties (see #property).
+      def integer: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds +number+ properties (see #property).
+      def number: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds +boolean+ properties (see #property).
+      def boolean: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds +array+ properties (see #property).
+      def array: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds +object+ properties (see #property).
+      def object: (*String | Symbol names, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> Array[String | Symbol]
+
+      # Adds the property +name+ (camelCased) of JSON +type+. With +null+ the type
+      # also allows null and +nil+ joins the +enum+; +extra+ is merged into the
+      # property schema. The +enum+ values and +extra+ are arbitrary JSON.
+      def property: (String | Symbol name, String type, ?null: bool, ?enum: Array[untyped]?, **untyped extra) -> property
+
+      # Returns the schema as <tt>{ type: "object", properties: {...} }</tt>.
+      def to_h: () -> schema
+    end
+  end
+end

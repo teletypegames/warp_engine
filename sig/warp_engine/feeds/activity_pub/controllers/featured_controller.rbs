@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The pinned posts of an actor: its newest one, so a new follower sees
+      # it on the profile.
+      class FeaturedController < BaseController
+        # <tt>GET /ap/actors/:id/featured</tt>: renders the +OrderedCollection+
+        # of WarpEngine::Feeds::ActivityPub::CatalogService#featured. 404 for an unknown actor.
+        def show: () -> void
+      end
+    end
+  end
+end

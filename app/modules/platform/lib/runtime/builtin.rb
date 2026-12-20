@@ -34,7 +34,9 @@ module WarpEngine
           "25" => { "value" => "" },
           "26" => { "value" => "" }
         },
-        "1" => {}, "2" => {}, "3" => {}
+        "1" => {}, #: Hash[String, Hash[String, String]]
+        "2" => {}, #: Hash[String, Hash[String, String]]
+        "3" => {} #: Hash[String, Hash[String, String]]
       }.freeze
 
       # Returns the controls help rows of the EmulatorJS +joystick+ parameter
@@ -48,11 +50,12 @@ module WarpEngine
         fire = joystick["fire"].presence
         return [] if directions.empty? && fire.nil?
 
-        rows = []
+        rows = [] #: Array[Controls::row]
         rows << Controls.row(directions, "Joystick") if directions.any?
         rows << Controls.row(fire, "Fire") if fire
         rows << Controls.row(joystick["toggle"], "Switch between the joystick and the machine's keyboard") if joystick["toggle"].present?
-        categories = Array(joystick["categories"]).map(&:to_s)
+        listed = joystick["categories"] #: Array[untyped] | String | nil
+        categories = Array(listed).map(&:to_s)
         rows << Controls.row([], "Starts on the joystick for #{categories.join(', ')} software, on the keyboard otherwise") if categories.any?
         rows
       end

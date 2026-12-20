@@ -1,0 +1,61 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +application_tokens+ and +device_grants+ resources, both needing the
+        # Scopes::TOKENS scope. A caller can never grant more than it holds.
+        module Tokens
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # The scope both resources need.
+          TOKENS_SCOPE: String
+
+          # Declares the +application_tokens+ and +device_grants+ resources on +api+.
+          def self?.define: (Registry::Builder api) -> void
+
+          # Declares the +application_tokens+ resource on +api+: list, get, issue (the
+          # plain token is in that answer only; a +sync+ token is always unrestricted,
+          # so only an unrestricted caller may issue one), update, revoke (a token
+          # cannot revoke itself) and rotate. All go through WarpEngine::Access::ApplicationTokenService.
+          def self?.application_tokens: (Registry::Builder api) -> Resource
+
+          # Declares the read-only +device_grants+ resource on +api+, available when identity is configured.
+          def self?.device_grants: (Registry::Builder api) -> Resource
+
+          # The active WarpEngine::Access::ApplicationToken +id+. Raises ActiveRecord::RecordNotFound.
+          def self?.token: (Integer id) -> WarpEngine::Access::ApplicationToken
+
+          # The kept tokens matching the +state+ (active, expired) and +kind+ (publishing, clients,
+          # admin, sync) params of +ctx+.
+          def self?.filtered: (Context ctx) -> WarpEngine::Access::ApplicationToken::ActiveRecord_Relation
+
+          # Raises a 403 Error when +principal+ may not grant a token with +scopes+,
+          # +unrestricted+ and +expires_at+: admin scopes it lacks, unrestricted without
+          # being so, or an expiry later than its own.
+          def self?.authorize_grant!: (Principal principal, scopes: Array[String], unrestricted: bool, expires_at: (Time | ActiveSupport::TimeWithZone)?) -> nil
+
+          # The requested expiry of +ctx+, or the caller's own expiry when none is given.
+          def self?.granted_expiry: (Context ctx) -> (Time | ActiveSupport::TimeWithZone)?
+
+          # The owner class name for a token with +scopes+: the sync peer class for
+          # the sync scope, the admin owner class for admin scopes, else the engine's.
+          def self?.owner_type_for: (Array[String] scopes) -> String?
+
+          # The owner id of the new token: the +ownerId+ param, or the caller's owner when
+          # it is of +owner_type+. Raises a 422 Error otherwise.
+          def self?.owner_id_for: (Context ctx, String? owner_type) -> Integer
+
+          # Parses the ISO 8601 +value+, +nil+ when blank. Raises a 400 Error when malformed.
+          def self?.time: (untyped value) -> Time?
+
+          # The answer of an issued +token+: its serialization, the plain token and the CI +sync+ counts.
+          def self?.issued_payload: (WarpEngine::Access::ApplicationToken token, Hash[Symbol, untyped]? sync) -> Hash[Symbol, untyped]
+        end
+      end
+    end
+  end
+end

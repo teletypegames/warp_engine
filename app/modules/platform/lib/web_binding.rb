@@ -15,7 +15,7 @@ module WarpEngine
     # [controls] the controls help rows of the binding
     #            (WarpEngine::Platform::Runtime::Controls), after the ones the runtime
     #            generates
-    WebBinding = ::Data.define(:key, :runtime, :payload, :params, :default, :enabled, :isolated, :controls) do
+    class WebBinding < ::Data.define(:key, :runtime, :payload, :params, :default, :enabled, :isolated, :controls)
       # Builds a binding with the defaults: keyed by the runtime, playing the
       # package, enabled, not the default, not isolated, without controls help.
       def self.build(runtime, as: nil, payload: :package, default: false, enabled: true, isolated: false, controls: [],
@@ -44,6 +44,7 @@ module WarpEngine
         found = runtime_object
         return [ "runtime #{runtime} is not defined" ] if found.nil?
 
+        # @type var problems: Array[String]
         problems = AssetKinds::ALL.key?(AssetKinds.canonical(payload)) ? [] : [ "payload #{payload} is not an asset kind" ]
         problems + found.definition.param_errors(params) + Runtime::Controls.errors(controls)
       end

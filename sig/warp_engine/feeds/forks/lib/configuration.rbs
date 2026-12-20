@@ -1,0 +1,175 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # The fork settings of the host, set in the <tt>forks</tt> block of
+      # <tt>WarpEngine.configure</tt> (WarpEngine::Configuration::ForksDSL) and
+      # read through WarpEngine::Feeds::Forks.config. Announcing and accepting
+      # announcements are both off by default.
+      class Configuration
+        @engine_url: String?
+
+        @announce: bool
+
+        @accept_announcements: bool
+
+        @moderation: Symbol
+
+        @denied_engines: Array[String]
+
+        @announcements_per_hour: Integer
+
+        @recheck_days: Integer
+
+        @timeout: Integer
+
+        @allow_private_engines: bool
+
+        # The values of #moderation: an announced fork waits for an
+        # administrator, or is listed at once.
+        MODERATIONS: Array[Symbol]
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor engine_url: String?
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor announce: bool
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor accept_announcements: bool
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor moderation: Symbol
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor denied_engines: Array[String]
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor announcements_per_hour: Integer
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor recheck_days: Integer
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor timeout: Integer
+
+        # [engine_url]           this engine's public base URL, the one forks name as their parent
+        #                        (default +nil+: WarpEngine::Configuration#site_url)
+        # [announce]             tell the parent engine when a fork of one of its softwares is
+        #                        published here (default +false+; never from a non-public #engine_url)
+        # [accept_announcements] take announcements of forks of our softwares at
+        #                        <tt>POST /api/forks</tt> (default +false+)
+        # [moderation]           one of MODERATIONS (default +:pending+)
+        # [denied_engines]       host names whose announcements are dropped (default empty)
+        # [announcements_per_hour] how many announcements one address may send in an hour (default 30)
+        # [recheck_days]         WarpEngine::Feeds::Forks::RecheckJob verifies an announced fork again after this many days (default 7)
+        # [timeout]              seconds one request to another engine or SCM may take (default 15)
+        # [allow_private_engines] treat private and loopback addresses as public, for two engines
+        #                        tried side by side on one machine (default +false+)
+        attr_accessor allow_private_engines: bool
+
+        # Sets the defaults.
+        def initialize: () -> void
+
+        # Checks the settings. Raises ArgumentError for an unknown #moderation.
+        # Returns the warnings worth logging.
+        def validate!: () -> Array[String]
+      end
+    end
+  end
+end

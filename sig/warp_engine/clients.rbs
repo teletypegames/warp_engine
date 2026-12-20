@@ -1,0 +1,54 @@
+module WarpEngine
+  # The store engines a WarpEngine serves to the machines they run on: each
+  # one is a catalog software (a +batocera+ or +retroarch+ platform release)
+  # whose installer and store config the engine renders for its own catalog
+  # (WarpEngine::Clients::ConfigService, <tt>/api/stores/CLIENT/*</tt>). What a
+  # host changes about one is a WarpEngine::Clients::Config record.
+  module Clients
+    # One store engine: its +key+ (also the platform it is released on), the
+    # +label+ of the machine, the catalog +software+ it is released as by
+    # default, and the +template+ its store config starts from.
+    class Client < ::Data
+      # The store engine's key, also the platform it is released on.
+      attr_reader key: String
+
+      # The label of the machine.
+      attr_reader label: String
+
+      # The catalog software it is released as by default.
+      attr_reader software: String
+
+      # The path of the JSON template its store config starts from.
+      attr_reader template: String
+
+      # Creates a store engine from its members.
+      def self.new: (key: String, label: String, software: String, template: String) -> instance
+                  | (String key, String label, String software, String template) -> instance
+
+      # The member names.
+      def self.members: () -> Array[Symbol]
+
+      # Creates a store engine from its members.
+      def initialize: (key: String, label: String, software: String, template: String) -> void
+
+      # Returns the store config template as a fresh Hash (parsed JSON).
+      def config_template: () -> Hash[String, untyped]
+    end
+
+    @platforms: Array[String]?
+
+    self.@platforms: Array[String]?
+
+    # The store engines, by key.
+    ALL: Hash[String, Client]
+
+    # Returns the keys of the store engines.
+    def self?.keys: () -> Array[String]
+
+    # Returns the Client named +key+, or +nil+.
+    def self?.find: (_ToS? key) -> Client?
+
+    # Returns the platform names any store engine's config template carries.
+    def self?.platforms: () -> Array[String]
+  end
+end

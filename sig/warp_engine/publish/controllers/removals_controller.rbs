@@ -1,0 +1,27 @@
+module WarpEngine
+  module Publish
+    # Removes here what another engine pushed by sync, when it removed it
+    # there (WarpEngine::Feeds::Sync::Transports::Http#deliver_removal). Needs a
+    # token with the +sync+ scope in <tt>X-Update-Secret</tt> (see
+    # WarpEngine::Access::UpdateAuthentication).
+    class RemovalsController < ApiController
+      include Access::UpdateAuthentication
+
+      # <tt>DELETE /build/release</tt>.
+      #
+      # [name]    the software name
+      # [version] the release version, or none for the software
+      #
+      # Checks the peer through WarpEngine::Feeds::Sync::InboundService#refuse_removal,
+      # removes through WarpEngine::Feeds::Sync::InboundService#remove and logs an
+      # inbound WarpEngine::Feeds::Sync::Event (step +remove+). Renders
+      # <tt>{ "removed": [...], "software": ... }</tt>; 400 without a name,
+      # and 401, 403, 404 and 409 as listed.
+      def destroy: () -> void
+
+      private
+
+      def log: (String name, Feeds::Sync::Peer? peer, Integer status, String? message) -> void
+    end
+  end
+end

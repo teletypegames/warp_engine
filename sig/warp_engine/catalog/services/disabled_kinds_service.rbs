@@ -1,0 +1,42 @@
+module WarpEngine
+  module Catalog
+    # Removes what a software turned off (WarpEngine::Catalog::Software#disabled_kinds)
+    # from the releases it published before: the release assets of the disabled
+    # kinds are soft-deleted and their files (a folder for an unpacked kind)
+    # removed from the file container. WarpEngine::Publish::PublishService runs it for the
+    # software it publishes; <tt>rake warp_engine:releases:purge_disabled</tt>
+    # runs it for every software.
+    class DisabledKindsService
+      # What a purge did, or would do in a dry run: +lines+ (one per asset) and
+      # +count+.
+      class Report < Data
+        # One line per asset.
+        attr_reader lines: Array[String]
+
+        # How many assets.
+        attr_reader count: Integer
+
+        def self.new: (lines: Array[String], count: Integer) -> instance
+                    | (Array[String] lines, Integer count) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+
+      # Purges the assets of the disabled kinds of +softwares+ (the kept
+      # WarpEngine::Catalog::Software records that disable an asset kind when +nil+).
+      # With +dry_run+ nothing changes and the Report only lists them. Returns
+      # a Report.
+      def purge: (?softwares: Array[Software]?, ?dry_run: boolish) -> Report
+
+      private
+
+      def disabling: () -> Array[Software]
+
+      def assets_of: (Software software) -> Array[ReleaseAsset]
+
+      def remove: (ReleaseAsset asset) -> void
+
+      def container: () -> ::String
+    end
+  end
+end

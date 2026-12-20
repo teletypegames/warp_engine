@@ -14,13 +14,13 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
   scope("Gone")    { |scope| scope.where(status: "gone") }
 
   controller do
-    def scoped_collection
-      super.kept.includes(:software)
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.kept.includes(:software) # steep:ignore FallbackAny
     end
 
-    def destroy
-      resource.soft_delete!
-      redirect_to collection_path, notice: "Deleted."
+    def destroy # steep:ignore UndeclaredMethodDefinition
+      resource.soft_delete! # steep:ignore NoMethod
+      redirect_to collection_path, notice: "Deleted." # steep:ignore NoMethod
     end
   end
 

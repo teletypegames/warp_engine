@@ -8,7 +8,7 @@ module WarpEngine
       # +missing+ (software name to the tag keys it has no value of, kept
       # softwares by title) and the +orphans+
       # (WarpEngine::Catalog::SoftwareTagging rows no longer declared).
-      Result = ::Data.define(:tags, :missing, :orphans) do
+      class Result < ::Data.define(:tags, :missing, :orphans)
         # Returns +true+ when no row is an orphan.
         def ok? = orphans.empty?
       end
@@ -17,9 +17,10 @@ module WarpEngine
       def check
         tags = Tags.all
         keys = tags.map(&:key)
-        missing = SoftwareRepository.by_title.includes(:taggings).each_with_object({}) do |software, all|
+        missing = {} #: Hash[String?, Array[String]]
+        SoftwareRepository.by_title.includes(:taggings).each do |software|
           absent = keys - software.tags(builtin: true).keys
-          all[software.name] = absent if absent.any?
+          missing[software.name] = absent if absent.any?
         end
         Result.new(tags: tags, missing: missing, orphans: SoftwareTaggingRepository.orphans)
       end

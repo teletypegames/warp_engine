@@ -1,0 +1,62 @@
+module WarpEngine
+  class Access
+    # Reads and writes the WarpEngine::Access::DeviceGrant records, the device
+    # sign-ins of WarpEngine::Access::DeviceGrantService.
+    #
+    #   DeviceGrantRepository.find_pending_by_user_code("abcd-efgh")
+    #   DeviceGrantRepository.find_by_device_code(params[:device_code])
+    #
+    # The class answers for a default instance (WarpEngine::ApplicationRepository);
+    # the +self.+ methods below are those delegations.
+    class DeviceGrantRepository < ApplicationRepository
+      # Returns WarpEngine::Access::DeviceGrant.
+      def self.model: () -> singleton(DeviceGrant)
+
+      # The relation this repository reads, all grants by default.
+      def scope: () -> DeviceGrant::ActiveRecord_Relation
+
+      # Finds the pending (unanswered, unexpired) grant for the user +code+ as a
+      # person typed it; case, spaces and dashes do not matter
+      # (WarpEngine::Access::DeviceGrant.normalize_user_code). Returns the
+      # WarpEngine::Access::DeviceGrant or +nil+.
+      def find_pending_by_user_code: (_ToS code) -> DeviceGrant?
+
+      # Returns the grant whose device code is +code+, in any state, or +nil+.
+      def find_by_device_code: (_ToS code) -> DeviceGrant?
+
+      # Returns the grants as a relation, narrowed by +state+: +pending+,
+      # +approved+ or +denied+; anything else keeps all.
+      def listing: (?state: String?) -> DeviceGrant::ActiveRecord_Relation
+
+      # Clears the uncollected plain +issued_token+ of every expired grant.
+      # Returns the number of grants updated.
+      def sweep_expired!: () -> Integer
+
+      # Creates a grant from +attributes+ (WarpEngine::ApplicationRepository#create!).
+      # Raises ActiveRecord::RecordInvalid.
+      def create!: (**untyped attributes) ?{ (DeviceGrant) -> void } -> DeviceGrant
+
+      # Returns the grant +id+ (WarpEngine::ApplicationRepository#find). Raises
+      # ActiveRecord::RecordNotFound.
+      def find: (Integer id) -> DeviceGrant
+
+      # #find_pending_by_user_code on the default instance.
+      def self.find_pending_by_user_code: (_ToS code) -> DeviceGrant?
+
+      # #find_by_device_code on the default instance.
+      def self.find_by_device_code: (_ToS code) -> DeviceGrant?
+
+      # #listing on the default instance.
+      def self.listing: (?state: String?) -> DeviceGrant::ActiveRecord_Relation
+
+      # #sweep_expired! on the default instance.
+      def self.sweep_expired!: () -> Integer
+
+      # #create! on the default instance.
+      def self.create!: (**untyped attributes) ?{ (DeviceGrant) -> void } -> DeviceGrant
+
+      # #find on the default instance.
+      def self.find: (Integer id) -> DeviceGrant
+    end
+  end
+end

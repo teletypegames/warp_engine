@@ -1,0 +1,26 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub < Base
+      # The delivery log of the ActivityPub feed: the fediverse deliveries
+      # (HailingFrequencies::Delivery, one per inbox) read as WarpEngine::Feeds::Delivery
+      # values; the recipient is the inbox, the subject the activity.
+      class DeliveryLog < Feeds::DeliveryLog
+        # Sends the delivery +id+ again
+        # (WarpEngine::Feeds::ActivityPub::CatalogService#retry_delivery) and returns it as a
+        # WarpEngine::Feeds::Delivery. Raises ActiveRecord::RecordNotFound for an
+        # unknown line.
+        def retry: (Integer id) -> Feeds::Delivery
+
+        # Removes the deliveries older than +days+ days, by default the
+        # ActivityPub settings' +delivery_retention_days+. Returns how many it removed.
+        def prune: (?Integer days) -> Integer
+
+        private
+
+        def scope: () -> HailingFrequencies::Delivery::ActiveRecord_Relation
+
+        def delivery: (HailingFrequencies::Delivery record) -> Feeds::Delivery
+      end
+    end
+  end
+end

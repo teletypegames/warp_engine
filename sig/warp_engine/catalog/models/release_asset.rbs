@@ -1,0 +1,46 @@
+module WarpEngine
+  module Catalog
+    # One file of a release: its +kind+ (one of KINDS, unique within the
+    # release) and the absolute +path+ of the file in the file container.
+    # Soft-deletable; saving or deleting one refreshes the feeds (directories) of the
+    # software's platform.
+    class ReleaseAsset < ApplicationRecord
+      # Every asset kind, in catalog order (WarpEngine::AssetKinds.names).
+      KINDS: Array[String]
+
+      include SoftDeletable
+
+      include Feeds::FeedRefreshing
+
+      # Returns the relation of the kept release assets (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted release assets (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted record matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> ReleaseAsset
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept release assets.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted release assets.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept release assets.
+        def kept: () -> ReleaseAsset::ActiveRecord_Relation
+      end
+
+      # Sets the kind, an old kind name read as its new one
+      # (WarpEngine::AssetKinds.canonical).
+      def kind=: (String | Symbol | nil value) -> void
+
+      # Returns the platform of the release's software, whose feeds to refresh.
+      def feed_platform: () -> String?
+    end
+  end
+end

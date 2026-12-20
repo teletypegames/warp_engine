@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Admin API view of a WarpEngine::Feeds::ActivityPub::RemoteRelease: id, the follow, the
+      # post's address, the software, version, channel and platform, its
+      # addresses, notes and assets, when it was published, whether it is
+      # hidden, and timestamps.
+      class RemoteReleaseAdminSerializer < Blueprinter::Base
+        include Admin::Timestamps
+      end
+    end
+  end
+end

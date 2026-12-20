@@ -25,11 +25,12 @@ module WarpEngine
         # #documented?), with +server_url+ as its only server.
         def document(server_url:)
           operations = Registry.operations.select { |operation| documented?(operation) }
-          paths = {}
+          paths = {} #: Hash[String, Hash[String, Hash[Symbol, untyped]]]
           operations.each do |operation|
             (paths[operation.openapi_path] ||= {})[operation.verb.to_s] = operation_object(operation)
           end
 
+          no_scopes = [] #: Array[String]
           {
             openapi:    "3.1.0",
             info:       {
@@ -40,7 +41,7 @@ module WarpEngine
               "x-api-version": VERSION
             },
             servers:    [ { url: server_url } ],
-            security:   [ { bearerAuth: [] } ],
+            security:   [ { bearerAuth: no_scopes } ],
             tags:       operations.map(&:resource).uniq.map { |resource| { name: resource.label } },
             paths:      paths,
             components: components
@@ -111,7 +112,9 @@ module WarpEngine
           codes += [ 502, 503 ] if operation.resource.name == :ci_repositories
 
           { operation.status.to_s => success }.merge(
-            codes.to_h { |code| [ code.to_s, { "$ref": "#/components/responses/#{ERRORS[code].first}" } ] }
+            codes.to_h do |code|
+              [ code.to_s, { "$ref": "#/components/responses/#{ERRORS[code].first}" } ] #: [String, Hash[Symbol, untyped]]
+            end
           )
         end
 
@@ -127,7 +130,9 @@ module WarpEngine
 
         # The OpenAPI components: the bearer security scheme, the schemas and the error responses.
         def components
-          schemas = Definitions::Schemas.all.to_h { |named| [ named.name, named.schema ] }
+          schemas = Definitions::Schemas.all.to_h do |named|
+            [ named.name, named.schema ] #: [String, json_schema]
+          end
           schemas["Error"] = S.object({ error: S.string, details: S.object({}, additional: S.array(S.string)) },
                                       required: %i[error])
           schemas["PageMeta"] = S.object({
@@ -146,7 +151,7 @@ module WarpEngine
             },
             schemas:         schemas,
             responses:       ERRORS.values.to_h do |name, description|
-              [ name, { description: description, content: { "application/json" => { schema: S.ref("Error") } } } ]
+              [ name, { description: description, content: { "application/json" => { schema: S.ref("Error") } } } ] #: [String, Hash[Symbol, untyped]]
             end
           }
         end

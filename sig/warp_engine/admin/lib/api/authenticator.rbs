@@ -1,0 +1,24 @@
+module WarpEngine
+  module Admin
+    module Api
+      # Finds the Principal of an Admin API request.
+      #
+      # Authenticates a request with the configured authenticator.
+      module Authenticator
+        # Authenticates +request+ with the configured Configuration#authenticator:
+        # the default <tt>:application_token</tt> uses #from_application_token, anything
+        # else is called with the request. Returns the Principal, or +nil+ when the
+        # request is not authenticated or the authenticator raises (the error is logged).
+        def self?.call: (untyped request) -> Principal?
+
+        # Authenticates the bearer token of +request+ as an admin
+        # WarpEngine::Access::ApplicationToken owned by the configured owner class. Updates the
+        # token's last used time and returns its Principal, or +nil+.
+        def self?.from_application_token: (untyped request) -> Principal?
+
+        # The token from the <tt>Authorization: Bearer</tt> header of +request+, or +nil+.
+        def self?.bearer_token: (untyped request) -> String?
+      end
+    end
+  end
+end

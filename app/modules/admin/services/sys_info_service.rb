@@ -50,7 +50,10 @@ module WarpEngine
       # Returns how many leaves of the tree have each status, as a Hash of
       # status to count with every status present.
       def counts
-        STATUSES.to_h { |status| [ status, 0 ] }.merge(tree.flat_map(&:leaves).map(&:status).tally)
+        none = STATUSES.to_h do |status|
+          [ status, 0 ] #: [String, Integer]
+        end
+        none.merge(tree.flat_map(&:leaves).map(&:status).tally)
       end
 
       # Returns the catalog numbers, as WarpEngine::Admin::SysInfoStat objects: softwares by status,
@@ -63,11 +66,17 @@ module WarpEngine
 
       def config = WarpEngine.config
 
-      def node(key, label, value = "", **options) = SysInfoNode.new(key: key, label: label, value: value.to_s, **options)
+      def node(key, label, value = "", status: nil, chips: nil, hint: nil, mono: nil, children: nil, links: nil)
+        SysInfoNode.new(key: key, label: label, value: value.to_s, status: status, chips: chips, hint: hint, mono: mono,
+                        children: children, links: links)
+      end
 
       def group(key, label, icon:, intro:, children:) = SysInfoNode.new(key: key, label: label, icon: icon, intro: intro, children: children)
 
-      def list(values) = Array(values).map(&:to_s)
+      def list(values)
+        all = Array(values) #: Array[untyped]
+        all.map(&:to_s)
+      end
 
       def titles(count) = "#{count} #{count == 1 ? 'title' : 'titles'}"
 
@@ -76,7 +85,8 @@ module WarpEngine
       def duration(seconds) = ActiveSupport::Duration.build(seconds.to_i).inspect
 
       def ago(time)
-        seconds = (Time.current - time).round
+        now = Time.current #: ActiveSupport::TimeWithZone
+        seconds = (now - time).round
         return "updated just now" if seconds < 60
         return "updated #{seconds / 60} min ago" if seconds < 3600
         return "updated #{seconds / 3600} h ago" if seconds < 86_400
@@ -119,7 +129,8 @@ module WarpEngine
       end
 
       def not_counted
-        agents = Array(config.ignored_user_agents).map { |agent| agent.is_a?(Regexp) ? agent.inspect : agent.to_s }
+        ignored = Array(config.ignored_user_agents) #: Array[String | Regexp]
+        agents = ignored.map { |agent| agent.is_a?(Regexp) ? agent.inspect : agent.to_s }
         return node("engine.ignored", "Not counted", "every client is counted") if agents.empty?
 
         node("engine.ignored", "Not counted", "", chips: agents, hint: "User agents the download statistics leave out.")
@@ -172,7 +183,8 @@ module WarpEngine
           name = config.store_name.presence || "the host name of its address"
           node("adapters.stores", "Store registry", "this catalog alone, as #{name}", status: "ok")
         when Clients::StoreRegistry::Fixed
-          node("adapters.stores", "Store registry", "a fixed list", status: "ok", chips: [ "#{registry.entries.size} entries" ])
+          fixed = registry #: Clients::StoreRegistry::Fixed
+          node("adapters.stores", "Store registry", "a fixed list", status: "ok", chips: [ "#{fixed.entries.size} entries" ])
         else
           node("adapters.stores", "Store registry", "host-supplied", status: "ok", chips: [ registry.class.name ])
         end
@@ -287,7 +299,7 @@ module WarpEngine
       end
 
       def runtimes
-        installed = Platform::RuntimeVersionRepository.installed.to_a
+        installed = Platform::RuntimeVersionRepository.new.installed.to_a
         children = Platform::Runtime.all.map { |runtime| runtime_node(runtime, installed.select { |version| version.name == runtime.name }) }
         group("runtimes", "Runtimes", icon: :code, intro: "Where the releases play on the web; rake warp_engine:runtimes:install fetches them",
                                       children: children)
@@ -304,7 +316,7 @@ module WarpEngine
           runtime_components_node(key, runtime, current),
           node("#{key}.platforms", "Platforms", runtime.platforms.empty? ? "none bound" : "",
                status: runtime.platforms.empty? ? "off" : "info", chips: runtime.platforms),
-          node("#{key}.size", "On disk", installed.empty? ? "nothing installed" : size(installed.sum(&:size_bytes)),
+          node("#{key}.size", "On disk", installed.empty? ? "nothing installed" : size(installed.map(&:size_bytes).sum),
                chips: installed.map { |version| "#{version.version}: #{version.releases.count} releases" }),
           runtime_verify_node(key, installed)
         ])
@@ -331,7 +343,7 @@ module WarpEngine
 
         missing = current ? needed.reject { |kind, component| current.component?(kind, component) } : needed
         chips = needed.map { |kind, component| "#{kind} #{component}#{' (missing)' if missing.include?([ kind, component ])}" }
-        extra = current ? current.runtime_components.map { |component| [ component.kind, component.key ] } - needed : []
+        extra = current ? current.runtime_components.map { |component| [ component.kind, component.key ] } - needed : [] #: Array[untyped]
         chips += extra.map { |kind, component| "#{kind} #{component} (unused)" }
         return node("#{key}.components", "Components", "", status: "ok", chips: chips) if missing.empty?
 
@@ -344,10 +356,13 @@ module WarpEngine
         return node("#{key}.verify", "Files", "not checked", hint: "The live checks read every file and compare its SHA-256.") unless live?
 
         service = Platform::RuntimeInstallService.new
-        broken = installed.to_h { |version| [ version.version, service.verify(version) ] }.reject { |_, files| files.empty? }
+        verified = installed.to_h do |version|
+          [ version.version, service.verify(version) ] #: [String, Array[String]]
+        end
+        broken = verified.reject { |_, files| files.empty? }
         return node("#{key}.verify", "Files", "intact", status: "ok") if broken.empty?
 
-        node("#{key}.verify", "Files", "#{broken.values.sum(&:size)} damaged or missing", status: "error",
+        node("#{key}.verify", "Files", "#{broken.values.map(&:size).sum} damaged or missing", status: "error",
                                                                                           chips: broken.flat_map { |version, files| files.map { |file| "#{version}/#{file}" } })
       end
 
@@ -356,7 +371,7 @@ module WarpEngine
         all = Feeds.validate!
         group("feeds", "Feeds", icon: :send, intro: intro, children: all.map { |feed| feed_node(feed) })
       rescue ConfigurationError => e
-        group("feeds", "Feeds", icon: :send, intro: intro, children: [
+        group("feeds", "Feeds", icon: :send, intro: intro.to_s, children: [
           node("feeds.invalid", "Configuration", "invalid", status: "error", hint: e.message)
         ])
       end
@@ -441,7 +456,7 @@ module WarpEngine
           ])
         end
 
-        peers = Feeds::Sync::PeerRepository.by_label.to_a
+        peers = Feeds::Sync::PeerRepository.new.by_label.to_a
         children = [ sync_direction(settings.outbound, peers.select(&:outbound_enabled), "outbound"),
                      sync_direction(settings.inbound, peers.select(&:inbound_enabled), "inbound"),
                      node("sync.transports", "Transports", "", chips: Feeds::Sync::Transports.keys,
@@ -457,8 +472,8 @@ module WarpEngine
       def forks
         settings = Feeds::Forks.config
         own = Feeds::Forks.engine_url
-        pending = Feeds::Forks::SoftwareForkRepository.pending_count
-        sources = Catalog::SoftwareSourceRepository.kept
+        pending = Feeds::Forks::SoftwareForkRepository.new.pending_count
+        sources = Catalog::SoftwareSourceRepository.new.kept
         children = [
           node("forks.engine_url", "Engine URL", own || "none", mono: true, status: own ? "ok" : "warn",
                                                                hint: own ? nil : "Set forks { engine_url ... } (or site_url): forks name this address as their parent."),
@@ -479,10 +494,12 @@ module WarpEngine
 
         lines = peers.map do |peer|
           status = name == "outbound" ? (peer.last_error.present? ? "warn" : (peer.last_synced_at ? "ok" : "info")) : (peer.inbound_token_id ? "ok" : "warn")
+          synced = peer.last_synced_at
+          token = peer.inbound_token
           chips = if name == "outbound"
-            [ peer.transport, peer.last_synced_at ? ago(peer.last_synced_at).sub("updated", "pushed") : "no push yet" ]
+            [ peer.transport, synced ? ago(synced).sub("updated", "pushed") : "no push yet" ]
           else
-            [ peer.inbound_token ? "token #{peer.inbound_token.token_prefix}…" : "no token issued" ]
+            [ token ? "token #{token.token_prefix}…" : "no token issued" ]
           end
           node("sync.#{name}.#{peer.id}", peer.label, name == "outbound" ? peer.target : "", status: status, mono: true, chips: chips,
                                                       hint: name == "outbound" ? peer.last_error.presence&.truncate(160) : nil)
@@ -492,14 +509,17 @@ module WarpEngine
           "#{list}: #{values.join(', ')}" if values.any?
         end
         filters.unshift("software_switch: #{direction.software_switch}") if direction.software_switch
-        filters << "protect_local" if direction.respond_to?(:protect_local?) && direction.protect_local?
+        if direction.respond_to?(:protect_local?)
+          inbound = direction #: Feeds::Sync::Inbound
+          filters << "protect_local" if inbound.protect_local?
+        end
         lines << node("sync.#{name}.filters", "Filters", filters.any? ? "" : "none", chips: filters)
         node("sync.#{name}", name.capitalize, peers.any? ? "#{peers.size} peer(s)" : "no peer", status: peers.any? ? "ok" : "warn",
                                               children: lines)
       end
 
       def sync_failures
-        failed = Feeds::Sync::EventRepository.failed_since(1.day.ago).count
+        failed = Feeds::Sync::EventRepository.new.failed_since(1.day.ago).count
         node("sync.failures", "Failed pushes, last 24 hours", failed.to_s, status: failed.positive? ? "warn" : "ok")
       end
 
@@ -554,7 +574,7 @@ module WarpEngine
       end
 
       def extras
-        resources = Array(config.additional_resources)
+        resources = Array(config.additional_resources) #: Array[Feeds::AdditionalResource]
         children = resources.map do |resource|
           node("extras.#{resource.subject}.#{resource.association}", "#{resource.subject} · #{resource.association}", resource.label,
                chips: [ resource.multiple ? "several" : "one", resource.api? ? "in the Admin API" : nil ].compact)
@@ -564,26 +584,26 @@ module WarpEngine
       end
 
       def softwares_stat
-        by_status = Catalog::SoftwareRepository.counts_by_status
+        by_status = Catalog::SoftwareRepository.new.counts_by_status
         detail = by_status.sort_by { |_, count| -count }.map { |status, count| "#{count} #{status.presence || 'no status'}" }.join(" · ")
-        SysInfoStat.new(label: "Softwares", value: Catalog::SoftwareRepository.kept.count, detail: detail.presence || "none yet")
+        SysInfoStat.new(label: "Softwares", value: Catalog::SoftwareRepository.new.kept.count, detail: detail.presence || "none yet")
       end
 
       def releases_stat
-        releases = Catalog::ReleaseRepository.kept
+        releases = Catalog::ReleaseRepository.new.kept
         SysInfoStat.new(label: "Releases", value: releases.count, detail: "#{releases.where(created_at: Time.current.beginning_of_month..).count} this month")
       end
 
       def downloads_stat
-        downloads = Catalog::DownloadRepository.kept
+        downloads = Catalog::DownloadRepository.new.kept
         today = downloads.where(created_at: Time.current.beginning_of_day..).count
         month = downloads.where(created_at: 30.days.ago..).count
         SysInfoStat.new(label: "Downloads", value: today, detail: "today · #{ActiveSupport::NumberHelper.number_to_delimited(month)} in 30 days")
       end
 
       def runtimes_stat
-        totals = Platform::RuntimeVersionRepository.totals
-        bound = Catalog::ReleaseRepository.bound_to_runtime.count
+        totals = Platform::RuntimeVersionRepository.new.totals
+        bound = Catalog::ReleaseRepository.new.bound_to_runtime.count
         SysInfoStat.new(label: "Runtimes", value: totals[:versions],
                  detail: "#{totals[:runtimes]} runtimes · #{size(totals[:size_bytes])} · #{bound} releases play in one")
       end

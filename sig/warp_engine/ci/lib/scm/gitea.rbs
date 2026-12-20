@@ -1,0 +1,71 @@
+module WarpEngine
+  module Ci
+    module Scm
+      # A Gitea (or Forgejo) scm: creates repositories in one organisation
+      # through the REST API with a token that may create repositories there.
+      class Gitea
+        @base_url: String
+
+        @token: String?
+
+        @owner: String
+
+        @private: bool
+
+        @branch: String
+
+        @open_timeout: Integer
+
+        @read_timeout: Integer
+
+        # [url]          the server URL (a trailing slash is dropped)
+        # [token]        the API token, sent as <tt>Authorization: token</tt>
+        # [owner]        the organisation new repositories go to
+        # [private]      whether new repositories are private (default +false+)
+        # [branch]       the default branch of new repositories (default +master+)
+        # [open_timeout] seconds to wait for the connection (default 10)
+        # [read_timeout] seconds to wait for an answer (default 30)
+        def initialize: (url: String?, token: String?, owner: String?, ?private: bool, ?branch: String,
+                         ?open_timeout: Integer, ?read_timeout: Integer) -> void
+
+        # The organisation new repositories go to.
+        attr_reader owner: String
+
+        # Returns <tt>"Gitea"</tt>.
+        def name: () -> String
+
+        # Returns +true+ when the URL, the token and the owner are set.
+        def configured?: () -> bool
+
+        # Creates the empty repository +name+ in the organisation, with
+        # +description+. Returns the Repo. Raises Scm::Error when the SCM
+        # refuses (e.g. the name is taken) or cannot be reached.
+        def create_repo: (name: String, ?description: String?) -> Repo
+
+        # Returns the Repo +name+ of the organisation, or +nil+ when there is
+        # none. Raises Scm::Error when the SCM cannot be reached.
+        def find_repo: (String name) -> Repo?
+
+        # Returns the number of the open pull request of +owner+/+name+ whose
+        # source branch is +branch+ (compared with its slashes as dashes, the
+        # way the CI names a development build), or +nil+. Raises Scm::Error.
+        def open_pull_request: (owner: String, name: String, branch: String) -> Integer?
+
+        # Writes +body+ as the comment of pull request (or issue) +number+ of
+        # +owner+/+name+ that carries +marker+: the existing one is changed, a new
+        # one is added when there is none. Returns the comment id. Raises
+        # Scm::Error (the token needs the +write:issue+ scope).
+        def upsert_comment: (owner: String, name: String, number: Integer, marker: String, body: String) -> Integer
+
+        private
+
+        # Returns the Repo of the API's repository JSON +remote+.
+        def to_repo: (Ci::json remote) -> Repo
+
+        # Sends a +klass+ request (with +body+ as JSON unless +nil+) to +path+
+        # and returns the parsed JSON answer (any shape). Raises Scm::Error.
+        def request: (singleton(Net::HTTPRequest) klass, String path, Hash[Symbol, untyped]? body) -> untyped
+      end
+    end
+  end
+end

@@ -1,0 +1,17 @@
+module WarpEngine
+  class Access
+    # The polling half of the device authorization grant: a client trades its
+    # device code for a token once the person has approved the sign-in.
+    class DeviceTokensController < BaseController
+      # <tt>POST /api/auth/device/token</tt>.
+      #
+      # [device_code] the device code from <tt>POST /api/auth/device</tt>
+      #
+      # Renders <tt>{ "state": ... }</tt>, the grant's state (+pending+,
+      # +approved+, +denied+ or +expired+), plus +token+, the plain bearer token,
+      # in the one response that hands it over. Responds 404 for an unknown device
+      # code.
+      def create: () -> void
+    end
+  end
+end

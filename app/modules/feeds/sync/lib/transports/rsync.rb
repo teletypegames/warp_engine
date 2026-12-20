@@ -87,7 +87,7 @@ module WarpEngine
             return nil unless status.zero?
 
             names = out.lines.filter_map { |line| line.split(/\s+/, 5)[4]&.strip }
-            package.files.select { |file| file.kind && names.include?(file.name) }.map(&:kind)
+            package.files.filter_map { |file| file.kind if names.include?(file.name) }
           rescue Error
             nil
           end

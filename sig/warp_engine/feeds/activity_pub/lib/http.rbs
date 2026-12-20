@@ -1,0 +1,68 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The requests this server makes to others, through
+      # HailingFrequencies::Http with this engine's #client: signed GETs of
+      # actors and posts, signed POSTs to inboxes and WebFinger lookups. Only
+      # public http(s) addresses are reached (Configuration#allow_private_hosts
+      # lifts that), with Configuration#timeout. A failure is raised as this
+      # engine's Failed.
+      module Http
+        # An answer: the HTTP +status+, the +body+ text and, for JSON, the parsed +json+.
+        class Response = HailingFrequencies::Http::Response
+
+        # The key of a WarpEngine::Feeds::ActivityPub::Actor the way
+        # HailingFrequencies::Http signs with it: +key_id+ and +private_key_pem+.
+        class Signer < ::Data
+          # The address of the public key (<tt>actor#main-key</tt>).
+          attr_reader key_id: String
+
+          # The PEM of the RSA private key, or +nil+ when the actor has none.
+          attr_reader private_key_pem: String?
+
+          # Creates a signer from its members.
+          def self.new: (key_id: String, private_key_pem: String?) -> instance
+                      | (String key_id, String? private_key_pem) -> instance
+
+          # The member names.
+          def self.members: () -> Array[Symbol]
+        end
+
+        # Raised when an address is not public, or a request fails or answers garbage.
+        class Failed < Error
+        end
+
+        # Fetches the ActivityPub document at +url+, signed by +signer+ (a
+        # WarpEngine::Feeds::ActivityPub::Actor with a key, or +nil+ for an unsigned request).
+        # Returns the parsed Hash. Raises Failed for a non-public address, a
+        # status other than 2xx or a body that is not a JSON object.
+        def self?.get_json: (String url, ?signer: Actor?) -> HailingFrequencies::document
+
+        # Posts the activity +body+ (a JSON String) to the inbox +url+, signed by
+        # the WarpEngine::Feeds::ActivityPub::Actor +signer+. Returns the Response. Raises Failed for
+        # a non-public address or a network error.
+        def self?.post: (String url, String body, signer: Actor?) -> Response
+
+        # Looks up the handle <tt>user@domain</tt> by WebFinger. Returns the
+        # address of its ActivityPub actor. Raises Failed when there is none.
+        def self?.webfinger: (String user, String domain) -> String
+
+        # Whether +url+ is an http(s) address whose host resolves only to public
+        # addresses (any under Configuration#allow_private_hosts).
+        def self?.public_url?: (_ToS? url) -> bool
+
+        # The settings of this engine's requests: its +User-Agent+,
+        # Configuration#timeout, Configuration#allow_private_hosts and the
+        # private ranges of WarpEngine::Feeds::Forks.
+        def self?.client: () -> HailingFrequencies::Http::Client
+
+        # The Signer of the WarpEngine::Feeds::ActivityPub::Actor +actor+, or +nil+ without one.
+        def self?.signer_of: (Actor? actor) -> Signer?
+
+        # Runs the block and returns its value, raising a
+        # HailingFrequencies::Http::Failed as Failed with its message.
+        def self?.translate: [T] () { () -> T } -> T
+      end
+    end
+  end
+end

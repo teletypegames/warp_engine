@@ -1,0 +1,151 @@
+module WarpEngine
+  class Platform
+    # Checks that every platform (WarpEngine::Platform) agrees with everything
+    # that names it: its own definition, its CI template, its web runtimes, the
+    # store engines, the directories, the host's CI and tooling settings and, unless
+    # told not to, the catalog's records. Each problem is a Finding; an +error+
+    # is something that breaks (a pipeline that does not render, a store that
+    # cannot install, a software on an unknown platform), a +warning+ something
+    # to look at. <tt>rake warp_engine:platforms:check</tt> prints the report.
+    #
+    #   WarpEngine::Platform::IntegrityService.new.check(data: false).findings.select(&:error?)
+    class IntegrityService
+      @findings: Array[Finding]
+
+      # A feed that carries asset kinds (WarpEngine::Feeds::Directory,
+      # WarpEngine::Feeds::Assembly64), as #check_feeds finds it with
+      # <tt>respond_to?(:kinds)</tt>.
+      interface _KindedFeed
+        def kinds: () -> Array[String]
+      end
+
+      # One problem: the +platform+ it is about (<tt>"*"</tt> for one that is not
+      # about a single platform), its +severity+ (+:error+ or +:warning+), a short
+      # +code+ and a +message+ for a person.
+      class Finding < Data
+        # The platform it is about, <tt>"*"</tt> for none in particular.
+        attr_reader platform: String
+
+        # +:error+ or +:warning+.
+        attr_reader severity: :error | :warning
+
+        # A short code.
+        attr_reader code: String
+
+        # A message for a person.
+        attr_reader message: String
+
+        def self.new: (String platform, :error | :warning severity, String code, String message) -> instance
+                    | (platform: String, severity: :error | :warning, code: String, message: String) -> instance
+
+        # Returns +true+ for an error.
+        def error?: () -> bool
+
+        # Returns the finding as a Hash with String keys, for JSON.
+        def to_h: () -> { "platform" => String, "severity" => String, "code" => String, "message" => String }
+      end
+
+      # What a check found: the +platforms+ it looked at and the +findings+.
+      class Report < Data
+        # The platforms it looked at.
+        attr_reader platforms: Array[String]
+
+        # The findings.
+        attr_reader findings: Array[Finding]
+
+        def self.new: (Array[String] platforms, Array[Finding] findings) -> instance
+                    | (platforms: Array[String], findings: Array[Finding]) -> instance
+
+        # Returns the errors.
+        def errors: () -> Array[Finding]
+
+        # Returns the warnings.
+        def warnings: () -> Array[Finding]
+
+        # Returns +true+ when there is no error.
+        def ok?: () -> bool
+
+        # Returns the findings about +platform+.
+        def for: (_ToS platform) -> Array[Finding]
+      end
+
+      # The marker keys the engine reads itself, which a platform's own option
+      # must not take.
+      RESERVED_OPTIONS: Array[String]
+
+      # The animation data a platform's graphics exports may add (Builder#graphics +meta+).
+      GRAPHICS_META: Array[String]
+
+      # The CI adapters whose pipeline renderers every template is rendered with.
+      RENDERERS: Array[singleton(Ci::PipelineConfig)]
+
+      # Checks the platforms named +names+ (every platform when +nil+). With
+      # +data+ +false+ the catalog's records (softwares, release assets,
+      # installed runtimes) are left alone, so it needs no database. Returns a
+      # Report.
+      def check: (?names: Array[_ToS] | _ToS | nil, ?data: bool) -> Report
+
+      private
+
+      def add: (_ToS platform, :error | :warning severity, String code, String message) -> Array[Finding]
+
+      def unknown: (Array[String] names) -> void
+
+      def check_platform: (Platform platform, data: bool) -> void
+
+      def variants: (Platform platform) -> Array[Platform]
+
+      def where: (Platform platform) -> String
+
+      def check_kinds: (Platform platform) -> void
+
+      def check_options: (Platform platform) -> void
+
+      def check_graphics: (Platform platform) -> void
+
+      def check_graphics_palettes: (Platform platform, Graphics profile) -> void
+
+      def check_graphics_preset: (Platform platform, Graphics profile, GraphicsPreset preset) -> void
+
+      def check_version: (Platform platform) -> void
+
+      def check_web: (Platform platform, data: bool) -> void
+
+      def check_runtime: (Platform platform, WebBinding binding) -> void
+
+      def check_template: (Platform platform) -> void
+
+      def cases: (Platform platform) -> Array[Hash[String, String]]
+
+      def render: (Platform platform, singleton(Ci::PipelineConfig) renderer, Hash[String, String] options) -> void
+
+      def renderer_name: (singleton(Ci::PipelineConfig) renderer) -> String?
+
+      def case_text: (Hash[String, String] options) -> String
+
+      def check_names_of_disabling: () -> void
+
+      def check_labels: (Array[String] names) -> void
+
+      def check_store_engines: (Array[String] names) -> void
+
+      #
+      # +spec+ is the store's platform entry from its config template (JSON).
+      def check_store_platform: (Clients::Client client, String name, untyped spec) -> void
+
+      def check_store_ext: (Clients::Client client, Platform platform, Hash[String, untyped] spec, Array[String] kinds) -> void
+
+      def check_feeds: (Array[String] names) -> void
+
+      def check_host: (Array[String] names) -> void
+
+      #
+      # +spec+ is the CI adapter's platform settings (the host's).
+      def check_ci_spec: (Platform platform, untyped spec) -> void
+
+      def check_softwares: (Array[String] names) -> void
+
+      def check_assets: (Catalog::Software software) -> void
+    end
+  end
+end

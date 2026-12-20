@@ -1,0 +1,22 @@
+module WarpEngine
+  module Clients
+    # Controller concern for the store engine endpoints
+    # (<tt>/api/stores/:client/*</tt>): the addresses the installer, the store
+    # config and the release answer name, worked out from the request.
+    module ConfigUrls : ActionController::Metal, ActionController::StrongParameters
+      extend ActiveSupport::Concern
+
+      private
+
+      def client_configs: () -> ConfigService
+
+      def catalog_url: () -> String
+
+      def client_config_url: (String file) -> String
+
+      def release_path: () -> String
+
+      def download_path: (String path) -> String
+    end
+  end
+end

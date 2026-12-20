@@ -1,0 +1,275 @@
+module WarpEngine
+  module Admin
+    module Api
+      # The declarations of the Admin API resources. Each module's +define+ takes a
+      # Registry::Builder and declares its resources and operations; Registry lists
+      # the modules.
+      module Definitions
+        # The named component schemas of the Admin API answers and the request body
+        # schemas. Each method builds a fresh schema; the named ones are listed by #all
+        # and land in the OpenAPI components.
+        module Schemas
+          # A component schema: its +name+ and the +schema+ hash.
+          class Named < Struct[untyped]
+            # Builds the component schema +name+ of +schema+.
+            def self.new: (String name, json_schema schema) -> instance
+
+            # Builds the component schema +name+ of +schema+.
+            def initialize: (String name, json_schema schema) -> void
+
+            # The component name, e.g. +Software+.
+            attr_accessor name: String
+
+            # The schema hash.
+            attr_accessor schema: json_schema
+          end
+
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # A Named schema +name+ of an object with +properties+, by default all required.
+          def self?.named: (String name, json_properties properties, ?required: Array[Symbol | String]) -> Named
+
+          # The nullable +createdAt+ and +updatedAt+ properties.
+          def self?.timestamps: () -> { createdAt: json_schema, updatedAt: json_schema }
+
+          # A nullable string schema.
+          def self?.text: () -> json_schema
+
+          # The +Software+ schema, with the optional included lists of <tt>GET /softwares/:id</tt>.
+          def self?.software: () -> Named
+
+          # The body of creating or changing a software.
+          def self?.software_body: () -> json_schema
+
+          # The +Release+ schema, with its assets.
+          def self?.release: () -> Named
+
+          # The body of a scaffold (<tt>POST /softwares/scaffold</tt>).
+          def self?.scaffold_body: () -> json_schema
+
+          # The +Scaffold+ schema, what a scaffold made.
+          def self?.scaffold: () -> Named
+
+          # The body of creating or changing a release.
+          def self?.release_body: () -> json_schema
+
+          # The +ReleaseAsset+ schema.
+          def self?.release_asset: () -> Named
+
+          # The body of creating or changing a release asset.
+          def self?.release_asset_body: () -> json_schema
+
+          # The +SoftwareLink+ schema.
+          def self?.software_link: () -> Named
+
+          # The body of creating or changing a link.
+          def self?.software_link_body: () -> json_schema
+
+          # The +SoftwareSource+ schema: the git repository a software is built from.
+          def self?.software_source: () -> Named
+
+          # The body of setting a source.
+          def self?.software_source_body: () -> json_schema
+
+          # The +SoftwareFork+ schema: a fork another engine announced.
+          def self?.software_fork: () -> Named
+
+          # The body of moderating a fork.
+          def self?.software_fork_body: () -> json_schema
+
+          # The +SoftwareImage+ schema.
+          def self?.software_image: () -> Named
+
+          # The body of linking a library image to a software.
+          def self?.software_image_body: () -> json_schema
+
+          # The multipart body of uploading an image for a software.
+          def self?.software_image_upload_body: () -> json_schema
+
+          # The +Image+ schema: an image of the host's library.
+          def self?.image: () -> Named
+
+          # The body of renaming an image.
+          def self?.image_body: () -> json_schema
+
+          # The multipart body of uploading an image into the library.
+          def self?.image_upload_body: () -> json_schema
+
+          # The +PlatformLink+ schema.
+          def self?.platform_link: () -> Named
+
+          # The body of creating or changing a platform link.
+          def self?.platform_link_body: () -> json_schema
+
+          # The +ClientConfig+ schema: what a host set for one of its store engines.
+          def self?.client_config: () -> Named
+
+          # The body of creating or changing a store engine record.
+          def self?.client_config_body: () -> json_schema
+
+          # The +Audience+ schema: an audience and its rule, as the host's initializer sets it.
+          def self?.audience: () -> Named
+
+          # The +Download+ schema, one entry of the download log.
+          def self?.download: () -> Named
+
+          # The +DownloadSummary+ schema: downloads in total, today, this week and this month.
+          def self?.download_summary: () -> Named
+
+          # The +FileDownloads+ schema: downloads of one file.
+          def self?.file_downloads: () -> Named
+
+          # The +SoftwareDownloads+ schema: downloads of one software.
+          def self?.software_downloads: () -> Named
+
+          # The +SoftwareDownloadStats+ schema: downloads of one software by release and file.
+          def self?.software_download_stats: () -> Named
+
+          # The +CiRepository+ schema, one CI repository.
+          def self?.ci_repository: () -> Named
+
+          # The body of changing a CI repository's platform or software.
+          def self?.ci_repository_body: () -> json_schema
+
+          # The +PipelineRun+ schema, one run on the CI server.
+          def self?.pipeline_run: () -> Named
+
+          # The +CiRepositorySync+ schema: the CI repositories a sync created, updated and deactivated.
+          def self?.ci_repository_sync: () -> Named
+
+          # The +RuntimeVersion+ schema, one installed version of a runtime.
+          def self?.runtime_version: () -> Named
+
+          # The body of installing a runtime.
+          def self?.runtime_install_body: () -> json_schema
+
+          # The +RuntimeInstall+ schema: what an install did.
+          def self?.runtime_install: () -> Named
+
+          # The +FileEntry+ schema, one file or directory of the artifact store.
+          def self?.file_entry: () -> Named
+
+          # The +FilePath+ schema: a path in the artifact store.
+          def self?.file_path: () -> Named
+
+          # The +ApplicationToken+ schema; the plain token and CI sync only when issued.
+          def self?.application_token: () -> Named
+
+          # The +SyncPeer+ schema, an engine (or place) this one syncs with.
+          def self?.sync_peer: () -> Named
+
+          # The body of adding or changing a sync peer.
+          def self?.sync_peer_body: () -> json_schema
+
+          # The +LocalProvider+ schema: a provider (git server, CI) a local engine can run.
+          def self?.local_provider: () -> Named
+
+          # The +LocalTask+ schema: a long task on the local providers.
+          def self?.local_task: () -> Named
+
+          # The +LocalCredentials+ schema: a provider's generated sign-in.
+          def self?.local_credentials: () -> Named
+
+          # The +SyncPairing+ schema: a peer the caller paired, and its inbound
+          # token when this answer issued one.
+          def self?.sync_pairing: () -> Named
+
+          # The +SyncInboundToken+ schema: a new inbound token, shown once.
+          def self?.sync_inbound_token: () -> Named
+
+          # The +SyncStatus+ schema: one peer and direction of a software's sync state.
+          def self?.sync_status: () -> Named
+
+          # The +SyncCheck+ schema: whether the other engine accepts the token.
+          def self?.sync_check: () -> Named
+
+          # The +SyncPush+ schema: the releases a run sends, to which servers, how
+          # many pushes were queued (none on a dry run) and which releases were skipped.
+          def self?.sync_push: () -> Named
+
+          # The body of a sync run (WarpEngine::Feeds::Sync::Criteria).
+          def self?.sync_run_body: () -> json_schema
+
+          # The +SyncEvent+ schema, one line of the sync log.
+          def self?.sync_event: () -> Named
+
+          # The body of issuing or changing an application token.
+          def self?.application_token_body: () -> json_schema
+
+          # The +DeviceGrant+ schema, one device sign-in.
+          def self?.device_grant: () -> Named
+
+          # The +Principal+ schema answered by <tt>GET /me</tt>.
+          def self?.principal: () -> Named
+
+          # The +Extra+ schema: what a host-defined additional resource holds for a software.
+          def self?.extra: () -> Named
+
+          # The +Feed+ schema: one configured feed.
+          def self?.feed: () -> Named
+
+          # The +FeedDelivery+ schema: one line of a pushing feed's delivery log (WarpEngine::Feeds::Delivery).
+          def self?.feed_delivery: () -> Named
+
+          # The +FeedPublishRow+ schema: one title of a publishing feed and its state.
+          def self?.feed_publish_row: () -> Named
+
+          # The +FeedPublishOutcome+ schema: whether one title was queued.
+          def self?.feed_publish_outcome: () -> Named
+
+          # The body of a manual publish.
+          def self?.feed_publish_body: () -> json_schema
+
+          # The +FeedMetadata+ schema: a feed's metadata of one software.
+          def self?.feed_metadata: () -> Named
+
+          # The body of setting a feed's own metadata of a software.
+          def self?.feed_metadata_body: () -> json_schema
+
+          # The +FeedCheck+ schema: what one feed offers and leaves out.
+          def self?.feed_check: () -> Named
+
+          # The +ApActor+ schema: a fediverse actor of this engine.
+          def self?.ap_actor: () -> Named
+
+          # The body of changing an actor.
+          def self?.ap_actor_body: () -> json_schema
+
+          # The +ApFollower+ schema: a remote account following an actor.
+          def self?.ap_follower: () -> Named
+
+          # The +ApNote+ schema: the post of a release.
+          def self?.ap_note: () -> Named
+
+          # The +ApDelivery+ schema: one activity sent to one inbox.
+          def self?.ap_delivery: () -> Named
+
+          # The +ApBlockedDomain+ schema.
+          def self?.ap_blocked_domain: () -> Named
+
+          # The body of blocking a domain.
+          def self?.ap_blocked_domain_body: () -> json_schema
+
+          # The +ApBackfill+ schema: what a backfill did or would do.
+          def self?.ap_backfill: () -> Named
+
+          # The +ApRemoteFollow+ schema: another engine this one follows.
+          def self?.ap_remote_follow: () -> Named
+
+          # The body of following another engine.
+          def self?.ap_remote_follow_body: () -> json_schema
+
+          # The +ApRemoteRelease+ schema: a release another engine posted.
+          def self?.ap_remote_release: () -> Named
+
+          # The body of moderating a remote release.
+          def self?.ap_remote_release_body: () -> json_schema
+
+          # Every Named component schema.
+          def self?.all: () -> Array[Named]
+        end
+      end
+    end
+  end
+end

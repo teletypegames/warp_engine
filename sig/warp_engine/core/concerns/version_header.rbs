@@ -1,0 +1,13 @@
+module WarpEngine
+  # Controller concern that marks every response of the engine with its
+  # version: the WarpEngine::VERSION_HEADER header carrying WarpEngine::VERSION.
+  # Included by WarpEngine::ApiController and by the controllers of the dynamic
+  # feeds that do not inherit from it.
+  module VersionHeader : ActionController::API
+    extend ActiveSupport::Concern
+
+    private
+
+    def set_version_header: () -> void
+  end
+end

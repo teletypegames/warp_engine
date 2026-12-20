@@ -78,7 +78,10 @@ module WarpEngine
         # or +nil+.
         def serving(key, request)
           feed = Feeds[key]
-          feed if feed.is_a?(self) && feed.serves?(request)
+          return nil unless feed.is_a?(self)
+
+          rss = feed #: Rss
+          rss if rss.serves?(request)
         rescue ConfigurationError
           nil
         end

@@ -37,7 +37,7 @@ module WarpEngine
       # +sync+. Responds 401, 400, 403 and 409 as listed.
       def create
         software = authorized_software
-        return if performed?
+        return if performed? || software.nil?
 
         entries = Feeds::Sync::ImagesService.entries(params.to_unsafe_h["images"])
         outcome = Feeds::Sync::ImagesService.new.apply(software, entries, origin: origin)
@@ -66,7 +66,7 @@ module WarpEngine
       # and 409 like #create.
       def upload
         software = authorized_software
-        return if performed?
+        return if performed? || software.nil?
 
         file = params[:file]
         sha = params[:sha256].to_s.downcase

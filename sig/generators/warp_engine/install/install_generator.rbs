@@ -1,0 +1,34 @@
+module WarpEngine
+  # The engine's Rails generators.
+  module Generators
+    # <tt>rails g warp_engine:install</tt>: copies the initializer, the host
+    # image library (model, controller, migration) and the engine's migration
+    # into the host application.
+    class InstallGenerator < Rails::Generators::Base
+      include Rails::Generators::Migration
+      extend Rails::Generators::Migration::ClassMethods
+
+      # Returns the next migration timestamp for +dirname+.
+      def self.next_migration_number: (String dirname) -> String
+
+      # Writes <tt>config/initializers/warp_engine.rb</tt>.
+      def copy_initializer: () -> void
+
+      # Writes the image model, <tt>Api::ImagesController</tt> and the migration
+      # creating the +images+ table.
+      def copy_image_library: () -> void
+
+      # The version of the migration creating the engine's base tables: before
+      # every migration in the engine's own <tt>db/migrate</tt>, which build on it.
+      BASE_MIGRATION_VERSION: String
+
+      # Writes <tt>db/migrate/20260805000000_create_warp_engine_tables.rb</tt>,
+      # the tables as they were before the engine's own migrations, unless the
+      # host already has a +create_warp_engine_tables+ migration.
+      def copy_migration: () -> void
+
+      # Prints the next steps of the installation.
+      def show_readme: () -> void
+    end
+  end
+end

@@ -1,0 +1,101 @@
+module WarpEngine
+  module Admin
+    module Api
+      # What an operation handler gets: the Operation, the Principal, the coerced
+      # params (string keys) and helpers that build a Result.
+      class Context
+        # A relation Context#list pages through: any ActiveRecord relation.
+        interface _Scope
+          def count: () -> Integer
+
+          def reorder: (*untyped args) -> _Scope
+
+          def offset: (Integer) -> _Scope
+
+          def limit: (Integer) -> _Scope
+
+          def to_a: () -> Array[untyped]
+        end
+
+        # Renders records to JSON hashes: a Blueprinter serializer class.
+        interface _Serializer
+          def render_as_hash: (untyped object, ?Hash[Symbol, untyped] options) -> json
+        end
+
+        @operation: Operation
+
+        @principal: Principal
+
+        @params: Hash[String, untyped]
+
+        @base_url: String?
+
+        @via: Symbol
+
+        # The running Operation, the calling Principal, the params hash, the base URL
+        # of the request and how it came: <tt>:http</tt> or <tt>:mcp</tt>.
+        attr_reader operation: Operation
+
+        # The calling Principal.
+        attr_reader principal: Principal
+
+        # The coerced params by name; the values are the caller's JSON input.
+        attr_reader params: Hash[String, untyped]
+
+        # The base URL of the request, or +nil+.
+        attr_reader base_url: String?
+
+        # How the call came: <tt>:http</tt> or <tt>:mcp</tt>.
+        attr_reader via: Symbol
+
+        # Builds the context; every argument becomes the reader of the same name.
+        def initialize: (operation: Operation, principal: Principal, params: Hash[String, untyped], base_url: String?,
+                         via: Symbol) -> void
+
+        # The param named +key+.
+        def []: (Symbol | String key) -> untyped
+
+        # Whether the param +key+ was given.
+        def key?: (Symbol | String key) -> bool
+
+        # The +id+ path param.
+        def id: () -> untyped
+
+        # The given params among +keys+ (by default the properties of the operation
+        # body) as a hash with snake case keys, ready for <tt>assign_attributes</tt>.
+        def attributes: (*Symbol | String keys) -> Hash[String, untyped]
+
+        # A 200 Result with +data+ and an optional +meta+.
+        def ok: (json data, ?meta: Hash[Symbol, untyped]?) -> Result
+
+        # A 201 Result with +data+.
+        def created: (json data) -> Result
+
+        # A 202 Result with +data+: work queued.
+        def accepted: (json data) -> Result
+
+        # A 204 Result.
+        def no_content: () -> Result
+
+        # Saves +record+ and returns it. Raises Error.invalid (422) when it does not validate.
+        def save!: [R < ActiveRecord::Base] (R record) -> R
+
+        # One page of +scope+ as a 200 Result with pagination meta (page, perPage,
+        # total, totalPages, nextPage). It honours the +page+, +perPage+ and +sort+
+        # params; records are rendered with +serializer+, or with the block when given.
+        # Raises a 400 Error for an unknown sort.
+        def list: (_Scope scope, ?_Serializer? serializer) ?{ (untyped record) -> json } -> Result
+
+        private
+
+        # The entries per page: the +perPage+ param or Configuration#page_size, within
+        # 1 and Configuration#max_page_size.
+        def per_page_value: () -> Integer
+
+        # +scope+ ordered by the +sort+ param (or the operation's default sort), then by id.
+        # Raises a 400 Error for an unknown sort key.
+        def sorted: (_Scope scope) -> _Scope
+      end
+    end
+  end
+end

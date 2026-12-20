@@ -76,10 +76,11 @@ module WarpEngine
           return nil if text.empty?
 
           uri = URI.parse(text)
-          return text unless uri.is_a?(URI::HTTP) && uri.host.present?
+          host = uri.host
+          return text unless uri.is_a?(URI::HTTP) && host.present?
 
-          uri.scheme = uri.scheme.downcase
-          uri.host = uri.host.downcase
+          uri.scheme = uri.scheme.to_s.downcase
+          uri.host = host.to_s.downcase
           uri.to_s.delete_suffix("/")
         rescue URI::InvalidURIError
           text

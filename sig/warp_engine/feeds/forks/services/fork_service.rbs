@@ -1,0 +1,146 @@
+module WarpEngine
+  module Feeds
+    class Forks
+      # Links forks across engines (WarpEngine::Feeds::Forks).
+      #
+      # On the fork's side, #announce tells the parent engine about a published
+      # fork. On the parent's side, #receive takes an announcement and queues
+      # #verify, which reads the fork back through the child engine's catalog
+      # API and keeps a WarpEngine::Feeds::Forks::SoftwareFork only when the fork really names one
+      # of our softwares; #recheck repeats that later. #forks lists the forks of
+      # a software for <tt>GET /api/softwares/:name/forks</tt>.
+      class ForkService
+        # A callable that fetches a URL and returns its parsed JSON body (any
+        # JSON value, read from another engine), or raises.
+        interface _Fetcher
+          def call: (String url) -> untyped
+        end
+
+        # A callable that posts a Hash as JSON to a URL and returns the HTTP status.
+        interface _Poster
+          def call: (String url, Hash[Symbol, String?] body) -> Integer
+        end
+
+        # One listed fork: the +engine+ base URL, the +name+ there, its +title+
+        # and whether it is +local+ (a software of this engine).
+        type fork_entry = { engine: String?, name: String?, title: String?, local: bool }
+
+        @fetcher: _Fetcher
+
+        @poster: _Poster
+
+        @cache: ActiveSupport::Cache::Store
+
+        # The ActiveSupport::Notifications event instrumented when an announced
+        # fork waits for moderation, with +software_fork+ and +software+ in the payload.
+        NOTIFICATION: String
+
+        # The software names an announced fork may carry: what WarpEngine::Publish::ScaffoldService
+        # accepts, plus underscores and dots older catalogs use.
+        NAME_FORMAT: Regexp
+
+        # Raised for an announcement that cannot be taken: a malformed engine
+        # URL or name.
+        class InvalidAnnouncement < Error
+        end
+
+        # Raised when one address sent more announcements in the hour than
+        # WarpEngine::Feeds::Forks::Configuration#announcements_per_hour.
+        class RateLimited < Error
+        end
+
+        # What reading a fork back found: the +title+ and the +fork_of+ Hash of
+        # the child's catalog record, or the +error+.
+        class Lookup < ::Data
+          # The fork's title on the other engine.
+          attr_reader title: String?
+
+          # The +forkOf+ value of the child's catalog record (JSON from another
+          # engine: a Hash with +engine+ and +name+ when it names a parent).
+          attr_reader fork_of: untyped
+
+          # Why the fork could not be read, or +nil+.
+          attr_reader error: String?
+
+          def self.new: (title: String?, fork_of: untyped, error: String?) -> instance
+                      | (String? title, untyped fork_of, String? error) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          def initialize: (title: String?, fork_of: untyped, error: String?) -> void
+        end
+
+        # [fetcher] callable taking a URL and returning the parsed JSON body, or
+        #           raising (default: an HTTP GET with the forks timeout)
+        # [poster]  callable taking a URL and a Hash body, returning the HTTP
+        #           status (default: an HTTP POST of JSON)
+        # [cache]   the store of the rate limit (default <tt>Rails.cache</tt>)
+        def initialize: (?fetcher: _Fetcher?, ?poster: _Poster?, ?cache: ActiveSupport::Cache::Store) -> void
+
+        # Queues WarpEngine::Feeds::Forks::AnnounceJob for +software+ when it is a fork of a
+        # software on another engine and this engine announces
+        # (WarpEngine::Feeds::Forks.announce?), and writes a +queued+ line of the
+        # delivery log (WarpEngine::Feeds::FeedDelivery under +feed_key+) for the job to
+        # finish; +release+ is the published release it follows, if any.
+        # Returns whether a job was queued.
+        def announce_later: (Catalog::Software software, ?release: Catalog::Release?, ?feed_key: String) -> bool
+
+        # Tells the parent engine of +software+ about it:
+        # <tt>POST <fork_of_engine>/api/forks</tt> with this engine's URL and the
+        # software's name. Only a parent with a public address is called. Returns
+        # the HTTP status, or +nil+ when nothing was sent.
+        def announce: (Catalog::Software software) -> Integer?
+
+        # Takes the announcement of the fork +name+ on the engine +engine+, sent
+        # from +remote_ip+: checks the form and the rate limit and queues
+        # WarpEngine::Feeds::Forks::VerifyJob. An announcement from a denied engine is
+        # dropped quietly. Returns whether a verification was queued. Raises
+        # InvalidAnnouncement or RateLimited.
+        def receive: (engine: _ToS? engine, name: _ToS? name, ?remote_ip: String?) -> bool
+
+        # Reads the fork +name+ back from the engine +engine+ and records it when
+        # its catalog record names one of our kept softwares as its parent: a new
+        # WarpEngine::Feeds::Forks::SoftwareFork starts +pending+ (or +visible+ under +:auto+
+        # moderation) and instruments NOTIFICATION while pending; a known one
+        # keeps the administrator's decision (a +gone+ one comes back as new).
+        # Returns the WarpEngine::Feeds::Forks::SoftwareFork, or +nil+ when the fork was not confirmed.
+        def verify: (engine: String engine, name: String name) -> SoftwareFork?
+
+        # Verifies the WarpEngine::Feeds::Forks::SoftwareFork +link+ again: a fork that is no longer
+        # found, or no longer names its parent, becomes +gone+ (with the reason in
+        # +last_error+); one found again after +gone+ waits for moderation again.
+        # Returns the link.
+        def recheck: (SoftwareFork link) -> SoftwareFork
+
+        # Rechecks every kept announced fork that is not hidden and was last checked
+        # longer ago than WarpEngine::Feeds::Forks::Configuration#recheck_days. Returns
+        # how many were rechecked.
+        def recheck_due: () -> Integer
+
+        # Returns the forks of +software+ to list: its children on this engine
+        # within +scope+ (the softwares the caller may see) and its visible
+        # WarpEngine::Feeds::Forks::SoftwareFork records, each a Hash with +engine+, +name+,
+        # +title+ and +local+.
+        def forks: (Catalog::Software software, ?scope: Catalog::Software::ActiveRecord_Relation) -> Array[fork_entry]
+
+        private
+
+        def announceable?: (Catalog::Software software) -> bool
+
+        def parent_of: (untyped fork_of) -> Catalog::Software?
+
+        def lookup: (String engine, String name) -> Lookup
+
+        def softwares_in: (untyped body) -> Array[untyped]
+
+        def rate_limited?: (String? remote_ip) -> bool
+
+        def http_get: (String url) -> untyped
+
+        def http_post: (String url, Hash[Symbol, String?] body) -> Integer
+
+        def request: (URI::Generic uri) { (URI::Generic uri) -> Net::HTTPRequest } -> Net::HTTPResponse
+      end
+    end
+  end
+end

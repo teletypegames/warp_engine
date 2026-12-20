@@ -1,0 +1,127 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Decides whether a push another engine makes here with its +sync+ token is
+      # taken (WarpEngine::Feeds::Sync::Inbound): inbound sync must be on, the token must
+      # belong to a WarpEngine::Feeds::Sync::Peer that accepts inbound pushes, the release
+      # must pass the inbound lists, and with +protect_local+ a version this
+      # engine's CI published is not overwritten. Used by the <tt>/build</tt>
+      # endpoints before they upload or publish.
+      class InboundService
+        # Why a push is refused: the HTTP +status+ to answer and the +message+.
+        class Refusal < Data
+          # The HTTP status to answer.
+          attr_reader status: Integer
+
+          # Why.
+          attr_reader message: String
+
+          def self.new: (status: Integer, message: String) -> instance
+                      | (Integer status, String message) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        # The software a push names, as far as it is known before the publish.
+        class Candidate < Struct[untyped]
+          # The software name.
+          attr_accessor name: String
+
+          # The platform, or +nil+ when the sender does not name it.
+          attr_accessor platform: String?
+
+          # The category, or +nil+.
+          attr_accessor category: String?
+
+          # The status, or +nil+.
+          attr_accessor status: String?
+
+          # The named tags, tag key to value key.
+          attr_accessor tags: Hash[untyped, String?]
+
+          def self.new: (?name: String, ?platform: String?, ?category: String?, ?status: String?, ?tags: Hash[untyped, String?]) -> instance
+
+          def initialize: (?name: String, ?platform: String?, ?category: String?, ?status: String?, ?tags: Hash[untyped, String?]) -> void
+        end
+
+        # What #remove did: the +status+ to answer (200, 404 or 409), the
+        # removed release +versions+, whether the +software+ went too, and a
+        # +message+ when nothing was removed.
+        class Removal < Data
+          # The HTTP status to answer.
+          attr_reader status: Integer
+
+          # The removed release versions (a release's +version+ column is nullable).
+          attr_reader versions: Array[String?]
+
+          # Whether the software went too.
+          attr_reader software: bool
+
+          # Why nothing was removed, or +nil+.
+          attr_reader message: String?
+
+          def self.new: (status: Integer, versions: Array[String?], software: bool, message: String?) -> instance
+                      | (Integer status, Array[String?] versions, bool software, String? message) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        @config: Inbound
+
+        @filter: Filter
+
+        # [config] the WarpEngine::Feeds::Sync::Inbound settings, by default WarpEngine::Feeds::Sync.config.inbound
+        def initialize: (?config: Inbound) -> void
+
+        # Returns the WarpEngine::Feeds::Sync::Peer that owns +token+ (a
+        # WarpEngine::Access::ApplicationToken), or +nil+.
+        def peer_of: (Access::ApplicationToken? token) -> Peer?
+
+        # Returns a Refusal (403) when an upload of the +version+ of the software
+        # +name+ with +token+ is not taken, by the peer or the name, channel and
+        # (when the sender names it) platform lists, or +nil+ when it is.
+        def refuse_upload: (token: Access::ApplicationToken?, name: _ToS? name, version: String? version, ?platform: String? platform) -> Refusal?
+
+        # Returns a Refusal when the publish of +input+ (a
+        # WarpEngine::Publish::PublishInputDto) with +token+ is not taken: 403 by the peer
+        # or the lists (the category from the uploaded metadata, the status of the
+        # software here), 409 when +protect_local+ keeps a version the CI
+        # published here; +nil+ when it is taken.
+        def refuse_publish: (token: Access::ApplicationToken?, input: Publish::PublishInputDto) -> Refusal?
+
+        # Returns a Refusal when a gallery push for +software+ (a
+        # WarpEngine::Catalog::Software here, or +nil+) with +token+ is not taken: 403 by
+        # the peer or when no release of the software passes the inbound lists,
+        # 409 for a software not here, or whose images were set here by hand
+        # while +protect_local+ is on; +nil+ when it is taken.
+        def refuse_images: (token: Access::ApplicationToken?, software: Catalog::Software?) -> Refusal?
+
+        # Returns a Refusal (403) when a removal with +token+ is not taken: sync
+        # inbound is off, the token belongs to no peer, or the peer may not push
+        # here; +nil+ when it is.
+        def refuse_removal: (token: Access::ApplicationToken?) -> Refusal?
+
+        # Removes (soft-deletes) what +peer+ pushed here of the software +name+:
+        # the release +version+, or with +version+ +nil+ every release the peer
+        # pushed. A release published here, or pushed by another peer, is never
+        # touched. The software goes too once no release of it is left. Returns
+        # a Removal: 404 when the software or version is not here, 409 when it
+        # is not the peer's to remove, 200 otherwise.
+        def remove: (peer: Peer, name: _ToS name, ?version: String? version) -> Removal
+
+        private
+
+        def refuse_peer: (Access::ApplicationToken? token) -> Refusal?
+
+        def candidate: (name: _ToS? name, ?platform: String? platform, ?category: String? category, ?status: String? status,
+                        ?tags: Hash[untyped, String?] tags) -> Candidate
+
+        def refusal: (String? reason, ?early: bool, ?platform_known: bool) -> Refusal?
+
+        def protected: (Catalog::Software? software, String? version) -> Refusal?
+
+        def metadata_of: (Publish::PublishInputDto input) -> Hash[Symbol, untyped]
+      end
+    end
+  end
+end

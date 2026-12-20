@@ -1,0 +1,20 @@
+module WarpEngine
+  module Ci
+    # Starts runs of tracked CI repositories. Needs the update credential in
+    # <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication).
+    class PipelineRunsController < BaseController
+      include Access::UpdateAuthentication
+
+      # <tt>POST /api/ci/repositories/:id/trigger</tt>.
+      #
+      # [id]     the WarpEngine::Ci::Repository id
+      # [branch] the branch to build, +main+ by default
+      #
+      # Triggers a run through WarpEngine::Ci::RepositoryService and renders
+      # <tt>{ "triggered": true, "pipeline": ... }</tt> with the CI's run data.
+      # Responds 401 without a valid update credential and 404 for an unknown
+      # repository.
+      def create: () -> void
+    end
+  end
+end

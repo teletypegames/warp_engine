@@ -1,0 +1,95 @@
+module WarpEngine
+  # One kind of release asset and how it travels from the CI to the file
+  # container: the upload is <tt><name>-<version></tt> plus +suffix+ (+nil+ when
+  # the platform supplies the extension, as for +package+ and +source+). A
+  # kind with an +unpack_to+ is a zip the engine unpacks into a folder named
+  # after the kind in the release's folder (WarpEngine::Catalog::ReleaseLayout), which
+  # then is the asset; +unpack_to+ is what followed <tt><name>-<version></tt>
+  # in that folder's name in the flat layout before 3.4. A kind with
+  # +launch+ +false+ is only downloaded: a client installs it but never starts
+  # it (a command-line program's archive); the catalog says so on its assets.
+  #
+  #   WarpEngine::AssetKinds.fetch("docs").upload_name("game-1.0") # => "game-1.0-docs.zip"
+  #   WarpEngine::AssetKinds.fetch("docs").asset_name("game-1.0")  # => "docs"
+  class AssetKind < Data
+    # The kind's name (+package+, +docs+, ...).
+    attr_reader name: String
+
+    # What follows <tt>name-version</tt> in the upload, or +nil+ when the
+    # platform supplies the extension.
+    attr_reader suffix: String?
+
+    # What followed <tt>name-version</tt> in the unpacked folder's name, or
+    # +nil+ when the upload is not unpacked.
+    attr_reader unpack_to: String?
+
+    # Whether a client may start the asset.
+    attr_reader launch: bool
+
+    def self.new: (String name, String? suffix, String? unpack_to, ?bool launch) -> instance
+                | (name: String, suffix: String?, unpack_to: String?, ?launch: bool) -> instance
+
+    def self.[]: (String name, String? suffix, String? unpack_to, ?bool launch) -> instance
+               | (name: String, suffix: String?, unpack_to: String?, ?launch: bool) -> instance
+
+    def self.members: () -> [:name, :suffix, :unpack_to, :launch]
+
+    # Builds a kind; +launch+ defaults to +true+.
+    def initialize: (name: String, suffix: String?, unpack_to: String?, ?launch: bool) -> void
+
+    # Returns a copy with the given members changed.
+    def with: (?name: String, ?suffix: String?, ?unpack_to: String?, ?launch: bool) -> instance
+
+    # Returns the members as a Hash.
+    def to_h: () -> { name: String, suffix: String?, unpack_to: String?, launch: bool }
+
+    # Returns the uploaded file name of the kind for +versioned+
+    # (<tt>name-version</tt>). +ext+ is the extension of a kind without a
+    # suffix. Raises ArgumentError when such a kind gets no +ext+.
+    def upload_name: (String versioned, ?ext: String?) -> String
+
+    # Returns +true+ when the upload is a zip the engine unpacks.
+    def unpacked?: () -> bool
+
+    # Returns the name of the asset in the release's folder: the unpacked
+    # folder (the kind name), or the upload itself.
+    def asset_name: (String versioned, ?ext: String?) -> String
+
+    # Returns +true+ when a client may start the asset (see +launch+).
+    def launchable?: () -> bool
+  end
+
+  # The registry of every AssetKind, in the order the catalog lists them.
+  #
+  # The one place old kind names are read: every way a kind comes in (the CI
+  # upload and publish, the platform and config DSL, the Admin API, the
+  # +kind+ filters, a sync peer) goes through #canonical, so
+  # <tt>cartridge</tt> is read as +package+. The engine only ever writes the
+  # new names.
+  module AssetKinds
+    # Every asset kind, by name.
+    ALL: Hash[String, AssetKind]
+
+    # The old kind names a caller may still send, with the kind each is read as.
+    ALIASES: Hash[String, String]
+
+    # Returns the name +name+ stands for: its ALIASES entry, or +name+ as a
+    # String. An unknown name is returned as it is, for the caller to reject.
+    def self.canonical: (_ToS name) -> String
+
+    # Returns the names in +names+ (an Array or a single name) through
+    # #canonical, without duplicates.
+    def self.canonical_list: (Array[_ToS] | String | Symbol | nil names) -> Array[String]
+
+    # Returns the AssetKind named +name+ (an alias included, see #canonical).
+    # Raises KeyError for an unknown one.
+    def self.fetch: (_ToS name) -> AssetKind
+
+    # Returns the kind names, in order.
+    def self.names: () -> Array[String]
+
+    # Returns +true+ when a client may start an asset of the kind +name+; an
+    # unknown kind counts as launchable, as before the +launch+ flag.
+    def self.launchable?: (_ToS name) -> bool
+  end
+end

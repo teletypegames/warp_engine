@@ -1,0 +1,38 @@
+module WarpEngine
+  module Clients
+    # Reads and writes the WarpEngine::Clients::Config records, what the host
+    # set for each store engine it serves.
+    #
+    #   ConfigRepository.for_client(:batocera).name
+    #
+    # The class answers for a default instance (WarpEngine::ApplicationRepository);
+    # the +self.+ methods below are those delegations.
+    class ConfigRepository < ApplicationRepository
+      # Returns WarpEngine::Clients::Config.
+      def self.model: () -> singleton(Config)
+
+      # The relation this repository reads, all records by default.
+      def scope: () -> Config::ActiveRecord_Relation
+
+      # Returns the record of the store engine +client+ (a WarpEngine::Clients
+      # key), or a new unsaved one.
+      def for_client: (_ToS client) -> Config
+
+      # Returns every record as a relation.
+      def listing: () -> Config::ActiveRecord_Relation
+
+      # Returns the record +id+ (WarpEngine::ApplicationRepository#find). Raises
+      # ActiveRecord::RecordNotFound.
+      def find: (Integer id) -> Config
+
+      # #for_client on the default instance.
+      def self.for_client: (_ToS client) -> Config
+
+      # #listing on the default instance.
+      def self.listing: () -> Config::ActiveRecord_Relation
+
+      # #find on the default instance.
+      def self.find: (Integer id) -> Config
+    end
+  end
+end

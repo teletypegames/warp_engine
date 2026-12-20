@@ -1,0 +1,22 @@
+module WarpEngine
+  module Catalog
+    # Serves published files under <tt>/file</tt>.
+    class FilesController < ApiController
+      # <tt>GET /file/*path</tt>.
+      #
+      # Resolves the path through WarpEngine::Catalog::FileService, which applies the
+      # access policy. Sends the file inline; redirects (301) a folder to its
+      # <tt>index.html</tt> (under the engine's mount) and a file of a non-local storage adapter to its
+      # storage URL, and a path of the flat layout before 3.4 to where it is now
+      # (WarpEngine::Catalog::ReleaseLayout); responds 404 when there is no such file or
+      # folder index.
+      # A refused caller gets 403. A runtime's file (under <tt>_runtimes/</tt>)
+      # is sent as public and immutable for a year: its version is in the URL
+      # and its files never change.
+      def show: () -> void
+
+      # The engine's route helper of <tt>GET /file/*path</tt>.
+      def file_path: (?path: String?) -> String
+    end
+  end
+end

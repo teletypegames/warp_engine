@@ -1,0 +1,72 @@
+module WarpEngine
+  module Admin
+    module Api
+      # Runs one Operation for a Principal: checks access (.gate), coerces the params
+      # to their schema types, calls the handler and maps failures to Error.
+      class Runner
+        @operation: Operation
+
+        @principal: Principal?
+
+        @raw: Hash[String, untyped]
+
+        @base_url: String?
+
+        @via: Symbol
+
+        # The strings read as +true+ for a boolean param.
+        TRUE_VALUES: Array[String]
+
+        # The strings read as +false+ for a boolean param.
+        FALSE_VALUES: Array[String]
+
+        # Runs +operation+ as +principal+ with +params+ and returns its Result.
+        #
+        # [base_url] the base URL of the request
+        # [via]      <tt>:http</tt> or <tt>:mcp</tt>
+        #
+        # Writes are published as a <tt>warp_engine.admin_api.write</tt>
+        # ActiveSupport notification. Raises Error: record not found and missing files
+        # become 404, invalid records 422, duplicates and non-empty directories 409,
+        # WarpEngine::Ci::Error 502 and ArgumentError 400.
+        #
+        # +params+ is the caller's input: a hash or <tt>ActionController::Parameters</tt>.
+        def self.call: (Operation operation, principal: Principal?, params: _ToH[untyped, untyped], ?base_url: String?, ?via: Symbol) -> Result
+
+        # Prepares a run; see .call.
+        def initialize: (Operation operation, principal: Principal?, params: _ToH[untyped, untyped], base_url: String?, via: Symbol) -> void
+
+        # Runs the operation; see .call.
+        def call: () -> Result
+
+        # Raises the Error that stops +principal+ from running +operation+: 404 when the
+        # Admin API or the resource is off, 401 without a principal, the resource's own
+        # answer while unavailable, 405 for a write when read-only, 403 without the
+        # needed scope. Returns +nil+ when allowed.
+        def self.gate: (Operation operation, Principal? principal) -> nil
+
+        # Whether .gate lets +principal+ run +operation+.
+        def self.permitted?: (Operation operation, Principal? principal) -> bool
+
+        private
+
+        # Runs .gate for this run.
+        def gate!: () -> nil
+
+        # The raw params that are inputs of the operation, coerced to their schema
+        # types, plus the uploaded +file+ of a multipart operation.
+        def coerced_params: () -> Hash[String, untyped]
+
+        # +value+ coerced to the type of +schema+: integers and booleans from strings,
+        # +nil+ for an empty string of a nullable schema. Raises a 400 Error.
+        def coerce: (String key, untyped value, json_schema schema) -> untyped
+
+        # The boolean of the string +value+ of param +key+. Raises a 400 Error.
+        def boolean: (String key, String value) -> bool
+
+        # Publishes the <tt>warp_engine.admin_api.write</tt> notification of +result+.
+        def instrument: (Result? result) -> void
+      end
+    end
+  end
+end

@@ -1,0 +1,113 @@
+module WarpEngine
+  module Local
+    module Providers
+      # The CI: a Woodpecker server (<tt><prefix>-woodpecker</tt>) and agent
+      # (<tt><prefix>-woodpecker-agent</tt>, running the pipelines on the machine's
+      # Docker through its socket), signed in to the git server through an
+      # OAuth app there, asking this engine for the pipelines
+      # (<tt>/build/config</tt>). It needs the SCM
+      # (WarpEngine::Local::Providers::Gitea). No port is published: the
+      # engine reaches it on the network (with WarpEngine::Local::Configuration#ci_port
+      # its web UI answers on 127.0.0.1 too, signed in through the git server's
+      # public address), and the pipelines reach the git server's public address
+      # through a git +insteadOf+ rule. Its adapter is
+      # the configured WarpEngine::Ci::Woodpecker::Adapter with this server.
+      class Woodpecker < Provider
+        # The adapter the host configured for the CI seam when it can be
+        # pointed at another server (WarpEngine::Ci::Woodpecker::Adapter#with).
+        interface _Retargetable
+          def with: (**String? overrides) -> (Object & Ci::_Adapter)
+        end
+
+        # The server image, at a fixed version.
+        SERVER_IMAGE: String
+
+        # The agent image, at the same version.
+        AGENT_IMAGE: String
+
+        # The server's web port inside the network.
+        PORT: Integer
+
+        # The name of the OAuth app on the SCM.
+        OAUTH_APP: String
+
+        # Returns <tt>"woodpecker"</tt>.
+        def self.key: () -> String
+
+        # Returns the human name.
+        def self.label: () -> String
+
+        # Returns +:ci+.
+        def self.role: () -> Symbol
+
+        # Returns +[:scm]+.
+        def self.requires: () -> Array[Symbol]
+
+        # Returns what it is.
+        def self.description: () -> String
+
+        # Returns the server container, also its address on the network.
+        def server: () -> String
+
+        # Returns the agent container.
+        def agent: () -> String
+
+        # Returns the volume of the server's data.
+        def volume: () -> String
+
+        # Returns the address inside the network.
+        def internal_url: () -> String
+
+        # Returns the address on this machine, or +nil+ without a CI port.
+        def public_url: () -> String?
+
+        # Returns the address people and the SCM's OAuth redirect use: the public one, else the internal one.
+        def host_url: () -> String
+
+        # Fetches the SCM's and its own public addresses from the internal ones.
+        def rewrites: () -> Hash[String, String]
+
+        # Returns the SCM provider (WarpEngine::Local::Providers::Gitea), or +nil+.
+        def scm: () -> Gitea?
+
+        # Makes the OAuth app on the SCM and the agent secret, unless there.
+        def prepare: (Task task) -> void
+
+        # Returns the server and the agent.
+        def containers: () -> Array[ContainerSpec]
+
+        # Returns the sign-in for the web UI: the git server's administrator.
+        def credentials: () -> Hash[Symbol | String, untyped]
+
+        # Returns +true+ when the server answers its health check.
+        def healthy?: () -> bool
+
+        # Signs in through the SCM as its administrator, keeps the API
+        # token, and stores the SCM token as the global +gitea_token+ secret.
+        def bootstrap: (Task task) -> void
+
+        # Returns +base+ (the configured WarpEngine::Ci::Woodpecker::Adapter)
+        # pointed at this server, or +nil+ before the token. +base+ is the
+        # host's configured adapter, any object: only one answering +with+
+        # (_Retargetable) is pointed here.
+        def adapter: (?untyped base) -> (Object & Ci::_Adapter)?
+
+        private
+
+        def published: () -> Hash[Integer, Integer]
+
+        def oauth_hosts: (Gitea? git) -> Hash[String, String]
+
+        def oauth_app?: (Gitea git) -> bool
+
+        def sign_in: () -> String
+
+        def login: (Gitea git) -> void
+
+        def grant: (Gitea git, String url, Net::HTTPResponse page) -> Net::HTTPResponse
+
+        def upsert_secret: (String name, String value) -> void
+      end
+    end
+  end
+end

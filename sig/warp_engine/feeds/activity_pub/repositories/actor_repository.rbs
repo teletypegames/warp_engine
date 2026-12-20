@@ -1,0 +1,152 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Reads and writes the fediverse actors of the catalog
+      # (WarpEngine::Feeds::ActivityPub::Actor, the engine's rows of
+      # HailingFrequencies' +hf_actors+): the catalog's own actor and one per
+      # software.
+      class ActorRepository < ApplicationRepository
+        # Returns the model the repository works on, WarpEngine::Feeds::ActivityPub::Actor.
+        def self.model: () -> singleton(Actor)
+
+        # The relation of Actor the repository reads from and writes through.
+        def scope: () -> Actor::ActiveRecord_Relation
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer id) -> Actor
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer id) -> Actor
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> Actor?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> Actor?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> Actor
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> Actor
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (Actor) -> void } -> Actor
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (Actor) -> void } -> Actor
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # A repository over +scope+, by default the engine's actors.
+        def initialize: (?Actor::ActiveRecord_Relation? scope) -> void
+
+        # Returns the kept catalog actor (kind +instance+), or +nil+.
+        def find_instance: () -> Actor?
+
+        # Calls #find_instance on a repository over the whole table.
+        def self.find_instance: () -> Actor?
+
+        # Returns the kept catalog actor. Raises ActiveRecord::RecordNotFound.
+        def find_instance!: () -> Actor
+
+        # Calls #find_instance! on a repository over the whole table.
+        def self.find_instance!: () -> Actor
+
+        # Creates the catalog actor under +handle+. Returns it. Raises
+        # ActiveRecord::RecordInvalid.
+        def create_instance!: (String handle) -> Actor
+
+        # Calls #create_instance! on a repository over the whole table.
+        def self.create_instance!: (String handle) -> Actor
+
+        # Returns the kept actor of the software +software_id+, or +nil+.
+        def find_for_software: (Integer software_id) -> Actor?
+
+        # Calls #find_for_software on a repository over the whole table.
+        def self.find_for_software: (Integer software_id) -> Actor?
+
+        # Returns the kept, enabled actor of the software +software_id+, or +nil+.
+        def find_enabled_for_software: (Integer software_id) -> Actor?
+
+        # Calls #find_enabled_for_software on a repository over the whole table.
+        def self.find_enabled_for_software: (Integer software_id) -> Actor?
+
+        # Returns the soft-deleted actor of the software +software_id+ brought
+        # back in memory (not saved), or a new one under +handle+.
+        def revive_for_software: (Integer software_id, String handle) -> Actor
+
+        # Calls #revive_for_software on a repository over the whole table.
+        def self.revive_for_software: (Integer software_id, String handle) -> Actor
+
+        # Whether +handle+ is taken on the actors' domain by an actor that is not
+        # the one of the software +except_software_id+ (any actor of the
+        # domain: the host's own fediverse actors too).
+        def handle_taken?: (String handle, except_software_id: Integer) -> bool
+
+        # Calls #handle_taken? on a repository over the whole table.
+        def self.handle_taken?: (String handle, except_software_id: Integer) -> bool
+
+        # Returns the kept actor with the id +id+, or +nil+.
+        def find_kept: (Integer id) -> Actor?
+
+        # Calls #find_kept on a repository over the whole table.
+        def self.find_kept: (Integer id) -> Actor?
+
+        # Returns the kept actor with the id +id+. Raises ActiveRecord::RecordNotFound.
+        def find_kept!: (Integer id) -> Actor
+
+        # Calls #find_kept! on a repository over the whole table.
+        def self.find_kept!: (Integer id) -> Actor
+
+        # Returns the kept actor at the address +uri+ (a key's address or
+        # one with a fragment too), or +nil+.
+        def find_kept_by_uri: (_ToS? uri) -> Actor?
+
+        # Calls #find_kept_by_uri on a repository over the whole table.
+        def self.find_kept_by_uri: (_ToS? uri) -> Actor?
+
+        # Returns the enabled actor at the address +uri+, or +nil+.
+        def find_enabled_by_uri: (_ToS? uri) -> Actor?
+
+        # Calls #find_enabled_by_uri on a repository over the whole table.
+        def self.find_enabled_by_uri: (_ToS? uri) -> Actor?
+
+        # Returns the enabled actor with the handle +handle+, or +nil+.
+        def find_enabled_by_handle: (String handle) -> Actor?
+
+        # Calls #find_enabled_by_handle on a repository over the whole table.
+        def self.find_enabled_by_handle: (String handle) -> Actor?
+
+        # Returns the enabled software actors.
+        def enabled_software_actors: () -> Array[Actor]
+
+        # Calls #enabled_software_actors on a repository over the whole table.
+        def self.enabled_software_actors: () -> Array[Actor]
+
+        # Returns how many actors are enabled.
+        def enabled_count: () -> Integer
+
+        # Calls #enabled_count on a repository over the whole table.
+        def self.enabled_count: () -> Integer
+
+        # Returns the kept actors, narrowed by +filters+: +kind+
+        # (+software+ or +instance+) and +enabled+.
+        def listing: (?Hash[Symbol | String, untyped] filters) -> Actor::ActiveRecord_Relation
+
+        # Calls #listing on a repository over the whole table.
+        def self.listing: (?Hash[Symbol | String, untyped] filters) -> Actor::ActiveRecord_Relation
+      end
+    end
+  end
+end

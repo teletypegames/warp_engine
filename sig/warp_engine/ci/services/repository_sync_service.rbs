@@ -1,0 +1,43 @@
+module WarpEngine
+  module Ci
+    # Mirrors the repositories of the CI adapter into WarpEngine::Ci::Repository records.
+    class RepositorySyncService
+      # What #sync_all answers: the +created+, +updated+ and +deactivated+ repositories.
+      type sync_result = { created: Array[Repository], updated: Array[Repository], deactivated: Array[Repository] }
+
+      @ci: Object & _Adapter
+
+      # [ci] the CI adapter, by default WarpEngine.ci
+      def initialize: (?ci: Object & _Adapter) -> void
+
+      # Creates or updates (and restores) a WarpEngine::Ci::Repository for every CI
+      # repository, linking it to the kept software of the same name and its
+      # platform when the repository has none yet, and deactivates the kept repositories
+      # whose repository is gone.
+      #
+      # Returns a Hash with the +created+, +updated+ and +deactivated+ repositories;
+      # a repository that does not save is left out. Raises WarpEngine::Ci::Error
+      # when the CI cannot be reached.
+      def sync_all: () -> sync_result
+
+      # Activates the CI repository +repo_id+ and syncs its record. Returns the
+      # saved WarpEngine::Ci::Repository.
+      def activate: (repo_id repo_id) -> Repository
+
+      # Activates CI for the SCM repository +scm_repo_id+ the CI has not
+      # seen yet (WarpEngine::Ci adapter +activate_scm_repo+) and syncs its
+      # record. Returns the saved WarpEngine::Ci::Repository.
+      def activate_scm: (repo_id scm_repo_id) -> Repository
+
+      # Deactivates the CI repository +repo_id+ and marks its record inactive.
+      # Raises ActiveRecord::RecordNotFound when no kept repository matches.
+      def deactivate: (repo_id repo_id) -> bool
+
+      private
+
+      def sync_single: (repo_id repo_id) -> Repository
+
+      def assign_platform: (Repository record, String repo_name) -> Catalog::Software?
+    end
+  end
+end

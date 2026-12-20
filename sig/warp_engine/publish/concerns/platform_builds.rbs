@@ -1,0 +1,45 @@
+module WarpEngine
+  module Publish
+    # One module per WarpEngine::AssetKinds kind (+BuildPackage+,
+    # +BuildWinX64+, ...) for legacy Updatable services: including one
+    # registers the kind. Deprecated with Updatable; the file names and
+    # unpacking now come from the WarpEngine::AssetKind.
+    module PlatformBuilds
+      # Returns a module that registers +kind+ on the Updatable class including it.
+      def self.module_for: (String kind) -> Module
+
+      # The legacy module of the +package+ kind.
+      BuildPackage: Module
+
+      # The legacy module of the +source+ kind.
+      BuildSource: Module
+
+      # The legacy module of the +html+ kind.
+      BuildWeb: Module
+
+      # The legacy module of the +docs+ kind.
+      BuildDocs: Module
+
+      # The legacy module of the +win_x86+ kind.
+      BuildWinX86: Module
+
+      # The legacy module of the +win_x64+ kind.
+      BuildWinX64: Module
+
+      # The legacy module of the +linux_x64+ kind.
+      BuildLinuxX64: Module
+
+      # The legacy module of the +linux_arm64+ kind.
+      BuildLinuxArm64: Module
+
+      # The legacy module of the +mac_x64+ kind.
+      BuildMacX64: Module
+
+      # The legacy module of the +mac_arm64+ kind.
+      BuildMacArm64: Module
+
+      # The legacy module of the +mac_universal+ kind.
+      BuildMacUniversal: Module
+    end
+  end
+end

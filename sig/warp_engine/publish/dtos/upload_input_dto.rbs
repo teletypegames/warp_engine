@@ -1,0 +1,56 @@
+module WarpEngine
+  module Publish
+    # Validated input of <tt>POST /build/upload</tt>. +name+ and +version+ must
+    # match NAME_FORMAT (and not be dots only), the name must not be a reserved
+    # folder of the file container (WarpEngine::Catalog::ReleaseLayout.reserved), +file+
+    # must be an uploaded file, and its file name must start with
+    # <tt><name>-<version>.</tt> or <tt><name>-<version>-</tt>.
+    class UploadInputDto
+      include ActiveModel::Model
+
+      extend ActiveModel::Validations::ClassMethods
+
+      # Characters allowed in a software name and a version: letters, digits,
+      # dot, underscore and hyphen.
+      NAME_FORMAT: Regexp
+
+      # The software name, the version string, the uploaded file
+      # (an ActionDispatch::Http::UploadedFile) and the optional expected SHA-256
+      # hex digest.
+      attr_accessor name: String
+
+      # The software name, the version string, the uploaded file
+      # (an ActionDispatch::Http::UploadedFile) and the optional expected SHA-256
+      # hex digest.
+      attr_accessor version: String
+
+      # The software name, the version string, the uploaded file
+      # (an ActionDispatch::Http::UploadedFile) and the optional expected SHA-256
+      # hex digest. Untyped: it is whatever the request sent as +file+, and
+      # only an upload (answering +original_filename+) is valid.
+      attr_accessor file: untyped
+
+      # The software name, the version string, the uploaded file
+      # (an ActionDispatch::Http::UploadedFile) and the optional expected SHA-256
+      # hex digest.
+      attr_accessor sha256: String?
+
+      def initialize: (?name: String, ?version: String, ?file: untyped, ?sha256: String?) -> void
+
+      # Returns the base name of the uploaded file, or +nil+ when +file+ is not an
+      # upload.
+      def filename: () -> String?
+
+      # Returns the validation errors joined into one sentence.
+      def error_message: () -> String
+
+      private
+
+      def not_a_folder_name: () -> void
+
+      def file_present: () -> void
+
+      def filename_prefixed: () -> void
+    end
+  end
+end

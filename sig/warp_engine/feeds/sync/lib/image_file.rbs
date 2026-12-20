@@ -1,0 +1,43 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # One image of a software's gallery as sync sends it: where its file is
+      # (+path+), its +filename+ and +content_type+, its +sha256+ (the other side
+      # keeps what it has by this) and whether it is the +default+ one.
+      class ImageFile < Data
+        # Where the image's file is on this host.
+        attr_reader path: String
+
+        # The file name it is sent under.
+        attr_reader filename: String
+
+        # Its MIME type.
+        attr_reader content_type: String
+
+        # Its SHA-256 hex digest.
+        attr_reader sha256: String
+
+        # Whether it is the gallery's default image.
+        attr_reader default: bool
+
+        def self.new: (path: String, filename: String, content_type: String, sha256: String, default: bool) -> instance
+                    | (String path, String filename, String content_type, String sha256, bool default) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns the images of +software+ in gallery order that have a file
+        # here (WarpEngine::Catalog::Images.file_path_for); an image adapter that keeps
+        # no files yields none.
+        def self.of: (Catalog::Software software) -> Array[ImageFile]
+
+        # Returns the manifest entry the other side reads: sha256, filename,
+        # contentType and default.
+        def to_manifest: () -> { sha256: String, filename: String, contentType: String, default: bool }
+
+        # Returns the name the file has in a mirror: its place (two digits),
+        # the first 12 characters of its digest and its extension.
+        def mirror_name: (Integer index) -> String
+      end
+    end
+  end
+end

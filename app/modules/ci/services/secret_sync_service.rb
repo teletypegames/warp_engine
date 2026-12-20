@@ -15,7 +15,7 @@ module WarpEngine
       # failing repository is logged and skipped. Returns a Hash with the +synced+
       # repositories and the +failed+ ones (Hashes with +repository+ and +error+).
       def provision(plain_token, repositories:)
-        results = { synced: [], failed: [] }
+        results = { synced: [], failed: [] } #: provision_result
 
         Array(repositories).each do |repository|
           @ci.secret_set(repository.remote_repo_id, name: SECRET_NAME, value: plain_token)
@@ -54,9 +54,8 @@ module WarpEngine
         repositories = repositories_for_token(application_token)
         return { rotated: false, reason: "no repositories" } if repositories.empty?
 
-        new_token = nil
-        ActiveRecord::Base.transaction do
-          new_token = Access::ApplicationTokenRepository.create!(
+        new_token = ActiveRecord::Base.transaction do
+          created = Access::ApplicationTokenRepository.create!(
             name:         "#{application_token.name} (rotated #{Date.current})",
             owner_id:     application_token.owner_id,
             owner_type:   application_token.owner_type,
@@ -65,9 +64,11 @@ module WarpEngine
             unrestricted: application_token.unrestricted?
           )
           application_token.soft_delete!
+          created
         end
 
-        result = provision(new_token.plain_token, repositories: repositories)
+        plain_token = new_token.plain_token #: String
+        result = provision(plain_token, repositories: repositories)
 
         if result[:synced].any?
           { rotated: true, new_token: new_token, sync_result: result }

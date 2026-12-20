@@ -30,7 +30,7 @@ module WarpEngine
         # Gives each of +notes+ its release (with the software and its images)
         # in one query. Returns +notes+.
         def self.preload_releases(notes)
-          releases = Catalog::Release.includes(software: :software_images).where(id: notes.map(&:release_id).compact).index_by(&:id)
+          releases = Catalog::Release.includes(software: :software_images).where(id: notes.map(&:release_id).compact).index_by(&:id) # steep:ignore BlockTypeMismatch
           notes.each { |note| note.release = releases[note.release_id] }
         end
 

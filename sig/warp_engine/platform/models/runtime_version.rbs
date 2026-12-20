@@ -1,0 +1,62 @@
+module WarpEngine
+  class Platform
+    # An installed version of a WarpEngine::Platform::Runtime: its files under
+    # +path+ (<tt>_runtimes/<name>-<version></tt> of the file container), each
+    # with its SHA-256 in +files+, and the components installed in it. Releases
+    # bound to it (+runtime_version_id+) play in exactly this version. Written
+    # by WarpEngine::Platform::RuntimeInstallService and WarpEngine::Platform::RuntimeUploadService;
+    # soft-deleted, never destroyed.
+    class RuntimeVersion < ApplicationRecord
+      include SoftDeletable
+
+      # The installed files, path to SHA-256 (a JSON column; rbs_rails
+      # declares it untyped).
+      def files: () -> Hash[String, String]?
+
+      # Sets the installed files.
+      def files=: (Hash[String, String]? value) -> Hash[String, String]?
+
+      # Returns the relation of the kept versions (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted versions (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted record matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> RuntimeVersion
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept versions.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted versions.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept versions.
+        def kept: () -> RuntimeVersion::ActiveRecord_Relation
+      end
+
+      # The sources a version comes from.
+      SOURCES: Array[String]
+
+      # Returns the runtime's label and the version, e.g. <tt>EmulatorJS 4.2.3</tt>.
+      def label: () -> ::String
+
+      # Returns the WarpEngine::Platform::Runtime, or +nil+ when it is no longer defined.
+      def runtime: () -> Runtime?
+
+      # Returns the installed files as a Hash of path (relative to #path) to
+      # SHA-256; an empty Hash when there are none.
+      def file_digests: () -> Hash[String, String]
+
+      # Returns the keys of the installed components of the kind +kind+.
+      def component_keys: (_ToS kind) -> Array[String]
+
+      # Returns +true+ when the component +key+ of the kind +kind+ is installed.
+      def component?: (_ToS kind, _ToS key) -> bool
+    end
+  end
+end

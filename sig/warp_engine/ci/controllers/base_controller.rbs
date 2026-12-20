@@ -1,0 +1,15 @@
+module WarpEngine
+  module Ci
+    # Base controller of the CI pipeline endpoints. Responds 503
+    # <tt>{ "error": "CI not configured" }</tt> when no CI adapter is configured.
+    class BaseController < ApiController
+      @ci_repository_service: RepositoryService?
+
+      private
+
+      def require_ci!: () -> void
+
+      def ci_repository_service: () -> RepositoryService
+    end
+  end
+end

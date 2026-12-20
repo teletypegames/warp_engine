@@ -46,14 +46,15 @@ module WarpEngine
       # (one word or a hyphenated word, the text of a badge), the +abbr+
       # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
       # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
-      Value = ::Data.define(:key, :label, :badge_label, :abbr, :badge, :position)
+      class Value < ::Data.define(:key, :label, :badge_label, :abbr, :badge, :position)
+      end
 
       # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
       # +values+ (a list of Value), whether it is +required+ (a software cannot
       # be saved without a value), its +default+ value key (set on a new
       # software that names none), or +nil+, and whether it is +internal+ (not
       # served to the public: see #own).
-      Tag = ::Data.define(:key, :label, :description, :position, :values, :required, :default, :internal) do
+      class Tag < ::Data.define(:key, :label, :description, :position, :values, :required, :default, :internal)
         # Returns the Value with the key +key+, or +nil+.
         def value(key) = values.find { |value| value.key == key.to_s }
 
@@ -149,10 +150,12 @@ module WarpEngine
         when String then input.split(/[,;]/).map { |pair| pair.split(/[=:]/, 2) }
         else hash_of(input).to_a
         end
-        pairs.each_with_object({}) do |(tag, value), result|
-          tag = tag.to_s.strip
-          result[tag] = value.to_s.strip.presence unless tag.empty?
+        result = {} #: Hash[String, String?]
+        pairs.each do |tag, value|
+          key = tag.to_s.strip
+          result[key] = value.to_s.strip.presence unless key.empty?
         end
+        result
       end
 
       # Returns the pairs of +assignments+ (as #parse reads them) whose tag or
@@ -183,7 +186,7 @@ module WarpEngine
       # Returns the Value list of +tags+ (tag key to value key) in the declared
       # order; the BUILTIN tags only when +builtin+.
       def values_of(tags, builtin: false)
-        ordered(tags, builtin: builtin).map { |tag, value| find(tag).value(value) }
+        ordered(tags, builtin: builtin).filter_map { |tag, value| find(tag)&.value(value) }
       end
 
       # Returns the tags that are required (Tag#required), in order.
@@ -200,12 +203,16 @@ module WarpEngine
       # The BUILTIN tags filter too (<tt>tag[status]=released</tt>); the
       # internal ones only when +internal+ (the admin's filters).
       def filter(input, internal = false)
-        hash_of(input).each_with_object({}) do |(tag, values), result|
-          next if find(tag).nil? || (find(tag).internal && !internal)
+        result = {} #: Hash[String, Array[String]]
+        hash_of(input).each do |tag, values|
+          declared = find(tag)
+          next if declared.nil? || (declared.internal && !internal)
 
-          list = Array(values).flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:empty?)
+          entries = Array(values) #: Array[untyped]
+          list = entries.flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:empty?)
           result[tag.to_s] = list.uniq if list.any?
         end
+        result
       end
 
       # Returns an object with a reader per declared tag answering its value
@@ -219,8 +226,9 @@ module WarpEngine
 
       # Returns +input+ as a plain Hash with String keys.
       def hash_of(input)
-        input = input.to_unsafe_h if input.respond_to?(:to_unsafe_h)
-        input.is_a?(Hash) ? input.transform_keys(&:to_s) : {}
+        parameters = input #: ActionController::Parameters
+        hash = input.respond_to?(:to_unsafe_h) ? parameters.to_unsafe_h : input
+        hash.is_a?(Hash) ? hash.transform_keys(&:to_s) : {}
       end
     end
   end

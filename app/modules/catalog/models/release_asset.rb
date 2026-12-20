@@ -13,7 +13,7 @@ module WarpEngine
 
       belongs_to :release, class_name: "WarpEngine::Catalog::Release"
 
-      enum :kind, KINDS.index_by(&:itself)
+      enum :kind, KINDS.index_by { |kind| kind }
 
       validates :path, presence: true
       validates :kind, uniqueness: { scope: :release_id }
@@ -21,7 +21,7 @@ module WarpEngine
       # Sets the kind, an old kind name read as its new one
       # (WarpEngine::AssetKinds.canonical).
       def kind=(value)
-        super(value.nil? ? nil : AssetKinds.canonical(value))
+        super(value.nil? ? nil : AssetKinds.canonical(value)) # steep:ignore ArgumentTypeMismatch
       end
 
       # Returns the platform of the release's software, whose feeds to refresh.

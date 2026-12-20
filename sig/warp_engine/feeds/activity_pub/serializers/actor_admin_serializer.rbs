@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Admin API view of a WarpEngine::Feeds::ActivityPub::Actor: id, kind, the software (id and
+      # name), the handle and the full <tt>@name@domain</tt> address, its
+      # ActivityPub address, the switch, how many follow it and how many posts
+      # it has, and timestamps. The keys stay out.
+      class ActorAdminSerializer < Blueprinter::Base
+        include Admin::Timestamps
+      end
+    end
+  end
+end

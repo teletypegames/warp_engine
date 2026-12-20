@@ -101,36 +101,36 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
   end
 
   controller do
-    def scoped_collection
-      super.kept
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.kept # steep:ignore FallbackAny
     end
 
-    def create
-      create! do |success, _failure|
+    def create # steep:ignore UndeclaredMethodDefinition
+      create! do |success, _failure| # steep:ignore NoMethod
         success.html do
-          session[:warp_engine_plain_token] = resource.plain_token
+          session[:warp_engine_plain_token] = resource.plain_token # steep:ignore NoMethod
 
-          result = WarpEngine::Access::ApplicationTokenService.new.provision(resource)
+          result = WarpEngine::Access::ApplicationTokenService.new.provision(resource) # steep:ignore NoMethod
           if result
-            flash[:notice] = "Token created and synced to #{result[:synced].size} CI repositories."
+            flash[:notice] = "Token created and synced to #{result[:synced].size} CI repositories." # steep:ignore NoMethod
             if result[:failed].any?
-              flash[:alert] = "Failed to sync to #{result[:failed].size} CI repositories."
+              flash[:alert] = "Failed to sync to #{result[:failed].size} CI repositories." # steep:ignore NoMethod
             end
           end
 
-          redirect_to resource_path(resource) and return
+          redirect_to resource_path(resource) and return # steep:ignore NoMethod
         end
       end
     end
 
-    def show
-      @plain_token = session.delete(:warp_engine_plain_token)
-      show!
+    def show # steep:ignore UndeclaredMethodDefinition
+      @plain_token = session.delete(:warp_engine_plain_token) # steep:ignore NoMethod, UnknownInstanceVariable
+      show! # steep:ignore NoMethod
     end
 
-    def destroy
-      WarpEngine::Access::ApplicationTokenService.new.revoke(resource)
-      redirect_to collection_path, notice: "Token revoked and Woodpecker secrets cleaned up."
+    def destroy # steep:ignore UndeclaredMethodDefinition
+      WarpEngine::Access::ApplicationTokenService.new.revoke(resource) # steep:ignore NoMethod
+      redirect_to collection_path, notice: "Token revoked and Woodpecker secrets cleaned up." # steep:ignore NoMethod
     end
   end
 end

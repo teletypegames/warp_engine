@@ -7,8 +7,8 @@ module WarpEngine
       # it has, and timestamps. The keys stay out.
       class ActorAdminSerializer < Blueprinter::Base
         identifier :id
-        field(:kind, &:kind)
-        field(:softwareId, &:software_id)
+        field :kind
+        field :software_id, name: :softwareId
         field(:softwareName) { |actor| actor.software&.name }
         field :handle
         field(:address) { |actor| "@#{actor.handle}@#{ActivityPub.domain}" }

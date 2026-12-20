@@ -10,7 +10,7 @@ module WarpEngine
         Module.new do
           extend ActiveSupport::Concern
 
-          included { register_expected_kind kind }
+          included { register_expected_kind kind } # steep:ignore NoMethod, InsufficientPositionalArguments, UnexpectedBlockGiven
         end
       end
 

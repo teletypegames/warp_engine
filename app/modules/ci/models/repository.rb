@@ -55,12 +55,13 @@ module WarpEngine
         return if software_id.blank?
 
         others = Repository.where(software_id: software_id).where.not(id: id)
-        @software_taken_from = others.map(&:full_name)
-        return if @software_taken_from.empty?
+        taken = others.map(&:full_name)
+        @software_taken_from = taken
+        return if taken.empty?
 
         Rails.logger.info(
           "[WarpEngine::Ci::Repository] #{full_name} took software #{software_id} from " \
-          "#{@software_taken_from.join(', ')}"
+          "#{taken.join(', ')}"
         )
         others.update_all(software_id: nil, updated_at: Time.current)
       end

@@ -21,11 +21,12 @@ module WarpEngine
       # +ref+ schema name the type links to (or +nil+), whether it is
       # +required+ and +nullable+, its +description+ and +notes+ (enum values,
       # format, bounds).
-      Field = ::Data.define(:name, :location, :type, :ref, :required, :nullable, :description, :notes)
+      class Field < ::Data.define(:name, :location, :type, :ref, :required, :nullable, :description, :notes)
+      end
 
       # One response of an operation: its +status+, +description+, the
       # +fields+ of its body and the +ref+ of a shared error body (or +nil+).
-      Response = ::Data.define(:status, :description, :fields, :ref) do
+      class Response < ::Data.define(:status, :description, :fields, :ref)
         # Whether the status is 2xx.
         def success? = status.to_s.start_with?("2")
       end
@@ -34,17 +35,19 @@ module WarpEngine
       # needs (or +nil+), its +parameters+ and +body+ fields, the +media+ type
       # of the body, its +responses+, an +anchor+ id and a sample +curl+ line
       # (with the required body fields only).
-      Operation = ::Data.define(:verb, :path, :summary, :description, :scope, :parameters, :body, :media, :responses,
-                                :anchor, :curl) do
+      class Operation < ::Data.define(:verb, :path, :summary, :description, :scope, :parameters, :body, :media, :responses,
+                                      :anchor, :curl)
         # Returns the text the page's filter searches.
         def search_text = [ verb, path, summary, description, scope ].compact.join(" ").downcase
       end
 
       # The operations of one tag: its +name+ and +operations+.
-      Group = ::Data.define(:name, :operations)
+      class Group < ::Data.define(:name, :operations)
+      end
 
       # A component schema: its +name+, +anchor+ id, +description+ and +fields+.
-      SchemaEntry = ::Data.define(:name, :anchor, :description, :fields)
+      class SchemaEntry < ::Data.define(:name, :anchor, :description, :fields)
+      end
 
       # [document] the OpenAPI document as a Hash (symbol or string keys)
       def initialize(document)
@@ -61,7 +64,10 @@ module WarpEngine
       def description = @doc.dig("info", "description").to_s
 
       # Returns the base URL every path hangs on.
-      def server_url = Array(@doc["servers"]).first&.dig("url").to_s
+      def server_url
+        servers = Array(@doc["servers"]) #: Array[json_object]
+        servers.first&.dig("url").to_s
+      end
 
       # Returns how a caller authenticates, from the bearer security scheme.
       def auth = @doc.dig("components", "securitySchemes", "bearerAuth", "description").to_s
@@ -70,10 +76,13 @@ module WarpEngine
       # operations by path and then METHODS order.
       def groups
         @groups ||= begin
-          operations = @doc.fetch("paths", {}).flat_map do |path, verbs|
+          none = {} #: json_object
+          paths = @doc.fetch("paths", none)
+          operations = paths.flat_map do |path, verbs|
             verbs.sort_by { |verb, _| METHODS.index(verb) || METHODS.size }.map { |verb, op| [ op, operation(path, verb, op) ] }
           end
-          names = Array(@doc["tags"]).map { |tag| tag["name"] }
+          tags = Array(@doc["tags"]) #: Array[json_object]
+          names = tags.map { |tag| tag["name"] }
           names.map do |name|
             Group.new(name: name, operations: operations.select { |op, _| Array(op["tags"]).include?(name) }.map(&:last))
           end.reject { |group| group.operations.empty? }
@@ -97,14 +106,15 @@ module WarpEngine
       private
 
       def operation(path, verb, op)
-        parameters = Array(op["parameters"]).map do |param|
+        declared = Array(op["parameters"]) #: Array[json_object]
+        parameters = declared.map do |param|
           schema = param["schema"] || {}
           Field.new(name: param["name"], location: param["in"], type: type_label(schema), ref: ref_name(schema),
                     required: param["required"] == true, nullable: nullable?(schema),
                     description: param["description"].presence || schema["description"], notes: notes(schema))
         end
         media, body_schema = op.dig("requestBody", "content")&.first
-        body = body_schema ? fields(body_schema["schema"] || {}) : []
+        body = body_schema ? fields(body_schema["schema"] || {}) : [] #: Array[Field]
         Operation.new(verb: verb, path: path, summary: op["summary"], description: op["description"],
                       scope: op["x-required-scope"], parameters: parameters, body: body, media: media,
                       responses: responses(op), anchor: "we-ar-op-#{op['operationId'] || "#{verb}-#{path}".parameterize}",
@@ -112,7 +122,9 @@ module WarpEngine
       end
 
       def responses(op)
-        op.fetch("responses", {}).map do |status, response|
+        none = {} #: json_object
+        declared = op.fetch("responses", none)
+        declared.map do |status, response|
           if (shared = response["$ref"])
             name = shared.split("/").last
             resolved = @doc.dig("components", "responses", name) || {}
@@ -130,7 +142,9 @@ module WarpEngine
         return [] unless schema["type"].to_s.include?("object") || schema["properties"]
 
         required = Array(schema["required"])
-        schema.fetch("properties", {}).flat_map do |name, property|
+        none = {} #: json_object
+        properties = schema.fetch("properties", none)
+        properties.flat_map do |name, property|
           full = [ prefix, name ].compact.join(".")
           field = Field.new(name: full, location: nil, type: type_label(property), ref: ref_name(property),
                             required: required.include?(name), nullable: nullable?(property),
@@ -170,12 +184,15 @@ module WarpEngine
         ref&.split("/")&.last
       end
 
-      def types(schema) = Array(schema["type"]).map(&:to_s)
+      def types(schema)
+        declared = Array(schema["type"]) #: Array[untyped]
+        declared.map(&:to_s)
+      end
 
       def nullable?(schema) = types(schema).include?("null")
 
       def notes(schema)
-        notes = []
+        notes = [] #: Array[String]
         notes << "one of: #{schema['enum'].join(', ')}" if schema["enum"]
         notes << "items one of: #{schema.dig('items', 'enum').join(', ')}" if schema.dig("items", "enum")
         notes << "min #{schema['minimum']}" if schema["minimum"]
@@ -188,8 +205,10 @@ module WarpEngine
         line << " -X #{verb.upcase}" unless verb == "get"
         line << %( -H "Authorization: Bearer $TOKEN")
         if media == "application/json" && body.any?
-          sample = body.select { |field| field.required && !field.name.include?(".") && !field.name.include?("[]") }
-                       .to_h { |field| [ field.name, sample_value(field) ] }
+          required = body.select { |field| field.required && !field.name.include?(".") && !field.name.include?("[]") }
+          sample = required.to_h do |field|
+            [ field.name, sample_value(field) ] #: [String, untyped]
+          end
           line << %( -H "Content-Type: application/json" -d '#{JSON.generate(sample)}')
         elsif media
           line << %( -F "file=@...")

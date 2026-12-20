@@ -19,7 +19,7 @@ module WarpEngine
   class Engine < ::Rails::Engine
     # Returns the gem's directory as the engine's root: the class is defined
     # in <tt>app/modules/core/lib</tt>, where Rails would look for it.
-    def self.find_root(_from) = Pathname.new(File.expand_path("../../../..", __dir__)).realpath
+    def self.find_root(_from) = Pathname.new(File.expand_path("../../../..", __dir__)).realpath # steep:ignore ArgumentTypeMismatch
 
     isolate_namespace WarpEngine
 

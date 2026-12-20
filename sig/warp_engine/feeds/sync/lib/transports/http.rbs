@@ -1,0 +1,144 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      module Transports
+        # The +http+ transport: another WarpEngine, reached the way its CI
+        # reaches it — <tt>POST /build/upload</tt> for each file and
+        # <tt>POST /build/publish</tt>, the peer's token (a +sync+ token the other
+        # engine issued) in <tt>X-Update-Secret</tt>. What the other side has is
+        # read from its public <tt>GET /api/softwares/:name/builds</tt>. A
+        # software's images go through <tt>POST /build/images</tt> (the gallery
+        # by digest) and <tt>POST /build/images/upload</tt> (the files it
+        # lacks), a removal through <tt>DELETE /build/release</tt>. Files are streamed, never read into memory; redirects are not
+        # followed, so the token goes to no other host.
+        class Http < Transport
+          # What a request answered: the HTTP +status+, the parsed JSON +body+
+          # (a Hash, empty when it was no JSON) and the engine +version+ from the
+          # <tt>WarpEngine-Version</tt> header, or +nil+.
+          class Response < Data
+            # The HTTP status.
+            attr_reader status: Integer
+
+            # The parsed JSON body: whatever the other engine answered.
+            attr_reader body: Hash[String, untyped]
+
+            # The other engine's version, or +nil+.
+            attr_reader version: String?
+
+            def self.new: (status: Integer, body: Hash[String, untyped], version: String?) -> instance
+                        | (Integer status, Hash[String, untyped] body, String? version) -> instance
+
+            def self.members: () -> Array[Symbol]
+
+            # Whether the status is 2xx.
+            def success?: () -> bool
+
+            # The +error+ of the body, else <tt>HTTP <status></tt>.
+            def message: () -> String
+          end
+
+          # Returns <tt>"http"</tt>.
+          def self.key: () -> String
+
+          # Returns the human name.
+          def self.label: () -> String
+
+          # Returns +true+: the other side is a WarpEngine that publishes.
+          def self.publishes?: () -> bool
+
+          # Returns +true+: the images go too.
+          def self.images?: () -> bool
+
+          # Returns the options: the +host+ (the other engine's base URL with its
+          # mount) and the +token+ (secret).
+          def self.options: () -> Array[Transport::Option]
+
+          # Returns the error messages of +peer+: Transport.errors_for and a
+          # host that is no http(s) URL, or plain http outside development and
+          # test to a host that is not on this machine or a private network
+          # (.private_host?).
+          def self.errors_for: (Peer peer) -> Array[String]
+
+          # Returns +true+ for +host+ on this machine or a private network:
+          # +localhost+, a name under <tt>.localhost</tt>, <tt>.local</tt> or
+          # <tt>.internal</tt> (e.g. <tt>host.docker.internal</tt>), or a loopback,
+          # private or link-local address.
+          def self.private_host?: (_ToS? host) -> bool
+
+          # Posts an upload without a file: the other side answers 400 to a
+          # token it accepts and 401 to one it does not. Returns a
+          # Transport::CheckResult.
+          def check: () -> Transport::CheckResult
+
+          # Returns the kinds the other engine has of +package+'s version, an
+          # empty Array when it has no such version or software, or +nil+ when
+          # the question goes unanswered.
+          def existing: (Package package) -> Array[String]?
+
+          # Uploads every file of +package+ under its name, then publishes it.
+          # A refusal of 403 (the other side's inbound settings) or 409 (it has
+          # a newer version, or protects its own) is +skipped+, another error
+          # +failed+. Returns a Transport::Delivery. Raises Transport::Unreachable.
+          def deliver: (Package package) ?{ (String step) -> void } -> Transport::Delivery
+
+          # Sends the gallery of the software +name+: the manifest of +images+
+          # (WarpEngine::Feeds::Sync::ImageFile values) first; the files the other side
+          # names as missing are uploaded, then the manifest goes again and is
+          # applied. A refusal of 403 or 409 (the inbound settings, images set
+          # there by hand, a software it does not have) is +skipped+, another
+          # error +failed+. Returns a Transport::Delivery. Raises Transport::Unreachable.
+          def deliver_images: (String name, Array[ImageFile] images) ?{ (String step) -> void } -> Transport::Delivery
+
+          # Asks the other engine to remove what it got from us of the software
+          # +name+ (<tt>DELETE /build/release</tt>): the release +version+, or
+          # the whole software when +version+ is +nil+. A 404 (nothing of it
+          # there), 403 or 409 (not ours, or the inbound settings refuse) is
+          # +skipped+, another error +failed+. Returns a Transport::Delivery.
+          # Raises Transport::Unreachable.
+          def deliver_removal: (String name, String? version) -> Transport::Delivery
+
+          # Asks the other engine for the builds of the software +name+. Returns a
+          # Response. Raises Transport::Unreachable.
+          def builds: (_ToS name) -> Response
+
+          # Streams the file at +path+ for the release +version+ of +name+ as
+          # +filename+, with its SHA-256 +sha256+ and the +platform+ (so the other
+          # side's inbound lists can refuse it before the file lands). Returns a
+          # Response. Raises Transport::Unreachable.
+          def upload: (name: String, version: String, path: String, filename: String, sha256: String, ?platform: String?) -> Response
+
+          private
+
+          def post_manifest: (String name, Array[ImageFile] images) -> Response
+
+          def upload_image: (name: String, image: ImageFile) -> Response
+
+          def base_url: () -> String
+
+          def timeout: () -> Integer
+
+          def refused: (Response response) -> Transport::Delivery
+
+          def uri: (String path, **_ToS? query) -> URI::Generic
+
+          def perform: (Net::HTTPRequest request, ?token: bool) -> Response
+
+          def parse: (String? body) -> Hash[String, untyped]
+
+          # Reads several IO objects one after the other, as the body stream of
+          # a request.
+          class Multipart
+            @parts: Array[IO | StringIO]
+
+            # [parts] the IO objects, read in order
+            def initialize: (Array[IO | StringIO] parts) -> void
+
+            # Reads up to +length+ bytes (all that is left without one) into
+            # +buffer+ when given, as IO#read does; returns +nil+ at the end.
+            def read: (?Integer? length, ?String? buffer) -> String?
+          end
+        end
+      end
+    end
+  end
+end

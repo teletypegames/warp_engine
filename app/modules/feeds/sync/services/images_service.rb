@@ -17,11 +17,11 @@ module WarpEngine
 
         # One manifest entry: the image's +sha256+, +filename+, +content_type+
         # and whether it is the +default+ one.
-        Entry = ::Data.define(:sha256, :filename, :content_type, :default)
+        class Entry < ::Data.define(:sha256, :filename, :content_type, :default); end
 
         # What #apply did: whether the gallery now follows the manifest
         # (+applied+), else the digests of the images to upload first (+missing+).
-        Outcome = ::Data.define(:applied, :missing)
+        class Outcome < ::Data.define(:applied, :missing); end
 
         # The pattern of a SHA-256 hex digest.
         SHA256 = /\A[0-9a-f]{64}\z/
@@ -49,7 +49,11 @@ module WarpEngine
         # Outcome naming the digests it lacks.
         def apply(software, entries, origin:)
           links = software.software_images.ordered.to_a
-          by_sha = links.each_with_object({}) { |link, map| (sha = link.sha256) && map[sha] ||= link }
+          by_sha = {} #: Hash[String, Catalog::SoftwareImage]
+          links.each do |link|
+            sha = link.sha256
+            by_sha[sha] = link if sha && !by_sha.key?(sha)
+          end
           missing = entries.map(&:sha256).uniq - by_sha.keys
           return Outcome.new(applied: false, missing: missing) if missing.any?
 

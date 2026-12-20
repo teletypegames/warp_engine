@@ -1,0 +1,134 @@
+module WarpEngine
+  module Publish
+    # Compares the assets of the releases in the catalog with what their platform
+    # expects, for the <tt>warp_engine:builds:check</tt> task: one Row per release
+    # (or per software without a release).
+    class AssetCoverageService
+      # The coverage of one release: the +software+, the +release+ (+nil+ when the
+      # software has none), its WarpEngine::Platform (+nil+ when unknown), the
+      # +expected+, +optional+ and +present+ asset kinds, and +ci_kinds+, the kinds
+      # the CI adapter builds for the platform (+nil+ when it does not say).
+      #
+      # A Struct (keyword_init); the readers below give each member its type.
+      class Row < Struct[untyped]
+        # The software.
+        attr_reader software: Catalog::Software
+
+        # The release, or +nil+ when the software has none.
+        attr_reader release: Catalog::Release?
+
+        # The software's platform, or +nil+ when unknown.
+        attr_reader platform: Platform?
+
+        # The kinds the platform expects.
+        attr_reader expected: Array[String]
+
+        # The kinds that may be absent.
+        attr_reader optional: Array[String]?
+
+        # The kinds the release has.
+        attr_reader present: Array[String]
+
+        # The kinds the CI builds for the platform, or +nil+ when it does not say.
+        attr_reader ci_kinds: Array[String]?
+
+        def self.new: (?software: Catalog::Software, ?release: Catalog::Release?, ?platform: Platform?, ?expected: Array[String],
+                       ?optional: Array[String]?, ?present: Array[String], ?ci_kinds: Array[String]?) -> instance
+
+        def initialize: (?software: Catalog::Software, ?release: Catalog::Release?, ?platform: Platform?, ?expected: Array[String],
+                         ?optional: Array[String]?, ?present: Array[String], ?ci_kinds: Array[String]?) -> void
+
+        # The expected kinds that are neither present nor optional.
+        def missing: () -> Array[String]
+
+        # The missing kinds the CI builds (all missing kinds when +ci_kinds+ is +nil+).
+        def buildable_missing: () -> Array[String]
+
+        # The missing kinds the CI does not build, which must be uploaded by hand.
+        def manual_missing: () -> Array[String]
+
+        # The present kinds the platform does not expect.
+        def unexpected: () -> Array[String]
+
+        # Whether there is a release and nothing is missing.
+        def complete?: () -> bool
+
+        # Whether there is a release with a missing kind the CI could build.
+        def actionable?: () -> bool
+
+        # Whether the software's platform is not registered.
+        def unknown_platform?: () -> bool
+
+        # Whether the software has a release.
+        def released?: () -> bool
+
+        # The version of the release, or +nil+.
+        def version: () -> String?
+
+        # The state of +kind+ in the release: <tt>:present</tt>, <tt>:optional</tt>,
+        # <tt>:manual</tt> (missing, and the CI does not build it) or <tt>:missing</tt>.
+        def state_of: (String kind) -> (:present | :optional | :manual | :missing)
+      end
+
+      @name: String?
+
+      @platform: String?
+
+      @releases: :all | :latest
+
+      @rows: Array[Row]?
+
+      @ci_kinds: Hash[[String, untyped], Array[String]?]?
+
+      # [name]     only the software of this name (blank for all)
+      # [platform] only the softwares of this platform (blank for all)
+      # [releases] <tt>:latest</tt> (default) checks the latest non-dev release of
+      #            each software, <tt>:all</tt> every release
+      def initialize: (?name: String?, ?platform: String?, ?releases: Symbol) -> void
+
+      # The filters given to #initialize.
+      attr_reader name: String?
+
+      # The filters given to #initialize.
+      attr_reader platform: String?
+
+      # The filters given to #initialize.
+      attr_reader releases: :all | :latest
+
+      # The Row of every selected release of the kept softwares matching the
+      # filters, by software name.
+      def rows: () -> Array[Row]
+
+      # The rows with a missing kind the CI could build (Row#actionable?).
+      def missing_rows: () -> Array[Row]
+
+      # The released rows that miss any kind (Row#complete? is false).
+      def incomplete_rows: () -> Array[Row]
+
+      # Returns a Hash of counts over #rows: +softwares+, +releases+, +expected+,
+      # +present+, +missing+ (buildable), +manual_missing+, +unexpected+,
+      # +incomplete_softwares+, +without_release+ and +unknown_platform+. The
+      # asset counts cover released rows only.
+      def totals: () -> Hash[Symbol, Integer]
+
+      private
+
+      def scope: () -> Catalog::Software::ActiveRecord_Relation
+
+      def rows_for: (Catalog::Software software) -> Array[Row]
+
+      def row: (Catalog::Software software, Catalog::Release? release, Array[String] expected) -> Row
+
+      # +app+ is the software's +app+ when it has one (read with +try+).
+      def ci_kinds: (String platform, untyped app) -> Array[String]?
+
+      def expected_kinds: (Catalog::Software software) -> Array[String]
+
+      def select_releases: (Array[Catalog::Release] all) -> Array[Catalog::Release]
+
+      def sorted: (Array[Catalog::Release] all) -> Array[Catalog::Release]
+
+      def latest: (Array[Catalog::Release] all) -> Catalog::Release?
+    end
+  end
+end

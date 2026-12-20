@@ -1,0 +1,89 @@
+module WarpEngine
+  module Feeds
+    # Puts together the metadata a feed sends or serves for one software:
+    # the schema's defaults (WarpEngine::Feeds::MetadataSchema), over them the
+    # mapped values, over those the feed's own values
+    # (WarpEngine::Feeds::SoftwareMetadata), objects merged key by key; then
+    # checks the result against the schema.
+    #
+    #   result = MetadataComposer.new(feed).compose(software, release)
+    #   result.problems # => ["genre is missing"]
+    class MetadataComposer
+      # What #compose answers: the outgoing +data+, the +mapped+ and +own+
+      # values it came from, and the schema's +problems+ with it.
+      class Result < Data
+        # The outgoing metadata.
+        attr_reader data: MetadataSchema::data
+
+        # The mapped values.
+        attr_reader mapped: MetadataSchema::data
+
+        # The feed's own values.
+        attr_reader own: MetadataSchema::data
+
+        # The schema's problems with +data+, as sentences.
+        attr_reader problems: Array[String]
+
+        def self.new: (data: MetadataSchema::data, mapped: MetadataSchema::data, own: MetadataSchema::data, problems: Array[String]) -> instance
+                    | (MetadataSchema::data data, MetadataSchema::data mapped, MetadataSchema::data own, Array[String] problems) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns +true+ when the schema has nothing against the data.
+        def complete?: () -> bool
+      end
+
+      # What a mapping block without a source gets: the +software+, the
+      # +release+ (or +nil+) and the +feed+.
+      class Context < Data
+        # The WarpEngine::Catalog::Software.
+        attr_reader software: Catalog::Software
+
+        # The WarpEngine::Catalog::Release, or +nil+.
+        attr_reader release: Catalog::Release?
+
+        # The feed.
+        attr_reader feed: Base
+
+        def self.new: (software: Catalog::Software, release: Catalog::Release?, feed: Base) -> instance
+                    | (Catalog::Software software, Catalog::Release? release, Base feed) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns the value key of the software's tag +key+ (builtin ones too), or +nil+.
+        def tag: (_ToS key) -> String?
+
+        # Returns the address of the software's page in this catalog: the
+        # feed's (Publishing#catalog_url), else the site URL's
+        # <tt>/catalog/NAME</tt>, or +nil+ without a site URL.
+        def catalog_url: () -> String?
+
+        # Returns the software's platform name.
+        def platform: () -> String?
+
+        # Returns the release notes, or +nil+.
+        def notes: () -> String?
+      end
+
+      @feed: Base
+
+      # The feed (WarpEngine::Feeds::Base#metadata_schema) whose schema holds.
+      attr_reader feed: Base
+
+      # [feed] the feed
+      def initialize: (Base feed) -> void
+
+      # Returns the Result for +software+ and +release+ (or +nil+). Without a
+      # schema the data is empty and complete.
+      def compose: (Catalog::Software software, ?Catalog::Release? release) -> Result
+
+      private
+
+      def mapped_values: (MetadataSchema schema, Context context) -> MetadataSchema::data
+
+      def mapped_value: (MetadataSchema::Mapping mapping, Context context) -> untyped
+
+      def source_value: (Symbol | String source, Context context) -> untyped
+    end
+  end
+end

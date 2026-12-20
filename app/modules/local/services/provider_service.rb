@@ -9,7 +9,7 @@ module WarpEngine
       # +requires+, a +description+, its +state+ (a WarpEngine::Local::ProviderState
       # state, or +unavailable+) and a +message+ (the last error, or why it is
       # unavailable).
-      Line = ::Data.define(:key, :label, :role, :requires, :description, :state, :message)
+      class Line < ::Data.define(:key, :label, :role, :requires, :description, :state, :message); end
 
       # How long a provider may take to answer after its containers start.
       WAIT_SECONDS = 180
@@ -52,7 +52,7 @@ module WarpEngine
         shown = 0
         loop do
           finished = !worker.alive?
-          steps = Array(task.reload.steps)
+          steps = Array(task.reload.steps) #: Array[Hash[String, String]]
           steps.drop(shown).each { |step| yield step["text"] } if block_given?
           shown = steps.size
           break if finished
@@ -67,6 +67,7 @@ module WarpEngine
       # its result, or failed with the error. Returns the task.
       def run(task)
         task.update!(state: "running")
+        # @type var result: Hash[Symbol, untyped]?
         result = case task.kind
         when "enable" then enable(task.target, task) && {}
         when "disable" then disable(task.target, task) && {}

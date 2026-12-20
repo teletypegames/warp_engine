@@ -33,7 +33,7 @@ module WarpEngine
         private
 
         def document(full:)
-          blocks = [ head ]
+          blocks = [ head ] #: Array[String?]
           feed.sections.each { |section| blocks << section_block(section[:title], section[:links]) }
           blocks << section_block("Catalog API", catalog_links)
           blocks << section_block("Feeds", feed_links)
@@ -164,7 +164,7 @@ module WarpEngine
                     release && "newest release #{release.version} (#{release.channel}, #{release.created_at&.utc&.to_date})" ].compact
           lines = [ "### #{page ? "[#{name}](#{page})" : name}", facts.join(" · ") ]
           lines << software.desc.to_s.squish if software.desc.present?
-          lines << "JSON: #{url("/api/software?q=#{ERB::Util.url_encode(software.name)}")}"
+          lines << "JSON: #{url("/api/software?q=#{ERB::Util.url_encode(software.name.to_s)}")}"
           lines.join("\n\n")
         end
 

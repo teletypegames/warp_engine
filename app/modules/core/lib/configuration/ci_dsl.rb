@@ -48,6 +48,7 @@ module WarpEngine
 
       SETTINGS.values.flatten.uniq.each do |name|
         define_method(name) do |value|
+          # @type self: CIDSL
           raise ArgumentError, "the #{@kind} adapter takes no #{name}" unless SETTINGS[@kind].include?(name)
 
           @settings[name] = value

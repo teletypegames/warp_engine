@@ -15,7 +15,7 @@ module WarpEngine
         # The label holding a digest of the ContainerSpec a container was made from.
         SPEC_LABEL = "#{LABEL}.spec".freeze
         # One answer of the Docker Engine API: the HTTP +status+ and the +body+.
-        Response = ::Data.define(:status, :body) do
+        class Response < ::Data.define(:status, :body)
           # Whether the status is 2xx.
           def success? = status.between?(200, 299)
 
@@ -139,13 +139,16 @@ module WarpEngine
             call(:post, "/volumes/create", { Name: volume, Labels: { LABEL => "1" } })
             "#{volume}:#{path}"
           end
+          exposed = spec.ports.values.to_h do |port|
+            [ "#{port}/tcp", {} ] #: [String, Hash[Symbol, untyped]]
+          end
+          bindings = spec.ports.to_h do |host, port|
+            [ "#{port}/tcp", [ { HostIp: "127.0.0.1", HostPort: host.to_s } ] ] #: [String, Array[Hash[Symbol, String]]]
+          end
           body = {
             Image: spec.image, Env: spec.env.map { |key, value| "#{key}=#{value}" }, Labels: { LABEL => "1", SPEC_LABEL => digest(spec) },
-            ExposedPorts: spec.ports.values.to_h { |port| [ "#{port}/tcp", {} ] },
-            HostConfig: {
-              Binds: volumes + spec.binds, RestartPolicy: { Name: "unless-stopped" },
-              PortBindings: spec.ports.to_h { |host, port| [ "#{port}/tcp", [ { HostIp: "127.0.0.1", HostPort: host.to_s } ] ] }
-            },
+            ExposedPorts: exposed,
+            HostConfig: { Binds: volumes + spec.binds, RestartPolicy: { Name: "unless-stopped" }, PortBindings: bindings },
             NetworkingConfig: { EndpointsConfig: { network => { Aliases: [ spec.name, *spec.aliases ] } } }
           }
           body[:Cmd] = spec.cmd if spec.cmd
@@ -153,7 +156,7 @@ module WarpEngine
           check!(call(:post, "/containers/create?name=#{escape(spec.name)}", body), "create #{spec.name}")
         end
 
-        def digest(spec) = Digest::SHA256.hexdigest(JSON.generate(spec.to_h))[0, 16]
+        def digest(spec) = Digest::SHA256.hexdigest(JSON.generate(spec.to_h))[0, 16] #: String
 
         def inspect_container(name)
           response = call(:get, "/containers/#{escape(name)}/json")
@@ -188,12 +191,12 @@ module WarpEngine
           out = +""
           rest = body
           loop do
-            size_line, rest = rest.split("\r\n", 2)
+            size_line, tail = rest.split("\r\n", 2)
             size = size_line.to_s.to_i(16)
-            break if size.zero? || rest.nil?
+            break if size.zero? || tail.nil?
 
-            out << rest.byteslice(0, size)
-            rest = rest.byteslice(size + 2, rest.bytesize).to_s
+            out << tail.byteslice(0, size).to_s
+            rest = tail.byteslice(size + 2, tail.bytesize).to_s
           end
           out
         end
@@ -202,7 +205,7 @@ module WarpEngine
           out = +""
           data = stream.b
           while data.bytesize >= 8 && [ 1, 2 ].include?(data.getbyte(0))
-            size = data.byteslice(4, 4).unpack1("N")
+            size = data.byteslice(4, 4).to_s.unpack1("N") #: Integer
             out << data.byteslice(8, size).to_s
             data = data.byteslice(8 + size, data.bytesize).to_s
           end

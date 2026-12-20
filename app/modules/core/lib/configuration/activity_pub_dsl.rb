@@ -75,7 +75,10 @@ module WarpEngine
       # +call+) or the block, called with a WarpEngine::Feeds::ActivityPub::Reply.
       #
       #   on_reply { |reply| Feedback.deliver(reply) }
-      def on_reply(handler = nil, &block) = @settings.on_reply = handler || block
+      def on_reply(handler = nil, &block)
+        callable = handler || block #: (Object & Feeds::ActivityPub::_ReplyHandler)?
+        @settings.on_reply = callable
+      end
     end
   end
 end

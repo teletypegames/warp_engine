@@ -51,8 +51,8 @@ module WarpEngine
         # Returns the path of the file of the image +image_id+, or +nil+ when
         # there is no such image or its file is missing.
         def file_path_for(image_id)
-          record = image_id.present? ? model.find_by(id: image_id) : nil
-          path = record.respond_to?(:file_path) ? record.file_path.to_s : "" # steep:ignore NoMethod
+          record = image_id.present? ? model.find_by(id: image_id) : nil #: untyped
+          path = record.respond_to?(:file_path) ? record.file_path.to_s : ""
           path.present? && File.file?(path) ? path : nil
         end
 
@@ -125,7 +125,10 @@ module WarpEngine
         def available?(record) = adapter.available?(record)
         # Delegates to the adapter's +file_path_for+; +nil+ when the adapter
         # has none (its images are only served from #url_for).
-        def file_path_for(image_id) = adapter.respond_to?(:file_path_for) ? adapter.file_path_for(image_id) : nil # steep:ignore NoMethod
+        def file_path_for(image_id)
+          current = adapter #: Object & _Adapter & _FilePaths
+          current.respond_to?(:file_path_for) ? current.file_path_for(image_id) : nil
+        end
         # Delegates to the adapter's +select_options+.
         def select_options = adapter.select_options
 
@@ -134,11 +137,15 @@ module WarpEngine
         def library? = LIBRARY_METHODS.all? { |name| adapter.respond_to?(name) }
 
         # Delegates to the adapter's +library+.
-        def library(search = nil) = adapter.library(search) # steep:ignore NoMethod
+        def library(search = nil) = library_adapter.library(search)
         # Delegates to the adapter's +rename+.
-        def rename(record, name) = adapter.rename(record, name) # steep:ignore NoMethod
+        def rename(record, name) = library_adapter.rename(record, name)
         # Delegates to the adapter's +delete+.
-        def delete(record) = adapter.delete(record) # steep:ignore NoMethod
+        def delete(record) = library_adapter.delete(record)
+
+        private
+
+        def library_adapter = adapter #: Object & _Adapter & _Library
       end
     end
   end

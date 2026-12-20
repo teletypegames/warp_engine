@@ -8,12 +8,12 @@ module WarpEngine
     # +:sync+ for what came from a sync peer, +:remote+ for what another
     # engine announced). Built from the engine's ActiveSupport::Notifications
     # by ::from_notification.
-    Event = ::Data.define(:kind, :software, :release, :record, :platform, :origin) do
+    class Event < ::Data.define(:kind, :software, :release, :record, :platform, :origin)
       # The notifications an event is built from.
-      const_set(:NOTIFICATIONS, %w[warp_engine.publish warp_engine.remove warp_engine.software_images].freeze)
+      NOTIFICATIONS = %w[warp_engine.publish warp_engine.remove warp_engine.software_images].freeze
 
       # The origins a change may have.
-      const_set(:ORIGINS, %w[ci sync remote].freeze)
+      ORIGINS = %w[ci sync remote].freeze
 
       # Returns the event of the notification +name+ with +payload+, or +nil+
       # when the payload names nothing an event is about (a removal of another

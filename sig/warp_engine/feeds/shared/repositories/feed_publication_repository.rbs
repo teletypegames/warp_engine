@@ -1,0 +1,70 @@
+module WarpEngine
+  module Feeds
+    # Reads and writes what the publishing feeds have put up
+    # (WarpEngine::Feeds::FeedPublication).
+    class FeedPublicationRepository < ApplicationRepository
+      # Returns WarpEngine::Feeds::FeedPublication.
+      def self.model: () -> singleton(FeedPublication)
+
+      # The relation of WarpEngine::Feeds::FeedPublication the repository reads from and writes through.
+      def scope: () -> FeedPublication::ActiveRecord_Relation
+
+      def initialize: (?FeedPublication::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> FeedPublication
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> FeedPublication
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> FeedPublication?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> FeedPublication?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> FeedPublication
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> FeedPublication
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (FeedPublication) -> void } -> FeedPublication
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (FeedPublication) -> void } -> FeedPublication
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the publications of the feed +feed_key+ as a Hash of
+      # software id to WarpEngine::Feeds::FeedPublication.
+      def by_software: (_ToS feed_key) -> Hash[Integer, FeedPublication]
+
+      # Calls #by_software on a repository over the whole table.
+      def self.by_software: (_ToS feed_key) -> Hash[Integer, FeedPublication]
+
+      # Returns the publication of +software_id+ on the feed +feed_key+, or +nil+.
+      def find_for: (_ToS feed_key, Integer? software_id) -> FeedPublication?
+
+      # Calls #find_for on a repository over the whole table.
+      def self.find_for: (_ToS feed_key, Integer? software_id) -> FeedPublication?
+
+      # Returns the publication of +software_id+ on +feed_key+, or a new one (not saved).
+      def find_or_initialize_for: (_ToS feed_key, Integer software_id) -> FeedPublication
+
+      # Calls #find_or_initialize_for on a repository over the whole table.
+      def self.find_or_initialize_for: (_ToS feed_key, Integer software_id) -> FeedPublication
+    end
+  end
+end

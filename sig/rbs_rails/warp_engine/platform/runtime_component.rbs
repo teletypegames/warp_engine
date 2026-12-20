@@ -1,0 +1,345 @@
+# resolve-type-names: false
+
+module ::WarpEngine
+  class ::WarpEngine::Platform < ::Object
+    class ::WarpEngine::Platform::RuntimeComponent < ::WarpEngine::ApplicationRecord
+      extend ::ActiveRecord::Base::ClassMethods[::WarpEngine::Platform::RuntimeComponent, ::WarpEngine::Platform::RuntimeComponent::ActiveRecord_Relation, ::Integer]
+
+      module ::WarpEngine::Platform::RuntimeComponent::GeneratedAttributeMethods
+        def id: () -> ::Integer
+
+        def id=: (::Integer) -> ::Integer
+
+        def id?: () -> bool
+
+        def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def id_will_change!: () -> void
+
+        def id_was: () -> ::Integer?
+
+        def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def id_previous_change: () -> ::Array[::Integer?]?
+
+        def id_previously_was: () -> ::Integer?
+
+        def id_before_last_save: () -> ::Integer?
+
+        def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def id_in_database: () -> ::Integer?
+
+        def saved_change_to_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_id!: () -> void
+
+        def clear_id_change: () -> void
+
+        def id_before_type_cast: () -> ::Integer
+
+        def id_for_database: () -> ::Integer
+
+        def created_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def created_at?: () -> bool
+
+        def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def created_at_will_change!: () -> void
+
+        def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_created_at!: () -> void
+
+        def clear_created_at_change: () -> void
+
+        def created_at_before_type_cast: () -> ::Time?
+
+        def created_at_for_database: () -> ::Time?
+
+        def key: () -> ::String
+
+        def key=: (::String) -> ::String
+
+        def key?: () -> bool
+
+        def key_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def key_change: () -> [ ::String?, ::String? ]
+
+        def key_will_change!: () -> void
+
+        def key_was: () -> ::String?
+
+        def key_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def key_previous_change: () -> ::Array[::String?]?
+
+        def key_previously_was: () -> ::String?
+
+        def key_before_last_save: () -> ::String?
+
+        def key_change_to_be_saved: () -> ::Array[::String?]?
+
+        def key_in_database: () -> ::String?
+
+        def saved_change_to_key: () -> ::Array[::String?]?
+
+        def saved_change_to_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_key?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_key!: () -> void
+
+        def clear_key_change: () -> void
+
+        def key_before_type_cast: () -> ::String
+
+        def key_for_database: () -> ::String
+
+        def kind: () -> ::String
+
+        def kind=: (::String) -> ::String
+
+        def kind?: () -> bool
+
+        def kind_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def kind_change: () -> [ ::String?, ::String? ]
+
+        def kind_will_change!: () -> void
+
+        def kind_was: () -> ::String?
+
+        def kind_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def kind_previous_change: () -> ::Array[::String?]?
+
+        def kind_previously_was: () -> ::String?
+
+        def kind_before_last_save: () -> ::String?
+
+        def kind_change_to_be_saved: () -> ::Array[::String?]?
+
+        def kind_in_database: () -> ::String?
+
+        def saved_change_to_kind: () -> ::Array[::String?]?
+
+        def saved_change_to_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_kind!: () -> void
+
+        def clear_kind_change: () -> void
+
+        def kind_before_type_cast: () -> ::String
+
+        def kind_for_database: () -> ::String
+
+        def runtime_version_id: () -> ::Integer
+
+        def runtime_version_id=: (::Integer) -> ::Integer
+
+        def runtime_version_id?: () -> bool
+
+        def runtime_version_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def runtime_version_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def runtime_version_id_will_change!: () -> void
+
+        def runtime_version_id_was: () -> ::Integer?
+
+        def runtime_version_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def runtime_version_id_previous_change: () -> ::Array[::Integer?]?
+
+        def runtime_version_id_previously_was: () -> ::Integer?
+
+        def runtime_version_id_before_last_save: () -> ::Integer?
+
+        def runtime_version_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def runtime_version_id_in_database: () -> ::Integer?
+
+        def saved_change_to_runtime_version_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_runtime_version_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_runtime_version_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_runtime_version_id!: () -> void
+
+        def clear_runtime_version_id_change: () -> void
+
+        def runtime_version_id_before_type_cast: () -> ::Integer
+
+        def runtime_version_id_for_database: () -> ::Integer
+
+        def updated_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at?: () -> bool
+
+        def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def updated_at_will_change!: () -> void
+
+        def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_updated_at!: () -> void
+
+        def clear_updated_at_change: () -> void
+
+        def updated_at_before_type_cast: () -> ::Time?
+
+        def updated_at_for_database: () -> ::Time?
+      end
+      include ::WarpEngine::Platform::RuntimeComponent::GeneratedAttributeMethods
+      module ::WarpEngine::Platform::RuntimeComponent::GeneratedAliasAttributeMethods
+        include ::WarpEngine::Platform::RuntimeComponent::GeneratedAttributeMethods
+
+        alias id_value id
+
+        alias id_value= id=
+
+        alias id_value? id?
+
+        alias id_value_changed? id_changed?
+
+        alias id_value_change id_change
+
+        alias id_value_will_change! id_will_change!
+
+        alias id_value_was id_was
+
+        alias id_value_previously_changed? id_previously_changed?
+
+        alias id_value_previous_change id_previous_change
+
+        alias id_value_previously_was id_previously_was
+
+        alias id_value_before_last_save id_before_last_save
+
+        alias id_value_change_to_be_saved id_change_to_be_saved
+
+        alias id_value_in_database id_in_database
+
+        alias saved_change_to_id_value saved_change_to_id
+
+        alias saved_change_to_id_value? saved_change_to_id?
+
+        alias will_save_change_to_id_value? will_save_change_to_id?
+
+        alias restore_id_value! restore_id!
+
+        alias clear_id_value_change clear_id_change
+
+        alias id_value_before_type_cast id_before_type_cast
+
+        alias id_value_for_database id_for_database
+      end
+      include ::WarpEngine::Platform::RuntimeComponent::GeneratedAliasAttributeMethods
+
+      def runtime_version: () -> ::WarpEngine::Platform::RuntimeVersion
+      def runtime_version=: (::WarpEngine::Platform::RuntimeVersion?) -> ::WarpEngine::Platform::RuntimeVersion?
+      def reload_runtime_version: () -> ::WarpEngine::Platform::RuntimeVersion?
+      def build_runtime_version: (?untyped) -> ::WarpEngine::Platform::RuntimeVersion
+      def create_runtime_version: (?untyped) -> ::WarpEngine::Platform::RuntimeVersion
+      def create_runtime_version!: (?untyped) -> ::WarpEngine::Platform::RuntimeVersion
+
+      module ::WarpEngine::Platform::RuntimeComponent::GeneratedAssociationMethods
+      end
+      include ::WarpEngine::Platform::RuntimeComponent::GeneratedAssociationMethods
+
+      module ::WarpEngine::Platform::RuntimeComponent::GeneratedRelationMethods
+      end
+
+      class ::WarpEngine::Platform::RuntimeComponent::ActiveRecord_Relation < ::ActiveRecord::Relation
+        include ::Enumerable[::WarpEngine::Platform::RuntimeComponent]
+        include ::WarpEngine::Platform::RuntimeComponent::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Platform::RuntimeComponent, ::Integer]
+      end
+
+      class ::WarpEngine::Platform::RuntimeComponent::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+        include ::Enumerable[::WarpEngine::Platform::RuntimeComponent]
+        include ::WarpEngine::Platform::RuntimeComponent::GeneratedRelationMethods
+        include ::ActiveRecord::Relation::Methods[::WarpEngine::Platform::RuntimeComponent, ::Integer]
+
+        def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Platform::RuntimeComponent
+                 | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+        def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Platform::RuntimeComponent
+                  | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+        def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::WarpEngine::Platform::RuntimeComponent
+                   | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+        def reload: () -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+
+        def replace: (::Array[::WarpEngine::Platform::RuntimeComponent]) -> void
+        def delete: (*::WarpEngine::Platform::RuntimeComponent | ::Integer) -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+        def destroy: (*::WarpEngine::Platform::RuntimeComponent | ::Integer) -> ::Array[::WarpEngine::Platform::RuntimeComponent]
+        def <<: (*::WarpEngine::Platform::RuntimeComponent | ::Array[::WarpEngine::Platform::RuntimeComponent]) -> self
+        def prepend: (*::WarpEngine::Platform::RuntimeComponent | ::Array[::WarpEngine::Platform::RuntimeComponent]) -> self
+      end
+    end
+  end
+end
+
+class ::WarpEngine::Platform < ::Object
+end
+class ::WarpEngine::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::WarpEngine::Platform::RuntimeVersion < ::WarpEngine::ApplicationRecord
+end
+module ::WarpEngine
+end

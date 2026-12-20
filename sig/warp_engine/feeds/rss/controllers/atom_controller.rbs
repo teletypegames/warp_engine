@@ -1,0 +1,37 @@
+module WarpEngine
+  module Feeds
+    class Rss
+      # The endpoints of the rss feed (WarpEngine::Feeds::Rss), under
+      # <tt>/api/feeds/KEY</tt>. The routes only match when +KEY+ names an
+      # rss feed that answers the request's host; its Rss::Builder answers
+      # with <tt>application/atom+xml</tt>, cacheable for five minutes.
+      class AtomController < ActionController::API
+        include VersionHeader
+
+        # <tt>GET /api/feeds/KEY/releases.atom</tt>: the newest releases;
+        # <tt>?channel=</tt> narrows to one channel.
+        def releases: () -> void
+
+        # <tt>GET /api/feeds/KEY/software.atom</tt>: the newest software.
+        def software: () -> void
+
+        # <tt>GET /api/feeds/KEY/software/NAME.atom</tt>: the releases of
+        # the software +NAME+; an empty feed when it has none that may go out.
+        def software_releases: () -> void
+
+        # <tt>GET /api/feeds/KEY/platform/PLATFORM.atom</tt>: the releases
+        # of the platform +PLATFORM+; an empty feed for a platform the feed
+        # does not carry.
+        def platform: () -> void
+
+        private
+
+        def builder: () -> Builder
+
+        def self_url: () -> String
+
+        def render_atom: (String body) -> void
+      end
+    end
+  end
+end

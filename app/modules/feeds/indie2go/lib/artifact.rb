@@ -72,18 +72,18 @@ module WarpEngine
         def write(target)
           return write_bundle(target) if bundle == "runtime_bundle"
 
-          source = html_source
+          source = html_source #: String
           File.directory?(source) ? zip_tree(target, source => "") : FileUtils.cp(source, target)
         end
 
         def write_bundle(target)
-          page = play_page
+          page = play_page #: Platform::PlayService::Page
           payload = page.payload.path.to_s
           runtime = Storage.local_adapter.absolute_path(page.runtime_version.path).to_s
-          Zip::File.open(target, create: true) do |zip|
+          Zip::File.open(target, create: true) do |zip| # steep:ignore ArgumentTypeMismatch
             add_tree(zip, runtime, "runtime/")
             zip.add("game/#{File.basename(payload)}", payload)
-            zip.get_output_stream("index.html") { |out| out.write(index_html(page, File.basename(payload))) }
+            zip.get_output_stream("index.html") { |out| out.write(index_html(page, File.basename(payload))) } # steep:ignore NoMethod
           end
         end
 
@@ -96,7 +96,7 @@ module WarpEngine
         end
 
         def zip_tree(target, trees)
-          Zip::File.open(target, create: true) { |zip| trees.each { |dir, prefix| add_tree(zip, dir, prefix) } }
+          Zip::File.open(target, create: true) { |zip| trees.each { |dir, prefix| add_tree(zip, dir, prefix) } } # steep:ignore ArgumentTypeMismatch
         end
 
         def add_tree(zip, dir, prefix)

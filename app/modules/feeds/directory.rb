@@ -101,7 +101,7 @@ module WarpEngine
 
       # Returns the name of the preview beside the directory file +file+: the file
       # name with the extension of the renderer (<tt>ARIADNE.PVW</tt>).
-      def preview_name_for(file) = "#{file.delete_suffix(extension)}#{preview_renderer::EXTENSION}"
+      def preview_name_for(file) = "#{file.delete_suffix(extension)}#{preview_renderer::EXTENSION}" # steep:ignore UnknownConstant
 
       # Returns the directory file name of +software+ (WarpEngine::Names.file_name
       # cut to #name_length with the #extension), or +nil+ when nothing of the
@@ -166,7 +166,7 @@ module WarpEngine
       # Returns the other directories of the same platform (a <tt>.D64</tt> directory
       # beside a <tt>.PRG</tt> one).
       def siblings
-        Feeds.all.select { |feed| feed.is_a?(Directory) && feed.platform == platform && feed.key != key }
+        Feeds.all.filter_map { |feed| feed if feed.is_a?(Directory) && feed.platform == platform && feed.key != key }
       end
 
       # Splits the +skipped+ of #plan (WarpEngine::Catalog::Selection::Skip list)
@@ -176,8 +176,9 @@ module WarpEngine
       def split_skipped(skipped)
         return [ skipped, [] ] if skipped.empty?
 
-        holders = siblings.each_with_object({}) do |sibling, held|
-          sibling.plan.first.each { |entry| held[entry.software.id] ||= sibling.key }
+        holders = {} #: Hash[Integer, String]
+        siblings.each do |sibling|
+          sibling.plan.first.each { |entry| holders[entry.software.id] ||= sibling.key }
         end
         elsewhere, left_out = skipped.partition { |skip| holders.key?(skip.software.id) }
         [ left_out, elsewhere.map { |skip| [ skip, holders[skip.software.id] ] } ]

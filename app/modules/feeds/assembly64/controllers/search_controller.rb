@@ -38,7 +38,7 @@ module WarpEngine
           render json: catalog.search(params[:query], start: params[:start], count: params[:count])
         rescue StandardError => e
           Rails.logger.error("[WarpEngine::Feeds::Assembly64] search: #{e.class}: #{e.message}")
-          render json: []
+          render json: [] # steep:ignore UnannotatedEmptyCollection
         end
 
         # <tt>GET /leet/search/screenshot/:id/:category</tt>: the default image
@@ -48,11 +48,13 @@ module WarpEngine
         # the title is not in the selection or has no image.
         def screenshot
           image = catalog.screenshot(params[:id])
-          if image&.dig(:path)
-            send_file image[:path], disposition: "attachment", type: "application/octet-stream",
-                                    filename: "screenshot#{File.extname(image[:path]).downcase}"
-          elsif image&.dig(:url).to_s.match?(%r{\Ahttps?://})
-            redirect_to image[:url], allow_other_host: true
+          path = image && image[:path]
+          url = image && image[:url]
+          if path
+            send_file path, disposition: "attachment", type: "application/octet-stream",
+                            filename: "screenshot#{File.extname(path).downcase}"
+          elsif url.to_s.match?(%r{\Ahttps?://})
+            redirect_to url.to_s, allow_other_host: true
           else
             head :not_found
           end
@@ -86,7 +88,7 @@ module WarpEngine
           location = WarpEngine::Catalog::DownloadService.new.locate(
             path: item.relative_path, ip: request.remote_ip, user_agent: request.user_agent,
             referer: request.referer, request: request,
-            client_id: request.headers["Client-Id"], feed: feed.key
+            client_id: request.headers["Client-Id"], feed: catalog.feed.key
           )
           if location.nil?
             head :not_found
@@ -102,10 +104,14 @@ module WarpEngine
         private
 
         def feed
-          @feed ||= Feeds.serving(Assembly64.type_name, request)
+          served = @feed || Feeds.serving(Assembly64.type_name, request) #: Assembly64?
+          @feed = served
         end
 
-        def catalog = @catalog ||= feed.catalog
+        def catalog
+          served = feed #: Assembly64
+          @catalog ||= served.catalog
+        end
 
         def set_cors_headers
           response.headers["Access-Control-Allow-Origin"] = "*"
@@ -114,8 +120,9 @@ module WarpEngine
         end
 
         def check_client
-          return head(:not_found) if feed.nil?
-          return if feed.client_allowed?(request.headers["Client-Id"])
+          served = feed
+          return head(:not_found) if served.nil?
+          return if served.client_allowed?(request.headers["Client-Id"])
 
           render json: { errorCode: 464, errorMessage: "Unknown client" }, status: :forbidden
         end

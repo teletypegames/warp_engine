@@ -1,8 +1,6 @@
 module WarpEngine
   module Feeds
     class ActivityPub
-      # steep:ignore:start
-
       # A fediverse reply to a post of a software, as the host's
       # Configuration#on_reply gets it: the +software+ (its name), the +title+
       # of the software, the +note_url+ of the post it answers, the reply's own
@@ -10,9 +8,9 @@ module WarpEngine
       # handle is unknown) and +author_url+, its +text+ (plain, at most
       # TEXT_LENGTH characters) and when it was +published_at+ (a Time, or
       # +nil+).
-      Reply = ::Data.define(:software, :title, :note_url, :url, :author, :author_url, :text, :published_at) do
+      class Reply < ::Data.define(:software, :title, :note_url, :url, :author, :author_url, :text, :published_at)
         # How long +text+ may be.
-        const_set(:TEXT_LENGTH, 2000)
+        TEXT_LENGTH = 2000
 
         # Returns the plain text of the HTML +html+ of a post: paragraphs and
         # line breaks kept as new lines, tags dropped, entities decoded, cut to
@@ -20,7 +18,7 @@ module WarpEngine
         def self.plain_text(html)
           text = html.to_s.gsub(%r{<br\s*/?>}i, "\n").gsub(%r{</p>\s*}i, "\n\n")
           text = Loofah.fragment(text).text(encode_special_chars: false)
-          text.gsub(/[ \t]+\n/, "\n").gsub(/\n{3,}/, "\n\n").strip.truncate(self::TEXT_LENGTH)
+          text.gsub(/[ \t]+\n/, "\n").gsub(/\n{3,}/, "\n\n").strip.truncate(TEXT_LENGTH)
         end
 
         # Returns the reply as a Hash with string keys, +published_at+ as an
@@ -30,10 +28,10 @@ module WarpEngine
         # Returns the Reply of the Hash +hash+ that #to_job made.
         def self.from_job(hash)
           values = hash.to_h.transform_keys(&:to_sym)
-          new(**values, published_at: values[:published_at].presence && Time.iso8601(values[:published_at]))
+          published = values[:published_at].presence
+          new(**values, published_at: published && Time.iso8601(published)) # steep:ignore UnresolvedOverloading
         end
       end
-      # steep:ignore:end
     end
   end
 end

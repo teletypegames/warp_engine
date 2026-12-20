@@ -102,7 +102,10 @@ module WarpEngine
           # +value+ with every hash key, at any depth, in lower camel case.
           def camelize(value)
             case value
-            when Hash  then value.to_h { |key, item| [ key.to_s.camelize(:lower), camelize(item) ] }
+            when Hash
+              value.to_h do |key, item|
+                [ key.to_s.camelize(:lower), camelize(item) ] #: [String, untyped]
+              end
             when Array then value.map { |item| camelize(item) }
             else value
             end

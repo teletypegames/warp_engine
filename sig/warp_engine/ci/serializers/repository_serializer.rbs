@@ -1,0 +1,9 @@
+module WarpEngine
+  module Ci
+    # CI API view of a WarpEngine::Ci::Repository: id, repository owner and name,
+    # platform, active flag, last run status and time, CI repository id and the
+    # linked software's name.
+    class RepositorySerializer < Blueprinter::Base
+    end
+  end
+end

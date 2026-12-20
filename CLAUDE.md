@@ -40,22 +40,26 @@ coverage. Every change keeps the engine fully documented:
 
     rdoc -C -x templates app lib     # must print 100.00% documented
 
-## Typed seams: RBS
+## Types: RBS and Steep
 
-Only the adapter contracts are typed (`sig/`, see *Typed adapter contracts* in
-the README): the interfaces a host implements, the base classes it subclasses
-and the value objects they pass. Do not type the rest of the engine.
+The whole engine is typed (`sig/`, see *Types (RBS)* in the README) and Steep checks it
+at the strict level; a method without a signature is an error.
 
-- A change to a seam method's parameters or return changes its signature in
-  `sig/` in the same commit; a new seam gets its interface there and its file
-  in the `Steepfile`.
-- `steep/stubs` stands in for Rails and the untyped engine; it is not shipped.
-- Where Steep cannot follow the code (`Struct.new`/`Data.define` blocks,
-  narrowing by `respond_to?`), a `# steep:ignore` directive, never a cast in
-  the code. Prefer code Steep can follow (`case` over a predicate helper).
-- Check before committing:
-
-    bundle exec rbs -I sig -I steep/stubs validate && bundle exec steep check
+- `sig/warp_engine/` mirrors `app/modules/` file by file (`lib/` mirrors into `sig/`);
+  a change to a method's parameters or return changes its signature in the same commit,
+  a new file gets its mirror file.
+- `sig/rbs_rails/` is generated: never edit it. After a migration run
+  `RAILS_ENV=test bundle exec rake types:models`. A model's own methods go in its mirror
+  file (`sig/warp_engine/<module>/models/<model>.rbs`).
+- `sig/` must resolve alone (it ships with the gem): no type that only `steep/stubs`
+  declares. `steep/stubs` is for libraries without collection signatures; not shipped.
+- Write code Steep can follow: `class X < Data.define(...)`, never `X = Data.define(...) do`
+  (Steep crashes or hangs on the block); `case`/`is_a?`/nil checks and locals to narrow;
+  a callable tested with `respond_to?(:call)`, never `is_a?(Proc)`; `#: Type`
+  annotations; a named `# steep:ignore <Diagnostic>` only for a Steep limit (ActiveAdmin
+  `controller do` methods, `index_by(&:x)`).
+- Check before committing: `bundle exec rake types` (it also fails when Steep crashes on a
+  file, which Steep itself reports as clean).
 
 ## Modules and layers
 

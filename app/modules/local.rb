@@ -50,7 +50,7 @@ module WarpEngine
       case configured
       when :docker, "docker" then docker(config.socket)
       when :null, "null", nil then Runtime::Null.new
-      else configured
+      else configured #: _Runtime
       end
     end
 
@@ -74,10 +74,10 @@ module WarpEngine
 
     # Returns the CI adapter of the ready +ci+ provider built on +base+ (the
     # configured adapter), or +nil+.
-    def ci_adapter(base) = ready(:ci)&.adapter(base)
+    def ci_adapter(base) = ready(:ci)&.adapter(base) #: (Object & Ci::_Adapter)?
 
     # Returns the SCM adapter of the ready +scm+ provider, or +nil+.
-    def scm_adapter = ready(:scm)&.adapter
+    def scm_adapter = ready(:scm)&.adapter #: (Object & Ci::Scm::_Adapter)?
   end
 end
 

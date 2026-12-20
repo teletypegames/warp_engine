@@ -1,0 +1,88 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      module Transports
+        # The +rsync+ transport: a file mirror over SSH. A package lands in
+        # <tt><path>/<name>/<version>/</tt> on the other host, its files under the
+        # names the CI uploaded them with, the metadata as
+        # <tt><name>-<version>.metadata.json</tt> — the release layout of the
+        # engine (WarpEngine::Catalog::ReleaseLayout), without a catalog on the other side
+        # (+publishes?+ is +false+).
+        #
+        # It runs the +rsync+ and +ssh+ programs of the host, which must be
+        # installed. The private key (the peer's secret) and the host key live in
+        # a temporary folder only while a command runs. Without a +host_key+ the
+        # first connection takes the host's key (<tt>StrictHostKeyChecking
+        # accept-new</tt>) for that command only; with one, only that key is
+        # trusted.
+        class Rsync < Transport
+          # rsync exit statuses that mean the other side was not reached, so
+          # the push is tried again: socket and protocol errors (10, 12), the
+          # timeouts (30, 35) and an SSH failure (255).
+          UNREACHABLE: Array[Integer]
+
+          # rsync exit statuses of a listing whose folder does not exist (yet):
+          # partial transfer (23) and vanished source files (24).
+          MISSING: Array[Integer]
+
+          # Returns <tt>"rsync"</tt>.
+          def self.key: () -> String
+
+          # Returns +true+: the images are mirrored too.
+          def self.images?: () -> bool
+
+          # Returns the human name.
+          def self.label: () -> String
+
+          # Returns the options: +host+, +user+, +path+ (the base folder there),
+          # +port+, +host_key+ (a known_hosts line, optional) and the +ssh_key+
+          # (secret, a private key).
+          def self.options: () -> Array[Transport::Option]
+
+          # Returns the error messages of +peer+: Transport.errors_for, and a
+          # port that is no number.
+          def self.errors_for: (Peer peer) -> Array[String]
+
+          # Lists the base folder. Returns a Transport::CheckResult: +ok+ when
+          # the listing worked, the rsync exit status and its message otherwise.
+          def check: () -> Transport::CheckResult
+
+          # Lists <tt><path>/<name>/<version>/</tt> and returns the kinds of
+          # +package+ whose files are there, an empty Array when the folder is
+          # missing, or +nil+ when the listing fails otherwise.
+          def existing: (Package package) -> Array[String]?
+
+          # Copies the files of +package+ into a staging folder as
+          # <tt><name>/<version>/<file></tt> and sends that tree under the base
+          # folder (the folders are created, files there are replaced, others
+          # are left alone). Yields the step <tt>upload:<name>/<version></tt>.
+          # Returns a Transport::Delivery: +succeeded+, or +failed+ with rsync's
+          # message (also when rsync is not installed). Raises
+          # Transport::Unreachable when the host is not reached.
+          def deliver: (Package package) ?{ (String step) -> void } -> Transport::Delivery
+
+          # Mirrors the gallery of the software +name+ into
+          # <tt><path>/<name>/images/</tt>: each of +images+ as
+          # WarpEngine::Feeds::Sync::ImageFile#mirror_name, and <tt>images.json</tt>
+          # with the manifest; files no longer in the gallery are deleted there.
+          # Returns a Transport::Delivery like #deliver. Raises Transport::Unreachable.
+          def deliver_images: (String name, Array[ImageFile] images) ?{ (String step) -> void } -> Transport::Delivery
+
+          private
+
+          def target: () -> String
+
+          def remote: () -> String
+
+          def timeout: () -> Integer
+
+          def place: (String source, String destination) -> void
+
+          def rsync: (Array[String] arguments) -> [Integer, String, String]
+
+          def ssh_command: (String dir) -> String
+        end
+      end
+    end
+  end
+end

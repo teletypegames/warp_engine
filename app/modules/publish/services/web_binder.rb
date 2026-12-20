@@ -18,10 +18,10 @@ module WarpEngine
       # from the metadata's +web+ section (+web+, a Hash or +nil+) and saves
       # it. Returns the WarpEngine::Platform::RuntimeVersion bound, or +nil+.
       def bind(release, web)
-        web = web.is_a?(Hash) ? web.deep_stringify_keys : {}
+        web = web.is_a?(Hash) ? web.deep_stringify_keys : {} #: Hash[String, untyped]
         binding = choose(web)
         version = binding && available_version(binding)
-        release.update!(runtime_version: version, web_binding: version && binding.key,
+        release.update!(runtime_version: version, web_binding: version && binding&.key,
                         web_options: web.slice("enabled", "params", "start").presence)
         version
       end
@@ -52,9 +52,10 @@ module WarpEngine
       private
 
       def choose(web)
-        return nil if @platform.nil? || web["enabled"] == false
+        platform = @platform
+        return nil if platform.nil? || web["enabled"] == false
 
-        @platform.web_binding(web["runtime"])
+        platform.web_binding(web["runtime"])
       end
     end
   end

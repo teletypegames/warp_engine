@@ -1,0 +1,103 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Reads and writes the sync log (WarpEngine::Feeds::Sync::Event): writes a line
+      # while the events are on (WarpEngine::Feeds::Sync::Configuration#events?), finds
+      # the newest line of a software and prunes the old ones.
+      #
+      #   EventRepository.log(direction: "inbound", status: "skipped", sync_peer: peer)
+      #   EventRepository.log_release(release, direction: "outbound", status: "queued", sync_peer: peer)
+      class EventRepository < ApplicationRepository
+        # Returns WarpEngine::Feeds::Sync::Event.
+        def self.model: () -> singleton(Event)
+
+        # The relation of WarpEngine::Feeds::Sync::Event the repository reads from and writes through.
+        def scope: () -> Event::ActiveRecord_Relation
+
+        def initialize: (?Event::ActiveRecord_Relation? scope) -> void
+
+        # See WarpEngine::ApplicationRepository#find.
+        def find: (Integer | String id) -> Event
+
+        # Calls #find on a repository over the whole table.
+        def self.find: (Integer | String id) -> Event
+
+        # See WarpEngine::ApplicationRepository#find_by.
+        def find_by: (**untyped attributes) -> Event?
+
+        # Calls #find_by on a repository over the whole table.
+        def self.find_by: (**untyped attributes) -> Event?
+
+        # See WarpEngine::ApplicationRepository#find_by!.
+        def find_by!: (**untyped attributes) -> Event
+
+        # Calls #find_by! on a repository over the whole table.
+        def self.find_by!: (**untyped attributes) -> Event
+
+        # See WarpEngine::ApplicationRepository#exists?.
+        def exists?: (**untyped attributes) -> bool
+
+        # Calls #exists? on a repository over the whole table.
+        def self.exists?: (**untyped attributes) -> bool
+
+        # See WarpEngine::ApplicationRepository#create!.
+        def create!: (**untyped attributes) ?{ (Event) -> void } -> Event
+
+        # Calls #create! on a repository over the whole table.
+        def self.create!: (**untyped attributes) ?{ (Event) -> void } -> Event
+
+        # See WarpEngine::ApplicationRepository#transaction.
+        def transaction: [T] () { () -> T } -> T
+
+        # Calls #transaction on a repository over the whole table.
+        def self.transaction: [T] () { () -> T } -> T
+
+        # Returns the relation of every line.
+        def all: () -> Event::ActiveRecord_Relation
+
+        # Calls #all on a repository over the whole table.
+        def self.all: () -> Event::ActiveRecord_Relation
+
+        # Creates a line from +attributes+ when the events are on. Returns it,
+        # or +nil+ when they are off. Raises ActiveRecord::RecordInvalid.
+        def log: (**untyped attributes) -> Event?
+
+        # Calls #log on a repository over the whole table.
+        def self.log: (**untyped attributes) -> Event?
+
+        # Creates a line about the WarpEngine::Catalog::Release +release+ (its
+        # id, software id and name, platform and version filled in) from
+        # +attributes+, like #log. Returns it, or +nil+ when the events are off.
+        def log_release: (Catalog::Release release, **untyped attributes) -> Event?
+
+        # Calls #log_release on a repository over the whole table.
+        def self.log_release: (Catalog::Release release, **untyped attributes) -> Event?
+
+        # Returns the relation of the +failed+ lines written since +time+.
+        def failed_since: (Time | ActiveSupport::TimeWithZone time) -> Event::ActiveRecord_Relation
+
+        # Calls #failed_since on a repository over the whole table.
+        def self.failed_since: (Time | ActiveSupport::TimeWithZone time) -> Event::ActiveRecord_Relation
+
+        # Returns +true+ while an images push of +software+ to +peer+ is queued.
+        def images_queued?: (Catalog::Software software, Peer peer) -> bool
+
+        # Calls #images_queued? on a repository over the whole table.
+        def self.images_queued?: (Catalog::Software software, Peer peer) -> bool
+
+        # Returns the newest line of +software+ with +peer+ in +direction+
+        # (+outbound+ or +inbound+), or +nil+.
+        def newest: (Catalog::Software software, Peer peer, String direction) -> Event?
+
+        # Calls #newest on a repository over the whole table.
+        def self.newest: (Catalog::Software software, Peer peer, String direction) -> Event?
+
+        # Deletes the lines written before +time+. Returns how many.
+        def prune_older_than: (Time | ActiveSupport::TimeWithZone time) -> Integer
+
+        # Calls #prune_older_than on a repository over the whole table.
+        def self.prune_older_than: (Time | ActiveSupport::TimeWithZone time) -> Integer
+      end
+    end
+  end
+end

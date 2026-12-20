@@ -31,7 +31,8 @@ module WarpEngine
       # Returns the result Hash. Raises WarpEngine::Local::Error or
       # WarpEngine::Ci::Scm::Error when a step fails.
       def setup(task)
-        software = Catalog::SoftwareRepository.find_kept(task.target)
+        target = task.target #: untyped
+        software = Catalog::SoftwareRepository.find_kept(target)
         owner = owner_of(task)
         scm = @providers.ensure_role(:scm, task)
         ci = @providers.ensure_role(:ci, task)

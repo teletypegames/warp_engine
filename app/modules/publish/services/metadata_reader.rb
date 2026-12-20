@@ -39,7 +39,9 @@ module WarpEngine
         raw = case reader
         when :json, "json" then json(upload.path("#{upload.versioned}.metadata.json"))
         when :lua, "lua" then lua_with_json(upload)
-        else reader.call(upload)
+        else
+          callable = reader #: Platform::Definition::_MetadataReader
+          callable.call(upload)
         end
         canonical(flatten_fork_of(raw.to_h.symbolize_keys)).slice(*KEYS)
       end
@@ -49,8 +51,9 @@ module WarpEngine
       # wins when both are set; the old key is removed.
       def canonical(metadata)
         strings = metadata.keys.first.is_a?(String)
-        ALIASES.reduce(metadata) do |result, pair|
-          old_key, new_key = strings ? pair.map(&:to_s) : pair
+        start = metadata #: Hash[untyped, untyped]
+        ALIASES.reduce(start) do |result, pair|
+          old_key, new_key = pair.map { |key| strings ? key.to_s : key }
           next result unless result.key?(old_key)
 
           value = result[old_key]
@@ -65,7 +68,9 @@ module WarpEngine
         nested = metadata[:fork_of]
         return metadata unless nested.is_a?(Hash)
 
-        spread = FORK_OF_KEYS.to_h { |key| [ :"fork_of_#{key}", nested[key] || nested[key.to_s] ] }.compact
+        spread = FORK_OF_KEYS.to_h do |key|
+          [ :"fork_of_#{key}", nested[key] || nested[key.to_s] ] #: [Symbol, untyped]
+        end.compact
         spread.merge(metadata.compact)
       end
 
@@ -84,9 +89,10 @@ module WarpEngine
       # +path+, up to the first line that is not a comment, with downcased
       # symbol keys and string values.
       def lua(path)
-        File.foreach(path).take_while { |line| line.start_with?("--") }.each_with_object({}) do |line, metadata|
-          key, value = line[2..].split(":", 2)
-          metadata[key.strip.downcase.to_sym] = value.strip if value
+        header = {} #: Hash[Symbol, String]
+        File.foreach(path).take_while { |line| line.start_with?("--") }.each_with_object(header) do |line, metadata|
+          key, value = line[2..].to_s.split(":", 2)
+          metadata[key.to_s.strip.downcase.to_sym] = value.strip if value
         end
       end
     end

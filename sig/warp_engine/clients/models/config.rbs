@@ -1,0 +1,38 @@
+module WarpEngine
+  module Clients
+    # What a host sets for one of the store engines it serves (table
+    # +client_configs+; WarpEngine::Clients): every field is optional, a
+    # blank one takes the default WarpEngine::Clients::ConfigService works out.
+    #
+    # [client]         the store engine, a WarpEngine::Clients key; unique
+    # [software_name]  the catalog software the engine is released as
+    # [name]           the store's name on the machine
+    # [store_key]      the store id: the folder and file names on the machine
+    # [subfolder]      the folder the games go into
+    # [logo_urls]      the store's logo: image URLs ending in .png or .svg
+    # [pinned_version] the engine release every machine runs, instead of the
+    #                  newest stable one: a rollback for all of them at once
+    #
+    # What the engine lists is the initializer's (WarpEngine::Configuration#client_rule).
+    #
+    # The +logo_urls+ column is JSON, typed untyped by rbs_rails: an Array of
+    # URL Strings or +nil+.
+    class Config < ApplicationRecord
+      # The form a store id takes: lowercase letters, digits and dashes.
+      STORE_KEY: Regexp
+
+      # The extensions a store logo may have.
+      LOGO: Regexp
+
+      # The logo URLs (the JSON +logo_urls+ column), or +nil+.
+      def logo_urls: () -> Array[String]?
+
+      # Sets the logo URLs from a list, or from a String with one URL per line.
+      def logo_urls=: (String | Array[_ToS?] | nil value) -> Array[String]?
+
+      private
+
+      def logos_are_images: () -> void
+    end
+  end
+end

@@ -1,0 +1,13 @@
+module WarpEngine
+  module Feeds
+    # Model concern that tells the rest of the engine when a release or a
+    # software is soft-deleted: after WarpEngine::SoftDeletable#soft_delete! it
+    # instruments <tt>warp_engine.remove</tt> with the +record+, which sync
+    # (WarpEngine::Feeds::Sync::SyncService#dispatch_removal) passes on to the peers.
+    module RemovalNotifying : ActiveRecord::Base, SoftDeletable
+      # Soft-deletes the record, then instruments <tt>warp_engine.remove</tt>.
+      # Returns what the soft delete returned.
+      def soft_delete!: () -> bool
+    end
+  end
+end

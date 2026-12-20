@@ -1,0 +1,10 @@
+module WarpEngine
+  module Catalog
+    # Admin API view of a WarpEngine::Catalog::Download: id, file path, release and
+    # software ids, IP address, user agent, referer, feed key, Client-Id and
+    # timestamps.
+    class DownloadAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

@@ -14,7 +14,7 @@ module WarpEngine
     #   rule = TagRule.build(allow: %w[status:released status:archived], deny: %w[content:ai_generated])
     #   rule.admits?(software)       # => true or false
     #   rule.apply(SoftwareRepository.kept) # the relation of the softwares it lets through
-    TagRule = ::Data.define(:allow, :deny) do
+    class TagRule < ::Data.define(:allow, :deny)
       # Returns a rule from +allow+ and +deny+, each a list of
       # <tt>tag:value</tt> Strings (or Symbols), or one String of them
       # separated by commas or white space. Entries are stripped,
@@ -36,10 +36,12 @@ module WarpEngine
       # Returns +list+ (<tt>tag:value</tt> Strings) grouped by tag: a Hash of
       # tag key to the list of its value keys.
       def self.grouped(list)
-        list.each_with_object({}) do |entry, groups|
-          tag, value = entry.split(":", 2)
+        groups = {} #: Hash[String, Array[String]]
+        list.each do |entry|
+          tag, value = entry.split(":", 2) #: [String, String]
           (groups[tag] ||= []) << value
         end
+        groups
       end
 
       # Whether both lists are empty (the rule lets everything through).
@@ -101,7 +103,8 @@ module WarpEngine
       private
 
       def tags_of(software)
-        software.respond_to?(:taggings) ? software.tags(builtin: true) : software.tags.to_h.transform_keys(&:to_s)
+        record = software #: Software
+        software.respond_to?(:taggings) ? record.tags(builtin: true) : software.tags.to_h.transform_keys(&:to_s)
       end
     end
   end

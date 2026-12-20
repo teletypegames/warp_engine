@@ -1,0 +1,64 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The post of a release by its software's actor, kept by
+      # HailingFrequencies (table +hf_items+), one per actor and release: its
+      # +key+ names the release (<tt>warp_engine:release:ID</tt>), its address is
+      # its own (<tt>BASE/ap/notes/N</tt>), it carries when it was
+      # +published_at+, whether it was +delivered+ to the followers (a
+      # backfilled post never is), and how many liked and boosted it
+      # (+likes_count+, +announces_count+, kept from its reactions). The engine
+      # writes its document from the release (Documents.note). Soft-deletable.
+      class Note < HailingFrequencies::Item
+        @release: Catalog::Release?
+
+        include SoftDeletable
+
+        include OwnAddress
+
+        extend OwnAddress::ClassMethods
+
+        # The prefix of the +key+ of a release's post.
+        KEY: String
+
+        # Returns the relation of the kept posts (WarpEngine::SoftDeletable).
+        def self.kept: () -> ActiveRecord_Relation
+
+        # Returns the relation of the soft-deleted posts (WarpEngine::SoftDeletable).
+        def self.discarded: () -> ActiveRecord_Relation
+
+        # Returns the soft-deleted record matching +keys+ restored in memory,
+        # or a new one (WarpEngine::SoftDeletable).
+        def self.revive: (Hash[Symbol | String, untyped] keys) -> Note
+
+        module GeneratedRelationMethods
+          # Narrows the relation to the kept posts.
+          def kept: () -> ActiveRecord_Relation
+
+          # Narrows the relation to the soft-deleted posts.
+          def discarded: () -> ActiveRecord_Relation
+        end
+
+        # Returns the post's address: the stored one, else the one
+        # HailingFrequencies::Item#uri makes; never +nil+.
+        def uri: () -> String
+
+        # Returns the +key+ of the post of the release +release_id+.
+        def self.key_of: (_ToS? release_id) -> String
+
+        # Gives each of +notes+ its release (with the software and its images)
+        # in one query. Returns +notes+.
+        def self.preload_releases: (Array[Note] notes) -> Array[Note]
+
+        # Returns the id of its WarpEngine::Catalog::Release.
+        def release_id: () -> Integer?
+
+        # Returns its WarpEngine::Catalog::Release (deleted ones too), or +nil+.
+        def release: () -> Catalog::Release?
+
+        # Sets its WarpEngine::Catalog::Release (a preloaded one).
+        attr_writer release: Catalog::Release?
+      end
+    end
+  end
+end

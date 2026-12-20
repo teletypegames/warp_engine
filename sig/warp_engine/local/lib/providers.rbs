@@ -1,0 +1,28 @@
+module WarpEngine
+  module Local
+    # The registry of the local provider classes
+    # (WarpEngine::Local::Provider subclasses). The engine registers
+    # WarpEngine::Local::Providers::Gitea and
+    # WarpEngine::Local::Providers::Woodpecker; a host may add its own.
+    module Providers
+      self.@registry: Hash[String, singleton(Provider)]?
+
+      @registry: Hash[String, singleton(Provider)]?
+
+      # Registers +klass+ under its key; a later class with the same key replaces it.
+      def self?.register: (singleton(Provider) klass) -> singleton(Provider)
+
+      # Returns the provider classes, in registration order.
+      def self?.classes: () -> Array[singleton(Provider)]
+
+      # Returns the class with +key+, or +nil+.
+      def self?.find: (String | Symbol key) -> singleton(Provider)?
+
+      # Returns the classes with +role+.
+      def self?.for_role: (String | Symbol role) -> Array[singleton(Provider)]
+
+      # Returns the registry Hash.
+      def self?.registry: () -> Hash[String, singleton(Provider)]
+    end
+  end
+end

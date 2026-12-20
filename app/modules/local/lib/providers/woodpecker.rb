@@ -62,14 +62,16 @@ module WarpEngine
 
         # Fetches the SCM's and its own public addresses from the internal ones.
         def rewrites
-          own = public_url ? { "#{public_url}/" => "#{internal_url}/", public_url => internal_url } : {}
-          (scm&.rewrites || {}).merge(own)
+          url = public_url
+          own = url ? { "#{url}/" => "#{internal_url}/", url => internal_url } : {} #: Hash[String, String]
+          shared = scm&.rewrites || {} #: Hash[String, String]
+          shared.merge(own)
         end
 
         # Returns the SCM provider (WarpEngine::Local::Providers::Gitea), or +nil+.
         def scm
           record = ProviderStateRepository.find_by(role: "scm")
-          record&.provider
+          record&.provider #: Gitea?
         end
 
         # Makes the OAuth app on the SCM and the agent secret, unless there.
@@ -81,7 +83,8 @@ module WarpEngine
 
           task.step!("register the CI on the git server")
           _, apps = git.api(:get, "/user/applications/oauth2")
-          Array(apps).select { |app| app["name"] == OAUTH_APP }.each { |app| git.api(:delete, "/user/applications/oauth2/#{app['id']}") }
+          listed = Array(apps) #: Array[Hash[String, untyped]]
+          listed.select { |app| app["name"] == OAUTH_APP }.each { |app| git.api(:delete, "/user/applications/oauth2/#{app['id']}") }
           status, body = git.api(:post, "/user/applications/oauth2", { name: OAUTH_APP, redirect_uris: [ redirect ],
                                                                          confidential_client: true, skip_secondary_authorization: true })
           raise Error, "gitea did not make the OAuth app: #{body['message'] || status}" unless status == 201
@@ -139,7 +142,10 @@ module WarpEngine
 
         private
 
-        def published = config.ci_port ? { config.ci_port => PORT } : {}
+        def published
+          port = config.ci_port
+          port ? { port => PORT } : {}
+        end
 
         def oauth_hosts(git)
           return {} unless public_url && git
@@ -149,11 +155,12 @@ module WarpEngine
 
         def oauth_app?(git)
           _, apps = git.api(:get, "/user/applications/oauth2")
-          Array(apps).any? { |app| app["client_id"] == secret("client_id") }
+          listed = Array(apps) #: Array[Hash[String, untyped]]
+          listed.any? { |app| app["client_id"] == secret("client_id") }
         end
 
         def sign_in
-          git = scm
+          git = scm #: Gitea
           login(git)
           url = "#{internal_url}/authorize"
           response = http.get(url)
@@ -161,7 +168,8 @@ module WarpEngine
             response = grant(git, url, response) if response.is_a?(Net::HTTPOK) && http.rewrite(url).start_with?(git.internal_url)
             break unless response.is_a?(Net::HTTPRedirection)
 
-            url = URI.join(http.rewrite(url), response["location"]).to_s
+            location = response["location"] #: String
+            url = URI.join(http.rewrite(url), location).to_s
             response = http.get(url)
           end
           raise Error, "the CI sign-in did not finish (#{response.code})" if http.cookie(internal_url, "user_sess").blank?

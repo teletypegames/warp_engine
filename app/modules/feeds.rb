@@ -113,13 +113,16 @@ module WarpEngine
       # log of every pushing feed (Pushing#delivery_log, DeliveryLog#prune).
       # Returns a Hash of feed key to how many lines it removed.
       def prune_deliveries
-        all.select { |feed| feed.class.pushing? }.to_h { |feed| [ feed.key, feed.delivery_log.prune ] }
+        feeds = all.select { |feed| feed.class.pushing? } #: Array[pushing_feed]
+        feeds.to_h do |feed|
+          [ feed.key, feed.delivery_log.prune ] #: [String, Integer]
+        end
       end
 
       # Returns the feeds that put titles up at a partner store (Publishing),
       # enabled or not; empty when the configuration is invalid.
       def publishing
-        all.select { |feed| feed.class.publishing? }
+        all.select { |feed| feed.class.publishing? } #: Array[publishing_feed]
       rescue ConfigurationError
         []
       end
@@ -140,7 +143,7 @@ module WarpEngine
       def metadata_feed(key) = with_metadata.find { |feed| feed.key == key.to_s }
 
       # Returns the enabled feeds that deliver catalog events (Pushing).
-      def pushing = all.select { |feed| feed.class.pushing? && feed.enabled? }
+      def pushing = all.select { |feed| feed.class.pushing? && feed.enabled? } #: Array[pushing_feed]
 
       # Hands +event+ (a WarpEngine::Catalog::Event) to the feeds: after a
       # publish the static feeds of the platform are refreshed
@@ -174,13 +177,18 @@ module WarpEngine
 
       # Returns +true+ when +event+ waits for the admin on +feed+: a manual
       # publishing feed (Publishing#manual?) holds everything but an image change.
-      def held?(feed, event) = feed.class.publishing? && event.kind != :images && feed.manual?
+      def held?(feed, event)
+        return false unless feed.class.publishing? && event.kind != :images
+
+        publishing = feed #: publishing_feed
+        publishing.manual?
+      end
 
       # Returns the feed configured under +key+, or +nil+.
       def [](key) = all.find { |feed| feed.key == key.to_s }
 
       # Returns the feeds of the static types (they write files).
-      def static = all.select { |feed| feed.class.static? }
+      def static = all.select { |feed| feed.class.static? } #: Array[Base & Static]
 
       # Returns +true+ when any feed but the catalog API is configured.
       def any? = Array(WarpEngine.config.feeds).any?
@@ -233,7 +241,8 @@ module WarpEngine
       # Returns the first configured feed of the type +type_name+ that
       # answers +request+ (WarpEngine::Feeds::Dynamic#serves?), or +nil+.
       def serving(type_name, request)
-        all.find { |feed| feed.type == type_name.to_s && feed.class.dynamic? && feed.serves?(request) }
+        dynamic = all.select { |feed| feed.type == type_name.to_s && feed.class.dynamic? } #: Array[Base & Dynamic]
+        dynamic.find { |feed| feed.serves?(request) }
       rescue ConfigurationError
         nil
       end

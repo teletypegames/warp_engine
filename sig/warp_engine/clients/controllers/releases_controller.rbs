@@ -1,0 +1,17 @@
+module WarpEngine
+  module Clients
+    # The engine release the machines of a store engine
+    # (WarpEngine::Clients) run, which an installed engine checks to
+    # update itself.
+    class ReleasesController < ApiController
+      include ConfigUrls
+
+      # <tt>GET /api/stores/:client/release</tt>.
+      #
+      # Renders WarpEngine::Clients::ConfigService#release as
+      # <tt>{ software, version, url, size }</tt>; 404 when +client+ is not
+      # a store engine or its software has no release to run.
+      def show: () -> void
+    end
+  end
+end

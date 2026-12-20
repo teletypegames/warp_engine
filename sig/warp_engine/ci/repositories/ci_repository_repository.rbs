@@ -1,0 +1,105 @@
+module WarpEngine
+  module Ci
+    # Reads and writes the WarpEngine::Ci::Repository records, the CI
+    # repositories the engine mirrors from the CI server. Named after the
+    # +ci_repositories+ table so that it does not read as
+    # "RepositoryRepository".
+    #
+    #   CiRepositoryRepository.active_with_software
+    #   CiRepositoryRepository.find_or_initialize_by_remote_repo_id(42)
+    class CiRepositoryRepository < ApplicationRepository
+      # Returns WarpEngine::Ci::Repository.
+      def self.model: () -> singleton(Repository)
+
+      # The relation of the CI repositories the repository reads from.
+      def scope: () -> Repository::ActiveRecord_Relation
+
+      # Creates a repository over +scope+, every CI repository by default.
+      def initialize: (?Repository::ActiveRecord_Relation? scope) -> void
+
+      # Returns the record with +id+. Raises ActiveRecord::RecordNotFound.
+      def find: (Integer | String id) -> Repository
+
+      # Returns the first record matching +attributes+, or +nil+.
+      def find_by: (**untyped attributes) -> Repository?
+
+      # Returns the first record matching +attributes+. Raises ActiveRecord::RecordNotFound.
+      def find_by!: (**untyped attributes) -> Repository
+
+      # Returns the kept repository +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> Repository
+
+      # Returns the active (kept and active) repositories as a relation.
+      def active: () -> Repository::ActiveRecord_Relation
+
+      # Returns the active repositories with their softwares preloaded, as a
+      # relation.
+      def active_with_software: () -> Repository::ActiveRecord_Relation
+
+      # Returns the active repositories building one of the softwares
+      # +software_ids+, as an Array.
+      def active_for_softwares: (Array[Integer] software_ids) -> Array[Repository]
+
+      # Returns the active repository building the WarpEngine::Catalog::Software
+      # +software+, or +nil+.
+      def find_active_for: (Catalog::Software software) -> Repository?
+
+      # Returns the active repository +owner+/+name+ building the
+      # WarpEngine::Catalog::Software +software+, or +nil+.
+      def find_active_by_full_name: (software: Catalog::Software, owner: String, name: String) -> Repository?
+
+      # Returns the record of the CI repository +id+ (the CI's repository id),
+      # or a new unsaved one.
+      def find_or_initialize_by_remote_repo_id: (repo_id id) -> Repository
+
+      # Returns the kept repository of the CI repository +id+. Raises
+      # ActiveRecord::RecordNotFound.
+      def find_kept_by_remote_repo_id!: (repo_id id) -> Repository
+
+      # Returns the kept repositories whose CI repository id is not among
+      # +remote_ids+ (gone from the CI server), as a relation.
+      def orphans: (Array[repo_id] remote_ids) -> Repository::ActiveRecord_Relation
+
+      # Returns the kept repositories as a relation, narrowed to the +platform+
+      # (when present) and to the +active+ flag (unless +nil+).
+      def listing: (?platform: String?, ?active: bool?) -> Repository::ActiveRecord_Relation
+
+      # The class answers for a repository over the whole table
+      # (WarpEngine::ApplicationRepository.method_missing): the methods
+      # above, and the inherited finders, called on the class.
+
+      # Returns the record with +id+. Raises ActiveRecord::RecordNotFound.
+      def self.find: (Integer | String id) -> Repository
+
+      # Returns the kept repository +id+. Raises ActiveRecord::RecordNotFound.
+      def self.find_kept: (Integer id) -> Repository
+
+      # Returns the active (kept and active) repositories as a relation.
+      def self.active: () -> Repository::ActiveRecord_Relation
+
+      # Returns the active repositories with their softwares preloaded.
+      def self.active_with_software: () -> Repository::ActiveRecord_Relation
+
+      # Returns the active repositories building one of the softwares +software_ids+.
+      def self.active_for_softwares: (Array[Integer] software_ids) -> Array[Repository]
+
+      # Returns the active repository building +software+, or +nil+.
+      def self.find_active_for: (Catalog::Software software) -> Repository?
+
+      # Returns the active repository +owner+/+name+ building +software+, or +nil+.
+      def self.find_active_by_full_name: (software: Catalog::Software, owner: String, name: String) -> Repository?
+
+      # Returns the record of the CI repository +id+, or a new unsaved one.
+      def self.find_or_initialize_by_remote_repo_id: (repo_id id) -> Repository
+
+      # Returns the kept repository of the CI repository +id+. Raises ActiveRecord::RecordNotFound.
+      def self.find_kept_by_remote_repo_id!: (repo_id id) -> Repository
+
+      # Returns the kept repositories whose CI repository id is not among +remote_ids+.
+      def self.orphans: (Array[repo_id] remote_ids) -> Repository::ActiveRecord_Relation
+
+      # Returns the kept repositories, narrowed to +platform+ and +active+.
+      def self.listing: (?platform: String?, ?active: bool?) -> Repository::ActiveRecord_Relation
+    end
+  end
+end

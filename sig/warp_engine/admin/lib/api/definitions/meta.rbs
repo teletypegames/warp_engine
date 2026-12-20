@@ -1,0 +1,20 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +meta+ resource: <tt>GET /me</tt> (MCP tool +admin_whoami+), open to any admin caller.
+        module Meta
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # Declares the +meta+ resource on the Registry::Builder +api+.
+          def self?.define: (Registry::Builder api) -> void
+
+          # The <tt>GET /me</tt> answer for +principal+: Principal#as_json plus the
+          # resources it may use, whether the Admin API is read-only and whether MCP is on.
+          def self?.principal_payload: (Principal principal) -> Hash[Symbol, untyped]
+        end
+      end
+    end
+  end
+end

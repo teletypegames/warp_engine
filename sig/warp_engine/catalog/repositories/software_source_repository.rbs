@@ -1,0 +1,86 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the software sources (WarpEngine::Catalog::SoftwareSource):
+    # the source of a software and the ones due for a verification.
+    #
+    #   SoftwareSourceRepository.for_software(software)
+    #   SoftwareSourceRepository.due_for_verification(30.days)
+    class SoftwareSourceRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::SoftwareSource.
+      def self.model: () -> singleton(SoftwareSource)
+
+      # The relation of WarpEngine::Catalog::SoftwareSource the repository reads from and writes through.
+      def scope: () -> SoftwareSource::ActiveRecord_Relation
+
+      def initialize: (?SoftwareSource::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> SoftwareSource
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> SoftwareSource
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> SoftwareSource?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> SoftwareSource?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> SoftwareSource
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> SoftwareSource
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (SoftwareSource) -> void } -> SoftwareSource
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (SoftwareSource) -> void } -> SoftwareSource
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the kept sources.
+      def kept: () -> SoftwareSource::ActiveRecord_Relation
+
+      # Calls #kept on a repository over the whole table.
+      def self.kept: () -> SoftwareSource::ActiveRecord_Relation
+
+      # Returns the kept source +id+, or +nil+.
+      def find_kept_by_id: (untyped id) -> SoftwareSource?
+
+      # Calls #find_kept_by_id on a repository over the whole table.
+      def self.find_kept_by_id: (untyped id) -> SoftwareSource?
+
+      # Returns +true+ when +software+ has a kept source.
+      def kept_for?: (Software software) -> bool
+
+      # Calls #kept_for? on a repository over the whole table.
+      def self.kept_for?: (Software software) -> bool
+
+      # Returns the source of +software+: the kept one, else the latest
+      # soft-deleted one brought back in memory (not saved), else a new one.
+      def for_software: (Software software) -> SoftwareSource
+
+      # Calls #for_software on a repository over the whole table.
+      def self.for_software: (Software software) -> SoftwareSource
+
+      # Returns the relation of the kept sources never verified or verified
+      # longer than +older_than+ (a duration) ago.
+      def due_for_verification: (ActiveSupport::Duration older_than) -> SoftwareSource::ActiveRecord_Relation
+
+      # Calls #due_for_verification on a repository over the whole table.
+      def self.due_for_verification: (ActiveSupport::Duration older_than) -> SoftwareSource::ActiveRecord_Relation
+    end
+  end
+end

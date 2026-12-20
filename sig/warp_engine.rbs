@@ -1,0 +1,101 @@
+# WarpEngine is the mountable Rails engine behind a game catalog: it ingests CI
+# builds of software titles, stores their releases and assets, and serves them
+# through the catalog API, the admin API and the ActiveAdmin screens.
+#
+# The host configures it once in an initializer:
+#
+#   WarpEngine.configure do
+#     file_container_path Rails.root.join("storage/files")
+#     site_url "https://games.example.org"
+#   end
+#
+# The pluggable parts (storage, images, CI, access policy) are reached through
+# the module accessors below; each falls back to the engine's default adapter.
+module WarpEngine
+  self.@config: Configuration?
+
+  self.@loader: Zeitwerk::Loader?
+
+  # The host's +subject_resolver+: takes the request and returns the session
+  # subject (the host's user), or +nil+. Both are the host's objects.
+  interface _SubjectResolver
+    def call: (untyped request) -> untyped
+  end
+
+  # Returns the table name prefix for the engine's models: the empty string,
+  # so the engine's tables carry no +warp_engine_+ prefix.
+  def self.table_name_prefix: () -> String
+
+  # Returns the process-wide WarpEngine::Configuration, creating it with its
+  # defaults on first use.
+  def self.config: () -> Configuration
+
+  # Configures the engine. A block without arguments is evaluated with the
+  # WarpEngine::Configuration::DSL; a block taking one argument is yielded the
+  # WarpEngine::Configuration itself:
+  #
+  #   WarpEngine.configure { site_url "https://games.example.org" }
+  #   WarpEngine.configure { |config| config.file_container_path = "/srv/files" }
+  #
+  # Returns the result of the block.
+  def self.configure: [T] () { (Configuration config) [self: Configuration::DSL] -> T } -> (Configuration | T)
+
+  # Returns +true+: the engine emits the <tt>warp_engine.publish</tt>
+  # ActiveSupport notification whenever a release is published, so hosts may
+  # subscribe to it.
+  def self.instruments_publish?: () -> bool
+
+  # Returns the configured storage adapter (see WarpEngine::Storage.adapter).
+  def self.storage: () -> (Object & Storage::_Adapter)
+
+  # Returns the configured image adapter (see WarpEngine::Catalog::Images.adapter).
+  def self.images: () -> (Object & Catalog::Images::_Adapter)
+
+  # Returns the configured CI adapter (see WarpEngine::Ci.adapter).
+  def self.ci: () -> (Object & Ci::_Adapter)
+
+  # Returns the configured access policy (see WarpEngine::Access::Policy.current).
+  def self.access_policy: () -> (Object & Access::Policy::_Policy)
+
+  # Returns +true+ when the host configured an +access_token_owner_class+, which
+  # enables client sign-in and subject authentication.
+  def self.identity_configured?: () -> bool
+
+  # The layers of a module (<tt>app/modules/MODULE/LAYER</tt>) that the host's
+  # Rails autoloader loads and reloads; WarpEngine::Engine pushes each of them
+  # into the module's namespace. The rest of a module is its +lib+: what
+  # WarpEngine.loader loads once, when the gem is required.
+  RELOADABLE_LAYERS: Array[String]
+
+  # The layer of a module that holds its ActiveAdmin resources, loaded by
+  # ActiveAdmin rather than by an autoloader.
+  ACTIVE_ADMIN_LAYER: String
+
+  # The modules' directory: <tt>app/modules</tt> of the gem.
+  MODULES_DIR: String
+
+  # The modules made of modules: each folder of <tt>app/modules/feeds</tt> is
+  # a module of its own (+feeds/sync+ is WarpEngine::Feeds::Sync), except its
+  # SHARED_FOLDER.
+  MODULE_GROUPS: Array[String]
+
+  # The folder of a module group that holds what its modules share; it is the
+  # group's own namespace (+feeds/shared+ is WarpEngine::Feeds), the way +core+
+  # is WarpEngine itself.
+  SHARED_FOLDER: String
+
+  # Returns the paths of the modules under MODULES_DIR, sorted: +core+,
+  # +catalog+, …, and for a group of MODULE_GROUPS each of its folders
+  # (<tt>feeds/shared</tt>, <tt>feeds/sync</tt>, …).
+  def self.module_paths: () -> Array[String]
+
+  # Returns the constant names of the namespace of the module at +path+ (see
+  # #module_paths) below WarpEngine: <tt>[]</tt> for +core+, <tt>["Feeds"]</tt>
+  # for <tt>feeds/shared</tt>, <tt>["Feeds", "Sync"]</tt> for <tt>feeds/sync</tt>.
+  def self.module_namespace: (String path) -> Array[String]
+
+  # Returns the Zeitwerk loader of the code that is loaded once: the modules'
+  # files (<tt>app/modules/MODULE.rb</tt>) and their +lib+ layers, the +core+
+  # module's into WarpEngine itself.
+  def self.loader: () -> Zeitwerk::Loader
+end

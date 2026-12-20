@@ -1,0 +1,36 @@
+module WarpEngine
+  module Catalog
+    # A link shown with every software of a platform (table +platform_links+),
+    # e.g. where to get the emulator. Has a +name+, a +url+, a +platform+ and a
+    # +position+ (scope +ordered+). Soft-deletable.
+    class PlatformLink < ApplicationRecord
+      # The built-in platforms (WarpEngine::Platform::BUILTIN).
+      SUPPORTED_PLATFORMS: Array[String]
+
+      include SoftDeletable
+
+      # Returns the relation of the kept platform links (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # Returns the relation of the soft-deleted platform links (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      # Returns the soft-deleted record matching +keys+ restored in memory,
+      # or a new one (WarpEngine::SoftDeletable).
+      def self.revive: (Hash[Symbol | String, untyped] keys) -> PlatformLink
+
+      class ActiveRecord_Relation
+        # Narrows the relation to the kept platform links.
+        def kept: () -> ActiveRecord_Relation
+
+        # Narrows the relation to the soft-deleted platform links.
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      class ActiveRecord_Associations_CollectionProxy
+        # Narrows the association to the kept platform links.
+        def kept: () -> PlatformLink::ActiveRecord_Relation
+      end
+    end
+  end
+end

@@ -1,0 +1,97 @@
+module WarpEngine
+  module Local
+    # The base of a local provider (WarpEngine::Local::Providers): a
+    # service this engine starts beside itself in containers and wires in.
+    # A provider class names itself (+key+, +label+, +role+ — one provider
+    # per role is on at a time —, the roles it +requires+); an instance works
+    # on its WarpEngine::Local::ProviderState record:
+    #
+    # [prepare]       before its containers start (e.g. an OAuth app on the SCM)
+    # [containers]    its WarpEngine::Local::ContainerSpec list
+    # [healthy?]      whether it answers
+    # [bootstrap]     idempotent set-up once it answers (users, tokens)
+    # [adapter]       the engine seam's adapter built from what it stored
+    # [connect]       its part of setting a software up (WarpEngine::Local::CiService)
+    # [credentials]   the generated sign-in, for a person
+    #
+    # Every step logs on the WarpEngine::Local::Task it is given.
+    #
+    # A host subclasses it and registers the class with Providers.register.
+    class Provider
+      # The adapter a provider gives the engine's CI or SCM seam.
+      type adapter = (Object & Ci::_Adapter) | (Object & Ci::Scm::_Adapter)
+
+      # Returns the key, e.g. <tt>"gitea"</tt>.
+      def self.key: () -> (String | Symbol)
+
+      # Returns the human name.
+      def self.label: () -> String
+
+      # Returns the role, e.g. +:scm+ or +:ci+.
+      def self.role: () -> (String | Symbol)
+
+      # Returns the roles that must be on first, by default none.
+      def self.requires: () -> Array[String | Symbol]
+
+      # Returns a sentence about what it is.
+      def self.description: () -> String
+
+      @http: Http?
+
+      # The WarpEngine::Local::ProviderState record.
+      attr_reader record: ProviderState
+
+      # [record] the WarpEngine::Local::ProviderState of this provider
+      def initialize: (ProviderState record) -> void
+
+      # Returns the local settings (WarpEngine::Local.config).
+      def config: () -> Configuration
+
+      # Returns the container runtime (WarpEngine::Local.runtime).
+      def runtime: () -> _Runtime
+
+      # Returns the HTTP helper, with #rewrites.
+      def http: () -> Http
+
+      # Returns the URL prefixes to fetch from elsewhere (see WarpEngine::Local::Http), by default none.
+      def rewrites: () -> Hash[String, String]
+
+      # Runs before the containers start, by default nothing.
+      def prepare: (Task operation) -> void
+
+      # Returns the WarpEngine::Local::ContainerSpec list, by default none.
+      def containers: () -> Array[ContainerSpec]
+
+      # Returns whether the provider answers, by default whether every container runs.
+      def healthy?: () -> bool
+
+      # Runs once the provider answers, by default nothing.
+      def bootstrap: (Task operation) -> void
+
+      # Returns the engine seam's adapter, or +nil+ (the default): a CI or
+      # SCM adapter (Ci::_Adapter, Ci::Scm::_Adapter) wrapping +base+. +base+
+      # is the adapter the host configured for the CI seam (a host's object,
+      # hence untyped), +nil+ for the SCM.
+      def adapter: (?untyped base) -> adapter?
+
+      # Does the provider's part of setting +software+ up, adding to the
+      # +result+ Hash; by default nothing.
+      def connect: (Catalog::Software software, Task operation, Hash[Symbol, untyped] result) -> void
+
+      # Returns the generated sign-in, by default none.
+      def credentials: () -> Hash[Symbol | String, untyped]
+
+      # Returns the names of the volumes its containers keep data in.
+      def volumes: () -> Array[String]
+
+      # Returns a stored setting (a JSON value).
+      def setting: (String | Symbol name) -> untyped
+
+      # Returns a stored secret.
+      def secret: (String | Symbol name) -> String?
+
+      # Stores +settings+ and +secrets+ (Hashes) on the record, merged into what is there.
+      def store!: (?settings: Hash[String | Symbol, untyped], ?secrets: Hash[String | Symbol, untyped]) -> bool
+    end
+  end
+end

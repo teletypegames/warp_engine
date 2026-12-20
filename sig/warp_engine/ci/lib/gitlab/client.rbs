@@ -1,0 +1,82 @@
+module WarpEngine
+  module Ci
+    module Gitlab
+      # A minimal JSON client of the GitLab REST API (v4), authenticated with a
+      # <tt>PRIVATE-TOKEN</tt>. Every call returns the parsed JSON (+nil+ for an
+      # empty body), raises Ci::ConnectionError when the server cannot be reached
+      # and Ci::ApiError for an error status or a non-JSON body.
+      class Client
+        @base_url: String
+
+        @token: String?
+
+        @open_timeout: Integer
+
+        @read_timeout: Integer
+
+        # [url]           the GitLab URL (a trailing slash is dropped)
+        # [token]         the access token sent as <tt>PRIVATE-TOKEN</tt>
+        # [open_timeout]  seconds to wait for the connection (default 10)
+        # [read_timeout]  seconds to wait for an answer (default 30)
+        def initialize: (url: String?, token: String?, ?open_timeout: ::Integer, ?read_timeout: ::Integer) -> void
+
+        # <tt>GET /api/v4/user</tt>: returns the Hash of the user the token belongs to;
+        # the cheapest call that proves the server answers and takes the token.
+        def current_user: () -> Ci::json
+
+        # <tt>GET /api/v4/projects</tt>: returns up to 100 project Hashes the token is a member of.
+        def list_repos: () -> Ci::json
+
+        # <tt>GET /api/v4/projects/:project_id</tt>: returns the project Hash.
+        def get_repo: (Ci::repo_id project_id) -> Ci::json
+
+        # Does nothing and returns +nil+: GitLab CI needs no activation.
+        def activate_repo: (Ci::repo_id _project_id) -> nil
+
+        # Does nothing and returns +nil+: GitLab CI needs no activation.
+        def deactivate_repo: (Ci::repo_id _project_id) -> nil
+
+        # <tt>GET /api/v4/projects/:project_id/variables</tt>: returns the Array of CI/CD variable Hashes.
+        def list_secrets: (Ci::repo_id project_id) -> Ci::json
+
+        # <tt>POST /api/v4/projects/:project_id/variables</tt>: creates the masked, unprotected variable +name+.
+        def create_secret: (Ci::repo_id project_id, name: String, value: String) -> Ci::json
+
+        # <tt>PUT /api/v4/projects/:project_id/variables/:secret_name</tt>: sets a new +value+.
+        def update_secret: (Ci::repo_id project_id, String secret_name, value: String) -> Ci::json
+
+        # <tt>DELETE /api/v4/projects/:project_id/variables/:secret_name</tt>: deletes the variable.
+        def delete_secret: (Ci::repo_id project_id, String secret_name) -> Ci::json
+
+        # <tt>GET /api/v4/projects/:project_id/pipelines</tt>: returns one page of pipeline Hashes.
+        def list_pipelines: (Ci::repo_id project_id, ?page: ::Integer, ?per_page: ::Integer) -> Ci::json
+
+        # Returns the newest pipeline Hash of the project, or +nil+ when it has none.
+        def latest_pipeline: (Ci::repo_id project_id) -> Ci::json
+
+        # <tt>GET /api/v4/projects/:project_id/pipelines/:pipeline_id</tt>: returns the pipeline Hash.
+        def get_pipeline: (Ci::repo_id project_id, Integer | String pipeline_id) -> Ci::json
+
+        # <tt>POST /api/v4/projects/:project_id/pipeline</tt>: starts a pipeline on the
+        # +branch+ ref and returns its Hash.
+        def trigger_pipeline: (Ci::repo_id project_id, ?branch: ::String) -> Ci::json
+
+        private
+
+        def get: (String path, ?params: Hash[Symbol, untyped]) -> Ci::json
+
+        def post: (String path, ?body: Hash[Symbol, untyped]) -> Ci::json
+
+        def put: (String path, ?body: Hash[Symbol, untyped]) -> Ci::json
+
+        def delete: (String path) -> Ci::json
+
+        def build_uri: (String path, ?Hash[Symbol, untyped] params) -> URI::Generic
+
+        def execute: (URI::Generic uri, Net::HTTPRequest request) -> Ci::json
+
+        def handle_response: (URI::Generic uri, Net::HTTPResponse response) -> Ci::json
+      end
+    end
+  end
+end

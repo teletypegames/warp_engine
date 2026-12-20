@@ -1,0 +1,64 @@
+module WarpEngine
+  module Feeds
+    class Indie2go
+      # Carries out one line of a partner store's delivery log
+      # (WarpEngine::Feeds::FeedDelivery): a publish or an image change sends
+      # the release under one +transaction_id+ (WarpEngine::Feeds::Indie2go::Client):
+      # the metadata with every target's ZIP, the pictures, then each ZIP to
+      # the upload address the metadata call answered for it; then keeps what is up
+      # (WarpEngine::Feeds::FeedPublication) and the store link
+      # (WarpEngine::Catalog::SoftwareLink of the feed's storefront); a removal
+      # takes the link and the publication away.
+      class DeliveryService
+        @transaction: String?
+
+        # The most screenshots a send carries.
+        MAX_SCREENSHOTS: Integer
+
+        # How long a send waits when the store is still checking the previous
+        # update (+update_in_review+) before it tries again.
+        REVIEW_WAIT: ActiveSupport::Duration
+
+        # How many attempts a line gets while the store is still checking the previous update.
+        REVIEW_ATTEMPTS: Integer
+
+        # Carries out the line +line+ of +feed+ and finishes it: +succeeded+
+        # with the partner's state, +skipped+ for a removal (the partner API
+        # has none), +failed+ with the partner's answer, or with the error's
+        # class and message when the send broke on our side. While the store
+        # is still checking the previous update (+update_in_review+) the line
+        # goes back to +queued+ and is sent again after REVIEW_WAIT, up to
+        # REVIEW_ATTEMPTS attempts. Returns the line.
+        def deliver: (feed: Indie2go, line: FeedDelivery) -> FeedDelivery
+
+        private
+
+        def wait_for_review: (Indie2go feed, FeedDelivery line, Client::Failure failure) -> FeedDelivery
+
+        def log_delivery: (Indie2go feed, FeedDelivery line) -> FeedDelivery
+
+        def publish: (Indie2go feed, FeedDelivery line) -> void
+
+        def release_of: (Indie2go feed, FeedDelivery line, Catalog::Software software) -> Catalog::Release
+
+        def send_release: (Indie2go feed, Catalog::Software software, Catalog::Release release) -> [Client::Answer, String?, Array[String]]
+
+        def check_sizes!: (Hash[String, String] files) -> void
+
+        def upload_all: (Client client, Hash[String, untyped] body, Hash[String, String] files, String transaction) -> Client::Answer?
+
+        def metadata_body: (Indie2go feed, Catalog::Software software, Catalog::Release release, Hash[String, untyped] data, String transaction, Hash[String, String] files) -> Hash[String, untyped]
+
+        def send_images: (Indie2go feed, Client client, Catalog::Software software, String transaction) -> void
+
+        def send_image: (Indie2go feed, Client client, Catalog::Software software, String transaction, Catalog::SoftwareImage image, kind: String, ?position: Integer?) -> void
+
+        def remember: (Indie2go feed, Catalog::Software software, Catalog::Release release, Hash[String, untyped] body, String? state) -> void
+
+        def link_store: (Indie2go feed, Catalog::Software software, String url) -> void
+
+        def unpublish: (Indie2go feed, FeedDelivery line) -> void
+      end
+    end
+  end
+end

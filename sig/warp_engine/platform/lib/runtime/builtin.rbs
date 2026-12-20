@@ -1,0 +1,20 @@
+module WarpEngine
+  class Platform
+    class Runtime
+      # The EmulatorJS controls the builtin bindings start with: the first
+      # player's keyboard keys are left empty, so the keyboard reaches the
+      # emulated machine and a gamepad stays the joystick.
+      KEYBOARD_TO_MACHINE: Hash[String, Hash[String, Hash[String, String]]]
+
+      # Returns the controls help rows of the EmulatorJS +joystick+ parameter
+      # (a Hash with String keys, see the page template): the joystick's
+      # direction keys, its fire key, the key that switches between the
+      # joystick and the machine's keyboard and the mode a software starts in.
+      # Empty when no joystick key is set.
+      #
+      # +joystick+ is the resolved parameter, whose value comes from the
+      # binding or a release's metadata (JSON).
+      def self.joystick_controls: (untyped joystick) -> Array[Controls::row]
+    end
+  end
+end

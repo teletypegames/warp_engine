@@ -51,7 +51,7 @@ module WarpEngine
         READ_TIMEOUT = 300
 
         # The answer of a call: its HTTP +status+ and its JSON +body+ (a Hash).
-        Answer = ::Data.define(:status, :body)
+        class Answer < ::Data.define(:status, :body); end
 
         # [feed] the WarpEngine::Feeds::Indie2go whose +base_url+ and +api_key+ it uses
         def initialize(feed)
@@ -127,7 +127,7 @@ module WarpEngine
 
         def address(url, params)
           uri = URI(url.to_s.start_with?("/") ? "#{@feed.base_url}#{url}" : url.to_s)
-          query = URI.decode_www_form(uri.query.to_s) + params.compact.map { |name, value| [ name.to_s, value.to_s ] }
+          query = URI.decode_www_form(uri.query.to_s) + params.compact.map { |name, value| [ name.to_s, value.to_s ] } #: Array[[String, String]]
           uri.query = query.empty? ? nil : URI.encode_www_form(query)
           uri
         end
@@ -149,7 +149,7 @@ module WarpEngine
           failure = e
           raise
         ensure
-          log_call(path, params.merge(ids), content_type, size || body.try(:bytesize), started, response, failure)
+          log_call(path, params.merge(ids), content_type, size || body.try(:bytesize), started, response, failure) # steep:ignore FallbackAny
         end
 
         def log_call(path, params, content_type, bytes, started, response, failure)
@@ -169,12 +169,14 @@ module WarpEngine
             request.body_stream = body
             request["Content-Length"] = size.to_s
           else
-            request.body = body
+            text = body #: String
+            request.body = text
           end
         end
 
         def http(uri)
-          Net::HTTP.new(uri.host, uri.port).tap do |http|
+          host = uri.host #: String
+          Net::HTTP.new(host, uri.port).tap do |http|
             http.use_ssl = uri.scheme == "https"
             http.open_timeout = OPEN_TIMEOUT
             http.read_timeout = READ_TIMEOUT
@@ -191,7 +193,9 @@ module WarpEngine
         end
 
         def parse(text)
-          parsed = text.to_s.empty? ? {} : JSON.parse(text)
+          return {} if text.to_s.empty?
+
+          parsed = JSON.parse(text.to_s)
           parsed.is_a?(Hash) ? parsed : {}
         rescue JSON::ParserError
           {}

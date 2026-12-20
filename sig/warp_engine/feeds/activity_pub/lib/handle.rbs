@@ -1,0 +1,32 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The rules of a handle, the <tt>name</tt> of <tt>@name@domain</tt>:
+      # lowercase letters, digits and underscores, with dots and dashes inside.
+      # Shared by WarpEngine::Feeds::ActivityPub::Actor and the services.
+      module Handle
+        # What a handle looks like.
+        PATTERN: Regexp
+
+        # The longest handle.
+        MAX_LENGTH: Integer
+
+        # Whether +value+ is a valid handle.
+        def self?.valid?: (_ToS? value) -> bool
+
+        # Returns the handle the software name +name+ gives: +name+ downcased,
+        # or +nil+ when that is not a valid handle.
+        def self?.from_name: (_ToS? name) -> String?
+
+        # Whether +value+ is reserved: the instance handle, a
+        # Configuration::BUILTIN_RESERVED name or a Configuration#reserved_handles one.
+        def self?.reserved?: (_ToS? value) -> bool
+
+        # Returns the user and domain of the WebFinger resource +resource+
+        # (<tt>acct:name@domain</tt>, also without <tt>acct:</tt> and with a
+        # leading <tt>@</tt>), downcased, or +nil+ when it is not one.
+        def self?.parse_resource: (_ToS? resource) -> [String, String]?
+      end
+    end
+  end
+end

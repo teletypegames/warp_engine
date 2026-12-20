@@ -9,12 +9,13 @@ module WarpEngine
     # The +package+ kind takes the plain keys, +win_x86+ the <tt>win32_</tt> ones.
     module DosFolder
       # The key prefix and the INFO.INI platform of each kind.
-      TARGETS = { "package" => [ "", "DOS" ], "win_x86" => [ "win32_", "WIN32" ] }.freeze
+      TARGETS = { "package" => [ "", "DOS" ], "win_x86" => [ "win32_", "WIN32" ] }.freeze #: Hash[String, [String, String]]
 
       # Returns the folder spec (+folder+, +settings+, +name+, +description+,
       # +platform+) of asset +kind+ in +metadata+, or +nil+ when the metadata
       # names no folder for it.
       def self.call(metadata, kind)
+        # @type var dos: Hash[String, untyped]?
         dos = metadata.is_a?(Hash) ? metadata["dos"] : nil
         prefix, platform = TARGETS[kind.to_s]
         return nil unless dos.is_a?(Hash) && prefix

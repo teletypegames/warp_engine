@@ -34,7 +34,10 @@ module WarpEngine
 
         private
 
-        def builder = Rss.serving(params[:feed], request).builder
+        def builder
+          feed = Rss.serving(params[:feed], request) #: Rss
+          feed.builder
+        end
 
         def self_url = request.base_url + request.path
 

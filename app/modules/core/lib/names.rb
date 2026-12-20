@@ -29,7 +29,8 @@ module WarpEngine
     # [extension] the extension with its dot (<tt>.PRG</tt>), or the empty String
     def file_name(software, length:, extension: "")
       base = normalize(software.directory_name.presence || software.name)
-      base = base[0, [ length - extension.length, 0 ].max].sub(/-+\z/, "")
+      head = base[0, [ length - extension.length, 0 ].max] #: String
+      base = head.sub(/-+\z/, "")
       base.empty? ? nil : "#{base}#{extension}"
     end
   end

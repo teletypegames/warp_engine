@@ -1,0 +1,72 @@
+module WarpEngine
+  module Admin
+    module Api
+      module Definitions
+        # The +sync_peers+ and +sync_events+ resources of WarpEngine::Feeds::Sync: the
+        # partners this engine syncs with in either direction, and the log. A
+        # peer's secret is write-only; its inbound token is shown once, in the
+        # answer that issued it.
+        module Sync
+          # Short name of WarpEngine::Admin::Api::Schema.
+          S: singleton(Schema)
+
+          # Short name of Definitions::Schemas.
+          X: singleton(Schemas)
+
+          # Declares the +sync_peers+, +sync_pairings+ and +sync_events+ resources on +api+.
+          def self?.define: (Registry::Builder api) -> void
+
+          # Declares the +sync_pairings+ resource on +api+: self-service pairing
+          # for another engine that wants to push here. A caller holding
+          # +sync:pair+ (while WarpEngine::Feeds::Sync::Inbound#pairing_open?) or
+          # +admin:write+ lists, adds, renames and deletes its own inbound-only
+          # peers and issues their tokens; no other peer is in reach, and nothing
+          # of the inbound lists changes. Answers 409 while inbound sync is off,
+          # 403 for a caller that may not pair.
+          def self?.sync_pairings: (Registry::Builder api) -> Resource
+
+          # Returns the principal of +ctx+ when it may pair: +admin:write+, or
+          # +sync:pair+ while anyone may pair. Raises a 403 Error otherwise.
+          def self?.pairer!: (Context ctx) -> Principal
+
+          # The kept inbound peers the caller of +ctx+ paired. Raises a 403 Error
+          # for a caller that may not pair.
+          def self?.paired: (Context ctx) -> WarpEngine::Feeds::Sync::Peer::ActiveRecord_Relation
+
+          # The +SyncPairing+ answer of +record+, with the plain +token+ when one was just issued.
+          def self?.pairing: (WarpEngine::Feeds::Sync::Peer record, ?WarpEngine::Access::ApplicationToken? token) -> Hash[Symbol, untyped]
+
+          # Declares the +sync_peers+ resource on +api+: list, get, create,
+          # update (an empty or missing +secret+ keeps the stored one), delete
+          # (soft; revokes its inbound token), <tt>POST /sync_peers/:id/check</tt>
+          # (does the other side take us), <tt>POST /sync_peers/:id/inbound_token</tt>
+          # (issue a new inbound token, shown once), <tt>POST /sync_peers/:id/push</tt>
+          # (queue the releases it may be missing) and <tt>POST /sync_peers/run</tt>
+          # (the same for several peers); both pushes take WarpEngine::Feeds::Sync::Criteria
+          # and +dryRun+, and answer 409 while outbound sync is off.
+          def self?.sync_peers: (Registry::Builder api) -> Resource
+
+          # Declares the read-only +sync_events+ resource on +api+: list (newest
+          # first), get, a software's events and its sync state per peer.
+          def self?.sync_events: (Registry::Builder api) -> Resource
+
+          # Narrows the events +scope+ by the filters of +ctx+.
+          def self?.events: (Context ctx, WarpEngine::Feeds::Sync::Event::ActiveRecord_Relation scope) -> WarpEngine::Feeds::Sync::Event::ActiveRecord_Relation
+
+          # Plans (with +dryRun+) or queues a run to +peers+ from the body of
+          # +ctx+ and returns the SyncPush answer. Raises a 400 Error for an
+          # unknown channel and a 409 Error while outbound sync is off.
+          def self?.run: (Context ctx, Array[WarpEngine::Feeds::Sync::Peer] peers) -> Hash[Symbol, untyped]
+
+          # The SyncPush answer: the +releases+ (software and version), the
+          # +peers+ (ids), the pushes queued (none on a dry run) and the
+          # +skipped+ lines.
+          def self?.push_answer: (Array[WarpEngine::Catalog::Release] releases, Array[WarpEngine::Feeds::Sync::Peer] peers, Array[String] skipped, dry_run: bool) -> Hash[Symbol, untyped]
+
+          # The kept WarpEngine::Feeds::Sync::Peer +id+. Raises ActiveRecord::RecordNotFound.
+          def self?.peer: (Integer id) -> WarpEngine::Feeds::Sync::Peer
+        end
+      end
+    end
+  end
+end

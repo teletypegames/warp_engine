@@ -15,7 +15,7 @@ module WarpEngine
 
         # The key of a WarpEngine::Feeds::ActivityPub::Actor the way
         # HailingFrequencies::Http signs with it: +key_id+ and +private_key_pem+.
-        Signer = ::Data.define(:key_id, :private_key_pem)
+        class Signer < ::Data.define(:key_id, :private_key_pem); end
 
         # Raised when an address is not public, or a request fails or answers garbage.
         class Failed < Error; end

@@ -1,0 +1,57 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the images of the softwares
+    # (WarpEngine::Catalog::SoftwareImage) through the base methods
+    # (+find+, +create!+, +transaction+).
+    #
+    #   SoftwareImageRepository.find(params[:id])
+    class SoftwareImageRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::SoftwareImage.
+      def self.model: () -> singleton(SoftwareImage)
+
+      # The relation of WarpEngine::Catalog::SoftwareImage the repository reads from and writes through.
+      def scope: () -> SoftwareImage::ActiveRecord_Relation
+
+      def initialize: (?SoftwareImage::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> SoftwareImage
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> SoftwareImage
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> SoftwareImage?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> SoftwareImage?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> SoftwareImage
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> SoftwareImage
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (SoftwareImage) -> void } -> SoftwareImage
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (SoftwareImage) -> void } -> SoftwareImage
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns how many softwares show the library image +image_id+.
+      def self.count_for_image: (untyped image_id) -> Integer
+    end
+  end
+end

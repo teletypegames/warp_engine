@@ -1,0 +1,52 @@
+module WarpEngine
+  module Publish
+    # Publishes a CI upload: hands it to the platform's service, which writes the
+    # catalog records, and announces the result.
+    class PublishService
+      # The ActiveSupport::Notifications event instrumented after every publish,
+      # with +platform+, +name+, +version+, +software+, +release+, +source+
+      # (WarpEngine::Feeds::Sync::SOURCES) and +peer+ (the WarpEngine::Feeds::Sync::Peer of a
+      # sync, else +nil+) in the payload.
+      NOTIFICATION: String
+
+      # A version older than the newest one published would become the latest
+      # release and bring back its metadata, so it is refused. Dev versions and
+      # versions Gem::Version cannot read are not compared.
+      class StaleVersionError < Error
+      end
+
+      # Publishes the upload described by +input+ (a WarpEngine::Publish::PublishInputDto
+      # with +platform+, +name+, +version+ and optionally +app+) through WarpEngine::Platform#publish,
+      # then instruments NOTIFICATION. When +input+ has a +disable+ (the CI
+      # marker's), the kinds of it the platform lets a software turn off become
+      # the software's WarpEngine::Catalog::Software#disabled_kinds, and the assets of
+      # those kinds go from its releases (WarpEngine::Catalog::DisabledKindsService).
+      #
+      # [source] where the upload came from: +:ci+ (default) or +:sync+, another
+      #          engine (WarpEngine::Feeds::Sync), whose releases are not pushed on;
+      #          stored as the release's +origin+
+      # [peer]   the WarpEngine::Feeds::Sync::Peer that pushed it, for +:sync+
+      #
+      # Returns the WarpEngine::Catalog::Release. Raises StaleVersionError when the version
+      # is older than the newest one published, ArgumentError for an unknown
+      # platform, and WarpEngine::Publish::MissingAssetsError when a required
+      # asset was not uploaded.
+      def publish: (PublishInputDto input, ?source: Symbol | String, ?peer: Feeds::Sync::Peer?) -> Catalog::Release
+
+      # Returns why publishing +version+ of the software +name+ would be refused
+      # as stale (a newer version is published already), or +nil+ when it would
+      # not. A <tt>dev-</tt> version is never stale.
+      def stale_reason: (_ToS? name, _ToS? version) -> String?
+
+      private
+
+      def platform_of: (PublishInputDto input) -> Platform
+
+      def record_disabled_kinds: (Catalog::Release release, PublishInputDto input) -> void
+
+      def refuse_stale!: (PublishInputDto input) -> void
+
+      def comparable: (_ToS? version) -> Gem::Version?
+    end
+  end
+end

@@ -22,7 +22,8 @@ module WarpEngine
         # steps as Ci::Step objects keeping their other keys raw, and its other
         # top-level keys.
         def parse(document)
-          steps = Array(document["steps"]).map do |step|
+          entries = Array(document["steps"]) #: Array[Hash[String, untyped]]
+          steps = entries.map do |step|
             Step.new(name: step["name"], image: step["image"] || "alpine", commands: step["commands"] || [],
                      raw: step.except("name", "image", "commands"))
           end
@@ -32,7 +33,7 @@ module WarpEngine
         private
 
         def render_step(step)
-          rendered = { "name" => step.name, "image" => step.image }
+          rendered = { "name" => step.name, "image" => step.image } #: Hash[String, untyped]
           rendered["pull"] = true if step.pull
           environment = step.environment.merge(step.secrets.transform_values { |secret| { "from_secret" => secret } })
           rendered["environment"] = environment if environment.any?

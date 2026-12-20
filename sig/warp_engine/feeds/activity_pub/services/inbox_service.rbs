@@ -1,0 +1,104 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Takes the activities other servers send to an inbox of this one
+      # (WarpEngine::Feeds::ActivityPub): checks the HTTP signature against the
+      # sender's key, then handles +Follow+ (answered with +Accept+, or +Reject+
+      # for an actor that is off), +Undo+, +Like+ and +Announce+ of our posts
+      # (counted only), a reply to our posts (handed to the host's
+      # Configuration#on_reply by WarpEngine::Feeds::ActivityPub::ReplyJob, not
+      # kept), +Delete+ of an account, and, from an engine this one
+      # follows (WarpEngine::Feeds::ActivityPub::RemoteService), its posts and the
+      # answer to our +Follow+. Anything else is dropped. No remote content is
+      # kept beyond those.
+      class InboxService
+        @service: CatalogService?
+
+        @remote: RemoteService?
+
+        @remote_actors: HailingFrequencies::RemoteActors?
+
+        # What #receive decided: the HTTP +status+ (a Symbol) and a +message+.
+        class Result < ::Data
+          # The HTTP status to answer with (+:accepted+, +:bad_request+, ...).
+          attr_reader status: Symbol
+
+          # What was done with the activity.
+          attr_reader message: String
+
+          # Creates a result from its members.
+          def self.new: (status: Symbol, message: String) -> instance
+                      | (Symbol status, String message) -> instance
+
+          # The member names.
+          def self.members: () -> Array[Symbol]
+        end
+
+        # Handles one inbox request.
+        #
+        # [body]    the raw request body
+        # [headers] the request headers, lowercase names
+        # [method]  the HTTP method
+        # [path]    the request path with its query
+        #
+        # Returns a Result: +:accepted+ when taken (or knowingly dropped),
+        # +:bad_request+ for a body that is not an activity, +:unauthorized+ for
+        # a missing or wrong signature, +:forbidden+ for a blocked domain,
+        # +:too_many_requests+ over the domain's limit.
+        def receive: (body: String?, headers: Hash[String, String], method: String, path: String) -> Result
+
+        private
+
+        def parse: (String? body) -> HailingFrequencies::document?
+
+        def over_limit?: (String domain) -> bool
+
+        def authenticate: (HailingFrequencies::document activity, String? actor_uri, body: String?, headers: Hash[String, String], method: String, path: String) -> (HailingFrequencies::RemoteActor | String | :gone)
+
+        def verify: (HailingFrequencies::RemoteActor remote, Signature::Parsed parsed, body: String?, headers: Hash[String, String], method: String, path: String) -> HailingFrequencies::RemoteActor
+
+        def check: (HailingFrequencies::RemoteActor actor, Signature::Parsed parsed, body: String?, headers: Hash[String, String], method: String, path: String) -> HailingFrequencies::RemoteActor
+
+        def self_delete?: (HailingFrequencies::document activity, String? actor_uri) -> bool
+
+        def handle: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender) -> void
+
+        def follow: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender) -> Integer?
+
+        def record_follower: (Actor target, HailingFrequencies::RemoteActor sender) -> void
+
+        def undo: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender) -> void
+
+        def announce: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender) -> void
+
+        def react: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender, String kind) -> void
+
+        def unreact: (HailingFrequencies::document inner, HailingFrequencies::RemoteActor sender, String kind) -> void
+
+        def unreact_by_uri: (String? uri, HailingFrequencies::RemoteActor sender) -> void
+
+        def delete: (HailingFrequencies::document activity, HailingFrequencies::RemoteActor sender) -> void
+
+        def purge: (String? actor_uri) -> true
+
+        # +object+ is the activity's +object+: any JSON value a remote server sent.
+
+        def reply: (untyped object, HailingFrequencies::RemoteActor sender) -> true?
+
+        def reply_of: (HailingFrequencies::document object, Note note, HailingFrequencies::RemoteActor sender) -> Reply
+
+        def published_of: (HailingFrequencies::document object) -> Time?
+
+        # +reference+ is any JSON value (an address or an embedded object).
+
+        def local_note: (untyped reference) -> Note?
+
+        def service: () -> CatalogService
+
+        def remote: () -> RemoteService
+
+        def remote_actors: () -> HailingFrequencies::RemoteActors
+      end
+    end
+  end
+end

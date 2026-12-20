@@ -22,7 +22,7 @@ module WarpEngine
           # What a request answered: the HTTP +status+, the parsed JSON +body+
           # (a Hash, empty when it was no JSON) and the engine +version+ from the
           # <tt>WarpEngine-Version</tt> header, or +nil+.
-          Response = ::Data.define(:status, :body, :version) do
+          class Response < ::Data.define(:status, :body, :version)
             # Whether the status is 2xx.
             def success? = status.between?(200, 299)
 
@@ -56,6 +56,7 @@ module WarpEngine
           # test to a host that is not on this machine or a private network
           # (.private_host?).
           def self.errors_for(peer)
+            # @type var errors: Array[String]
             errors = super
             host = peer.option("host").to_s
             return errors if host.blank?
@@ -108,8 +109,12 @@ module WarpEngine
             return [] if response.status == 404
             return nil unless response.success?
 
-            release = response.body.fetch("releases", {})[package.version]
-            release ? Array(release["actual"]).map(&:to_s) : []
+            fallback = {} #: Hash[String, untyped]
+            release = response.body.fetch("releases", fallback)[package.version]
+            return [] unless release
+
+            actual = Array(release["actual"]) #: Array[_ToS]
+            actual.map(&:to_s)
           rescue Unreachable
             nil
           end
@@ -144,7 +149,8 @@ module WarpEngine
             response = post_manifest(name, images)
             return refused(response) unless response.success?
 
-            missing = Array(response.body["missing"]).map(&:to_s)
+            listed = Array(response.body["missing"]) #: Array[_ToS]
+            missing = listed.map(&:to_s)
             if missing.any?
               images.select { |image| missing.include?(image.sha256) }.each do |image|
                 yield "image:#{image.filename}" if block_given?
@@ -243,7 +249,8 @@ module WarpEngine
             request["X-Update-Secret"] = secret.to_s if token
             request["Accept"] = "application/json"
             target = request.uri || URI.parse(base_url)
-            response = Net::HTTP.start(target.host, target.port, use_ssl: target.scheme == "https",
+            host = target.host #: String
+            response = Net::HTTP.start(host, target.port, use_ssl: target.scheme == "https",
                                        open_timeout: 10, read_timeout: timeout, write_timeout: timeout) do |http|
               http.request(request)
             end

@@ -9,7 +9,8 @@ module WarpEngine
     class ReleaseLayoutService
       # What #restructure did (or would do): +lines+ to print, one per entry of
       # the root, and +count+, the entries moved (to be moved).
-      Report = ::Data.define(:lines, :count)
+      class Report < ::Data.define(:lines, :count)
+      end
 
       # Moves every root entry of the file container that belongs to a release
       # (deleted ones too) into that release's folder: a file keeps its name, an
@@ -23,18 +24,20 @@ module WarpEngine
       # hidden entries stay; an entry no release owns, or whose target exists,
       # is reported and left alone. Returns a Report.
       def restructure(dry_run: true)
-        lines = []
+        lines = [] #: Array[String]
         count = 0
         skipped = ReleaseLayout.reserved + software_names
         root.children.sort.each do |path|
           entry = path.basename.to_s
           next if entry.start_with?(".") || skipped.include?(entry)
 
-          name, version, new_name = ReleaseLayout.legacy_parts(entry, owners)
-          if name.nil?
+          parts = ReleaseLayout.legacy_parts(entry, owners)
+          if parts.nil?
             lines << "#{entry}: left, no release owns it"
             next
           end
+
+          name, version, new_name = parts
 
           target = File.join(ReleaseLayout.directory(name, version), new_name)
           if root.join(target).exist?
@@ -74,16 +77,21 @@ module WarpEngine
         @owners ||= ReleaseLayout.owners(release_pairs(ReleaseRepository.all), root_assets)
       end
 
-      def release_pairs(scope) = scope.joins(:software).where.not(version: nil).pluck("softwares.name", :version)
+      def release_pairs(scope)
+        scope.joins(:software).where.not(version: nil).pluck("softwares.name", :version) #: Array[[String, String]]
+      end
 
       def root_assets
         prefix = "#{root.to_s.chomp('/')}/"
-        ReleaseAssetRepository.under(prefix).includes(release: :software).each_with_object({}) do |asset, found|
+        found = {} #: Hash[String, [String, String]]
+        ReleaseAssetRepository.under(prefix).includes(release: :software).each do |asset|
           entry = asset.path.to_s.delete_prefix(prefix).chomp("/")
           next if entry.include?("/") || asset.release&.software&.name.blank? || asset.release.version.blank?
 
-          found[entry] = [ asset.release.software.name, asset.release.version ]
+          pair = [ asset.release.software.name, asset.release.version ] #: [String, String]
+          found[entry] = pair
         end
+        found
       end
 
       def by_release(entry, rest)
@@ -91,8 +99,12 @@ module WarpEngine
 
         names = software_names.select { |name| entry.start_with?("#{name}-") }
         pairs = release_pairs(ReleaseRepository.of_software_named(names))
-        name, version, new_name = ReleaseLayout.legacy_parts(entry, ReleaseLayout.owners(pairs))
-        name && File.join(*[ ReleaseLayout.directory(name, version), new_name, rest ].compact_blank)
+        parts = ReleaseLayout.legacy_parts(entry, ReleaseLayout.owners(pairs))
+        return nil if parts.nil?
+
+        name, version, new_name = parts
+        segments = [ ReleaseLayout.directory(name, version), new_name, rest ].compact_blank #: Array[String]
+        File.join(*segments)
       end
 
       def by_asset(entry, rest)
@@ -100,7 +112,8 @@ module WarpEngine
         return nil if asset.nil?
 
         relative = asset.path.to_s.delete_prefix("#{root.to_s.chomp('/')}/")
-        File.join(*[ relative, rest ].compact_blank)
+        segments = [ relative, rest ].compact_blank #: Array[String]
+        File.join(*segments)
       end
 
       def move(entry, target)

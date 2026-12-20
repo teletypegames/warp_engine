@@ -1,0 +1,288 @@
+module WarpEngine
+  # A platform a software is built for (TIC-80, Godot, C64, ...): the builtin
+  # ones (<tt>app/modules/platform/lib/builtin.rb</tt>) plus those a host
+  # registers with WarpEngine::Configuration#register_platform. Everything the
+  # engine knows of a platform is its Definition: the asset kinds a publish
+  # accepts and the pipeline builds, the metadata source, the CI template.
+  # Platforms compare equal by name, also to a String. A platform with
+  # variants (Builder#variant) is looked up for one +app+; without one it is
+  # its default variant.
+  class Platform
+    # Returns the builtin Definitions, keyed by name.
+    self.@builtin_definitions: Hash[String, Definition]?
+
+    @name: String
+
+    @app: String?
+
+    @disabled_kinds: Array[String]
+
+    @definition: Definition?
+
+    # The form a registered platform name must have.
+    FORMAT: ::Regexp
+
+    # The WebBinding attributes a host's +platform_web+ change may set; every
+    # other option is a runtime parameter.
+    WEB_BINDING_OPTIONS: Array[Symbol]
+
+    # A platform registered the pre-1.12 way, with a service class built from
+    # WarpEngine::Publish::Updatable: its +name+, +service+ class name,
+    # +built_kinds+, adapter-specific CI +templates+ (adapter name to path) and
+    # +version_source+ command. Deprecated: register a platform with a block.
+    class Registration < Struct[untyped]
+      # The platform name.
+      attr_accessor name: String
+
+      # The service class name.
+      attr_accessor service: String
+
+      # The kinds the pipeline builds.
+      attr_accessor built_kinds: Array[String]
+
+      # The CI templates by adapter name.
+      attr_accessor templates: Hash[Symbol, Pathname]
+
+      # The command that prints the version, or +nil+.
+      attr_accessor version_source: String?
+
+      def self.new: (?name: String, ?service: String, ?built_kinds: Array[String], ?templates: Hash[Symbol, Pathname],
+                     ?version_source: String?) -> instance
+    end
+
+    # A legacy platform service (WarpEngine::Publish::Updatable): publishes
+    # an upload.
+    interface _LegacyService
+      def update: (String software_name, String version) -> Catalog::Release
+    end
+
+    # A legacy platform service class: makes the service and describes the
+    # platform.
+    interface _LegacyServiceClass
+      def new: () -> _LegacyService
+
+      def definition: () -> Definition
+    end
+
+    # A software as Platform.for reads it: its +platform+, and +app+ and
+    # +disabled_kinds+ when it has them (WarpEngine::Catalog::Software).
+    interface _Software
+      def platform: () -> String?
+
+      def try: (Symbol method_name) -> untyped
+    end
+
+    # Declares the builtin platform +name+ with the Builder DSL. Returns its
+    # Definition.
+    def self.define: (String | Symbol name) { (Builder) [self: Builder] -> void } -> Definition
+
+    # Returns the builtin Definitions, keyed by name.
+    def self.builtin_definitions: () -> Hash[String, Definition]
+
+    # Returns the builtin names followed by the registered ones.
+    def self.names: () -> Array[String]
+
+    # Returns a Platform for every name.
+    def self.all: () -> Array[Platform]
+
+    # Returns +true+ when +name+ is a builtin or registered platform.
+    def self.exists?: (_ToS name) -> bool
+
+    # Returns +true+ when +name+ is a builtin platform.
+    def self.builtin?: (_ToS name) -> bool
+
+    # Returns the Platform named +name+ for the variant +app+ (blank: the
+    # default one), or +nil+ when there is no such platform or variant.
+    def self.find: (_ToS? name, ?app: String | Symbol | nil) -> Platform?
+
+    # Returns the Platform named +name+ for the variant +app+. Raises
+    # ArgumentError when there is no such platform or variant.
+    def self.find!: (_ToS? name, ?app: String | Symbol | nil) -> Platform
+
+    # Returns the Platform of +software+ (a WarpEngine::Catalog::Software, or anything
+    # with +platform+ and +app+) for its variant, without the kinds it
+    # disables (+disabled_kinds+, see #without), or +nil+.
+    def self.for: (Catalog::Software | _Software | nil software) -> Platform?
+
+    # Returns the kind names in +value+ (an Array, or a String of names
+    # separated by commas or spaces) as a list of Strings, blanks and
+    # repeats left out.
+    #
+    #   WarpEngine::Platform.kind_list("web, win_x64 linux_x64") # => ["web", "win_x64", "linux_x64"]
+    def self.kind_list: (Array[_ToS] | String | Symbol | nil value) -> Array[String]
+
+    # Returns what the host registered as +name+ (a Definition or a legacy
+    # Registration), or +nil+.
+    def self.registration: (_ToS name) -> (Definition | Registration | nil)
+
+    # Returns every registration, keyed by name.
+    def self.registrations: () -> Hash[String, Definition | Registration]
+
+    # Returns the WebBinding list +bindings+ with exactly one default among
+    # the enabled ones: the last enabled one marked default, else the first
+    # enabled one. A disabled binding is never the default.
+    def self.with_default: (Array[WebBinding] bindings) -> Array[WebBinding]
+
+    # The name that, among the disabled kinds, turns off the web play: the
+    # platform's WebBinding list (see #without).
+    WEB: String
+
+    # The name that, among the disabled kinds, takes the software out of the
+    # store engines (WarpEngine::Clients: RetroArch, Batocera), which
+    # skip it.
+    STORES: String
+
+    # The platform name as a String.
+    attr_reader name: String
+
+    # The kinds this platform leaves out (#without), a frozen list of Strings.
+    attr_reader disabled_kinds: Array[String]
+
+    # Creates the platform +name+ for the variant +app+ (blank: the default
+    # one) without checking that they exist; +disabled+ are the kinds it
+    # leaves out, taken as they are (#without checks them).
+    def initialize: (_ToS name, ?app: _ToS?, ?disabled: Array[_ToS]) -> void
+
+    # Returns the names a software may disable on the platform: the kinds it
+    # expects but does not require, WEB when it plays on the web (in a
+    # runtime, or from its +html+ build), and STORES when a store engine
+    # carries the platform.
+    def disableable_kinds: () -> Array[String]
+
+    # Returns +true+ when a store engine (WarpEngine::Clients) carries
+    # the platform.
+    def in_stores?: () -> bool
+
+    # Returns this platform without +kinds+ (see Platform.kind_list; the
+    # names of #disableable_kinds count, any other is ignored): its pipeline
+    # neither builds nor uploads them, a release is not expected to have them,
+    # the catalog leaves them out, and with WEB it plays nowhere on the web.
+    # Returns +self+ when nothing is left out.
+    #
+    #   WarpEngine::Platform.find!("c64").without("web win_x64").expected_kinds # => ["package", "docs", "linux_x64", "mac_arm64"]
+    def without: (Array[_ToS] | String | Symbol | nil kinds) -> Platform
+
+    # Returns +true+ when +kind+ is left out (#without).
+    def disabled?: (_ToS kind) -> bool
+
+    # Returns the Definition: the registered one, the one built from a legacy
+    # Registration's service class, or the builtin one. Raises ArgumentError
+    # for an unknown platform.
+    #
+    # A platform with variants returns the Definition of the variant +app+
+    # (Definition#variant); ArgumentError for a variant it does not have.
+    def definition: () -> Definition
+
+    # Returns the variant this platform is (+cli+, +gui+), or +nil+ for a
+    # platform without variants.
+    def app: () -> String?
+
+    # Returns the variant names, the default first; empty without variants.
+    def apps: () -> Array[String]
+
+    # Returns the platform for the variant +name+.
+    def for_app: (String | Symbol | nil name) -> Platform
+
+    # Returns the human-readable platform name.
+    def label: () -> String
+
+    # Returns the Definition::LibretroCore the platform's releases run on, or +nil+.
+    def libretro: () -> LibretroCore?
+
+    # Returns the GraphicsReference that turns WarpEngine Paint on, or +nil+.
+    def graphics: () -> GraphicsReference?
+
+    # Returns the Graphics profile the platform names, or +nil+ when Paint is
+    # off for it or the profile is not declared.
+    def graphics_profile: () -> Graphics?
+
+    # Returns the KindSpec list, without the disabled kinds.
+    def kind_specs: () -> Array[KindSpec]
+
+    # Returns the release asset kinds the platform publishes, without the
+    # disabled kinds.
+    def expected_kinds: () -> Array[String]
+
+    # Returns the expected kinds a release must have.
+    def required_kinds: () -> Array[String]
+
+    # Returns the expected kinds a release may lack, without the disabled kinds.
+    def optional_kinds: () -> Array[String]
+
+    # Returns the kinds the platform's pipeline builds; a legacy registration's
+    # +built_kinds+ when it names them. The disabled kinds are left out.
+    def built_kinds: () -> Array[String]
+
+    # Returns the Platform::MarkerOption list: the CI marker keys the
+    # platform declares besides +platform+, +name+, +release+ and +app+.
+    def options: () -> Array[MarkerOption]
+
+    # Returns the Definition::ProjectFile list: what a project of the platform
+    # holds besides the files every project has.
+    def files: () -> Array[ProjectFile]
+
+    # Returns the CI release rule the platform forces (<tt>"tag"</tt>), or +nil+.
+    def release_rule: () -> String?
+
+    # Returns the shell command that prints the version of the source, or +nil+
+    # for the default (the +version+ of <tt>we.metadata.json</tt>).
+    def version_source: () -> String?
+
+    # Returns the JSON file the version source reads (Definition#version_file),
+    # or +nil+.
+    def version_file: () -> String?
+
+    # Returns the folder spec of asset +kind+ on a +folders+ directory, read from the
+    # release +metadata+, or +nil+ when the platform has none.
+    def directory_folder: (untyped metadata, String | Symbol kind) -> Hash[Symbol, untyped]?
+
+    # Returns every WebBinding of the platform, the disabled ones too: the
+    # definition's bindings with the host's WarpEngine::Configuration#platform_web
+    # changes applied (a change to an existing key merges into it, any other
+    # adds a binding). A legacy platform has none.
+    def all_web_bindings: () -> Array[WebBinding]
+
+    # Returns the enabled WebBinding list; the default one is among them
+    # unless the list is empty. Empty when WEB is disabled.
+    def web_bindings: () -> Array[WebBinding]
+
+    # Returns the enabled WebBinding with the key +key+, or the default one
+    # when +key+ is blank; +nil+ when there is none.
+    def web_binding: (?String | Symbol | nil key) -> WebBinding?
+
+    # Returns +true+ for a platform registered the pre-1.12 way (a Registration).
+    def legacy?: () -> bool
+
+    # Returns the adapter-specific template a legacy registration names for the
+    # CI +adapter+ (a Symbol), or +nil+.
+    def legacy_template: (String | Symbol adapter) -> Pathname?
+
+    # Publishes the upload <tt>name-version</tt> of the file container: a legacy
+    # platform through its service's +update+, every other one through
+    # WarpEngine::Publish::Publisher. Returns the WarpEngine::Catalog::Release; raises
+    # WarpEngine::Publish::MissingAssetsError when a required kind is missing.
+    def publish: (String software_name, String version) -> Catalog::Release
+
+    # Returns the name.
+    def to_s: () -> String
+
+    # Returns +true+ when +other+ is a Platform of the same name or a value whose
+    # +to_s+ is the name. Also available as +eql?+.
+    def ==: (untyped other) -> bool
+
+    alias eql? ==
+
+    # Returns the hash of the name, so equal platforms hash alike.
+    def hash: () -> Integer
+
+    private
+
+    def enabled_web_bindings: () -> Array[WebBinding]
+
+    def base_definition: () -> Definition
+
+    def legacy_registration: () -> Registration?
+
+    def legacy_service_class: (Registration registration) -> _LegacyServiceClass
+  end
+end

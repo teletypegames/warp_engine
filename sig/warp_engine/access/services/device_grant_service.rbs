@@ -1,0 +1,103 @@
+module WarpEngine
+  class Access
+    # The device authorization flow: a client asks for a grant, the user approves
+    # its code in the browser, and the client polls until it receives a
+    # WarpEngine::Access::ApplicationToken.
+    #
+    # A catalog client's grant needs the identity integration
+    # (<tt>WarpEngine.identity_configured?</tt>) and yields a catalog token owned
+    # by the person. A tool's grant (one asking for Admin API +scopes+, e.g. an
+    # editor extension) needs the Admin API, is approved by an administrator in
+    # the admin, and yields a token with those scopes owned by the administrator.
+    class DeviceGrantService
+      # The account a grant is approved for: a record of the host's access
+      # token owner class or Admin API owner class.
+      interface _Subject
+        def id: () -> Integer
+      end
+
+      # Raised when the identity integration (or, for a tool, the Admin API) is
+      # not configured.
+      class NotConfigured < Error
+      end
+
+      # Raised when no grant (or no pending grant) matches the code given.
+      class UnknownCode < Error
+      end
+
+      # Raised when a grant asks for scopes that are not Admin API scopes.
+      class InvalidScopes < Error
+      end
+
+      # Creates a pending WarpEngine::Access::DeviceGrant for the client +client_name+
+      # (truncated to 128 characters, blank allowed).
+      #
+      # [scopes] Admin API scopes (WarpEngine::Admin::Api::Scopes::ALL) a tool asks
+      #          for, request input of any element type; blank for a catalog client
+      #
+      # Returns the grant. Raises InvalidScopes for a scope outside the Admin API
+      # ones, and NotConfigured.
+      def request: (client_name: String?, ?scopes: Array[untyped]?) -> DeviceGrant
+
+      # Reports the state of the grant +device_code+.
+      #
+      # Returns <tt>[state, nil]</tt> while the grant is <tt>:pending</tt>,
+      # <tt>:denied</tt> or <tt>:expired</tt>, and <tt>[:approved, token]</tt> once
+      # approved. The plain token is handed out once: it is cleared from the grant
+      # on this call, so later polls return <tt>[:approved, nil]</tt>. Raises
+      # UnknownCode and NotConfigured.
+      def poll: (device_code: _ToS?) -> [DeviceGrant::state, String?]
+
+      # Approves the pending catalog grant +user_code+ for +subject+ (an
+      # instance of <tt>WarpEngine.config.access_token_owner_class</tt>): in one
+      # transaction it creates a catalog-scoped WarpEngine::Access::ApplicationToken owned
+      # by the subject, named after the client, and stores it on the grant for
+      # the next #poll. Returns the grant. Raises UnknownCode (also for a tool's
+      # grant) and NotConfigured.
+      def approve: (user_code: _ToS?, subject: _Subject) -> DeviceGrant
+
+      # Approves the pending tool grant +user_code+ for the administrator
+      # +admin+ (an instance of the Admin API token owner class): the token gets
+      # the scopes the grant asked for, and +sync:pair+ while anyone may pair
+      # (WarpEngine::Feeds::Sync::Inbound#pairing_open?), and is owned by +admin+.
+      # Returns the grant. Raises UnknownCode (also for a catalog client's
+      # grant) and NotConfigured.
+      def approve_tool: (user_code: _ToS?, admin: _Subject) -> DeviceGrant
+
+      # Returns the pending tool grant +user_code+. Raises UnknownCode when there
+      # is none.
+      def find_pending_tool: (_ToS? user_code) -> DeviceGrant
+
+      # Marks the pending tool grant +user_code+ denied. Returns the grant.
+      # Raises UnknownCode.
+      def deny_tool: (user_code: _ToS?) -> DeviceGrant
+
+      # Marks the pending grant +user_code+ denied. Returns the grant. Raises
+      # UnknownCode and NotConfigured.
+      def deny: (user_code: _ToS?) -> DeviceGrant
+
+      # Revokes (soft-deletes) the WarpEngine::Access::ApplicationToken +token+. Returns
+      # +false+ when +token+ is +nil+, +true+ otherwise.
+      def revoke: (token: ApplicationToken?) -> bool
+
+      # The URL where the user approves a code:
+      # <tt>WarpEngine.config.identity_verification_url</tt>, or <tt>/devices</tt> by
+      # default. A relative path is joined to +base_url+ when one is given.
+      def verification_url: (?base_url: String?) -> String
+
+      # The URL where an administrator approves a tool's code:
+      # <tt>WarpEngine.config.tool_verification_url</tt>, or the admin's tool
+      # sign-in page (<tt>/admin/tool_sign_in</tt>) by default; joined to
+      # +base_url+ like #verification_url.
+      def tool_verification_url: (?base_url: String?) -> String
+
+      private
+
+      def issue: (DeviceGrant grant, owner_type: String?, subject: _Subject, scopes: Array[String]) -> DeviceGrant
+
+      def ensure_configured!: () -> void
+
+      def ensure_tools_configured!: () -> void
+    end
+  end
+end

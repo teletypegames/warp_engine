@@ -99,7 +99,8 @@ module WarpEngine
 
           collection = remote_json(outbox)
           page = collection["orderedItems"] ? collection : remote_json(ActivityPub.id_of(collection["first"]))
-          Array(page["orderedItems"]).first(PAGE_SIZE).count do |item|
+          items = Array(page["orderedItems"]) #: Array[untyped]
+          items.first(PAGE_SIZE).count do |item|
             object = item.is_a?(Hash) && %w[Create Announce].include?(item["type"]) ? item["object"] : item
             object = fetch_object(ActivityPub.id_of(object)) unless object.is_a?(Hash)
             ingest(follow, object)
@@ -153,8 +154,10 @@ module WarpEngine
           text = target.to_s.strip
           return text if text.match?(%r{\Ahttps?://}i)
 
-          user, domain = Handle.parse_resource(text)
-          raise NotAnEngine, "#{target} is neither a handle nor an address" if user.nil?
+          parsed = Handle.parse_resource(text)
+          raise NotAnEngine, "#{target} is neither a handle nor an address" if parsed.nil?
+
+          user, domain = parsed
 
           Http.webfinger(user, domain)
         end
@@ -179,7 +182,8 @@ module WarpEngine
         def remote_json(uri) = Http.get_json(uri.to_s, signer: service.instance_actor)
 
         def we_terms(object)
-          object.each_with_object({}) do |(key, value), terms|
+          found = {} #: Hash[String, untyped]
+          object.each_with_object(found) do |(key, value), terms|
             name = key.delete_prefix("we:").delete_prefix(NAMESPACE)
             terms[name] = value if name != key
           end

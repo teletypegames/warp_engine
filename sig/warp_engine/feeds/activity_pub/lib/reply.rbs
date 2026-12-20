@@ -1,0 +1,69 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # What a host sets as Configuration#on_reply: anything that answers
+      # +call+ with a Reply, called from WarpEngine::Feeds::ActivityPub::ReplyJob
+      # for each reply to a post. Its return value is not used.
+      interface _ReplyHandler
+        def call: (Reply reply) -> untyped
+      end
+
+      # A fediverse reply to a post of a software, as the host's
+      # Configuration#on_reply gets it: the +software+ (its name), the +title+
+      # of the software, the +note_url+ of the post it answers, the reply's own
+      # +url+, its +author+ (<tt>user@host</tt>, or the actor's address when the
+      # handle is unknown) and +author_url+, its +text+ (plain, at most
+      # TEXT_LENGTH characters) and when it was +published_at+ (a Time, or
+      # +nil+).
+      class Reply < ::Data
+        # How long +text+ may be.
+        TEXT_LENGTH: Integer
+
+        # The name of the software whose post it answers.
+        attr_reader software: String
+
+        # The title of that software.
+        attr_reader title: String
+
+        # The address of the post it answers.
+        attr_reader note_url: String
+
+        # The reply's own address.
+        attr_reader url: String
+
+        # Its author: <tt>user@host</tt>, or the actor's address when the handle is unknown.
+        attr_reader author: String
+
+        # The address of its author.
+        attr_reader author_url: String
+
+        # Its plain text, at most TEXT_LENGTH characters.
+        attr_reader text: String
+
+        # When it was published, or +nil+.
+        attr_reader published_at: Time?
+
+        # Creates a reply from its members.
+        def self.new: (software: String, title: String, note_url: String, url: String, author: String, author_url: String,
+                       text: String, published_at: Time?) -> instance
+                    | (String software, String title, String note_url, String url, String author, String author_url,
+                       String text, Time? published_at) -> instance
+
+        # The member names.
+        def self.members: () -> Array[Symbol]
+
+        # Returns the plain text of the HTML +html+ of a post: paragraphs and
+        # line breaks kept as new lines, tags dropped, entities decoded, cut to
+        # TEXT_LENGTH.
+        def self.plain_text: (String? html) -> String
+
+        # Returns the reply as a Hash with string keys, +published_at+ as an
+        # ISO 8601 string: what a job carries.
+        def to_job: () -> Hash[String, untyped]
+
+        # Returns the Reply of the Hash +hash+ that #to_job made.
+        def self.from_job: (Hash[String, untyped] hash) -> Reply
+      end
+    end
+  end
+end

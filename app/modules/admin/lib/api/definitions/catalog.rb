@@ -406,7 +406,7 @@ module WarpEngine
           # The serialized +software+ with the lists named in +include+ (see INCLUDES).
           # Raises a 400 Error for an unknown include.
           def software_payload(software, include)
-            data = WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(software)
+            data = WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(software) #: Hash[Symbol, untyped]
             wanted = include.to_s.split(",").map(&:strip)
             unknown = wanted - INCLUDES
             raise Error.bad_request("Unknown include: #{unknown.join(', ')}") if unknown.any?
@@ -417,7 +417,9 @@ module WarpEngine
             data[:images] = WarpEngine::Catalog::SoftwareImageAdminSerializer.render_as_hash(software.software_images) if wanted.include?("images")
             data[:links] = WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(software.links) if wanted.include?("links")
             if wanted.include?("extras")
-              data[:extras] = WarpEngine::Feeds::AdditionalResource.api_for(:software).to_h { |e| [ e.association, e.value_for(software) ] }
+              data[:extras] = WarpEngine::Feeds::AdditionalResource.api_for(:software).to_h do |e|
+                [ e.association, e.value_for(software) ] #: [Symbol, untyped]
+              end
             end
             data
           end

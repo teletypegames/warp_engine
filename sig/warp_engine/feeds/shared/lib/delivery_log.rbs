@@ -1,0 +1,48 @@
+module WarpEngine
+  module Feeds
+    # The delivery log of a pushing feed (WarpEngine::Feeds::Pushing#delivery_log),
+    # read as WarpEngine::Feeds::Delivery values whatever table it lives in. This base
+    # reads the general log, WarpEngine::Feeds::FeedDelivery, under the feed's key;
+    # the sync feed (Feeds::Sync::DeliveryLog, +sync_events+) and the
+    # ActivityPub feed (Feeds::ActivityPub::DeliveryLog, +ap_deliveries+) keep
+    # their own tables behind their own adapters.
+    #
+    # An adapter answers #recent, #find, #retry and #prune.
+    #
+    # The delivery log of one pushing feed; a type with its own log subclasses it.
+    class DeliveryLog
+      @feed: pushing_feed
+
+      # The feed (a WarpEngine::Feeds::Base) whose log this is.
+      attr_reader feed: pushing_feed
+
+      # [feed] the pushing feed
+      def initialize: (pushing_feed feed) -> void
+
+      # Returns the newest +limit+ deliveries, newest first, as
+      # WarpEngine::Feeds::Delivery values.
+      def recent: (?limit: Integer) -> Array[Delivery]
+
+      # Returns the WarpEngine::Feeds::Delivery +id+. Raises
+      # ActiveRecord::RecordNotFound when the log has no such line.
+      def find: (Integer | String id) -> Delivery
+
+      # Sends the delivery +id+ again through the feed (Pushing#redeliver)
+      # and returns it as a WarpEngine::Feeds::Delivery. Raises
+      # ActiveRecord::RecordNotFound for an unknown line and
+      # WarpEngine::ConfigurationError when the feed cannot send it again.
+      def retry: (Integer | String id) -> Delivery
+
+      # Removes the lines older than +days+ days (nothing for 0 or less),
+      # never a +pending+ one.
+      # Returns how many it removed.
+      def prune: (?_ToI days) -> Integer
+
+      private
+
+      def scope: () -> FeedDelivery::ActiveRecord_Relation
+
+      def delivery: (FeedDelivery record) -> Delivery
+    end
+  end
+end

@@ -108,7 +108,7 @@ module WarpEngine
             FileUtils.rm_rf(retired)
             entry.crc32 = Files.crc32(entry.source)
           ensure
-            FileUtils.rm_rf(staging) if staging && File.exist?(staging)
+            FileUtils.rm_rf(staging) if staging && File.exist?(staging) # steep:ignore FallbackAny
           end
 
           # Returns +true+ when the folder +target+ is there.
@@ -130,8 +130,10 @@ module WarpEngine
           end
 
           def unpack(entry, staging)
-            prefix = "#{entry.folder[:folder]}/"
-            settings = Array(entry.folder[:settings]).map(&:to_s)
+            folder = entry.folder #: folder_spec
+            prefix = "#{folder[:folder]}/"
+            listed = Array(folder[:settings]) #: Array[untyped]
+            settings = listed.map(&:to_s)
             Zip::File.open(entry.source) do |zip|
               zip.each do |item|
                 next if item.directory? || !item.name.start_with?(prefix)
@@ -149,7 +151,7 @@ module WarpEngine
           end
 
           def info_text(entry)
-            folder = entry.folder
+            folder = entry.folder #: folder_spec
             clean = Names.method(:clean)
             [ "[program]",
               "name=#{clean.call(folder[:name].presence || folder[:folder])}",

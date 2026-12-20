@@ -1,0 +1,116 @@
+module WarpEngine
+  class Platform
+    # Resolves what the web player page of a release needs: the platform
+    # binding, the installed runtime version, the payload asset and the
+    # parameters. Without a binding key it is the one the release was
+    # published with (+web_binding+, +runtime_version+); with a key it is that
+    # enabled binding of the platform, in the release's runtime version when it
+    # is the release's own binding, else in the runtime's current version.
+    # Applies the access policy to the payload.
+    class PlayService
+      include Access::PolicyGuard
+
+      # Raised when there is nothing to play: no such software, release or
+      # binding, the runtime or a component is not installed, or the release
+      # has no payload asset.
+      class NotFound < Error
+      end
+
+      # What the page is built from.
+      #
+      # [software]        the WarpEngine::Catalog::Software
+      # [release]         the WarpEngine::Catalog::Release
+      # [binding]         the WarpEngine::Platform::WebBinding
+      # [runtime_version] the WarpEngine::Platform::RuntimeVersion it plays in
+      # [payload]         the payload WarpEngine::Catalog::ReleaseAsset
+      # [params]          the runtime parameters, a Hash with String keys
+      # [template]        the runtime's page template, a String
+      class Page < Data
+        # The WarpEngine::Catalog::Software.
+        attr_reader software: Catalog::Software
+
+        # The WarpEngine::Catalog::Release.
+        attr_reader release: Catalog::Release
+
+        # The WarpEngine::Platform::WebBinding.
+        attr_reader binding: WebBinding
+
+        # The WarpEngine::Platform::RuntimeVersion it plays in.
+        attr_reader runtime_version: RuntimeVersion
+
+        # The payload WarpEngine::Catalog::ReleaseAsset.
+        attr_reader payload: Catalog::ReleaseAsset
+
+        # The runtime parameters (their values are the runtime's).
+        attr_reader params: Hash[String, untyped]
+
+        # The runtime's page template.
+        attr_reader template: String
+
+        def self.new: (Catalog::Software software, Catalog::Release release, WebBinding binding, RuntimeVersion runtime_version,
+                       Catalog::ReleaseAsset payload, Hash[String, untyped] params, String template) -> instance
+                    | (software: Catalog::Software, release: Catalog::Release, binding: WebBinding, runtime_version: RuntimeVersion,
+                       payload: Catalog::ReleaseAsset, params: Hash[String, untyped], template: String) -> instance
+
+        # Returns the payload's path relative to the file container.
+        def payload_path: () -> String
+
+        # Returns +true+ when the page must be served cross-origin isolated.
+        def isolated?: () -> bool
+      end
+
+      # A runtime page for a payload that is not in the catalog yet, a
+      # developer's local build.
+      #
+      # [platform]        the WarpEngine::Platform
+      # [binding]         the WarpEngine::Platform::WebBinding
+      # [runtime_version] the WarpEngine::Platform::RuntimeVersion the new releases get
+      # [params]          the runtime parameters, a Hash with String keys
+      # [template]        the runtime's page template, a String
+      class Preview < Data
+        # The WarpEngine::Platform.
+        attr_reader platform: Platform
+
+        # The WarpEngine::Platform::WebBinding.
+        attr_reader binding: WebBinding
+
+        # The WarpEngine::Platform::RuntimeVersion the new releases get.
+        attr_reader runtime_version: RuntimeVersion
+
+        # The runtime parameters (their values are the runtime's).
+        attr_reader params: Hash[String, untyped]
+
+        # The runtime's page template.
+        attr_reader template: String
+
+        def self.new: (Platform platform, WebBinding binding, RuntimeVersion runtime_version, Hash[String, untyped] params, String template) -> instance
+                    | (platform: Platform, binding: WebBinding, runtime_version: RuntimeVersion, params: Hash[String, untyped], template: String) -> instance
+
+        # Returns +true+ when the page must be served cross-origin isolated.
+        def isolated?: () -> bool
+      end
+
+      # Returns the Preview of the platform +platform+ (a name) in the binding
+      # +binding+ (a key; blank for the default), with the runtime version new
+      # releases get and +params+ (the <tt>web.params</tt> of a metadata, or
+      # +nil+) over the binding's. Raises NotFound when the platform does not
+      # play on the web in that binding or its runtime is not installed.
+      #
+      # +params+ is metadata JSON, any shape.
+      def preview: (platform: String | Symbol | nil, ?binding: String | Symbol | nil, ?params: untyped) -> Preview
+
+      # Returns the Page of the release +version+ of the software +name+, in
+      # the binding +binding+ (a key; blank for the release's own). +subject+
+      # is the caller for the access policy (+nil+ when anonymous); +authorize+
+      # +false+ skips the policy (the maintenance checks). Raises NotFound, or
+      # WarpEngine::AccessDenied when the policy refuses the payload.
+      #
+      # +subject+ is what WarpEngine::Access::PolicyGuard#authorize_download! takes.
+      def page: (name: _ToS, version: _ToS, ?binding: String | Symbol | nil, ?subject: untyped, ?authorize: bool) -> Page
+
+      private
+
+      def resolve: (Platform platform, Catalog::Release release, String | Symbol | nil key) -> [WebBinding?, RuntimeVersion?]
+    end
+  end
+end

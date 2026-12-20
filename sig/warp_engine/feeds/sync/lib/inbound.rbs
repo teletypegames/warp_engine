@@ -1,0 +1,40 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # The <tt>inbound</tt> settings: whether other engines may push their
+      # releases here (with a token of a WarpEngine::Feeds::Sync::Peer), and which.
+      # Besides the lists of WarpEngine::Feeds::Sync::Direction:
+      #
+      # [protect_local] a version this engine published itself (origin +ci+),
+      #                 and the images set here, are not overwritten by sync
+      #                 (default +true+)
+      # [pairing]       who may pair with this engine (one of PAIRINGS, default
+      #                 +:admin+): only an +admin:write+ token, or with +:anyone+
+      #                 every tool signed in here as well, through the
+      #                 +sync:pair+ scope its sign-in gets
+      class Inbound < Direction
+        # The values of #pairing.
+        PAIRINGS: Array[Symbol]
+
+        # Whether a version published here by the CI is kept from sync (see above).
+        attr_accessor protect_local: bool
+
+        # Who may pair (see above).
+        attr_accessor pairing: Symbol
+
+        # Sets the defaults.
+        def initialize: () -> void
+
+        # Whether #protect_local is on.
+        def protect_local?: () -> bool
+
+        # Whether every signed-in tool may pair: inbound is on and #pairing is +:anyone+.
+        def pairing_open?: () -> bool
+
+        # Checks the settings (see Direction#validate!) and #pairing. Raises
+        # ArgumentError for an unknown value. Returns the warnings (none).
+        def validate!: () -> Array[String]
+      end
+    end
+  end
+end

@@ -1,0 +1,37 @@
+module WarpEngine
+  module Feeds
+    # The public service descriptor a client reads before anything else.
+    class ServiceController < ApiController
+      # The engine's URL helpers Rails gives a controller as +warp_engine+
+      # (an ActionDispatch::Routing::RoutesProxy): the ones the descriptor names.
+      interface _Routes
+        def api_stores_url: () -> String
+        def api_admin_openapi_url: () -> String
+        def api_admin_mcp_url: () -> String
+        def api_auth_device_url: () -> String
+        def api_auth_device_token_url: () -> String
+        def api_auth_token_url: () -> String
+      end
+
+      # The engine's URL helpers (see _Routes), from the engine's mount.
+      def warp_engine: () -> _Routes
+
+      # <tt>GET /api/service</tt>.
+      #
+      # Renders what this deployment offers: the engine name and version, the API
+      # shape version and catalog paging limits, whether the catalog is gated, the
+      # device sign-in endpoints (+auth+, +null+ without client identity), the
+      # Admin API addresses (+admin+, +null+ while it is off) and the feed
+      # descriptors (WarpEngine::Feeds.descriptors) and the store registry
+      # address (+stores+, +null+ while it is off).
+      # Needs no credential.
+      def show: () -> void
+
+      private
+
+      def admin_descriptor: () -> Hash[Symbol, untyped]?
+
+      def auth_descriptor: () -> Hash[Symbol, untyped]?
+    end
+  end
+end

@@ -1,0 +1,217 @@
+module WarpEngine
+  class Platform
+    self.@graphics_profiles: Hash[String, Graphics]?
+
+    # One palette of a graphics profile: its +key+, the +label+ a picker
+    # shows, whether it is +fixed+ (the hardware's colors, not editable) and
+    # its +colors+ as <tt>rrggbb</tt> strings, without the transparent entry
+    # (WarpEngine Paint puts that before them as index 0).
+    class GraphicsPalette < Data
+      # The palette's key.
+      attr_reader key: String
+
+      # The label a picker shows.
+      attr_reader label: String
+
+      # Whether the colors are the hardware's, not editable.
+      attr_reader fixed: bool
+
+      # The colors as <tt>rrggbb</tt> strings.
+      attr_reader colors: Array[String]
+
+      def self.new: (String key, String label, bool fixed, Array[String] colors) -> instance
+                  | (key: String, label: String, fixed: bool, colors: Array[String]) -> instance
+
+      # Returns the palette as a Hash with String keys, for JSON.
+      def to_h: () -> { "key" => String, "label" => String, "fixed" => bool, "colors" => Array[String] }
+    end
+
+    # One canvas a new sprite can start from: its +key+ and +label+, the
+    # +width+ and +height+ in pixels, the pixel +ratio+ (<tt>[2, 1]</tt> for
+    # C64 multicolor), the most +colors+ the whole canvas may use (+nil+: the
+    # palette's), whether a pixel may be +transparent+, the hardware color
+    # +slots+ in bit-pattern order (C64 multicolor sprites), the per-cell
+    # rule +cell+ (+width+, +height+, +colors+, +global+: the colors every
+    # cell shares) or +nil+, and the +export+ it writes.
+    class GraphicsPreset < Data
+      # The per-cell rule: the cell +size+ (<tt>[width, height]</tt>), the
+      # +colors+ a cell may use and the +global+ ones every cell shares.
+      type cell = { size: [Integer, Integer], colors: Integer, ?global: Integer }
+
+      # The preset's key.
+      attr_reader key: String
+
+      # The label a picker shows.
+      attr_reader label: String
+
+      # The width in pixels.
+      attr_reader width: Integer
+
+      # The height in pixels.
+      attr_reader height: Integer
+
+      # The pixel ratio, <tt>[x, y]</tt>.
+      attr_reader ratio: [Integer, Integer]
+
+      # The most colors the whole canvas may use, or +nil+.
+      attr_reader colors: Integer?
+
+      # Whether a pixel may be transparent.
+      attr_reader transparent: bool
+
+      # The hardware color slots in bit-pattern order.
+      attr_reader slots: Array[String]
+
+      # The per-cell rule, or +nil+.
+      attr_reader cell: cell?
+
+      # The export it writes.
+      attr_reader export: String
+
+      def self.new: (String key, String label, Integer width, Integer height, [Integer, Integer] ratio, Integer? colors,
+                     bool transparent, Array[String] slots, cell? cell, String export) -> instance
+                  | (key: String, label: String, width: Integer, height: Integer, ratio: [Integer, Integer], colors: Integer?,
+                     transparent: bool, slots: Array[String], cell: cell?, export: String) -> instance
+
+      # Returns the preset as a Hash with String keys, for JSON.
+      def to_h: () -> { "key" => String, "label" => String, "width" => Integer, "height" => Integer, "pixelRatio" => [Integer, Integer],
+                        "colors" => { "max" => Integer, "transparent" => bool, "slots" => Array[String] }?,
+                        "cell" => { "width" => Integer, "height" => Integer, "max" => Integer, "global" => Integer }?,
+                        "export" => String }
+    end
+
+    # One export of a graphics profile: its +key+ and the +params+ of the
+    # encoder that writes it (bits per pixel, bit order, layout, padding,
+    # index offset, wrappers, folder, ...), as the profile declares them.
+    class GraphicsExport < Data
+      # One encoder parameter: a number, a name, a folder, a list of names
+      # (wrappers) or a layout (<tt>:rows</tt>, <tt>[:tiles, 8, 8]</tt>).
+      type param = Integer | String | Symbol | Array[Symbol | Integer]
+
+      # A parameter as JSON.
+      type json_value = Integer | String | Array[String | Integer] | Hash[String, String | Integer | nil]
+
+      # The export's key.
+      attr_reader key: String
+
+      # The encoder parameters.
+      attr_reader params: Hash[Symbol, param]
+
+      def self.new: (String key, Hash[Symbol, param] params) -> instance
+                  | (key: String, params: Hash[Symbol, param]) -> instance
+
+      # Returns the encoder parameters as a Hash with camelCase String keys and
+      # String values for symbols; a layout <tt>[:tiles, 8, 8]</tt> becomes
+      # <tt>{ "kind" => "tiles", "width" => 8, "height" => 8 }</tt>, any other
+      # layout <tt>{ "kind" => "rows" }</tt>.
+      def to_h: () -> Hash[String, json_value]
+
+      # Returns +value+ of the parameter +name+ for JSON (see #to_h).
+      def self.json: (Symbol | String name, param value) -> json_value
+
+      # Returns a layout as a Hash (see #to_h).
+      def self.layout: (param value) -> Hash[String, String | Integer | nil]
+    end
+
+    # What WarpEngine Paint knows of a platform's graphics: the profile
+    # +name+, its +palettes+ (the first is the default), the +presets+ a new
+    # sprite starts from, the free size a sprite may have besides them
+    # (+free_size+: <tt>[max_width, max_height]</tt>, or +nil+ for presets
+    # only) and the +exports+ by key. Declared with
+    # WarpEngine::Platform.graphics and a GraphicsBuilder block; a platform
+    # turns Paint on by naming one (Builder#graphics).
+    class Graphics < Data
+      # The profile name.
+      attr_reader name: String
+
+      # The palettes, the default first.
+      attr_reader palettes: Array[GraphicsPalette]
+
+      # The presets a new sprite starts from.
+      attr_reader presets: Array[GraphicsPreset]
+
+      # The largest free size, <tt>[max_width, max_height]</tt>, or +nil+.
+      attr_reader free_size: [Integer, Integer]?
+
+      # The exports by key.
+      attr_reader exports: Hash[String, GraphicsExport]
+
+      def self.new: (String name, Array[GraphicsPalette] palettes, Array[GraphicsPreset] presets, [Integer, Integer]? free_size,
+                     Hash[String, GraphicsExport] exports) -> instance
+                  | (name: String, palettes: Array[GraphicsPalette], presets: Array[GraphicsPreset], free_size: [Integer, Integer]?,
+                     exports: Hash[String, GraphicsExport]) -> instance
+
+      # Returns the size of the largest palette.
+      def palette_size: () -> Integer
+
+      # Returns the description for the developer tools, with the +meta+ data
+      # the platform's exports add (+nil+ or e.g. <tt>"godot_tres"</tt>).
+      def to_h: (?meta: String?) -> Hash[String, untyped]
+    end
+
+    # The graphics profile a platform names: the profile +name+ and the
+    # +meta+ data its exports add (<tt>:aseprite_json</tt>,
+    # <tt>:godot_tres</tt>, <tt>:love_lua</tt>), or +nil+.
+    class GraphicsReference < Data
+      # The profile name.
+      attr_reader name: String
+
+      # The meta data its exports add, or +nil+.
+      attr_reader meta: String?
+
+      def self.new: (String name, String? meta) -> instance
+                  | (name: String, meta: String?) -> instance
+    end
+
+    # The graphics DSL, the block of WarpEngine::Platform.graphics:
+    #
+    #   WarpEngine::Platform.graphics :c64 do
+    #     palette :pepto, "Pepto", fixed: true, colors: %w[000000 ffffff 68372b ...]
+    #     preset :sprite_hires, "Sprite (hires)", size: [ 24, 21 ], colors: 2, transparent: true, export: :sprite_hires
+    #     export :sprite_hires, bpp: 1, order: :msb, layout: :rows, pad_to: 64, wrappers: %i[bin acme c], dir: "gfx"
+    #   end
+    class GraphicsBuilder
+      @name: String
+
+      @palettes: Array[GraphicsPalette]
+
+      @presets: Array[GraphicsPreset]
+
+      @exports: Hash[String, GraphicsExport]
+
+      @free_size: [Integer, Integer]?
+
+      # [name] the profile name
+      def initialize: (String | Symbol name) -> void
+
+      # Adds a palette: +key+, +label+, the +colors+ as <tt>rrggbb</tt>
+      # strings (transparent entry left out) and whether it is +fixed+.
+      def palette: (String | Symbol key, String label, colors: Array[String], ?fixed: bool) -> Array[GraphicsPalette]
+
+      # Adds a preset (GraphicsPreset): +size+ is <tt>[width, height]</tt>,
+      # +ratio+ the pixel ratio, +cell+ a Hash of +size+, +colors+ and
+      # +global+.
+      def preset: (String | Symbol key, String label, size: [Integer, Integer], export: String | Symbol, ?ratio: [Integer, Integer],
+                   ?colors: Integer?, ?transparent: bool, ?slots: Array[String | Symbol], ?cell: GraphicsPreset::cell?) -> Array[GraphicsPreset]
+
+      # Lets a sprite have any size up to +max+ (<tt>[width, height]</tt>)
+      # besides the presets.
+      def free_size: (max: [Integer, Integer]) -> [Integer, Integer]
+
+      # Adds the export +key+ with its encoder +params+ (see GraphicsExport).
+      def export: (String | Symbol key, **GraphicsExport::param params) -> GraphicsExport
+
+      # Returns the Graphics.
+      def build: () -> Graphics
+    end
+
+    # Declares the graphics profile +name+ with the GraphicsBuilder DSL;
+    # a platform uses it by naming it (Builder#graphics). The builtin
+    # profiles are in <tt>app/modules/platform/lib/graphics/</tt>; a host
+    # may declare its own the same way. Returns the Graphics.
+    def self.graphics: (String | Symbol name) { (GraphicsBuilder) [self: GraphicsBuilder] -> void } -> Graphics
+
+    # Returns the declared graphics profiles, keyed by name.
+    def self.graphics_profiles: () -> Hash[String, Graphics]
+  end
+end

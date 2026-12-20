@@ -1,0 +1,30 @@
+module WarpEngine
+  # Lets the engine's migrations, written for MySQL, run on the other
+  # databases Rails speaks (SQLite for a local engine): the MySQL-only column
+  # option +unsigned+ (and +auto_increment+) is accepted and left out there,
+  # instead of failing with "Unknown key". The MySQL adapter knows these
+  # options and is not touched.
+  module PortableMigrations
+    # The MySQL column options other adapters accept and ignore.
+    MYSQL_ONLY_OPTIONS: Array[Symbol]
+
+    # Adds MYSQL_ONLY_OPTIONS to the column options +adapter_class+ accepts.
+    def self.install: (Class adapter_class) -> void
+
+    # What ColumnOptions is prepended to: a connection adapter that checks
+    # the column options it accepts.
+    interface _OptionsCheckingAdapter
+      def valid_column_definition_options: () -> Array[Symbol]
+      def valid_primary_key_options: () -> Array[Symbol]
+    end
+
+    # Prepended to a non-MySQL adapter: the extra options pass the check.
+    module ColumnOptions : _OptionsCheckingAdapter
+      # The adapter's own valid column options and MYSQL_ONLY_OPTIONS.
+      def valid_column_definition_options: () -> Array[Symbol]
+
+      # The adapter's own valid primary key options and MYSQL_ONLY_OPTIONS.
+      def valid_primary_key_options: () -> Array[Symbol]
+    end
+  end
+end

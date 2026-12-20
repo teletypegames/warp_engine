@@ -1,0 +1,14 @@
+module WarpEngine
+  module Feeds
+    # A feed's own metadata of one software (table +feed_software_metadata+):
+    # the values of the feed's schema (WarpEngine::Feeds::MetadataSchema) the
+    # catalog has no mapping for, or that override a mapped one, as +data+ (a
+    # JSON object). One row per feed and software. The metadata is the host's
+    # own: a sync peer does not get it.
+    class SoftwareMetadata < ApplicationRecord
+      # Returns +data+ as a Hash with String keys (empty when unset). The
+      # values are JSON the feed's schema describes, hence +untyped+.
+      def values: () -> Hash[String, untyped]
+    end
+  end
+end

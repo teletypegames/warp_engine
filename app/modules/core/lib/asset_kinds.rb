@@ -11,7 +11,7 @@ module WarpEngine
   #
   #   WarpEngine::AssetKinds.fetch("docs").upload_name("game-1.0") # => "game-1.0-docs.zip"
   #   WarpEngine::AssetKinds.fetch("docs").asset_name("game-1.0")  # => "docs"
-  AssetKind = ::Data.define(:name, :suffix, :unpack_to, :launch) do
+  class AssetKind < ::Data.define(:name, :suffix, :unpack_to, :launch)
     # Builds a kind; +launch+ defaults to +true+.
     def initialize(name:, suffix:, unpack_to:, launch: true) = super
 
@@ -63,7 +63,7 @@ module WarpEngine
       AssetKind.new("cli_linux_arm64", "-linux-arm64-cli.zip", nil, false),
       AssetKind.new("cli_mac_x64",     "-mac-x64-cli.zip",     nil, false),
       AssetKind.new("cli_mac_arm64",   "-mac-arm64-cli.zip",   nil, false)
-    ].index_by(&:name).freeze
+    ].index_by(&:name).freeze # steep:ignore BlockTypeMismatch
 
     # The old kind names a caller may still send, with the kind each is read as.
     ALIASES = { "cartridge" => "package" }.freeze

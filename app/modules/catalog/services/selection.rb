@@ -16,7 +16,7 @@ module WarpEngine
       # One title and asset kind in the selection: the +software+, the +release+ the
       # file comes from, the asset +kind+, the WarpEngine::Catalog::ReleaseAsset
       # +asset+ and the absolute +source+ path of its file.
-      Item = Struct.new(:software, :release, :kind, :asset, :source, keyword_init: true) do
+      class Item < Struct.new(:software, :release, :kind, :asset, :source, keyword_init: true)
         # Returns the size of the source file in bytes.
         def size = File.size(source)
 
@@ -42,7 +42,7 @@ module WarpEngine
       end
 
       # A software that offers nothing, with the +reason+.
-      Skip = Struct.new(:software, :reason, keyword_init: true) do
+      class Skip < Struct.new(:software, :reason, keyword_init: true)
         # Returns <tt>"name: reason"</tt>.
         def to_s = "#{software.name}: #{reason}"
       end
@@ -86,10 +86,11 @@ module WarpEngine
         return [ [ "gated", nil ] ] if WarpEngine.access_policy.access_for(software: software, subject: nil).gated
 
         kinds.map do |kind|
-          release, source = latest_with_asset(software, kind)
-          next [ "no #{kind} asset in any release", nil ] if release.nil?
+          found = latest_with_asset(software, kind)
+          next [ "no #{kind} asset in any release", nil ] if found.nil?
 
-          asset = release.release_assets.find { |candidate| candidate.kind == kind }
+          release, source = found
+          asset = release.release_assets.find { |candidate| candidate.kind == kind } #: ReleaseAsset
           [ nil, Item.new(software: software, release: release, kind: kind, asset: asset, source: source) ]
         end
       end
@@ -97,8 +98,8 @@ module WarpEngine
       # Returns <tt>[items, skips]</tt>: every Item in the selection, in the order of
       # #candidates and #kinds, and a Skip for each candidate that offers no kind.
       def plan
-        items = []
-        skips = []
+        items = [] #: Array[Item]
+        skips = [] #: Array[Skip]
         candidates.each do |software|
           pairs = consider(software)
           found = pairs.filter_map(&:last)
@@ -137,7 +138,7 @@ module WarpEngine
       private
 
       def latest_with_asset(software, kind)
-        sources = {}
+        sources = {} #: Hash[Release, String]
         software.releases.each do |release|
           asset = release.release_assets.find { |candidate| candidate.kind == kind }
           path = asset && absolute(asset.path)

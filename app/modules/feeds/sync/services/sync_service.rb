@@ -12,12 +12,12 @@ module WarpEngine
 
         # What #plan found: the +releases+ to send, in the order they go, and the
         # +skipped+ ones as <tt>"name version: reason"</tt> lines.
-        Plan = ::Data.define(:releases, :skipped)
+        class Plan < ::Data.define(:releases, :skipped); end
 
         # The outcome of #run: the +releases+ queued to each of the +peers+, the
         # +skipped+ lines of the Plan, and the WarpEngine::Feeds::Sync::Event of each push
         # (+nil+ entries while the events are off).
-        RunResult = ::Data.define(:releases, :peers, :skipped, :events) do
+        class RunResult < ::Data.define(:releases, :peers, :skipped, :events)
           # Returns how many pushes were queued.
           def queued = releases.size * peers.size
         end
@@ -25,7 +25,7 @@ module WarpEngine
         # One line of #status: the +peer+, the +direction+, its newest
         # WarpEngine::Feeds::Sync::Event (or +nil+) and, outbound, why the newest release
         # would not go (+reason+, or +nil+).
-        StatusLine = ::Data.define(:peer, :direction, :event, :reason)
+        class StatusLine < ::Data.define(:peer, :direction, :event, :reason); end
 
         # [config] the WarpEngine::Feeds::Sync::Configuration, by default WarpEngine::Feeds::Sync.config
         def initialize(config: Sync.config)
@@ -77,9 +77,13 @@ module WarpEngine
         # WarpEngine::Feeds::Sync::Event, or +nil+ when +event+ cannot be pushed again (an
         # inbound line, or its release or peer is gone).
         def retry(event)
-          return nil unless event.direction == "outbound" && event.release && event.sync_peer
+          return nil unless event.direction == "outbound"
 
-          enqueue(event.release, event.sync_peer)
+          release = event.release
+          peer = event.sync_peer
+          return nil unless release && peer
+
+          enqueue(release, peer)
         end
 
         # Queues the removal of +record+ (a soft-deleted WarpEngine::Catalog::Release, or a
@@ -117,8 +121,8 @@ module WarpEngine
         # out. Does not look at whether outbound sync is enabled.
         def plan(criteria, peer: nil)
           filter = criteria.filter(@config.outbound).for(peer)
-          releases = []
-          skipped = []
+          releases = [] #: Array[Catalog::Release]
+          skipped = [] #: Array[String]
           Catalog::SoftwareRepository.with_releases.order(:name).each do |software|
             next if criteria.reason(software)
 
@@ -197,7 +201,7 @@ module WarpEngine
           PeerRepository.by_label.flat_map do |peer|
             reason = newest ? @filter.for(peer).reason(newest) : "no release published here"
             reason ||= "outbound sync is off" unless @config.outbound.enabled?
-            lines = []
+            lines = [] #: Array[StatusLine]
             lines << StatusLine.new(peer: peer, direction: "outbound", event: newest_event(software, peer, "outbound"), reason: reason) if peer.outbound_enabled
             lines << StatusLine.new(peer: peer, direction: "inbound", event: newest_event(software, peer, "inbound"), reason: nil) if peer.inbound_enabled
             lines
@@ -222,7 +226,8 @@ module WarpEngine
           case record
           when Catalog::Release then record.synced? || record.software.nil? ? [] : [ record ]
           when Catalog::Software then Catalog::ReleaseRepository.of_software(record.id).to_a.reject(&:synced?)
-          else []
+          else
+            [] #: Array[Catalog::Release]
           end
         end
 

@@ -1,0 +1,195 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # Decides which releases go to the sync peers (WarpEngine::Feeds::Sync::Peer) and
+      # queues their pushes (WarpEngine::Feeds::Sync::PushJob, run by
+      # WarpEngine::Feeds::Sync::PushService); also records what peers push here, checks
+      # a peer's transport, tells a software's sync state and prunes the event
+      # log. See WarpEngine::Feeds::Sync.
+      class SyncService
+        # Outbound sync is off, so nothing can be queued by hand either.
+        class DisabledError < Error
+        end
+
+        # What #plan found: the +releases+ to send, in the order they go, and the
+        # +skipped+ ones as <tt>"name version: reason"</tt> lines.
+        class Plan < Data
+          # The releases to send, in order.
+          attr_reader releases: Array[Catalog::Release]
+
+          # The <tt>"name version: reason"</tt> lines of the releases left out.
+          attr_reader skipped: Array[String]
+
+          def self.new: (releases: Array[Catalog::Release], skipped: Array[String]) -> instance
+                      | (Array[Catalog::Release] releases, Array[String] skipped) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        # The outcome of #run: the +releases+ queued to each of the +peers+, the
+        # +skipped+ lines of the Plan, and the WarpEngine::Feeds::Sync::Event of each push
+        # (+nil+ entries while the events are off).
+        class RunResult < Data
+          # The releases queued to each peer.
+          attr_reader releases: Array[Catalog::Release]
+
+          # The peers they were queued to.
+          attr_reader peers: Array[Peer]
+
+          # The skipped lines of the Plan.
+          attr_reader skipped: Array[String]
+
+          # The event of each push, +nil+ while the events are off.
+          attr_reader events: Array[Event?]
+
+          def self.new: (releases: Array[Catalog::Release], peers: Array[Peer], skipped: Array[String], events: Array[Event?]) -> instance
+                      | (Array[Catalog::Release] releases, Array[Peer] peers, Array[String] skipped, Array[Event?] events) -> instance
+
+          def self.members: () -> Array[Symbol]
+
+          # Returns how many pushes were queued.
+          def queued: () -> Integer
+        end
+
+        # One line of #status: the +peer+, the +direction+, its newest
+        # WarpEngine::Feeds::Sync::Event (or +nil+) and, outbound, why the newest release
+        # would not go (+reason+, or +nil+).
+        class StatusLine < Data
+          # The peer.
+          attr_reader peer: Peer
+
+          # +outbound+ or +inbound+.
+          attr_reader direction: String
+
+          # The newest event, or +nil+.
+          attr_reader event: Event?
+
+          # Why the newest release would not go, or +nil+.
+          attr_reader reason: String?
+
+          def self.new: (peer: Peer, direction: String, event: Event?, reason: String?) -> instance
+                      | (Peer peer, String direction, Event? event, String? reason) -> instance
+
+          def self.members: () -> Array[Symbol]
+        end
+
+        @config: Configuration
+
+        @filter: Filter
+
+        # [config] the WarpEngine::Feeds::Sync::Configuration, by default WarpEngine::Feeds::Sync.config
+        def initialize: (?config: Configuration) -> void
+
+        # Queues a push of +release+ to every peer that takes outbound pushes,
+        # after a publish (the <tt>warp_engine.publish</tt> notification). Does
+        # nothing while outbound sync is off, for a release that came by sync
+        # (+source+ +:sync+ or its +origin+) or when the filters hold it back; the
+        # latter is logged as +skipped+ under <tt>events :verbose</tt>.
+        #
+        # Returns the WarpEngine::Feeds::Sync::Event of each queued push (+nil+ while the
+        # events are off), or an empty Array.
+        def dispatch: (Catalog::Release release, ?source: _ToS source) -> Array[Event?]
+
+        # Queues a push of the gallery of +software+ (WarpEngine::Feeds::Sync::ImagesJob)
+        # to every peer that takes outbound pushes over a transport that carries
+        # images, after a change of its images (the
+        # <tt>warp_engine.software_images</tt> notification). Does nothing while
+        # outbound sync is off, for images that came by sync (+origin+
+        # <tt>"sync"</tt>), for a peer the newest release published here would
+        # not go to, and for a peer with a gallery push still queued.
+        #
+        # Returns the WarpEngine::Feeds::Sync::Event of each queued push (+nil+ entries
+        # while the events are off), or an empty Array.
+        def dispatch_images: (Catalog::Software? software, ?origin: _ToS origin) -> Array[Event?]
+
+        # Pushes the release of the outbound sync log line +event+ to its peer
+        # again: a new +queued+ line and a WarpEngine::Feeds::Sync::PushJob. Returns the new
+        # WarpEngine::Feeds::Sync::Event, or +nil+ when +event+ cannot be pushed again (an
+        # inbound line, or its release or peer is gone).
+        def retry: (Event event) -> Event?
+
+        # Queues the removal of +record+ (a soft-deleted WarpEngine::Catalog::Release, or a
+        # WarpEngine::Catalog::Software for the whole title) on every peer that takes
+        # outbound pushes and would have got it (WarpEngine::Feeds::Sync::RemovalJob):
+        # the release passes the peer's filters, or for a software any release of
+        # it published here does. Does nothing while outbound sync is off and for
+        # what came by sync (a synced release, a software with no release of its
+        # own), so a removal is not passed along.
+        #
+        # Returns the WarpEngine::Feeds::Sync::Event of each queued removal (+nil+ entries
+        # while the events are off), or an empty Array.
+        def dispatch_removal: (Catalog::Release | Catalog::Software record) -> Array[Event?]
+
+        # Returns what a run with +criteria+ (WarpEngine::Feeds::Sync::Criteria) would
+        # send to +peer+ (a WarpEngine::Feeds::Sync::Peer whose channels narrow it, or
+        # +nil+ for none), as a Plan: per kept software the narrowings leave in, in name
+        # order, the newest release that passes the criteria's filter, or with
+        # +all+ every such release, oldest version first so the other side does
+        # not refuse the older ones as stale. Releases that came by sync are left
+        # out. Does not look at whether outbound sync is enabled.
+        def plan: (Criteria criteria, ?peer: Peer?) -> Plan
+
+        # Queues the pushes of #plan for +criteria+ to each of +peers+ (every
+        # peer that takes outbound pushes by default), each peer's plan narrowed
+        # to its channels; the RunResult's +releases+ and +skipped+ are those of
+        # the single peer, or of the plan without a peer for several. The pushes keep the
+        # criteria, so a push without the configured filters is not held back by
+        # them later.
+        #
+        # Returns a RunResult. Raises DisabledError while outbound sync is off.
+        def run: (Criteria criteria, ?peers: Array[Peer]) -> RunResult
+
+        # Queues pushes to +peer+ of what it may be missing: the newest release
+        # the filters let go of every kept software (or only of the software named
+        # +software+), or with +all+ every such release (#run with default criteria).
+        #
+        # Returns a RunResult. Raises DisabledError while outbound sync is off and
+        # ActiveRecord::RecordNotFound for an unknown +software+.
+        def backfill: (Peer peer, ?software: String?, ?all: bool) -> RunResult
+
+        # Records a publish +peer+ pushed here with +token+ (an inbound
+        # WarpEngine::Feeds::Sync::Event): +succeeded+ for +http_status+ 200, +skipped+ for
+        # 403 and 409 (refused by the inbound settings, or a newer or own version
+        # is here), +failed+ otherwise. Returns the event, or +nil+ while the
+        # events are off.
+        def record_inbound: (name: String?, platform: String?, version: String?, http_status: Integer, token: Access::ApplicationToken?,
+                             ?peer: Peer?, ?release: Catalog::Release?, ?message: String?) -> Event?
+
+        # Asks +peer+'s transport whether the other side answers and takes our
+        # credentials (WarpEngine::Feeds::Sync::Transport#check). Returns a
+        # WarpEngine::Feeds::Sync::Transport::CheckResult.
+        def check: (Peer peer) -> Transport::CheckResult
+
+        # Returns the sync state of +software+, a StatusLine per kept peer and
+        # direction the peer takes part in: outbound for a peer that takes
+        # outbound pushes (with why the newest release would not go), inbound
+        # for one that may push here.
+        def status: (Catalog::Software software) -> Array[StatusLine]
+
+        # Deletes the events older than +days+ days (by default
+        # WarpEngine::Feeds::Sync::Configuration#event_retention_days). Returns how many.
+        def prune_events: (?days: _ToI days) -> Integer
+
+        private
+
+        def enqueue: (Catalog::Release release, Peer peer, ?criteria: Criteria?) -> Event?
+
+        def removable_releases: (ActiveRecord::Base record) -> Array[Catalog::Release]
+
+        def enqueue_removal: (Catalog::Software software, String? version, Peer peer) -> Event?
+
+        def images_go?: (Catalog::Software software, Peer peer, Catalog::Release newest) -> bool
+
+        def enqueue_images: (Catalog::Software software, Peer peer) -> Event?
+
+        def log_skipped: (Catalog::Release release, Peer peer, String reason) -> Event?
+
+        def newest_event: (Catalog::Software software, Peer peer, String direction) -> Event?
+
+        def ordered: (Array[Catalog::Release] releases) -> Array[Catalog::Release]
+
+        def comparable: (_ToS? version) -> Gem::Version
+      end
+    end
+  end
+end

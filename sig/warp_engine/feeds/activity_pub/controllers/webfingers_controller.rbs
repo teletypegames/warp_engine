@@ -1,0 +1,14 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # WebFinger: how a fediverse server finds the actor of
+      # <tt>@name@domain</tt>.
+      class WebfingersController < BaseController
+        # <tt>GET /.well-known/webfinger?resource=acct:name@domain</tt>: renders
+        # the JRD of the actor (WarpEngine::Feeds::ActivityPub::Documents.webfinger) as
+        # <tt>application/jrd+json</tt>; 404 for an unknown handle or another domain.
+        def show: () -> void
+      end
+    end
+  end
+end

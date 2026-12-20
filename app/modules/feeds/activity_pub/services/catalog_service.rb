@@ -9,7 +9,7 @@ module WarpEngine
       class CatalogService
         # What #backfill did: the +actors+ it created and the +notes+ it wrote
         # (or, on a dry run, would write), as <tt>"name version"</tt> lines.
-        BackfillResult = ::Data.define(:actors, :notes)
+        class BackfillResult < ::Data.define(:actors, :notes); end
 
         # Returns the catalog's own actor, created (with its keys) on first use,
         # under the configured handle.
@@ -118,8 +118,8 @@ module WarpEngine
         # configured channel that has none. With +dry_run+ nothing is written.
         # Returns a BackfillResult.
         def backfill(dry_run: false)
-          actors = []
-          notes = []
+          actors = [] #: Array[String]
+          notes = [] #: Array[String]
           Catalog::SoftwareRepository.with_releases.find_each do |software|
             next unless eligible?(software)
 
@@ -128,7 +128,8 @@ module WarpEngine
               next if Handle.from_name(software.name).nil?
 
               actor = dry_run ? nil : actor_for(software)
-              actors << software.name if dry_run || actor
+              name = software.name #: String
+              actors << name if dry_run || actor
             end
             backfill_notes(software, actor, dry_run, notes)
           end
@@ -191,7 +192,8 @@ module WarpEngine
         # HailingFrequencies::Deliverer. Returns how many were queued.
         def deliver(actor, activity, inboxes)
           allowed = inboxes.compact.uniq.reject { |inbox| ActivityPub.blocked?(ActivityPub.host_of(inbox)) }
-          HailingFrequencies::Deliverer.new.deliver(actor, activity, allowed).size
+          document = activity #: HailingFrequencies::document
+          HailingFrequencies::Deliverer.new.deliver(actor, document, allowed).size
         end
 
         # Sends +delivery+ (a HailingFrequencies::Delivery) again: back to

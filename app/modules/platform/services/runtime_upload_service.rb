@@ -29,7 +29,7 @@ module WarpEngine
       #
       # [runtime_version] the WarpEngine::Platform::RuntimeVersion
       # [created]         +false+ when the version was there with the same files
-      Result = ::Data.define(:runtime_version, :created)
+      class Result < ::Data.define(:runtime_version, :created); end
 
       # Installs the zip at +zip_path+ as the version +version+ of the runtime
       # +name+. Returns a Result. Raises Error or Conflict (see there). Writes
@@ -63,7 +63,7 @@ module WarpEngine
       end
 
       def extract(zip_path, dir, definition)
-        digests = {}
+        digests = {} #: Hash[String, String]
         Zip::File.open(zip_path) do |zip|
           zip.each do |entry|
             next if entry.directory?

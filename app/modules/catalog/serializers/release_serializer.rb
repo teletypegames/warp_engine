@@ -24,7 +24,7 @@ module WarpEngine
       # Returns the configured file container path with one trailing slash, the
       # prefix rewritten to FILE_PATH_TO.
       def self.file_path_from
-        "#{WarpEngine.config.file_container_path.chomp("/")}/"
+        "#{WarpEngine.config.file_container_path.to_s.chomp("/")}/"
       end
 
       # Returns the kept release assets of +release+, using the loaded
@@ -85,7 +85,7 @@ module WarpEngine
       # parameters the page resolves (the binding's, then the release's).
       def self.player_controls(release, binding)
         definition = binding.runtime_object&.definition
-        params = definition ? definition.resolve_params(binding.params, release.web_options.to_h["params"]) : {}
+        params = definition ? definition.resolve_params(binding.params, release.web_options.to_h["params"]) : {} #: Hash[String, untyped]
         binding.controls_for(params)
       end
       private_class_method :player_controls
@@ -99,7 +99,7 @@ module WarpEngine
 
       # Returns the <tt>/play/<name>/<version></tt> path of +release+.
       def self.play_path(release)
-        "#{PLAY_PATH}#{ERB::Util.url_encode(release.software.name)}/#{ERB::Util.url_encode(release.version)}"
+        "#{PLAY_PATH}#{ERB::Util.url_encode(release.software.name.to_s)}/#{ERB::Util.url_encode(release.version.to_s)}"
       end
 
       # Returns the WarpEngine::Platform::RuntimeVersion +release+ plays in with

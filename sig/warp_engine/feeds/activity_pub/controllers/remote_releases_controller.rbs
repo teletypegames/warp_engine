@@ -1,0 +1,20 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The releases of the engines this one follows over ActivityPub
+      # (WarpEngine::Feeds::ActivityPub::RemoteRelease): links to the other engines, nothing
+      # served from here.
+      class RemoteReleasesController < ApiController
+        # The most releases one answer lists.
+        LIMIT: Integer
+
+        # <tt>GET /api/remote_releases</tt>: renders +api+ and +releases+
+        # (WarpEngine::Feeds::ActivityPub::RemoteService#listed: +engine+, +software+,
+        # +title+, +version+, +channel+, +platform+, +pageUrl+, +playUrl+,
+        # +imageUrl+, +notes+, +assets+, +publishedAt+), newest first; 404
+        # while ActivityPub or following engines is off.
+        def index: () -> void
+      end
+    end
+  end
+end

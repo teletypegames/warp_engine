@@ -1,0 +1,80 @@
+module WarpEngine
+  class Platform
+    # How a platform's releases play on the web in one runtime: the binding
+    # of a platform to a WarpEngine::Platform::Runtime. A platform may have several (one
+    # of them the default) and a runtime may serve several platforms.
+    #
+    # [key]      the binding's name on the platform, unique there (default: the runtime name)
+    # [runtime]  the runtime name
+    # [payload]  the asset kind the runtime plays (default +package+)
+    # [params]   the runtime parameters (a frozen Hash with Symbol keys)
+    # [default]  the binding a release uses when its metadata names none
+    # [enabled]  +false+ when the host switched it off
+    # [isolated] the page needs cross-origin isolation (+SharedArrayBuffer+,
+    #            a threaded core): it is served with COOP/COEP headers
+    # [controls] the controls help rows of the binding
+    #            (WarpEngine::Platform::Runtime::Controls), after the ones the runtime
+    #            generates
+    class WebBinding < Data
+      # The runtime parameters of a binding; their values are what the
+      # runtime's Runtime::Param takes (a core name, a Hash of options, ...).
+      type parameters = Hash[Symbol, untyped]
+
+      # The binding's name on the platform.
+      attr_reader key: String
+
+      # The runtime name.
+      attr_reader runtime: String
+
+      # The asset kind the runtime plays.
+      attr_reader payload: String
+
+      # The runtime parameters.
+      attr_reader params: parameters
+
+      # The binding a release uses when its metadata names none.
+      attr_reader default: bool
+
+      # +false+ when the host switched it off.
+      attr_reader enabled: bool
+
+      # The page needs cross-origin isolation.
+      attr_reader isolated: bool
+
+      # The controls help rows of the binding.
+      attr_reader controls: Array[Runtime::Controls::row]
+
+      def self.new: (String key, String runtime, String payload, parameters params, bool default, bool enabled, bool isolated,
+                     Array[Runtime::Controls::row] controls) -> instance
+                  | (key: String, runtime: String, payload: String, params: parameters, default: bool, enabled: bool,
+                     isolated: bool, controls: Array[Runtime::Controls::row]) -> instance
+
+      # Returns a copy with the given members changed.
+      def with: (?key: String, ?runtime: String, ?payload: String, ?params: parameters, ?default: bool, ?enabled: bool,
+                 ?isolated: bool, ?controls: Array[Runtime::Controls::row]) -> instance
+
+      # Builds a binding with the defaults: keyed by the runtime, playing the
+      # package, enabled, not the default, not isolated, without controls help.
+      def self.build: (_ToS runtime, ?as: _ToS?, ?payload: _ToS, ?default: bool, ?enabled: bool, ?isolated: bool,
+                       ?controls: Runtime::Controls::input, **untyped params) -> WebBinding
+
+      # Returns the WarpEngine::Platform::Runtime, or +nil+ when it is not defined.
+      def runtime_object: () -> Runtime?
+
+      # Returns the controls help of a release playing in the binding with
+      # the resolved parameters +params+ (see
+      # WarpEngine::Platform::Runtime::Definition#resolve_params): the rows the runtime
+      # generates, then the binding's own. Only the binding's rows when the
+      # runtime is not defined.
+      def controls_for: (Hash[String, untyped] params) -> Array[Runtime::Controls::row]
+
+      # Returns the problems of the binding as messages: an unknown runtime or
+      # payload kind, parameters the runtime does not take, malformed controls
+      # rows. Empty when it is usable.
+      def errors: () -> Array[String]
+
+      # Returns +true+ when #errors is empty.
+      def valid?: () -> bool
+    end
+  end
+end

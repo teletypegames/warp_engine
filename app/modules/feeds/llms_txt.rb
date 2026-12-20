@@ -57,7 +57,9 @@ module WarpEngine
         end
 
         # Returns the first llms_txt feed that answers +request+, or +nil+.
-        def serving(request) = Feeds.serving(type_name, request)
+        def serving(request)
+          Feeds.serving(type_name, request) #: LlmsTxt?
+        end
       end
 
       # Returns the platforms of the titles in <tt>/llms-full.txt</tt>; empty for all.
@@ -77,15 +79,20 @@ module WarpEngine
       def summary = options[:summary].presence&.to_s&.squish
 
       # Returns the paragraphs under the summary.
-      def details = Array(options[:details]).map { |paragraph| paragraph.to_s.strip }.reject(&:empty?)
+      def details
+        paragraphs = options[:details] #: Object
+        Array(paragraphs).map { |paragraph| paragraph.to_s.strip }.reject(&:empty?)
+      end
 
       # Returns the host's sections: a list of Hashes with +title+ and
       # +links+, each link a Hash with +title+, +url+ and +description+.
       def sections
-        Array(options[:sections]).map do |section|
-          section = section.to_h.symbolize_keys
+        list = options[:sections] #: Array[untyped]?
+        Array(list).map do |entry|
+          section = entry.to_h.symbolize_keys
+          links = section[:links] #: Array[untyped]?
           { title: section[:title].to_s,
-            links: Array(section[:links]).map { |link| link.to_h.symbolize_keys.slice(*LINK_KEYS).transform_values(&:to_s) } }
+            links: Array(links).map { |link| link.to_h.symbolize_keys.slice(*LINK_KEYS).transform_values(&:to_s) } }
         end
       end
 

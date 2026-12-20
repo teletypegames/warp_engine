@@ -1,0 +1,103 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # What one push carries, whatever the WarpEngine::Feeds::Sync::Transport: the
+      # +release+, its +software+ and +platform+ (a WarpEngine::Platform), the
+      # +files+ to send (PackageFile values) and the +commit+ it was built of.
+      #
+      # The files are those the CI uploaded for the release: the upload names
+      # of the platform's kinds the filter lets go, and
+      # <tt>name-version.metadata.json</tt> on a JSON platform. A file missing
+      # under its upload name (a software renamed since) is taken from the path
+      # its WarpEngine::Catalog::ReleaseAsset records, the metadata from the folder's
+      # <tt>*-version.metadata.json</tt>; a kind served unpacked whose zip is
+      # gone is zipped again from its folder. Every file carries the name the
+      # other side expects.
+      class Package < Data
+        # The WarpEngine::Catalog::Release pushed.
+        attr_reader release: Catalog::Release
+
+        # The WarpEngine::Catalog::Software of the release.
+        attr_reader software: Catalog::Software
+
+        # The WarpEngine::Platform of the software.
+        attr_reader platform: Platform
+
+        # The PackageFile values to send.
+        attr_reader files: Array[PackageFile]
+
+        # The commit the release was built of, or +nil+.
+        attr_reader commit: String?
+
+        def self.new: (release: Catalog::Release, software: Catalog::Software, platform: Platform, files: Array[PackageFile],
+                       commit: String?) -> instance
+                    | (Catalog::Release release, Catalog::Software software, Platform platform, Array[PackageFile] files,
+                       String? commit) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Returns the software name.
+        def name: () -> String
+
+        # Returns the version.
+        def version: () -> String
+
+        # Returns <tt>name-version</tt>, the prefix of every file name.
+        def versioned: () -> String
+
+        # Returns the asset kinds the files bring (the metadata has none).
+        def kinds: () -> Array[String]
+
+        # Returns +true+ when there is nothing to send.
+        def empty?: () -> bool
+
+        # Returns the bytes of every file.
+        def bytes: () -> Integer
+
+        # Builds the Package of +release+ through +filter+ (a
+        # WarpEngine::Feeds::Sync::Filter, which chooses the kinds), in a temporary
+        # folder for the files it zips again, and yields it; the folder is
+        # removed afterwards. Returns what the block returns.
+        def self.build: [T] (Catalog::Release release, Filter filter) { (Package package) -> T } -> T
+
+        # Returns the kinds +filter+ lets go that +release+ has a file for,
+        # without zipping anything.
+        def self.kinds_of: (Catalog::Release release, Filter filter) -> Array[String]
+
+        # Returns the path of each kind as the release's assets record it.
+        def self.recorded_paths: (Catalog::Release release) -> Hash[String, String]
+
+        # Returns where the file (or unpacked folder) of the kind +spec+ is, or +nil+.
+        def self.source_of: (Platform::KindSpec spec, Publish::Upload upload, Hash[String, String] assets) -> String?
+
+        # Returns the PackageFile of the kind +spec+, zipping a folder into +tmp+, or +nil+.
+        def self.file_of: (Platform::KindSpec spec, Publish::Upload upload, Hash[String, String] assets, String tmp) -> PackageFile?
+
+        # Returns the metadata file of +upload+: its own name, else the
+        # folder's <tt>*-version.metadata.json</tt>, else +nil+.
+        def self.metadata_of: (Publish::Upload upload) -> String?
+
+        # Zips the folder +folder+ into +target+ and returns +target+.
+        def self.zip_folder: (String folder, String target) -> String
+      end
+
+      # One file of a WarpEngine::Feeds::Sync::Package: where it is (+path+), the
+      # +name+ it is sent under and the asset +kind+ it is (+nil+ for the metadata).
+      class PackageFile < Data
+        # Where the file is on this host.
+        attr_reader path: String
+
+        # The name it is sent under.
+        attr_reader name: String
+
+        # The asset kind, or +nil+ for the metadata.
+        attr_reader kind: String?
+
+        def self.new: (path: String, name: String, kind: String?) -> instance
+                    | (String path, String name, String? kind) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+    end
+  end
+end

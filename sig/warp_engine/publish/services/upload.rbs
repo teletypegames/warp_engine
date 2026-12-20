@@ -1,0 +1,28 @@
+module WarpEngine
+  module Publish
+    # The files a CI uploaded for one release: the software +name+, the
+    # +version+ and the +root+ folder they are in (the release's folder,
+    # WarpEngine::Catalog::ReleaseLayout).
+    class Upload < Data
+      # The software name.
+      attr_reader name: String
+
+      # The version.
+      attr_reader version: String
+
+      # The folder the files are in.
+      attr_reader root: String
+
+      def self.new: (name: String, version: String, root: String) -> instance
+                  | (String name, String version, String root) -> instance
+
+      def initialize: (name: String, version: String, root: String) -> void
+
+      # Returns <tt>name-version</tt>, the prefix of every uploaded file.
+      def versioned: () -> String
+
+      # Returns the absolute path of +file+ in the release's folder.
+      def path: (String file) -> String
+    end
+  end
+end

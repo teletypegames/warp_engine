@@ -78,6 +78,7 @@ module WarpEngine
         # description).
         def builtin_metadata_schema
           @builtin_metadata_schema ||= MetadataSchema.build(type_name) do
+            # @type self: MetadataSchema::Builder
             field :hashtags, label: "Extra hashtags (space separated)"
             field :summary, type: :text, limit: Content::SUMMARY_LENGTH, label: "Summary"
             map(:summary) { |context| Content.summary(context.notes.presence || context.software.desc) }
@@ -110,7 +111,11 @@ module WarpEngine
         # Returns the domain of the handles: Configuration#domain, else the host
         # of #base_url, downcased; +nil+ for none.
         def domain
-          value = config.domain.presence || (base_url && URI.parse(base_url).host)
+          value = config.domain.presence
+          if value.nil?
+            url = base_url
+            value = url ? URI.parse(url).host : nil
+          end
           value&.downcase
         rescue URI::InvalidURIError
           nil
@@ -172,16 +177,18 @@ module WarpEngine
         # ActivityPub is on and the host did not list it, so the actors kept
         # there validate. Returns the domains.
         def register_domain
-          return HailingFrequencies.config.domains unless enabled? && domain
+          host = domain
+          return HailingFrequencies.config.domains unless enabled? && host
 
-          HailingFrequencies.config.domains = HailingFrequencies.config.domains.merge(domain => base_url) { |_key, own, _ours| own }
+          url = base_url #: String
+          HailingFrequencies.config.domains = HailingFrequencies.config.domains.merge(host => url) { |_key, own, _ours| own }
         end
 
         # Writes the delivery log line (WarpEngine::Feeds::FeedLog) of a try of
         # +delivery+ (a HailingFrequencies::Delivery) when one of the engine's
         # actors sent it. Returns +nil+.
         def log_delivery(delivery)
-          return nil unless delivery&.actor&.owner_ref.to_s.start_with?(Actor::OWNER)
+          return nil if delivery.nil? || !delivery.actor&.owner_ref.to_s.start_with?(Actor::OWNER)
 
           FeedLog.write(type_name, "delivery", feed: FeedLog.singleton_key(type_name), delivery_id: delivery.id, delivery_event: delivery.activity_type,
                                                recipient: delivery.inbox, status: DeliveryStatus.of(delivery.status), http_status: delivery.http_status,
@@ -231,14 +238,17 @@ module WarpEngine
         return "ActivityPub is off" unless enabled?
         return nil unless event.kind == :publish
 
-        channel = event.release.channel
+        release = event.release #: Catalog::Release
+        channel = release.channel
         "the #{channel} channel is not in channels" unless Array(WarpEngine::Feeds::ActivityPub.config.channels).map(&:to_s).include?(channel)
       end
 
       # Queues WarpEngine::Feeds::ActivityPub::DispatchJob for +event+. Returns the job.
       def dispatch(event)
         case event.kind
-        when :publish, :remove_release then WarpEngine::Feeds::ActivityPub::DispatchJob.perform_later(event.kind.to_s, event.release.id)
+        when :publish, :remove_release
+          release = event.release #: Catalog::Release
+          WarpEngine::Feeds::ActivityPub::DispatchJob.perform_later(event.kind.to_s, release.id)
         when :remove_software then WarpEngine::Feeds::ActivityPub::DispatchJob.perform_later("remove_software", event.software.id)
         when :images then WarpEngine::Feeds::ActivityPub::DispatchJob.perform_later("images", event.software.id)
         end

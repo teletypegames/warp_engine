@@ -1,0 +1,84 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # An ActivityPub actor of the catalog, kept by HailingFrequencies (table
+      # +hf_actors+): a software's (+kind+ +software+, posting as a +Service+)
+      # or the catalog's own (+kind+ +instance+, an +Application+ that boosts
+      # every post and follows other engines). Its +owner_ref+ says which
+      # (<tt>warp_engine:software:ID</tt>, <tt>warp_engine:instance</tt>); its
+      # address is its own (<tt>BASE/ap/actors/N</tt>, see
+      # HailingFrequencies::Actor), so the engine serves its documents. It has a
+      # unique +handle+ (WarpEngine::Feeds::ActivityPub::Handle), an +enabled+
+      # switch, an RSA key pair, its +followers+ and +notes+. Soft-deletable.
+      class Actor < HailingFrequencies::Actor
+        @software: Catalog::Software?
+
+        include SoftDeletable
+
+        include OwnAddress
+
+        extend OwnAddress::ClassMethods
+
+        # The kinds of actor.
+        KINDS: Array[String]
+
+        # The prefix of the +owner_ref+ of the engine's actors.
+        OWNER: String
+
+        # The +owner_ref+ of the catalog's own actor.
+        INSTANCE_OWNER: String
+
+        # Returns the relation of the kept actors (WarpEngine::SoftDeletable).
+        def self.kept: () -> ActiveRecord_Relation
+
+        # Returns the relation of the soft-deleted actors (WarpEngine::SoftDeletable).
+        def self.discarded: () -> ActiveRecord_Relation
+
+        # Returns the soft-deleted record matching +keys+ restored in memory,
+        # or a new one (WarpEngine::SoftDeletable).
+        def self.revive: (Hash[Symbol | String, untyped] keys) -> Actor
+
+        module GeneratedRelationMethods
+          # Narrows the relation to the kept actors.
+          def kept: () -> ActiveRecord_Relation
+
+          # Narrows the relation to the soft-deleted actors.
+          def discarded: () -> ActiveRecord_Relation
+        end
+
+        # Returns the actor's address: the stored one, else the one
+        # HailingFrequencies::Actor#uri makes of its handle; never +nil+.
+        def uri: () -> String
+
+        # Returns the +owner_ref+ of the actor of the software +software_id+.
+        def self.owner_of: (_ToS? software_id) -> String
+
+        # Returns a new actor of the software +software_id+ under +handle+
+        # (not saved).
+        def self.for_software_id: (_ToS? software_id, String handle) -> Actor
+
+        # Returns a new catalog actor under +handle+ (not saved).
+        def self.new_instance: (String handle) -> Actor
+
+        # Returns +software+ or +instance+.
+        def kind: () -> String
+
+        # Whether this is the catalog's own actor.
+        def instance?: () -> bool
+
+        # Returns the id of its WarpEngine::Catalog::Software, or +nil+.
+        def software_id: () -> Integer?
+
+        # Returns its WarpEngine::Catalog::Software (deleted ones too), or +nil+.
+        def software: () -> Catalog::Software?
+
+        # Sets its WarpEngine::Catalog::Software (a preloaded one).
+        attr_writer software: Catalog::Software?
+
+        private
+
+        def handle_is_valid: () -> void
+      end
+    end
+  end
+end

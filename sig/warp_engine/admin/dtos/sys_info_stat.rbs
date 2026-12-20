@@ -1,0 +1,16 @@
+module WarpEngine
+  module Admin
+    # A number on the catalog strip of the SysInfo admin page: its +label+, the +value+ and a +detail+ line.
+    class SysInfoStat < ::Struct[untyped]
+      attr_accessor label: ::String
+      attr_accessor value: ::Integer | ::String
+      attr_accessor detail: ::String
+
+      def self.new: (?label: ::String, ?value: ::Integer | ::String, ?detail: ::String) -> instance
+
+      def self.members: () -> ::Array[::Symbol]
+
+      def initialize: (?label: ::String, ?value: ::Integer | ::String, ?detail: ::String) -> void
+    end
+  end
+end

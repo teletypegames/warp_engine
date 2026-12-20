@@ -1,0 +1,33 @@
+module WarpEngine
+  module Catalog
+    # Download statistics from the WarpEngine::Catalog::Download records.
+    class DownloadStatsService
+      # The downloads of one file: its path, how many and when the last was.
+      type file_stats = { file_path: String, downloads: Integer, last_download_at: Time | ActiveSupport::TimeWithZone | nil }
+
+      # Returns a Hash of download counts: +total+, +today+ (since the start of the
+      # day), +week+ and +month+ (the last week and month), all counted from +now+.
+      def summary: (?now: ActiveSupport::TimeWithZone | Time) -> { total: Integer, today: Integer, week: Integer, month: Integer }
+
+      # Returns the +limit+ most downloaded files, most downloaded first, as Hashes
+      # with +file_path+, +downloads+ and +last_download_at+.
+      def top_files: (?limit: Integer) -> Array[file_stats]
+
+      # Returns the +limit+ most downloaded softwares, most downloaded first, as
+      # Hashes with +software_id+, +name+, +title+ and +downloads+.
+      def top_softwares: (?limit: Integer) -> Array[{ software_id: Integer, name: String?, title: String?, downloads: Integer }]
+
+      # Returns the downloads of each file of +release+, in the format of #top_files.
+      def for_release: (Release release) -> Array[file_stats]
+
+      # Returns the downloads of +software+: the +total+, and +releases+, one Hash
+      # per release with +release_id+, +version+, +downloads+ and its +files+ (as
+      # in #for_release).
+      def for_software: (Software software) -> { total: Integer, releases: Array[{ release_id: Integer, version: String?, downloads: Integer, files: Array[file_stats] }] }
+
+      private
+
+      def by_file: (Download::ActiveRecord_Relation scope) -> Array[file_stats]
+    end
+  end
+end

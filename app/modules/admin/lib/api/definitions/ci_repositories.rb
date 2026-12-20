@@ -11,7 +11,7 @@ module WarpEngine
           X = Schemas
 
           # The answer while CI is not configured.
-          UNAVAILABLE = { status: 503, message: "CI not configured" }.freeze
+          UNAVAILABLE = { status: 503, message: "CI not configured" }.freeze #: unavailable_answer
 
           module_function
 

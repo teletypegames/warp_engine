@@ -14,7 +14,7 @@ module WarpEngine
         # on a 2xx, +failed+ on another status, +skipped+ when nothing was sent.
         def perform(software_id, delivery_id = nil)
           delivery = delivery_id && Feeds::FeedDeliveryRepository.find_by(id: delivery_id)
-          delivery&.update!(attempts: delivery.attempts + 1)
+          delivery.update!(attempts: delivery.attempts + 1) if delivery
           software = Catalog::SoftwareRepository.find_kept_by_id(software_id)
           status = software && ForkService.new.announce(software)
           outcome = record(delivery, status)

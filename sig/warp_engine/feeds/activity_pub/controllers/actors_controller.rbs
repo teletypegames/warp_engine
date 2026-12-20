@@ -1,0 +1,14 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The actors: a software's, or the catalog's own.
+      class ActorsController < BaseController
+        # <tt>GET /ap/actors/:id</tt>: renders the actor
+        # (WarpEngine::Feeds::ActivityPub::Documents.actor); a browser asking for HTML
+        # is redirected to the public page. 404 for an unknown, disabled or no
+        # longer visible actor.
+        def show: () -> void
+      end
+    end
+  end
+end

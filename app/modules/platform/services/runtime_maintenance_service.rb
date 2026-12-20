@@ -13,7 +13,7 @@ module WarpEngine
     class RuntimeMaintenanceService
       # What a maintenance step did (or would do): +lines+ to print, one per
       # record, and +count+, the records it changed (would change).
-      Report = ::Data.define(:lines, :count)
+      class Report < ::Data.define(:lines, :count); end
 
       # Returns the runtimes as lines to print: per runtime its name, label,
       # whether it is downloaded or uploaded, the chosen version and the
@@ -59,7 +59,7 @@ module WarpEngine
       # current version. +platforms+ limits it to those platform names, and
       # +exclude+ leaves those software names out. Returns a Report.
       def migrate(dry_run: true, platforms: nil, unplayed: false, exclude: [])
-        lines = []
+        lines = [] #: Array[String]
         count = 0
         candidates(platforms, unplayed).each do |release, binding|
           next if Array(exclude).map(&:to_s).include?(release.software.name)
@@ -86,7 +86,7 @@ module WarpEngine
       # <tt>.html.zip</tt> beside it. +platforms+ limits it to those platform
       # names. Returns a Report.
       def prune_html(dry_run: true, platforms: nil)
-        lines = []
+        lines = [] #: Array[String]
         count = 0
         scope = Catalog::ReleaseRepository.bound_to_runtime.includes(:software, :release_assets)
         scope.find_each do |release|
@@ -146,7 +146,8 @@ module WarpEngine
       end
 
       def matching_version(release, binding)
-        folder = release.release_assets.find { |asset| asset.kind == "html" }.path.to_s
+        html = release.release_assets.find { |asset| asset.kind == "html" } #: Catalog::ReleaseAsset
+        folder = html.path.to_s
         return nil unless File.directory?(folder)
 
         present = Dir.glob(File.join(folder, "**", "*")).select { |path| File.file?(path) }
@@ -168,11 +169,14 @@ module WarpEngine
       end
 
       def split_files(version, binding)
-        definition = binding.runtime_object.definition
+        runtime = binding.runtime_object #: Runtime
+        definition = runtime.definition
         digests = version.file_digests
+        none = [] #: Array[String]
         components = definition.params.each_value.flat_map do |param|
           key = binding.params[param.name]
-          param.component.nil? || key.blank? ? [] : definition.components.fetch(param.component).files(key, digests)
+          kind = param.component
+          kind.nil? || key.blank? ? none : definition.components.fetch(kind).files(key, digests)
         end
         base = definition.upload? ? digests.keys : definition.base_files(version.version) & digests.keys
         [ base - components - [ Runtime::NOTICE ], components ]

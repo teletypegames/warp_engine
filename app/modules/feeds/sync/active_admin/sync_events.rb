@@ -20,7 +20,7 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Event, as: "Sync Event" do
     column :version
     column("Status") { |event| status_tag event.status, class: event.succeeded? ? "yes" : (event.failed? ? "no" : nil) }
     column :step
-    column("Code", &:http_status)
+    column("Code", &:http_status) # steep:ignore BlockTypeMismatch
     column(:message) { |event| event.message.to_s.truncate(80) }
     actions
   end
@@ -33,8 +33,8 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Event, as: "Sync Event" do
   filter :created_at
 
   controller do
-    def scoped_collection
-      super.includes(:sync_peer, :software)
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.includes(:sync_peer, :software) # steep:ignore FallbackAny
     end
   end
 end

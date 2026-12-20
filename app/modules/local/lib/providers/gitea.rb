@@ -115,12 +115,13 @@ module WarpEngine
           return if api(:get, "/user").first == 200
 
           task.step!("create the administrator #{ADMIN}")
+          password = secret("admin_password") #: String
           code, output = runtime.exec(container, [ "gitea", "admin", "user", "create", "--admin", "--username", ADMIN,
-                                                   "--password", secret("admin_password"), "--email", "#{ADMIN}@warp-engine.local",
+                                                   "--password", password, "--email", "#{ADMIN}@warp-engine.local",
                                                    "--must-change-password=false" ], user: "git")
           if code != 0 && output.include?("already exists")
             code, output = runtime.exec(container, [ "gitea", "admin", "user", "change-password", "--username", ADMIN,
-                                                     "--password", secret("admin_password"), "--must-change-password=false" ], user: "git")
+                                                     "--password", password, "--must-change-password=false" ], user: "git")
           end
           raise Error, "gitea did not make #{ADMIN}: #{output.strip}" unless code.zero?
         end

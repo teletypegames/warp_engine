@@ -1,0 +1,60 @@
+module WarpEngine
+  module Admin
+    module Api
+      # An Admin API failure with the HTTP status it answers with. The controller and
+      # Mcp render it as <tt>{ error:, details: }</tt> (see #body) with #headers set.
+      class Error < WarpEngine::Error
+        @status: Integer
+
+        @details: Hash[untyped, untyped]?
+
+        @headers: Hash[String, String]
+
+        # The HTTP status code, the optional details hash (field name to messages) and
+        # the extra response headers.
+        attr_reader status: Integer
+
+        # The optional details hash (field name to messages), or +nil+.
+        attr_reader details: Hash[untyped, untyped]?
+
+        # The extra response headers.
+        attr_reader headers: Hash[String, String]
+
+        # A 404 Not found.
+        def self.not_found: () -> Error
+
+        # A 401 Unauthorized with a Bearer <tt>WWW-Authenticate</tt> challenge.
+        def self.unauthorized: () -> Error
+
+        # A 403 with +message+.
+        def self.forbidden: (?String message) -> Error
+
+        # A 400 with +message+.
+        def self.bad_request: (String message) -> Error
+
+        # A 409 with +message+.
+        def self.conflict: (String message) -> Error
+
+        # A 405 for a write on a read-only Admin API (Configuration#read_only).
+        def self.read_only: () -> Error
+
+        # A 422 Validation failed whose details are the validation errors of +record+,
+        # keyed by lower camel case attribute names.
+        def self.invalid: (ActiveModel::Validations record) -> Error
+
+        # [status]  the HTTP status code
+        # [message] the error message
+        # [details] an optional hash of further details
+        # [headers] extra response headers
+        def initialize: (Integer status, String message, ?details: Hash[untyped, untyped]?, ?headers: Hash[String, String]) -> void
+
+        # The JSON body of the error: <tt>{ error:, details: }</tt> without a nil +details+.
+        def body: () -> Hash[Symbol, untyped]
+      end
+
+      # Raised when the Admin API is configured in a way it cannot run, e.g. MCP without
+      # the +mcp+ gem. The same class as WarpEngine::ConfigurationError.
+      ConfigurationError: singleton(WarpEngine::ConfigurationError)
+    end
+  end
+end

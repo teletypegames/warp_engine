@@ -10,7 +10,7 @@ module WarpEngine
         # and land in the OpenAPI components.
         module Schemas
           # A component schema: its +name+ and the +schema+ hash.
-          Named = Struct.new(:name, :schema)
+          class Named < Struct.new(:name, :schema); end
 
           # Short name of WarpEngine::Admin::Api::Schema.
           S = Schema

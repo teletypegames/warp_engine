@@ -1,0 +1,257 @@
+module WarpEngine
+  class Configuration
+    # The block form of WarpEngine.configure: <tt>WarpEngine.configure do ... end</tt>
+    # without a block parameter runs here. Every call writes the same settings
+    # the <tt>c.setting = value</tt> form does, so the rest of the engine reads one
+    # Configuration either way. The collections (feeds, extras, platforms,
+    # ignored user agents) are keyed, so a block that runs again on a reload
+    # replaces its entries instead of adding them twice.
+    class DSL
+      # The settings that map one to one onto a WarpEngine::Configuration
+      # writer; each gets a DSL method of the same name taking the value.
+      SETTINGS: Array[Symbol]
+
+      # Evaluates +block+ against a new DSL writing into +config+ and returns
+      # +config+.
+      def self.apply: (Configuration config) { (?) [self: DSL] -> void } -> Configuration
+
+      @config: Configuration
+
+      # Creates a DSL writing into the WarpEngine::Configuration +config+.
+      def initialize: (Configuration config) -> void
+
+      # Sets WarpEngine::Configuration#site_url.
+      def site_url: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#file_container_path.
+      def file_container_path: (String | Pathname value) -> (String | Pathname)
+
+      # Sets WarpEngine::Configuration#update_secret.
+      def update_secret: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#max_upload_size.
+      def max_upload_size: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#enforce_software_ownership.
+      def enforce_software_ownership: (bool value) -> bool
+
+      # Sets WarpEngine::Configuration#image_adapter.
+      def image_adapter: (image_setting value) -> image_setting
+
+      # Sets WarpEngine::Configuration#access_policy.
+      def access_policy: (access_policy_setting value) -> access_policy_setting
+
+      # Sets WarpEngine::Configuration#access_token_owner_class.
+      def access_token_owner_class: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#identity_verification_url.
+      def identity_verification_url: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#tool_verification_url.
+      def tool_verification_url: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#device_code_ttl.
+      def device_code_ttl: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#device_code_interval.
+      def device_code_interval: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#catalog_page_size.
+      def catalog_page_size: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#catalog_max_page_size.
+      def catalog_max_page_size: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#sys_info_live_checks.
+      def sys_info_live_checks: (bool value) -> bool
+
+      # Sets WarpEngine::Configuration#dev_release_ttl_days.
+      def dev_release_ttl_days: (Integer value) -> Integer
+
+      # Sets WarpEngine::Configuration#dev_release_keep_branches.
+      def dev_release_keep_branches: (Array[String] value) -> Array[String]
+
+      # Sets WarpEngine::Configuration#store_name.
+      def store_name: (String? value) -> String?
+
+      # Sets WarpEngine::Configuration#store_registry.
+      def store_registry: (store_registry_setting value) -> store_registry_setting
+
+      # Sets WarpEngine::Configuration#profile.
+      def profile: (String | Symbol value) -> (String | Symbol)
+
+      # Sets WarpEngine::Configuration#sync_target.
+      def sync_target: (String? value) -> String?
+
+      # Sets the <tt>/build/*</tt> authentication source.
+      #
+      # [from]  +:env+ (the shared update secret) or +:database+ (application tokens)
+      # [owner] class name of the owner database tokens belong to
+      def application_tokens: (from: Symbol | String, ?owner: String | Module | nil) -> String?
+
+      # Sets the class name of the host's image model.
+      def image_class: (String | Symbol | Module name) -> String
+
+      # Sets the storage adapter: +:local+ or an adapter object (see WarpEngine::Storage).
+      def storage: (storage_setting adapter) -> storage_setting
+
+      # Sets the callable (or the block) that takes a request and returns the
+      # subject of its session, for callers without a bearer token.
+      def subject_resolver: (?(Object & _SubjectResolver)? callable) ?{ (untyped request) -> untyped } -> (Object & _SubjectResolver)?
+
+      # Adds user agent patterns the download statistics leave out; strings may
+      # use <tt>*</tt> as a wildcard. Duplicates are dropped.
+      def ignore_user_agents: (*String | Regexp | Array[String | Regexp] patterns) -> Array[String | Regexp]
+
+      # Defines a directory (a feed of the type +directory+, see
+      # WarpEngine::Feeds::Directory for the options) for +platform+, under
+      # +key+ (the platform name by default). A feed with the same key is
+      # replaced.
+      #
+      #   directory :c64, kind: "package", path: "directories/C64", extension: ".PRG"
+      #   directory :dos, key: :apps, kinds: %w[package win_x86], layout: "folders", path: "directories/APPS"
+      def directory: (String | Symbol platform, ?key: String | Symbol, **untyped options) -> void
+
+      # Defines a feed under +key+ of the type +type+ (see WarpEngine::Feeds),
+      # its options as keywords. A feed with the same key is replaced.
+      #
+      # For a feed that exists once (+sync+, +forks+, +activity_pub+; see
+      # WarpEngine::Feeds::SINGLETONS) the line names its key and its
+      # options (+origins+), and +block+ is evaluated on its settings with
+      # the type's settings DSL (SyncDSL, ForksDSL, ActivityPubDSL).
+      #
+      #   feed :assembly64, type: :assembly64, platforms: %w[c64], hosts: %w[a64.example.org]
+      #   feed :sync, type: :sync do
+      #     outbound { enabled true }
+      #   end
+      #   feed :fediverse, type: :activity_pub, origins: %w[ci] do
+      #     enabled true
+      #   end
+      #
+      # The options differ by feed type, and the block's self is the settings
+      # DSL of the type, hence +untyped+.
+      def feed: (String | Symbol key, type: String | Symbol, **untyped options) ?{ (untyped) [self: untyped] -> void } -> void
+
+      # Sets the domains every public receiving feed refuses (forks,
+      # ActivityPub; their subdomains too), besides the ones blocked in the
+      # admin (WarpEngine::Feeds::Inbound).
+      #
+      #   blocked_domains "spam.example", "bad.example"
+      def blocked_domains: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Registers the feed type +name+ with the class named +class_name+, a
+      # WarpEngine::Feeds::Base subclass.
+      def register_feed_type: (String | Symbol name, String | Module class_name) -> Hash[String, String]
+
+      # Registers a platform; see WarpEngine::Configuration#register_platform.
+      def register_platform: (String | Symbol name, **untyped options) ?{ (Platform::Builder) [self: Platform::Builder] -> void } -> (Platform::Definition | Platform::Registration)
+
+      # Registers a runtime; see WarpEngine::Configuration#register_runtime.
+      def register_runtime: (String | Symbol name) ?{ (Platform::Runtime::Builder) [self: Platform::Runtime::Builder] -> void } -> Platform::Runtime::Definition
+
+      # Declares a named tag of the catalog; see WarpEngine::Configuration#tag.
+      #
+      #   tag :origin, label: "Origin" do
+      #     value :original,   label: "Original idea"
+      #     value :adaptation, label: "Adaptation"
+      #   end
+      def tag: (String | Symbol key, **untyped options) ?{ (Catalog::Tags::Builder) [self: Catalog::Tags::Builder] -> void } -> Catalog::Tags::Tag
+
+      # Removes a named tag, a builtin one included; see WarpEngine::Configuration#remove_tag.
+      #
+      #   remove_tag :category
+      def remove_tag: (String | Symbol key) -> Catalog::Tags::Tag?
+
+      # Declares a storefront; see WarpEngine::Configuration#storefront.
+      #
+      #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
+      def storefront: (String | Symbol key, **untyped options) -> Catalog::Storefronts::Storefront
+
+      # Declares the rule of an audience; see WarpEngine::Configuration#audience.
+      #
+      #   audience :public, deny: %w[status:demo]
+      def audience: (String | Symbol key, **untyped options) -> Catalog::TagRule
+
+      # Sets a store engine's own listing rule; see WarpEngine::Configuration#client_rule.
+      #
+      #   client_rule :batocera, allow: %w[status:released status:archived]
+      def client_rule: (String | Symbol key, **untyped options) -> Catalog::TagRule
+
+      # Chooses a runtime version; see WarpEngine::Configuration#runtime.
+      #
+      #   runtime :emulatorjs, version: "4.2.3"
+      def runtime: (String | Symbol name, version: String) -> String
+
+      # Changes a platform's web bindings; see WarpEngine::Configuration#platform_web.
+      #
+      #   platform_web :c64, :emulatorjs, enabled: false
+      def platform_web: (String | Symbol platform, String | Symbol runtime, **untyped options) -> Array[web_change]
+
+      # Sets a platform's tooling for the developer tools; see
+      # WarpEngine::Configuration#platform_tooling.
+      #
+      #   platform_tooling :c64, template: "https://git.example/build/c64-tools"
+      def platform_tooling: (String | Symbol platform, **untyped values) -> Hash[Symbol, untyped]
+
+      # Chooses the SCM new softwares get their repository on; see
+      # WarpEngine::Configuration#scm.
+      #
+      #   scm :gitea, url: "https://git.example", token: ENV["GITEA_TOKEN"], owner: "games"
+      def scm: (String | Symbol type, **untyped options) -> Hash[Symbol, untyped]
+
+      # Evaluates +block+ with a WarpEngine::Configuration::AdminApiDSL on the
+      # admin API settings.
+      def admin_api: [T] () { (AdminApiDSL) [self: AdminApiDSL] -> T } -> T
+
+      # Registers the sync transport +key+ with the class named +class_name+, a
+      # WarpEngine::Feeds::Sync::Transport subclass (see WarpEngine::Feeds::Sync::Transports).
+      #
+      #   register_sync_transport :rsync, "MyStudio::RsyncTransport"
+      def register_sync_transport: (String | Symbol key, String | Module class_name) -> Hash[String, String]
+
+      # Evaluates +block+ with a WarpEngine::Configuration::SyncDSL on the
+      # sync settings (WarpEngine::Feeds::Sync). Deprecated: use
+      # <tt>feed :sync, type: :sync do ... end</tt>; removed in 10.0.
+      def sync: [T] () { (SyncDSL) [self: SyncDSL] -> T } -> T
+
+      # Evaluates +block+ with a WarpEngine::Configuration::ForksDSL on the
+      # fork settings (WarpEngine::Feeds::Forks). Deprecated: use
+      # <tt>feed :forks, type: :forks do ... end</tt>; removed in 10.0.
+      def forks: [T] () { (ForksDSL) [self: ForksDSL] -> T } -> T
+
+      # Evaluates +block+ with a WarpEngine::Configuration::ActivityPubDSL on
+      # the ActivityPub settings (WarpEngine::Feeds::ActivityPub). Deprecated: use
+      # <tt>feed :activity_pub, type: :activity_pub do ... end</tt>; removed in 10.0.
+      def activity_pub: [T] () { (ActivityPubDSL) [self: ActivityPubDSL] -> T } -> T
+
+      # Evaluates +block+ on the WarpEngine::Local::Configuration (see
+      # WarpEngine::Configuration::LocalDSL): the git server and CI this engine
+      # may start beside itself.
+      def local_providers: [T] () { (LocalDSL) [self: LocalDSL] -> T } -> T
+
+      # Adds host fields to an engine admin page.
+      #
+      # [association] the host association on the engine model
+      # [on]          the engine resource it hangs on, e.g. +:software+
+      # [label]       the fieldset title
+      # [multiple]    +false+ for a +has_one+ association
+      #
+      # The block runs with a WarpEngine::Configuration::AdditionalResourceDSL.
+      # An entry with the same subject and association is replaced.
+      def additional_resource: (Symbol association, on: Symbol, label: String, ?multiple: bool) ?{ (AdditionalResourceDSL) [self: AdditionalResourceDSL] -> void } -> Array[Feeds::AdditionalResource]
+
+      # Sets the CI adapter: <tt>ci :none</tt>, <tt>ci :woodpecker</tt> (from ENV),
+      # <tt>ci SomeAdapter.new</tt>, or <tt>ci :woodpecker do ... end</tt> to name the
+      # server and its platforms here (see WarpEngine::Configuration::CIDSL).
+      def ci: (ci_setting adapter) ?{ (CIDSL) [self: CIDSL] -> void } -> ci_setting
+
+      private
+
+      SINGLETON_DSLS: Hash[String, [Symbol, String]]
+
+      def singleton_feed: (String | Symbol key, String type_name, Hash[Symbol, untyped] options) ?{ (untyped) [self: untyped] -> void } -> void
+
+      def deprecated: (String old, String new) -> Array[String]
+    end
+  end
+end

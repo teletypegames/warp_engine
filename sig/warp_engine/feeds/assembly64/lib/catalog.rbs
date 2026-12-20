@@ -1,0 +1,118 @@
+module WarpEngine
+  module Feeds
+    class Assembly64 < Base
+      # What an Assembly64 feed answers: the presets of the search form, a
+      # search, the files of a title and one file of it, all drawn from the
+      # feed's WarpEngine::Catalog::Selection. The
+      # WarpEngine::Feeds::Assembly64Controller renders them.
+      class Catalog
+        # One title of the catalog as the search reads it: the +software+, its
+        # offered +items+, the newest +release+ among them, and the AQL +name+,
+        # +group+, +year+, +aql_category+ and file +types+.
+        type row = { software: ::WarpEngine::Catalog::Software, items: Array[::WarpEngine::Catalog::Selection::Item], release: ::WarpEngine::Catalog::Release,
+                     name: String, group: String, year: Integer, aql_category: String, types: Array[String] }
+
+        # One search result as Assembly64 clients read it (blank values left out).
+        type result = Hash[Symbol, String | Integer]
+
+        # One preset list: its +type+, +description+ and +values+.
+        type preset = { type: String, description: String, values: Array[Hash[Symbol, String | Integer]] }
+
+        @feed: Assembly64
+
+        # The WarpEngine::Feeds::Assembly64 the catalog answers for.
+        attr_reader feed: Assembly64
+
+        # [feed] the WarpEngine::Feeds::Assembly64
+        def initialize: (Assembly64 feed) -> void
+
+        # Returns the presets of the search form, in the order the client shows
+        # them: +repo+, +category+ (the categories in the selection), +type+ (the file
+        # types in the selection), +date+ (the years of the releases in the selection),
+        # +latest+, +sort+ and +order+. Each is a Hash of +type+, +description+
+        # and +values+ (+aqlKey+ and +name+).
+        def presets: () -> Array[preset]
+
+        # Returns the categories in the selection, the ones a result's +category+ id
+        # stands for, as Hashes of +id+, +name+ (the aqlKey) and +description+
+        # (the display name) as the reference server answers them, with the
+        # real server's +groupingName+ and +type+ (the repository key).
+        def categories: () -> Array[{ id: Integer, name: String, description: String, groupingName: String, type: String }]
+
+        # Runs the AQL search +text+ and returns the results as Hashes of +id+
+        # (a String), +name+, +group+, +year+, +released+
+        # (<tt>YYYY-MM-DD</tt>), +category+ (an Integer), +rating+ (0),
+        # +updated+ and +type+, one a title, the empty ones left out.
+        #
+        # [text]  the AQL query (see WarpEngine::Feeds::Assembly64::Query)
+        # [start] the offset of a page, or +nil+ for an unpaged search
+        # [count] the size of a page, capped at the feed's +max_results+
+        #
+        # An unpaged search returns at most the feed's +max_results+ results and is cut so
+        # that its JSON stays under LEGACY_BODY_LIMIT bytes.
+        def search: (_ToS? text, ?start: (String | Integer)?, ?count: (String | Integer)?) -> Array[result]
+
+        # Returns the details of the title +id+ as the reference server's
+        # metadata answers them: a Hash of +name+, +group+, +rating+ (0),
+        # +released+ and +updated+ (<tt>YYYY-MM-DD HH:MM:SS</tt>, the release
+        # offered), the empty ones left out; +nil+ when the title is not in the selection.
+        def metadata: ((String | Integer)? id) -> Hash[Symbol, String | Integer | nil]?
+
+        # Returns the default image of the title +id+ (its default gallery
+        # image, else its first) as a Hash of +path+ (the file, when the image
+        # adapter gives one; see WarpEngine::Catalog::Images.file_path_for) and +url+;
+        # +nil+ when the title is not in the selection or has no image.
+        def screenshot: ((String | Integer)? id) -> { path: String?, url: String? }?
+
+        # Returns the files of the title +id+ as the +entries+ endpoint answers:
+        # a Hash with +contentEntry+, one Hash a file (+path+, the file name;
+        # +id+, its index; +size+; +date+, the release time in milliseconds), or
+        # +nil+ when the title is not in the selection.
+        def entries: ((String | Integer)? id) -> { contentEntry: Array[{ path: String, id: Integer, size: Integer, date: Integer }], isContentByItself: bool }?
+
+        # Returns the WarpEngine::Catalog::Selection::Item of the title +id+ whose file
+        # name (#file_name) is +file+, ignoring case, or whose +entries+ id is
+        # +file+ when it is a number; +nil+ when there is none.
+        def item: ((String | Integer)? id, (String | Integer)? file) -> ::WarpEngine::Catalog::Selection::Item?
+
+        # Returns the file name of +item+ in the listing: the software's
+        # name as a directory writes it (WarpEngine::Names.file_name), cut
+        # to fit the feed's +name_length+ with the extension in capitals
+        # (<tt>ARIADNE.PRG</tt>); the software id when nothing of the name is left.
+        def file_name: (::WarpEngine::Catalog::Selection::Item item) -> String
+
+        private
+
+        def selection: () -> ::WarpEngine::Catalog::Selection
+
+        def repo: () -> String
+
+        def repo_name: () -> String
+
+        def max_results: () -> Integer
+
+        def aql_category: (_ToS? category) -> String
+
+        def items_of: ((String | Integer)? id) -> Array[::WarpEngine::Catalog::Selection::Item]
+
+        def row_of: ((String | Integer)? id) -> row?
+
+        def offered_categories: (Array[row] rows) -> Array[String]
+
+        def all_rows: () -> Array[row]
+
+        def result: (row row) -> result
+
+        def match?: (row row, Query query) -> bool
+
+        def matches?: (row row, String name, String value) -> bool
+
+        def latest?: (::WarpEngine::Catalog::Release release, String value) -> bool
+
+        def order: (Array[row] rows, Query query) -> Array[row]
+
+        def preset: (String type, String description, Array[Array[String | Integer | nil]] values) -> preset
+      end
+    end
+  end
+end

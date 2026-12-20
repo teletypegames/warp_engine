@@ -16,6 +16,8 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
   end
 
   controller do
+    # @implements CatalogAdmin::Controller
+
     def scoped_collection
       super.kept
     end

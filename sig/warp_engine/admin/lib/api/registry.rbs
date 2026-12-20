@@ -1,0 +1,56 @@
+module WarpEngine
+  module Admin
+    module Api
+      # The resources and operations of the Admin API, built once from the Definitions modules.
+      module Registry
+        # A Definitions module: declares its resources on a Builder.
+        interface _Definition
+          def define: (Builder api) -> void
+        end
+
+        self.@resources: Array[Resource]?
+
+        @resources: Array[Resource]?
+
+        # The Definitions modules, in the order their resources are listed.
+        def self?.definitions: () -> Array[_Definition]
+
+        # Every Resource, built on first use and memoized.
+        def self?.resources: () -> Array[Resource]
+
+        # Every Operation of every Resource.
+        def self?.operations: () -> Array[Operation]
+
+        # The Resource named +name+, or +nil+.
+        def self?.resource: (Symbol | String name) -> Resource?
+
+        # The Operation whose Operation#key is +key+ (<tt>"softwares.list"</tt>), or +nil+.
+        def self?.find: (_ToS key) -> Operation?
+
+        # The Operation whose MCP tool name is +name+, or +nil+.
+        def self?.find_tool: (_ToS name) -> Operation?
+
+        # Forgets the built resources so the next call builds them again.
+        def self?.reset!: () -> nil
+
+        # Runs every definition against a new Builder and returns the resources it collected.
+        def self?.build: () -> Array[Resource]
+
+        # Collects the resources a definition declares; passed as +api+ to <tt>define</tt>.
+        class Builder
+          @resources: Array[Resource]
+
+          # The resources declared so far.
+          attr_reader resources: Array[Resource]
+
+          # Starts with no resources.
+          def initialize: () -> void
+
+          # Declares a Resource named +name+ with +options+ (see Resource.new), yields it
+          # for its operations and returns it.
+          def resource: (Symbol name, **untyped options) { (Resource) -> void } -> Resource
+        end
+      end
+    end
+  end
+end

@@ -146,16 +146,20 @@ module WarpEngine
       # Returns the lines <tt>rake warp_engine:feeds:check</tt> prints for the
       # feed: every item of its selection and every software it leaves out.
       def report
-        return [] if selection.nil?
+        current = selection
+        return [] if current.nil?
 
-        items, skips = selection.plan
+        items, skips = current.plan
         items.map { |item| "  ok      #{item.software.name} #{item.release.version} (#{item.kind})" } +
           skips.map { |skip| "  skipped #{skip}" }
       end
 
       private
 
-      def option_list(name) = Array(options[name]).map(&:to_s) # steep:ignore
+      def option_list(name)
+        value = options[name] #: Object
+        Array(value).map(&:to_s)
+      end
 
       def check_keys!(allowed)
         unknown = options.keys - allowed
@@ -223,7 +227,11 @@ module WarpEngine
 
       # Returns the origins of a published release the feed reacts to: its
       # +origins+ option, else the type's +default_origins+, as Strings.
-      def origins = Array(options[:origins] || self.class.default_origins).map(&:to_s) # steep:ignore
+      def origins
+        klass = self.class #: singleton(Base) & Pushing::_Class
+        value = options[:origins] || klass.default_origins #: Object
+        Array(value).map(&:to_s)
+      end
 
       # Returns +true+ when the feed reacts to +event+: any event that is not
       # a publish, and a publish whose origin is in #origins.
@@ -267,7 +275,8 @@ module WarpEngine
       def public_rejection(event)
         return nil unless public? && event.kind == :publish
 
-        Catalog::PublicRule.new(rule: tag_rule).reason(event.release) # steep:ignore
+        release = event.release #: Catalog::Release
+        Catalog::PublicRule.new(rule: tag_rule).reason(release)
       end
 
       def check_origins!(allowed = Catalog::Event::ORIGINS)
@@ -308,7 +317,10 @@ module WarpEngine
 
       # Returns the host names the feed answers (its +hosts+ option, lower
       # case); empty for any host.
-      def hosts = Array(options[:hosts] || options[:host]).map { |host| host.to_s.downcase } # steep:ignore
+      def hosts
+        value = options[:hosts] || options[:host] #: Object
+        Array(value).map { |host| host.to_s.downcase }
+      end
 
       # Returns +true+ when the feed answers +request+: it has no #hosts or
       # the request's host is one of them.

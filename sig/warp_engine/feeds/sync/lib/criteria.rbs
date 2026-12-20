@@ -1,0 +1,99 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # What a sync run sends (WarpEngine::Feeds::Sync::SyncService#plan and #run): the
+      # newest release of each software or every release (+mode+), whether the
+      # configured filters apply (+filtered+; without them every software and
+      # every kind goes), the +channels+ that go, and narrowings on top: software
+      # names (<tt>*</tt> wildcards), platforms, categories and statuses, each
+      # ignored when empty; and whether a release the server already has with
+      # every kind it would get is left out (+skip_existing+, asked of the
+      # server when the push runs). Travels to WarpEngine::Feeds::Sync::PushJob as #to_h.
+      class Criteria < Data
+        # A narrowing list as ::build takes it: an Array (of request params or a
+        # job's JSON, so of anything with +to_s+), or a string separated by
+        # commas or spaces.
+        type list_input = String | Array[untyped] | nil
+
+        # A loose switch as ::build takes it (request params or a job's Hash).
+        type switch = bool | String | Integer | nil
+
+        # The modes: the newest allowed release of each software, or every one.
+        MODES: Array[String]
+
+        # The narrowing lists.
+        NARROWINGS: Array[Symbol]
+
+        # <tt>"latest"</tt> or <tt>"all"</tt>.
+        attr_reader mode: String
+
+        # Whether the configured filters apply.
+        attr_reader filtered: bool
+
+        # The channels that go.
+        attr_reader channels: Array[String]
+
+        # The software names (<tt>*</tt> wildcards) to narrow by.
+        attr_reader softwares: Array[String]
+
+        # The platforms to narrow by.
+        attr_reader platforms: Array[String]
+
+        # The categories to narrow by.
+        attr_reader categories: Array[String]
+
+        # The statuses to narrow by.
+        attr_reader statuses: Array[String]
+
+        # Whether what the server has is left out.
+        attr_reader skip_existing: bool
+
+        def self.new: (mode: String, filtered: bool, channels: Array[String], softwares: Array[String], platforms: Array[String],
+                       categories: Array[String], statuses: Array[String], skip_existing: bool) -> instance
+                    | (String mode, bool filtered, Array[String] channels, Array[String] softwares, Array[String] platforms,
+                       Array[String] categories, Array[String] statuses, bool skip_existing) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        def to_h: () -> { mode: String, filtered: bool, channels: Array[String], softwares: Array[String], platforms: Array[String],
+                          categories: Array[String], statuses: Array[String], skip_existing: bool }
+
+        # Builds Criteria from loose values: +mode+ <tt>"latest"</tt> unless
+        # <tt>"all"</tt>, +filtered+ and +skip_existing+ true unless false or
+        # <tt>"0"</tt>, +channels+
+        # by default the outbound +allowed_channels+, the lists
+        # from Arrays or comma or space separated strings. Raises ArgumentError
+        # for an unknown channel.
+        def self.build: (?mode: _ToS?, ?filtered: switch, ?channels: list_input, ?softwares: list_input, ?platforms: list_input,
+                         ?categories: list_input, ?statuses: list_input, ?skip_existing: switch, ?config: Outbound) -> Criteria
+
+        # Returns +false+ for +false+, <tt>"false"</tt>, <tt>"0"</tt> and 0,
+        # +true+ for anything else.
+        def self.truthy?: (switch value) -> bool
+
+        # Builds Criteria from the Hash #to_h made (string or symbol keys), as
+        # a job's arguments carry it back.
+        def self.from_h: (Hash[String | Symbol, untyped] hash) -> Criteria
+
+        # Splits +value+ (an Array, or a string separated by commas or spaces)
+        # into a list of distinct, non-blank strings.
+        def self.list: (list_input value) -> Array[String]
+
+        # Whether every allowed release goes, not only the newest.
+        def all?: () -> bool
+
+        # Returns the WarpEngine::Feeds::Sync::Filter of the run: the configured one
+        # with #channels when #filtered, else one that holds nothing back
+        # but the channel.
+        def filter: (?Outbound config) -> Filter
+
+        # Returns why the narrowings leave +software+ out, or +nil+ when they
+        # do not.
+        def reason: (Catalog::Software software) -> String?
+
+        # Returns a one-line description, e.g. <tt>newest, configured filters, stable</tt>.
+        def summary: () -> String
+      end
+    end
+  end
+end

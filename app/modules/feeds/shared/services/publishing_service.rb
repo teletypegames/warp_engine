@@ -16,7 +16,7 @@ module WarpEngine
       # send (or +nil+), what is up (+publication+, a WarpEngine::Feeds::FeedPublication
       # or +nil+), the newest +pending+ line (or +nil+), its +state+ (one of
       # STATES) and the +reason+ it cannot go out (or +nil+).
-      Row = ::Data.define(:software, :release, :publication, :pending, :state, :reason) do
+      class Row < ::Data.define(:software, :release, :publication, :pending, :state, :reason)
         # Returns the row as the Admin API answers it.
         def to_payload
           { softwareId: software.id, name: software.name, title: software.title, version: release&.version,
@@ -28,7 +28,7 @@ module WarpEngine
 
       # What #publish answers per name: the +name+, whether it was +queued+
       # and the +reason+ when not.
-      Outcome = ::Data.define(:name, :queued, :reason) do
+      class Outcome < ::Data.define(:name, :queued, :reason)
         # Returns the outcome as the Admin API answers it.
         def to_payload = { name: name, queued: queued, reason: reason }
       end
@@ -49,54 +49,57 @@ module WarpEngine
       # Returns a Row for every kept software the feed's tag rule lets
       # through, by name. Raises NotPublishing.
       def status(feed:)
-        check!(feed)
+        publishing = check!(feed)
         softwares = Catalog::SoftwareRepository.by_name
-        softwares = feed.tag_rule.apply(softwares) if feed.tag_rule
-        publications = FeedPublicationRepository.by_software(feed.key)
-        pending = FeedDeliveryRepository.pending_by_software(feed.key)
-        softwares.to_a.map { |software| row(feed, software, publications[software.id], pending[software.id]) }
+        rule = publishing.tag_rule
+        softwares = rule.apply(softwares) if rule
+        publications = FeedPublicationRepository.by_software(publishing.key)
+        pending = FeedDeliveryRepository.pending_by_software(publishing.key)
+        softwares.to_a.map { |software| row(publishing, software, publications[software.id], pending[software.id]) }
       end
 
       # Returns the Row of +software+ on the feed, whether or not the feed's
       # tag rule lets it through (then the Row's +reason+ says so). Raises
       # NotPublishing.
       def software_status(feed:, software:)
-        check!(feed)
-        row(feed, software, FeedPublicationRepository.find_for(feed.key, software.id),
-            FeedDeliveryRepository.pending_by_software(feed.key)[software.id])
+        publishing = check!(feed)
+        row(publishing, software, FeedPublicationRepository.find_for(publishing.key, software.id),
+            FeedDeliveryRepository.pending_by_software(publishing.key)[software.id])
       end
 
       # Returns the newest +limit+ lines of the delivery log of +software+ on
       # the feed (WarpEngine::Feeds::FeedDelivery: status, HTTP status and the
       # store's answer), newest first. Raises NotPublishing.
       def software_deliveries(feed:, software:, limit: 5)
-        check!(feed)
-        FeedDeliveryRepository.recent_for_software(feed.key, software.id, limit: limit).to_a
+        publishing = check!(feed)
+        FeedDeliveryRepository.recent_for_software(publishing.key, software.id, limit: limit).to_a
       end
 
       # Sends the newest stable release of each software in +names+ through
       # the feed now, whatever its publish mode; the pending lines of those
       # softwares become +skipped+. Returns an Outcome per name. Raises NotPublishing.
       def publish(feed:, names:)
-        check!(feed)
+        publishing = check!(feed)
         Array(names).map(&:to_s).uniq.map do |name|
           software = Catalog::SoftwareRepository.find_kept_by_name(name)
           next Outcome.new(name: name, queued: false, reason: "no such software") if software.nil?
 
-          send_publish(feed, software)
+          send_publish(publishing, software)
         end
       end
 
       # Sends the pending line +id+ of the feed (a publish or a removal) now.
       # Returns the Outcome. Raises NotPublishing and ActiveRecord::RecordNotFound.
       def release_pending(feed:, id:)
-        check!(feed)
-        line = FeedDeliveryRepository.pending(feed.key).find(id)
-        software = Catalog::SoftwareRepository.find_any(line.software_id)
-        return send_publish(feed, software) if line.event == "publish"
+        publishing = check!(feed)
+        line = FeedDeliveryRepository.pending(publishing.key).find(id) # steep:ignore UnresolvedOverloading
+        software_id = line.software_id #: Integer
+        software = Catalog::SoftwareRepository.find_any(software_id)
+        return send_publish(publishing, software) if line.event == "publish"
 
-        event = Catalog::Event.new(kind: line.event.to_sym, software: software, release: nil, record: software, platform: nil, origin: :ci)
-        feed.dispatch(event)
+        kind = line.event #: String
+        event = Catalog::Event.new(kind: kind.to_sym, software: software, release: nil, record: software, platform: nil, origin: :ci)
+        publishing.dispatch(event)
         line.update!(status: "skipped", message: "sent by the admin")
         Outcome.new(name: software.name, queued: true, reason: nil)
       end
@@ -104,8 +107,8 @@ module WarpEngine
       # Drops the pending line +id+ of the feed: it becomes +skipped+.
       # Returns the line. Raises NotPublishing and ActiveRecord::RecordNotFound.
       def drop_pending(feed:, id:)
-        check!(feed)
-        line = FeedDeliveryRepository.pending(feed.key).find(id)
+        publishing = check!(feed)
+        line = FeedDeliveryRepository.pending(publishing.key).find(id) # steep:ignore UnresolvedOverloading
         line.update!(status: "skipped", message: "dropped by the admin")
         line
       end
@@ -113,7 +116,9 @@ module WarpEngine
       private
 
       def check!(feed)
-        raise NotPublishing, "the #{feed&.key} feed does not publish" unless feed&.class.respond_to?(:publishing?) && feed.class.publishing?
+        raise NotPublishing, "the #{feed&.key} feed does not publish" unless feed && feed.class.respond_to?(:publishing?) && feed.class.publishing?
+
+        feed #: publishing_feed
       end
 
       def send_publish(feed, software)

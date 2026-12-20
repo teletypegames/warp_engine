@@ -11,7 +11,7 @@ module WarpEngine
     class InstallGenerator < Rails::Generators::Base
       include Rails::Generators::Migration
 
-      source_root File.expand_path("templates", __dir__)
+      source_root File.expand_path("templates", __dir__) # steep:ignore ArgumentTypeMismatch
 
       # Returns the next migration timestamp for +dirname+.
       def self.next_migration_number(dirname)

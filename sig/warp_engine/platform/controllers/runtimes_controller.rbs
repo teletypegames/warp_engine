@@ -1,0 +1,25 @@
+module WarpEngine
+  class Platform
+    # Receives a version of an uploaded runtime (one declared with
+    # <tt>source :upload</tt>) from a build. Needs a credential with the upload
+    # scope in <tt>X-Update-Secret</tt> (see WarpEngine::Access::UpdateAuthentication);
+    # a database token restricted to its owner's softwares may not send one.
+    class RuntimesController < ApiController
+      include Access::UpdateAuthentication
+
+      # <tt>POST /build/runtime</tt> (multipart: +name+, +version+, +file+).
+      #
+      # Installs the zip through WarpEngine::Platform::RuntimeUploadService and renders
+      # <tt>{ "name", "version", "files" }</tt> with 201 (installed) or 200
+      # (already there with the same files). Responds 401 without a valid
+      # credential, 403 for a restricted token, 400 without a file, 413 above
+      # +max_upload_size+, 409 when the version holds other files and 422 for
+      # any other refusal.
+      def create: () -> void
+
+      private
+
+      def restricted_token?: () -> bool
+    end
+  end
+end

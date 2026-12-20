@@ -25,8 +25,8 @@ module WarpEngine
     # and how many likes and boosts its posts got, as
     # <tt>{ followers:, likes:, boosts: }</tt>.
     def fediverse_counts(actor)
-      self.fediverse_reactions ||= load_fediverse_counts
-      fediverse_reactions.fetch(actor.id, { followers: 0, likes: 0, boosts: 0 })
+      reactions = fediverse_reactions || (self.fediverse_reactions = load_fediverse_counts)
+      reactions.fetch(actor.id, { followers: 0, likes: 0, boosts: 0 }) #: reactions
     end
 
     # Returns the enabled WarpEngine::Feeds::ActivityPub::Actor of +software+, or +nil+ (always
@@ -34,16 +34,16 @@ module WarpEngine
     def fediverse_actor(software)
       return nil unless Feeds::ActivityPub.enabled?
 
-      self.fediverse_actors ||= Feeds::ActivityPub::ActorRepository.enabled_software_actors.index_by(&:software_id)
-      fediverse_actors[software.id]
+      actors = fediverse_actors || (self.fediverse_actors = Feeds::ActivityPub::ActorRepository.enabled_software_actors.index_by(&:software_id)) # steep:ignore BlockTypeMismatch
+      actors[software.id]
     end
 
     # Returns how many forks of +software+ are listed: the kept softwares of
     # this engine that name it as their parent and its visible
     # WarpEngine::Feeds::Forks::SoftwareFork records.
     def fork_count(software)
-      self.fork_counts ||= load_fork_counts
-      fork_counts.fetch(software.name, 0)
+      counts = fork_counts || (self.fork_counts = load_fork_counts)
+      counts.fetch(software.name, 0)
     end
 
     # Returns the kept WarpEngine::Platform::RuntimeVersion records, components loaded.
@@ -70,17 +70,19 @@ module WarpEngine
       reactions = Feeds::ActivityPub::NoteRepository.reaction_totals_by_actor
       (followers.keys | reactions.keys).to_h do |id|
         likes, boosts = reactions.fetch(id, [ 0, 0 ])
-        [ id, { followers: followers.fetch(id, 0), likes: likes, boosts: boosts } ]
+        [ id, { followers: followers.fetch(id, 0), likes: likes, boosts: boosts } ] #: [Integer, reactions]
       end
     end
 
     def load_fork_counts
-      counts = Hash.new(0)
+      counts = Hash.new(0) #: Hash[String, Integer]
       own = Feeds::Forks.engine_url
       if own
-        Catalog::Software.kept.where(fork_of_engine: own).group(:fork_of_name).count.each { |name, count| counts[name] += count }
+        own_forks = Catalog::Software.kept.where(fork_of_engine: own).group(:fork_of_name).count #: Hash[String, Integer]
+        own_forks.each { |name, count| counts[name] += count }
       end
-      Feeds::Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count.each { |name, count| counts[name] += count }
+      listed = Feeds::Forks::SoftwareFork.visible.joins(:software).group("softwares.name").count #: Hash[String, Integer]
+      listed.each { |name, count| counts[name] += count }
       counts
     end
   end

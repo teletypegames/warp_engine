@@ -24,7 +24,7 @@ module WarpEngine
       belongs_to :software, optional: true, class_name: "WarpEngine::Catalog::Software"
       belongs_to :release, optional: true, class_name: "WarpEngine::Catalog::Release"
 
-      enum :status, STATUSES.index_by(&:itself)
+      enum :status, STATUSES.index_by(&:itself) # steep:ignore BlockTypeMismatch
 
       validates :feed_key, presence: true
       validates :direction, inclusion: { in: DIRECTIONS }

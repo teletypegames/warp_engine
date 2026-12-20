@@ -1,0 +1,81 @@
+module WarpEngine
+  class Configuration
+    # The <tt>activity_pub do ... end</tt> block of
+    # WarpEngine::Configuration::DSL; every method writes one setting of
+    # WarpEngine::Feeds::ActivityPub::Configuration.
+    #
+    #   activity_pub do
+    #     enabled true
+    #     base_url "https://games.example"
+    #     software_url "https://games.example/catalog/%{name}"
+    #     reserved_handles %w[studio]
+    #     blocked_domains %w[spam.example]
+    #   end
+    class ActivityPubDSL
+      @settings: Feeds::ActivityPub::Configuration
+
+      # Creates a DSL writing into the WarpEngine::Feeds::ActivityPub::Configuration +settings+.
+      def initialize: (Feeds::ActivityPub::Configuration settings) -> void
+
+      # Turns ActivityPub on (or off with +false+).
+      def enabled: (?bool value) -> bool
+
+      # Sets the public base URL of the actors.
+      def base_url: (String value) -> String
+
+      # Sets the domain of the handles.
+      def domain: (String value) -> String
+
+      # Sets the release channels a post goes out for, as arguments or one Array.
+      def channels: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Sets the handle of the catalog's own actor.
+      def instance_handle: (String | Symbol value) -> String
+
+      # Sets the display name of the catalog's own actor.
+      def instance_name: (String value) -> String
+
+      # Sets the handles no software takes, as arguments or one Array.
+      def reserved_handles: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Sets the public page of a software, a format string with <tt>%{name}</tt>.
+      def software_url: (String value) -> String
+
+      # Sets the text of a post (see WarpEngine::Feeds::ActivityPub::Content).
+      def note_template: (String value) -> String
+
+      # Sets the hashtags every post carries, as arguments or one Array.
+      def hashtags: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Sets the named tags whose value a post carries as a hashtag (its badge
+      # label), as arguments or one Array of tag keys.
+      #
+      #   hashtag_tags :origin
+      def hashtag_tags: (*String | Symbol | Array[String | Symbol] keys) -> Array[String]
+
+      # Sets the domains whose follows are refused, as arguments or one Array.
+      def blocked_domains: (*String | Symbol | Array[String | Symbol] names) -> Array[String]
+
+      # Sets how many inbox requests one domain may send in a minute.
+      def inbox_requests_per_minute: (Integer | String value) -> Integer
+
+      # Sets how many days the delivery log is kept.
+      def delivery_retention_days: (Integer | String value) -> Integer
+
+      # Sets the seconds one request to another server may take.
+      def timeout: (Integer | String value) -> Integer
+
+      # Takes the posts of the engines this one follows (or not with +false+).
+      def follow_engines: (?bool value) -> bool
+
+      # Treats private and loopback addresses as public (or not with +false+).
+      def allow_private_hosts: (?bool value) -> bool
+
+      # Sets what gets a reply to a post: +handler+ (anything that answers
+      # +call+) or the block, called with a WarpEngine::Feeds::ActivityPub::Reply.
+      #
+      #   on_reply { |reply| Feedback.deliver(reply) }
+      def on_reply: (?(Object & Feeds::ActivityPub::_ReplyHandler)? handler) ?{ (Feeds::ActivityPub::Reply reply) -> untyped } -> (Object & Feeds::ActivityPub::_ReplyHandler)?
+    end
+  end
+end

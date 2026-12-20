@@ -1,0 +1,132 @@
+module WarpEngine
+  class Access
+    # A bearer credential (table +application_tokens+). Only the SHA-256 digest
+    # and the first eight characters (+token_prefix+) are stored; the plain token
+    # exists only on the instance that created it (#plain_token).
+    #
+    # +scopes+ says what the token may do: +update+ and +upload+ for the CI's
+    # <tt>/build</tt> endpoints, +sync+ for another engine pushing its releases
+    # here (WarpEngine::Feeds::Sync; upload and publish only, always +unrestricted+,
+    # and owned by the WarpEngine::Feeds::Sync::Peer it was issued to), +catalog+ for a signed-in client, and the Admin API
+    # scopes. The polymorphic +owner+ must be of a class the host
+    # configured (application token, access token or Admin API owner class), and
+    # admin scopes need the Admin API owner class. An +unrestricted+ token is
+    # exempt from software ownership checks. Revoking soft-deletes it
+    # (WarpEngine::SoftDeletable); the +active+ scope holds the kept, unexpired
+    # tokens.
+    #
+    # The +scopes+ column is JSON, typed untyped by rbs_rails: an Array of
+    # scope Strings, or +nil+ on a record read from an older row.
+    class ApplicationToken < ApplicationRecord
+      @plain_token: String?
+
+      # Scope for <tt>POST /build/publish</tt> and triggering CI pipelines.
+      UPDATE_SCOPE: String
+
+      # Scope for <tt>POST /build/upload</tt>.
+      UPLOAD_SCOPE: String
+
+      # Scope of another WarpEngine pushing its releases here: opens
+      # <tt>POST /build/upload</tt> and <tt>POST /build/publish</tt> like
+      # UPLOAD_SCOPE and UPDATE_SCOPE, and marks the publish as coming by sync.
+      SYNC_SCOPE: String
+
+      # The owner class of every sync token (see WarpEngine::Feeds::Sync::Peer#issue_inbound_token!).
+      SYNC_OWNER_TYPE: String
+
+      # Scope of a client signed in through the device grant, read by the catalog
+      # API.
+      CATALOG_SCOPE: String
+
+      # Admin API read scope (WarpEngine::Admin::Api::Scopes::READ).
+      ADMIN_READ_SCOPE: String
+
+      # Admin API write scope (WarpEngine::Admin::Api::Scopes::WRITE).
+      ADMIN_WRITE_SCOPE: String
+
+      # Admin API token management scope (WarpEngine::Admin::Api::Scopes::TOKENS).
+      ADMIN_TOKENS_SCOPE: String
+
+      # Every Admin API scope (WarpEngine::Admin::Api::Scopes::ALL).
+      ADMIN_SCOPES: Array[String]
+
+      include SoftDeletable
+
+      # The kept (not soft-deleted) tokens (WarpEngine::SoftDeletable).
+      def self.kept: () -> ActiveRecord_Relation
+
+      # The soft-deleted tokens (WarpEngine::SoftDeletable).
+      def self.discarded: () -> ActiveRecord_Relation
+
+      class ActiveRecord_Relation
+        # The kept (not soft-deleted) tokens (WarpEngine::SoftDeletable).
+        def kept: () -> ActiveRecord_Relation
+
+        # The soft-deleted tokens (WarpEngine::SoftDeletable).
+        def discarded: () -> ActiveRecord_Relation
+      end
+
+      # The scopes (the JSON +scopes+ column), or +nil+.
+      def scopes: () -> Array[String]?
+
+      # Sets the owner's class name; +nil+ is accepted here and refused by the
+      # validations (the generated signature takes a String only).
+      def owner_type=: (String? value) -> String?
+
+      # Sets the expiry; ActiveRecord also casts a Time (the generated
+      # signature takes an ActiveSupport::TimeWithZone only).
+      def expires_at=: (ActiveSupport::TimeWithZone | Time | nil value) -> (ActiveSupport::TimeWithZone | Time | nil)
+
+      # The plain token, set only on the instance that generated it on create;
+      # +nil+ on records loaded from the database.
+      attr_reader plain_token: String?
+
+      # Returns the SHA-256 hex digest of +token+, the form stored in
+      # +token_digest+.
+      def self.digest: (String token) -> String
+
+      # Returns whether the token carries any Admin API scope.
+      def admin?: () -> bool
+
+      # Returns whether the token carries SYNC_SCOPE.
+      def sync?: () -> bool
+
+      # Returns whether +expires_at+ is set and has passed.
+      def expired?: () -> bool
+
+      # Revokes the token by soft-deleting it.
+      def revoke!: () -> bool
+
+      # Sets +last_used_at+ to now, without validations or callbacks.
+      def touch_last_used!: () -> bool
+
+      # Returns the scopes as a comma-separated string, for forms.
+      def scopes_string: () -> String
+
+      # Sets +scopes+ from a comma-separated string, stripped, without blanks and
+      # duplicates.
+      def scopes_string=: (_ToS value) -> Array[String]
+
+      # Allows no association in Ransack searches.
+      def self.ransackable_associations: (?untyped auth_object) -> Array[String]
+
+      private
+
+      def assign_owner_type: () -> void
+
+      def permitted_owner_types: () -> Array[String]
+
+      def admin_owner_type: () -> String?
+
+      def admin_scopes_need_admin_owner: () -> void
+
+      def sync_tokens_are_unrestricted: () -> void
+
+      def sync_needs_unrestricted: () -> void
+
+      def generate_token: () -> void
+
+      def owner_type_matches_configuration: () -> void
+    end
+  end
+end

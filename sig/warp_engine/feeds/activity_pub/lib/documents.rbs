@@ -1,0 +1,130 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # Builds the JSON documents of ActivityPub from the records: actors,
+      # posts, activities, collections and the WebFinger answer. Every method
+      # returns a Hash ready to render as JSON.
+      module Documents
+        # A JSON document as this module builds it: Symbol and String keys
+        # (<tt>"@context"</tt>, <tt>"we:..."</tt>), any JSON value.
+        type document = Hash[Symbol | String, untyped]
+
+        # The JSON-LD context of every document: ActivityStreams, the security
+        # vocabulary (public keys), the Mastodon extensions in use and the
+        # engine's <tt>we:</tt> terms.
+        CONTEXT: Array[String | Hash[String, untyped]]
+
+        # The terms of the <tt>we:</tt> namespace, served at <tt>/ap/context.jsonld</tt>.
+        TERMS: Hash[String, String | Hash[String, String]]
+
+        # The actor types: a software posts as a +Service+, the catalog as an +Application+.
+        TYPES: Hash[String, String]
+
+        # Returns the <tt>/ap/context.jsonld</tt> document.
+        def self?.context: () -> document
+
+        # The NodeInfo schema this engine answers with.
+        NODEINFO_SCHEMA: String
+
+        # Returns the <tt>/.well-known/nodeinfo</tt> document: the link to #nodeinfo.
+        def self?.nodeinfo_links: () -> document
+
+        # Returns the NodeInfo 2.1 document of this server.
+        #
+        # [actors] how many actors are on (the users NodeInfo counts)
+        # [posts]  how many posts they have
+        def self?.nodeinfo: (actors: Integer, posts: Integer) -> document
+
+        # Returns the WebFinger answer for the WarpEngine::Feeds::ActivityPub::Actor +actor+.
+        def self?.webfinger: (Actor actor) -> document
+
+        # Returns the actor document of the WarpEngine::Feeds::ActivityPub::Actor +actor+: its
+        # name, summary, icon, inboxes, collections and public key.
+        def self?.actor: (Actor actor) -> document
+
+        # Returns the address of the public key of +actor+.
+        def self?.key_id: (Actor actor) -> String
+
+        # Returns the post of the WarpEngine::Feeds::ActivityPub::Note +note+: a +Note+ with the
+        # text (ActivityPub::Content), the default image, the hashtags and the
+        # <tt>we:</tt> terms of the release; a +Tombstone+ once it is deleted
+        # or its release is gone.
+        def self?.note: (Note note, ?context: bool) -> document
+
+        # Returns the <tt>we:</tt> terms of +release+ of +software+.
+        def self?.we_terms: (Catalog::Software software, Catalog::Release release) -> Hash[String, untyped]
+
+        # Returns a +Tombstone+ in place of the post +note+.
+        def self?.tombstone: (Note note, ?context: bool) -> document
+
+        # Returns the +Create+ of the post +note+.
+        def self?.create: (Note note) -> document
+
+        # Returns the +Update+ of the post +note+, its id made unique by the update time.
+        def self?.update: (Note note) -> document
+
+        # Returns the +Delete+ of the post +note+.
+        def self?.delete: (Note note) -> document
+
+        # Returns the +Announce+ (boost) of the post +note+ by the catalog's actor +instance+.
+        def self?.announce: (Actor instance, Note note) -> document
+
+        # Returns the +Update+ of the actor document of +actor+.
+        def self?.update_actor: (Actor actor) -> document
+
+        # Returns the +Delete+ of the actor +actor+ (its software is gone).
+        def self?.delete_actor: (Actor actor) -> document
+
+        # Returns the +Accept+ (or with +type+ <tt>"Reject"</tt> the +Reject+) of
+        # the activity +follow+ (a Hash) sent to +actor+.
+        def self?.answer: (Actor actor, HailingFrequencies::document follow, ?type: String) -> document
+
+        # Returns the +Follow+ of the remote actor +target+ (its address) by +actor+, with the id +id+.
+        def self?.follow: (Actor actor, String target, id: String) -> document
+
+        # Returns the +Undo+ of the +Follow+ +id+ of +target+ by +actor+.
+        def self?.unfollow: (Actor actor, String target, id: String) -> document
+
+        # Returns an +OrderedCollection+ at +url+ of +total+ items whose first
+        # page is <tt>url?page=1</tt> (none when empty).
+        def self?.collection: (String url, Integer total) -> document
+
+        # Returns page +page+ of the collection at +url+ with +items+, linking
+        # the next page when +more+.
+        def self?.page: (String url, Integer page, Array[document] items, more: bool) -> document
+
+        # Returns the +featured+ collection at +url+ holding +notes+ (WarpEngine::Feeds::ActivityPub::Note records).
+        def self?.featured: (String url, Array[Note] notes) -> document
+
+        # Returns the values of the placeholders of ActivityPub::Content for
+        # +release+ of +software+ with the hashtags +tags+.
+        def self?.text_values: (Catalog::Software software, Catalog::Release release, Hash[String, String?] tags) -> Hash[Symbol, String?]
+
+        # Returns the hashtags of +software+ as a Hash of name to the address
+        # they link to (the host's site): the platform, the category,
+        # the badge labels of the named tags Configuration#hashtag_tags names,
+        # Configuration#hashtags and the software's own extra hashtags
+        # (ActivityPub.own_metadata).
+        def self?.hashtags: (Catalog::Software software) -> Hash[String, String?]
+
+        # Returns the absolute address of the default image of +software+, or +nil+.
+        def self?.image_url: (Catalog::Software software) -> String?
+
+        # Returns an +Image+ object for +url+ with the description +alt+, or +nil+ without a URL.
+        def self?.image: (String? url, ?alt: String?) -> Hash[Symbol, String]?
+
+        # Returns the media type of the image at +url+ by its extension (<tt>image/png</tt> when it has none known).
+        def self?.media_type: (String url) -> String
+
+        # Returns the public page of +actor+: its software's page, or +nil+.
+        def self?.page_of: (Actor actor) -> String?
+
+        # Returns the display name of the catalog's actor.
+        def self?.instance_name: () -> String?
+
+        # Returns +text+ as one escaped HTML paragraph, or +nil+ for a blank one.
+        def self?.paragraph: (_ToS? text) -> String?
+      end
+    end
+  end
+end

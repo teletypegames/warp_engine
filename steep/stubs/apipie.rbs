@@ -1,0 +1,80 @@
+# Minimal stand-in for apipie-rails (no collection signatures): the class
+# macros it adds to controllers.
+module Apipie
+  module DSL
+    # The self of the resource_description, returns and param blocks.
+    class Context
+      def short: (*untyped) -> void
+
+      def api_version: (*untyped) -> void
+
+      def api_base_url: (*untyped) -> void
+
+      def formats: (*untyped) -> void
+
+      def desc: (*untyped) -> void
+
+      def description: (*untyped) -> void
+
+      def name: (*untyped) -> void
+
+      def path: (*untyped) -> void
+
+      def resource_id: (*untyped) -> void
+
+      def deprecated: (*untyped) -> void
+
+      def error: (*untyped, **untyped) -> void
+
+      def header: (*untyped, **untyped) -> void
+
+      def param: (*untyped, **untyped) ?{ () [self: Context] -> void } -> void
+
+      def property: (*untyped, **untyped) ?{ () [self: Context] -> void } -> void
+
+      def param_group: (*untyped, **untyped) -> void
+    end
+
+    module Controller
+      def resource_description: () { () [self: Apipie::DSL::Context] -> void } -> void
+
+      def api: (*untyped) -> void
+
+      def api_version: (*untyped) -> void
+
+      def formats: (*untyped) -> void
+
+      def param: (*untyped, **untyped) ?{ () [self: Apipie::DSL::Context] -> void } -> void
+
+      def returns: (*untyped, **untyped) ?{ () [self: Apipie::DSL::Context] -> void } -> void
+
+      def error: (*untyped, **untyped) -> void
+
+      def desc: (*untyped) -> void
+
+      def description: (*untyped) -> void
+
+      def example: (*untyped) -> void
+
+      def see: (*untyped) -> void
+
+      def meta: (*untyped) -> void
+
+      def header: (*untyped, **untyped) -> void
+
+      def param_group: (*untyped, **untyped) -> void
+
+      def def_param_group: (*untyped) { () [self: Apipie::DSL::Context] -> void } -> void
+
+      def property: (*untyped, **untyped) ?{ () [self: Apipie::DSL::Context] -> void } -> void
+    end
+  end
+end
+
+class ActionController::API
+  extend Apipie::DSL::Controller
+end
+
+class ActionController::Base
+  extend Apipie::DSL::Controller
+end

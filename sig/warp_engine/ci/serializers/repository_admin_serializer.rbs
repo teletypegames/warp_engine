@@ -1,0 +1,10 @@
+module WarpEngine
+  module Ci
+    # Admin API view of a WarpEngine::Ci::Repository: id, CI repository id, owner,
+    # name and full name, platform, active flag, software id, last run status
+    # and time, and timestamps.
+    class RepositoryAdminSerializer < Blueprinter::Base
+      include Admin::Timestamps
+    end
+  end
+end

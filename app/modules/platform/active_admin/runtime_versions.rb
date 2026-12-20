@@ -7,7 +7,9 @@ ActiveAdmin.register WarpEngine::Platform::RuntimeVersion, as: "Runtime" do
   config.batch_actions = false
 
   controller do
-    def scoped_collection = super.kept.includes(:runtime_components)
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.kept.includes(:runtime_components) # steep:ignore FallbackAny
+    end
   end
 
   index do

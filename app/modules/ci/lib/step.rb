@@ -15,12 +15,11 @@ module WarpEngine
     # [raw]         adapter-specific keys copied verbatim (a legacy template's)
     # [release]     whether only a release build runs it (on tags, when
     #               releases follow tags)
-    Step = ::Data.define(:name, :image, :commands, :environment, :secrets, :on, :artifacts, :pull, :raw, :release) do
+    class Step < ::Data.define(:name, :image, :commands, :environment, :secrets, :on, :artifacts, :pull, :raw, :release)
       # Creates a step; everything but +name+ and +commands+ is optional.
       def initialize(name:, commands:, image: "alpine", environment: {}, secrets: {}, on: nil, artifacts: [], pull: false, raw: {},
                      release: false)
-        super(name: name.to_s, image: image, commands: Array(commands), environment: environment.to_h, secrets: secrets.to_h,
-              on: on&.to_sym, artifacts: Array(artifacts), pull: pull ? true : false, raw: raw.to_h, release: release ? true : false)
+        super(name: name.to_s, image: image, commands: Array(commands), environment: environment.to_h, secrets: secrets.to_h, on: on&.to_sym, artifacts: Array(artifacts), pull: pull ? true : false, raw: raw.to_h, release: release ? true : false) # steep:ignore UnexpectedKeywordArgument
       end
 
       # Returns a Step built from one step of a CI-neutral template: a Hash of
@@ -40,7 +39,7 @@ module WarpEngine
     # scripts.
     module Scripts
       # The directory of the adapter-independent scripts.
-      DIR = Pathname.new(__dir__).join("scripts")
+      DIR = Pathname.new(__dir__.to_s).join("scripts")
 
       module_function
 

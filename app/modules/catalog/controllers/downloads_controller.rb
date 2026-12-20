@@ -41,7 +41,8 @@ module WarpEngine
         elsif location.redirect?
           redirect_to location.url, allow_other_host: true
         else
-          send_file location.path, disposition: "attachment", type: resolve_mime(location.path)
+          file = location.path #: String
+          send_file file, disposition: "attachment", type: resolve_mime(file)
         end
       end
     end

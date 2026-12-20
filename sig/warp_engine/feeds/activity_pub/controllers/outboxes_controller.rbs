@@ -1,0 +1,14 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The outbox of an actor: its posts, newest first.
+      class OutboxesController < BaseController
+        # <tt>GET /ap/actors/:id/outbox(?page=N)</tt>: renders the
+        # +OrderedCollection+, or with +page+ one +OrderedCollectionPage+ of
+        # WarpEngine::Feeds::ActivityPub::PAGE_SIZE activities
+        # (WarpEngine::Feeds::ActivityPub::CatalogService#outbox). 404 for an unknown actor.
+        def show: () -> void
+      end
+    end
+  end
+end

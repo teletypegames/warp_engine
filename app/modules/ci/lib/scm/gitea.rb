@@ -58,7 +58,8 @@ module WarpEngine
         def open_pull_request(owner:, name:, branch:)
           wanted = branch.to_s.tr("/", "-")
           pulls = request(Net::HTTP::Get, "/api/v1/repos/#{owner}/#{name}/pulls?state=open&limit=50", nil)
-          Array(pulls).find { |pull| pull.dig("head", "ref").to_s.tr("/", "-") == wanted }&.dig("number")
+          open_pulls = Array(pulls) #: Array[Hash[String, untyped]]
+          open_pulls.find { |pull| pull.dig("head", "ref").to_s.tr("/", "-") == wanted }&.dig("number")
         end
 
         # Writes +body+ as the comment of pull request (or issue) +number+ of
@@ -68,7 +69,8 @@ module WarpEngine
         def upsert_comment(owner:, name:, number:, marker:, body:)
           text = "#{body}\n\n#{marker}"
           comments = request(Net::HTTP::Get, "/api/v1/repos/#{owner}/#{name}/issues/#{number}/comments", nil)
-          existing = Array(comments).find { |comment| comment["body"].to_s.include?(marker) }
+          all_comments = Array(comments) #: Array[Hash[String, untyped]]
+          existing = all_comments.find { |comment| comment["body"].to_s.include?(marker) }
           if existing
             request(Net::HTTP::Patch, "/api/v1/repos/#{owner}/#{name}/issues/comments/#{existing['id']}", { body: text })["id"]
           else
@@ -92,11 +94,13 @@ module WarpEngine
             request.content_type = "application/json"
             request.body = body.to_json
           end
-          response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+          host = uri.host #: untyped
+          response = Net::HTTP.start(host, uri.port, use_ssl: uri.scheme == "https",
                                                          open_timeout: @open_timeout, read_timeout: @read_timeout) do |http|
             http.request(request)
           end
-          parsed = response.body.present? ? JSON.parse(response.body) : {}
+          empty = {} #: Hash[String, untyped]
+          parsed = response.body.present? ? JSON.parse(response.body) : empty
           return parsed if response.is_a?(Net::HTTPSuccess)
 
           raise Error, "#{name} answered #{response.code}: #{parsed['message'] || response.message}"

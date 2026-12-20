@@ -29,7 +29,11 @@ module WarpEngine
 
         def signed_headers
           names = %w[signature date digest host content-type content-length]
-          names.to_h { |name| [ name, request.headers[name] ] }.merge("host" => request.headers["Host"] || request.host_with_port).compact
+          headers = names.to_h do |name|
+            pair = [ name, request.headers[name] ] #: [String, String?]
+            pair
+          end
+          headers.merge("host" => request.headers["Host"] || request.host_with_port).compact
         end
       end
     end

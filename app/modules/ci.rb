@@ -47,8 +47,6 @@ module WarpEngine
       end
     end
 
-    # steep:ignore:start
-
     # A repository as the CI server knows it, built by the adapters.
     #
     # [id]     the CI server's id of the repository (Woodpecker repo id, GitLab project id)
@@ -56,15 +54,12 @@ module WarpEngine
     # [owner]  the owner or namespace
     # [active] whether CI is enabled for it
     # [raw]    the provider's response Hash
-    Repo = Struct.new(:id, :name, :owner, :active, :raw, keyword_init: true) do
+    class Repo < Struct.new(:id, :name, :owner, :active, :raw, keyword_init: true)
       # Returns +true+ when CI is enabled for the repository.
       def active? = active ? true : false
       # Returns <tt>owner/name</tt>.
       def full_name = "#{owner}/#{name}"
     end
-    # steep:ignore:end
-
-    # steep:ignore:start
 
     # One pipeline run, built by the adapters.
     #
@@ -78,8 +73,8 @@ module WarpEngine
     # [event]      what started the run (+push+, +tag+, +pull_request+, +manual+ ...)
     # [ref]        the full ref built, e.g. <tt>refs/tags/v1.0.0</tt>
     # [raw]        the provider's response Hash
-    Run = Struct.new(:number, :status, :branch, :message, :created_at, :url, :commit, :event, :ref, :raw,
-                     keyword_init: true) do
+    class Run < Struct.new(:number, :status, :branch, :message, :created_at, :url, :commit, :event, :ref, :raw,
+                           keyword_init: true)
       # Returns +true+ when the run's status is +success+.
       def success? = status.to_s == "success"
 
@@ -98,21 +93,17 @@ module WarpEngine
         }
       end
     end
-    # steep:ignore:end
-
-    # steep:ignore:start
 
     # The answer of an adapter's +ping+: whether the server answered and took
     # the token (+ok+), what it said or what went wrong (+detail+) and how long
     # it took (+ms+).
-    Ping = Struct.new(:ok, :detail, :ms, keyword_init: true) do
+    class Ping < Struct.new(:ok, :detail, :ms, keyword_init: true)
       # Returns the milliseconds since +started+, a CLOCK_MONOTONIC reading.
       def self.since(started) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
 
       # Returns +true+ when the server answered and took the token.
       def ok? = ok ? true : false
     end
-    # steep:ignore:end
 
     # The adapter used when CI is turned off (<tt>ci :none</tt>). It reports itself
     # as not configured, knows no platforms and serves no pipeline configs; every

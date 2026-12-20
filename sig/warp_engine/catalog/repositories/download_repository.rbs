@@ -1,0 +1,131 @@
+module WarpEngine
+  module Catalog
+    # Reads and writes the downloads (WarpEngine::Catalog::Download): the
+    # counts of the statistics and the admin screens, and the file paths a
+    # moved file takes along.
+    #
+    #   DownloadRepository.count_since(1.week.ago)
+    #   DownloadRepository.new(DownloadRepository.kept).count_since(Time.current.beginning_of_day)
+    class DownloadRepository < ApplicationRepository
+      # Returns WarpEngine::Catalog::Download.
+      def self.model: () -> singleton(Download)
+
+      # The relation of WarpEngine::Catalog::Download the repository reads from and writes through.
+      def scope: () -> Download::ActiveRecord_Relation
+
+      def initialize: (?Download::ActiveRecord_Relation? scope) -> void
+
+      # See WarpEngine::ApplicationRepository#find.
+      def find: (Integer id) -> Download
+
+      # Calls #find on a repository over the whole table.
+      def self.find: (Integer id) -> Download
+
+      # See WarpEngine::ApplicationRepository#find_by.
+      def find_by: (**untyped attributes) -> Download?
+
+      # Calls #find_by on a repository over the whole table.
+      def self.find_by: (**untyped attributes) -> Download?
+
+      # See WarpEngine::ApplicationRepository#find_by!.
+      def find_by!: (**untyped attributes) -> Download
+
+      # Calls #find_by! on a repository over the whole table.
+      def self.find_by!: (**untyped attributes) -> Download
+
+      # See WarpEngine::ApplicationRepository#exists?.
+      def exists?: (**untyped attributes) -> bool
+
+      # Calls #exists? on a repository over the whole table.
+      def self.exists?: (**untyped attributes) -> bool
+
+      # See WarpEngine::ApplicationRepository#create!.
+      def create!: (**untyped attributes) ?{ (Download) -> void } -> Download
+
+      # Calls #create! on a repository over the whole table.
+      def self.create!: (**untyped attributes) ?{ (Download) -> void } -> Download
+
+      # See WarpEngine::ApplicationRepository#transaction.
+      def transaction: [T] () { () -> T } -> T
+
+      # Calls #transaction on a repository over the whole table.
+      def self.transaction: [T] () { () -> T } -> T
+
+      # Returns the relation of the kept downloads.
+      def kept: () -> Download::ActiveRecord_Relation
+
+      # Calls #kept on a repository over the whole table.
+      def self.kept: () -> Download::ActiveRecord_Relation
+
+      # Returns the relation of every download, kept or not.
+      def all: () -> Download::ActiveRecord_Relation
+
+      # Calls #all on a repository over the whole table.
+      def self.all: () -> Download::ActiveRecord_Relation
+
+      # Returns the kept download +id+. Raises ActiveRecord::RecordNotFound.
+      def find_kept: (Integer id) -> Download
+
+      # Calls #find_kept on a repository over the whole table.
+      def self.find_kept: (Integer id) -> Download
+
+      # Returns how many downloads the scope holds.
+      def count: () -> Integer
+
+      # Calls #count on a repository over the whole table.
+      def self.count: () -> Integer
+
+      # Returns how many downloads of the scope were made at +time+ or later.
+      def count_since: (ActiveSupport::TimeWithZone | Time time) -> Integer
+
+      # Calls #count_since on a repository over the whole table.
+      def self.count_since: (ActiveSupport::TimeWithZone | Time time) -> Integer
+
+      # Returns the relation of the downloads of the release +release_id+.
+      def of_release: (Integer? release_id) -> Download::ActiveRecord_Relation
+
+      # Calls #of_release on a repository over the whole table.
+      def self.of_release: (Integer? release_id) -> Download::ActiveRecord_Relation
+
+      # Returns how many downloads the releases of +software+ have.
+      def count_of_software: (Software software) -> Integer
+
+      # Calls #count_of_software on a repository over the whole table.
+      def self.count_of_software: (Software software) -> Integer
+
+      # Returns the relation of the downloads joined with their release's
+      # software (for counts grouped by software).
+      def with_software: () -> Download::ActiveRecord_Relation
+
+      # Calls #with_software on a repository over the whole table.
+      def self.with_software: () -> Download::ActiveRecord_Relation
+
+      # Returns a Hash of release id => count of the kept downloads of the
+      # releases +release_ids+.
+      def kept_counts_by_release: (Array[Integer] release_ids) -> Hash[Integer, Integer]
+
+      # Calls #kept_counts_by_release on a repository over the whole table.
+      def self.kept_counts_by_release: (Array[Integer] release_ids) -> Hash[Integer, Integer]
+
+      # Returns a Hash of file path => count of the downloads of the files
+      # +paths+.
+      def counts_by_file_path: (Array[String] paths) -> Hash[String, Integer]
+
+      # Calls #counts_by_file_path on a repository over the whole table.
+      def self.counts_by_file_path: (Array[String] paths) -> Hash[String, Integer]
+
+      # Returns the feed keys the downloads name, sorted.
+      def feeds: () -> Array[String]
+
+      # Calls #feeds on a repository over the whole table.
+      def self.feeds: () -> Array[String]
+
+      # Points the downloads of the file +entry+, and of the files under the
+      # folder +entry+, to +target+ without callbacks.
+      def move_file_path: (String entry, String target) -> Integer
+
+      # Calls #move_file_path on a repository over the whole table.
+      def self.move_file_path: (String entry, String target) -> Integer
+    end
+  end
+end

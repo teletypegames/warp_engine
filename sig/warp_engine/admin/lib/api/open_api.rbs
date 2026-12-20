@@ -1,0 +1,39 @@
+module WarpEngine
+  module Admin
+    module Api
+      # Builds the OpenAPI 3.1 document of the Admin API from the Registry.
+      module OpenApi
+        # Short name of Schema.
+        S: singleton(Schema)
+
+        # The error responses by status: component name and description.
+        ERRORS: Hash[Integer, Array[String]]
+
+        # The OpenAPI document as a hash, listing the operations served here (see
+        # #documented?), with +server_url+ as its only server.
+        def self?.document: (server_url: String) -> Hash[Symbol, untyped]
+
+        # Whether +operation+ is served here: its resource enabled and available, and not a write when read-only.
+        def self?.documented?: (Operation operation) -> bool
+
+        # The OpenAPI operation object of +operation+.
+        def self?.operation_object: (Operation operation) -> Hash[Symbol, untyped]
+
+        # The OpenAPI path and query parameters of +operation+.
+        def self?.parameters: (Operation operation) -> Array[Hash[Symbol, untyped]]
+
+        # The OpenAPI request body of +operation+, JSON or multipart, or +nil+ without a body.
+        def self?.request_body: (Operation operation) -> { required: bool, content: Hash[String, { schema: json_schema }] }?
+
+        # The OpenAPI responses of +operation+: its success answer and the errors it can give.
+        def self?.responses: (Operation operation) -> Hash[String, Hash[Symbol, untyped]]
+
+        # The schema of the <tt>{ data:, meta: }</tt> answer for a +response+ shape (page, many or one).
+        def self?.envelope: (response_shape response) -> json_schema
+
+        # The OpenAPI components: the bearer security scheme, the schemas and the error responses.
+        def self?.components: () -> Hash[Symbol, untyped]
+      end
+    end
+  end
+end

@@ -1,0 +1,130 @@
+module WarpEngine
+  class Platform
+    # Describes the platforms to the tools a developer works with (an editor
+    # extension, a scaffolder): what a platform publishes, where its metadata
+    # comes from, how it plays on the web, which pipeline marker builds it, the
+    # host's tooling for it, and the JSON Schema of its metadata.
+    class DescriptionService
+      # A JSON object: a platform description, a JSON Schema or a part of
+      # one; the keys are documented on the methods that build it.
+      type json = Hash[String, untyped]
+
+      @ci: Object & Ci::_Adapter
+
+      # The JSON Schema dialect of #metadata_schema.
+      SCHEMA_DIALECT: String
+
+      # The form of a version the editor accepts: dotted numbers with an
+      # optional pre-release or build suffix.
+      VERSION_PATTERN: String
+
+      # The form of a +license+: an SPDX licence id or expression (<tt>MIT</tt>,
+      # <tt>GPL-3.0-or-later</tt>, <tt>MIT OR Apache-2.0</tt>), not a name
+      # like <tt>MIT License</tt>.
+      LICENSE_PATTERN: String
+
+      # The marker keys every platform takes, with what they change.
+      COMMON_OPTIONS: Array[json]
+
+      # The longest +directory_name+ (WarpEngine::Catalog::Software validates it too).
+      DIRECTORY_NAME_LENGTH: Integer
+
+      # The longest +category+ key the metadata schema takes.
+      CATEGORY_LENGTH: Integer
+
+      # The marker file of each CI adapter, by WarpEngine::Ci adapter name.
+      MARKER_FILES: Hash[String, String]
+
+      # [ci] the CI adapter whose builder images and marker are described
+      #      (default: WarpEngine.ci)
+      def initialize: (?ci: Object & Ci::_Adapter) -> void
+
+      # Returns the description of every platform (#describe), in the order of
+      # WarpEngine::Platform.names.
+      def all: () -> Array[json]
+
+      # Returns the description of the platform named +name+, or +nil+ when there
+      # is none.
+      def find: (_ToS? name) -> json?
+
+      # Returns the description of +platform+ (a WarpEngine::Platform) as a Hash
+      # with String keys:
+      #
+      # [name, label]    the platform's names
+      # [kinds]          each KindSpec of the default variant: +name+, +upload+ (the upload name with
+      #                  <tt>NAME-VERSION</tt> and the preferred extension), +uploads+
+      #                  (every upload name it may have, the preferred first), +required+, +optional+, +built+, +always+
+      # [metadata]       +format+ (+json+, +lua+ or +custom+), +file+ (the file a
+      #                  developer edits, or +nil+) and +keys+
+      # [version]        +source+: +metadata+ (the +version+ of we.metadata.json) or
+      #                  +command+, with the +command+ when it is one and the
+      #                  +file+ it reads (a JSON file with a top-level +version+) or +nil+
+      # [apps]           the variants (empty without): +name+, +default+, +marker+
+      #                  (the marker line that picks it) and +kinds+ as above
+      # [options]        the CI marker keys besides +platform+ and +name+:
+      #                  +name+, +label+ (a form's caption), +group+ (+build+, +check+ or
+      #                  +release+: a form's section), +values+ and +description+, and +pattern+ and +list+ for a
+      #                  key that takes names (+release+ unless the
+      #                  platform forces it, +app+ with variants, then the
+      #                  platform's own WarpEngine::Platform::MarkerOption list)
+      # [releaseRule]    the forced CI release rule (+tag+), or +nil+
+      # [libretro]       the libretro core its releases run on, +key+, +file+
+      #                  and +name+, or +nil+
+      # [web]            the enabled web bindings: +key+, +runtime+, +label+,
+      #                  +payload+, +default+, +params+ (the runtime's parameter names
+      #                  and types), +controls+ (the binding's controls help rows,
+      #                  without the ones the runtime generates)
+      # [ci]             +adapter+, +marker+ (file and content), +builder+ image,
+      #                  +served+ (whether the adapter builds the platform)
+      # [tooling]        what the host set with WarpEngine::Configuration#platform_tooling
+      # [graphics]       the WarpEngine Paint profile (WarpEngine::Platform::Graphics#to_h:
+      #                  +profile+, +meta+, +palettes+, +presets+, +freeSize+,
+      #                  +exports+), or +nil+ when Paint is off for the platform
+      # [files]          what a project of the platform holds besides the files
+      #                  every project has (WarpEngine::Platform::ProjectFile#to_h:
+      #                  +path+, +alternatives+ (other paths that do as well), +folder+, +need+, +why+ and +when+, the marker
+      #                  values that ask for it by option name, +null+ for unset)
+      def describe: (Platform platform) -> json
+
+      # Returns the JSON Schema (SCHEMA_DIALECT) of the metadata of the platform
+      # named +name+ as a Hash, or +nil+ when there is none. It holds every key a
+      # publish reads (WarpEngine::Publish::MetadataReader::KEYS), +version+ when
+      # the version comes from the metadata, the known categories as examples,
+      # the named +tags+ with the values this engine declares, the +storefronts+
+      # and the +feeds+ (others are
+      # allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
+      # parameters.
+      def metadata_schema: (_ToS? name) -> json?
+
+      private
+
+      def kind: (KindSpec spec, Platform platform) -> json
+
+      def apps: (Platform platform) -> Array[json]
+
+      def options: (Platform platform) -> Array[json]
+
+      def option_entry: (MarkerOption option) -> json
+
+      def metadata: (Platform platform) -> { "format" => String, "file" => String?, "keys" => Array[String] }
+
+      def version: (Platform platform) -> { "source" => String, "command" => String?, "file" => String? }
+
+      def web_binding: (WebBinding binding) -> json
+
+      def ci: (Platform platform) -> json
+
+      def category_schema: () -> json
+
+      def storefronts_schema: () -> json
+
+      def tags_schema: () -> json
+
+      def web_schema: (Platform platform) -> json
+
+      def labels: (Catalog::Tags::Tag tag) -> Hash[String, String]
+
+      def param_schema: (Runtime::Param param) -> { "type" => String }
+    end
+  end
+end

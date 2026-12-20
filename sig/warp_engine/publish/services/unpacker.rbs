@@ -1,0 +1,12 @@
+module WarpEngine
+  module Publish
+    # Unpacks an uploaded zip (a web build, the docs) into a directory of the
+    # file container.
+    class Unpacker
+      # Replaces the directory +dir+ with the content of the zip +zip_path+.
+      # Raises WarpEngine::Error when an entry would land outside +dir+ (a
+      # <tt>../</tt> or absolute name), before anything of it is written.
+      def replace_dir: (String zip_path, String dir) -> void
+    end
+  end
+end

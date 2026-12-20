@@ -9,10 +9,10 @@ module WarpEngine
       # endpoints before they upload or publish.
       class InboundService
         # Why a push is refused: the HTTP +status+ to answer and the +message+.
-        Refusal = ::Data.define(:status, :message)
+        class Refusal < ::Data.define(:status, :message); end
 
         # The software a push names, as far as it is known before the publish.
-        Candidate = Struct.new(:name, :platform, :category, :status, :tags, keyword_init: true)
+        class Candidate < Struct.new(:name, :platform, :category, :status, :tags, keyword_init: true); end
 
         # [config] the WarpEngine::Feeds::Sync::Inbound settings, by default WarpEngine::Feeds::Sync.config.inbound
         def initialize(config: Sync.config.inbound)
@@ -23,7 +23,7 @@ module WarpEngine
         # Returns the WarpEngine::Feeds::Sync::Peer that owns +token+ (a
         # WarpEngine::Access::ApplicationToken), or +nil+.
         def peer_of(token)
-          return nil unless token&.owner_type == Access::ApplicationToken::SYNC_OWNER_TYPE
+          return nil if token.nil? || token.owner_type != Access::ApplicationToken::SYNC_OWNER_TYPE
 
           PeerRepository.find_kept_by_id(token.owner_id)
         end
@@ -78,7 +78,7 @@ module WarpEngine
         # What #remove did: the +status+ to answer (200, 404 or 409), the
         # removed release +versions+, whether the +software+ went too, and a
         # +message+ when nothing was removed.
-        Removal = ::Data.define(:status, :versions, :software, :message)
+        class Removal < ::Data.define(:status, :versions, :software, :message); end
 
         # Returns a Refusal (403) when a removal with +token+ is not taken: sync
         # inbound is off, the token belongs to no peer, or the peer may not push
@@ -148,8 +148,9 @@ module WarpEngine
 
         def metadata_of(input)
           platform = Platform.find!(input.platform, app: input.try(:app))
-          upload = Publish::Upload.new(name: input.name, version: input.version,
-                                       root: Catalog::ReleaseLayout.absolute_directory(input.name, input.version))
+          name = input.name #: String
+          version = input.version #: String
+          upload = Publish::Upload.new(name: name, version: version, root: Catalog::ReleaseLayout.absolute_directory(name, version))
           Publish::MetadataReader.read(platform.definition.metadata, upload)
         rescue StandardError
           {}

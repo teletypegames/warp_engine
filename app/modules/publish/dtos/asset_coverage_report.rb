@@ -73,7 +73,7 @@ module WarpEngine
 
       def footer
         totals = coverage.totals
-        lines = []
+        lines = [] #: Array[String]
 
         if coverage.missing_rows.any? && !only_missing
           lines << "The CI can build these and the release does not have them:"

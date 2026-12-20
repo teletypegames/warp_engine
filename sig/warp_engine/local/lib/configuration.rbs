@@ -1,0 +1,65 @@
+module WarpEngine
+  module Local
+    # The settings of the local providers (WarpEngine::Local), set in the
+    # <tt>local_providers</tt> block of <tt>WarpEngine.configure</tt>
+    # (WarpEngine::Configuration::LocalDSL) and read through
+    # WarpEngine::Local.config. Off by default: a server host never starts
+    # containers.
+    class Configuration
+      # [enabled]     the providers may be used (default +false+)
+      # [runtime]     +:docker+ (default), +:null+, or an object answering the
+      #               WarpEngine::Local::Runtime methods
+      # [socket]      the Docker Engine socket inside this container (default <tt>/var/run/docker.sock</tt>)
+      # [host_socket] the same socket's path on the machine, bound into the CI agent (default <tt>/var/run/docker.sock</tt>)
+      # [network]     the docker network the providers and this engine share (default +warp-local+)
+      # [engine_url]  where the providers reach this engine on that network (e.g. <tt>http://warp-engine-local:7470</tt>)
+      # [scm_port]  the port on 127.0.0.1 the git server answers on (default 7471)
+      # [owner]       the organisation the repositories go to (default +games+)
+      # [ci_port]     the port on 127.0.0.1 the CI's web UI answers on, or +nil+
+      #               (the default: the CI is reached only on the network)
+      # [name_prefix] the start of the providers' container and volume names
+      #               (default +warp-local+: <tt>warp-local-gitea</tt> …), so two
+      #               engines on one machine keep theirs apart
+      attr_accessor enabled: bool
+
+      # See #enabled.
+      attr_accessor runtime: Symbol | String | _Runtime | nil
+
+      # See #enabled.
+      attr_accessor socket: String
+
+      # See #enabled.
+      attr_accessor host_socket: String
+
+      # See #enabled.
+      attr_accessor network: String
+
+      # See #enabled.
+      attr_accessor engine_url: String?
+
+      # See #enabled.
+      attr_accessor scm_port: Integer
+
+      # See #enabled.
+      attr_accessor owner: String
+
+      # See #enabled.
+      attr_accessor name_prefix: String
+
+      # See #enabled.
+      attr_accessor ci_port: Integer?
+
+      # Sets the defaults listed above.
+      def initialize: () -> void
+
+      # Returns the container or volume name +suffix+ with the #name_prefix.
+      def name: (String suffix) -> String
+
+      # Whether the providers may be used.
+      def enabled?: () -> bool
+
+      # Returns the host name of #engine_url, the name the providers call this engine by.
+      def engine_host: () -> String?
+    end
+  end
+end

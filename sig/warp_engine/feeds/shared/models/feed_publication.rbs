@@ -1,0 +1,11 @@
+module WarpEngine
+  module Feeds
+    # What a publishing feed has put up at its recipient for one software
+    # (table +feed_publications+): the +release+ and +version+ last sent, the
+    # recipient's own +remote_id+, page (+remote_url+) and +remote_status+,
+    # and when it was +published_at+. One row per feed and software; it
+    # outlives the delivery log (WarpEngine::Feeds::FeedDelivery).
+    class FeedPublication < ApplicationRecord
+    end
+  end
+end

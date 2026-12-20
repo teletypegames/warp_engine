@@ -15,7 +15,7 @@ module WarpEngine
       # kept beyond those.
       class InboxService
         # What #receive decided: the HTTP +status+ (a Symbol) and a +message+.
-        Result = ::Data.define(:status, :message)
+        class Result < ::Data.define(:status, :message); end
 
         # Handles one inbox request.
         #
@@ -39,8 +39,10 @@ module WarpEngine
           return Result.new(status: :too_many_requests, message: "slow down") if over_limit?(domain)
 
           sender = authenticate(activity, actor_uri, body: body, headers: headers, method: method, path: path)
-          return Result.new(status: :accepted, message: "gone") if sender == :gone
-          return Result.new(status: :unauthorized, message: sender) if sender.is_a?(String)
+          case sender
+          when :gone then return Result.new(status: :accepted, message: "gone")
+          when String then return Result.new(status: :unauthorized, message: sender)
+          end
 
           handle(activity, sender)
           Result.new(status: :accepted, message: "ok")
@@ -73,13 +75,15 @@ module WarpEngine
         end
 
         def verify(remote, parsed, body:, headers:, method:, path:)
-          check = ->(actor) { Signature.verify!(method: method, path: path, headers: headers, body: body, parsed: parsed, public_key: actor.public_key.to_s) }
-          check.call(remote)
-          remote
+          check(remote, parsed, body: body, headers: headers, method: method, path: path)
         rescue Signature::Invalid
           fresh = remote_actors.for_key(parsed.key_id, refresh: true)
-          check.call(fresh)
-          fresh
+          check(fresh, parsed, body: body, headers: headers, method: method, path: path)
+        end
+
+        def check(actor, parsed, body:, headers:, method:, path:)
+          Signature.verify!(method: method, path: path, headers: headers, body: body, parsed: parsed, public_key: actor.public_key.to_s)
+          actor
         end
 
         def self_delete?(activity, actor_uri)
@@ -194,8 +198,10 @@ module WarpEngine
         end
 
         def reply_of(object, note, sender)
-          software = note.release.software
-          Reply.new(software: software.name, title: software.title.presence || software.name, note_url: note.uri,
+          release = note.release #: Catalog::Release
+          software = release.software
+          name = software.name #: String
+          Reply.new(software: name, title: software.title.presence || name, note_url: note.uri,
                     url: (object["url"].is_a?(String) ? object["url"] : object["id"]).to_s, author: sender.handle.presence || sender.uri,
                     author_url: sender.uri, text: Reply.plain_text(object["content"]), published_at: published_of(object))
         end

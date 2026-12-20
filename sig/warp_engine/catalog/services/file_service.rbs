@@ -1,0 +1,32 @@
+module WarpEngine
+  module Catalog
+    # Serves the file container under <tt>/file/</tt>: a file through the access
+    # policy (an installed runtime's file, under <tt>_runtimes/</tt>, without it),
+    # a directory as its <tt>index.html</tt> page.
+    class FileService
+      include Access::PolicyGuard
+
+      # Answers +path+ (relative to the storage) for +subject+ (+nil+ when
+      # anonymous).
+      #
+      # Returns a WarpEngine::Catalog::FileResultDto: an <tt>:index</tt> result naming
+      # <tt>dir/index.html</tt> for a directory that has one (the controller
+      # turns it into a URL), the file (a local path or a storage redirect) for a
+      # file, a <tt>:moved</tt> result for a path of the flat layout before 3.4
+      # that is now in a release's folder
+      # (WarpEngine::Catalog::ReleaseLayoutService#relocate), not found otherwise.
+      # Raises WarpEngine::AccessDenied when the access policy refuses the file.
+      def show: (path: _ToS? path, ?subject: untyped) -> FileResultDto
+
+      private
+
+      def authorize!: (String relative, untyped subject) -> Access::Grant
+
+      def storage: () -> Storage::_Adapter
+
+      def runtime_file?: (String relative) -> bool
+
+      def to_result: (Storage::Location location) -> FileResultDto
+    end
+  end
+end

@@ -1,0 +1,43 @@
+module WarpEngine
+  module Catalog
+    # Serves a download from the file container: checks the access policy, logs a
+    # WarpEngine::Catalog::Download and locates the file in the storage adapter.
+    class DownloadService
+      include Access::PolicyGuard
+
+      # Locates the file at +path+ (relative to the storage) for download.
+      #
+      # [path]       the file path, relative to the storage root
+      # [ip]         the client IP, logged
+      # [user_agent] the client user agent, logged (truncated to 500 characters)
+      # [referer]    the referer, logged (truncated to 500 characters)
+      # [subject]    the caller, or +nil+ when anonymous
+      # [request]    the Rack request, passed to the access policy
+      # [client_id]  the caller's <tt>Client-Id</tt> header, logged (truncated to 100 characters)
+      # [feed]     the key of the feed the download came through, logged; +nil+ for the catalog API
+      #
+      # A path of the flat layout before 3.4 is served from where it is now
+      # (WarpEngine::Catalog::ReleaseLayoutService#relocate) and logged under that path.
+      #
+      # Returns the WarpEngine::Storage::Location of the file (a local path or a
+      # redirect URL, named and expiring as the policy's grant says), or +nil+ when
+      # there is no such file. Writes a WarpEngine::Catalog::Download and instruments
+      # <tt>warp_engine.download</tt> unless the user agent is ignored
+      # (<tt>WarpEngine.config.ignored_user_agent?</tt>). Raises WarpEngine::AccessDenied when the
+      # access policy refuses.
+      def locate: (path: _ToS? path, ip: String? ip, user_agent: String? user_agent, referer: String? referer, ?subject: untyped, ?request: ActionDispatch::Request?, ?client_id: String?, ?feed: String?) -> Storage::Location?
+
+      # Like #locate, but returns the local file path, or +nil+ when there is no
+      # such file or the storage answers with a redirect.
+      def create: (path: _ToS? path, ip: String? ip, user_agent: String? user_agent, referer: String? referer, ?subject: untyped, ?request: ActionDispatch::Request?) -> String?
+
+      private
+
+      def storage: () -> Storage::_Adapter
+
+      def find_asset: (String relative) -> ReleaseAsset?
+
+      def log_download: (String relative, asset: ReleaseAsset?, ip: String?, user_agent: String?, referer: String?, subject: untyped, client_id: String?, feed: String?) -> void
+    end
+  end
+end

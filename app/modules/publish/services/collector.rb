@@ -15,7 +15,8 @@ module WarpEngine
       # earlier publish of the same version left; a kind with alternative
       # extensions takes the first of them that is there.
       def collect(upload)
-        @definition.kind_specs.each_with_object({}) do |spec, found|
+        collected = {} #: Hash[String, String]
+        @definition.kind_specs.each_with_object(collected) do |spec, found|
           if spec.kind.unpacked?
             asset = upload.path(spec.asset_name(upload.versioned))
             zip = upload.path(spec.upload_name(upload.versioned))

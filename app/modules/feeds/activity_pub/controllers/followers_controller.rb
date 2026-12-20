@@ -15,10 +15,11 @@ module WarpEngine
         # <tt>GET /ap/actors/:id/followers</tt>: renders an +OrderedCollection+
         # with +totalItems+ only. 404 for an unknown actor.
         def show
-          return head(:not_found) if served_actor.nil?
+          actor = served_actor
+          return head(:not_found) if actor.nil?
 
-          url = "#{served_actor.uri}/followers"
-          render_document(Documents.collection(url, served_actor.followers.count).except(:first))
+          url = "#{actor.uri}/followers"
+          render_document(Documents.collection(url, actor.followers.count).except(:first))
         end
       end
     end

@@ -84,7 +84,7 @@ module WarpEngine
           raise ArgumentError, "activity_pub instance_handle #{instance_handle.inspect} is not a valid handle" unless Handle.valid?(instance_handle)
           raise ArgumentError, "activity_pub on_reply must answer call" unless on_reply.nil? || on_reply.respond_to?(:call)
 
-          warnings = []
+          warnings = [] #: Array[String]
           warnings << "activity_pub: no base_url (nor site_url) is set, so no actor is served" if enabled? && ActivityPub.base_url.blank?
           warnings
         end

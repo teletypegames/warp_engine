@@ -159,13 +159,13 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
         events = resource.sync_events.recent.includes(:software).limit(25)
         if events.any?
           table_for events do
-            column("When", &:created_at)
-            column("Direction", &:direction)
+            column("When", &:created_at) # steep:ignore BlockTypeMismatch
+            column("Direction", &:direction) # steep:ignore BlockTypeMismatch
             column("Software") { |event| event.software ? link_to(event.software_name, admin_software_path(event.software)) : event.software_name }
-            column("Version", &:version)
+            column("Version", &:version) # steep:ignore BlockTypeMismatch
             column("Status") { |event| status_tag event.status, class: event.succeeded? ? "yes" : (event.failed? ? "no" : nil) }
-            column("Step", &:step)
-            column("Code", &:http_status)
+            column("Step", &:step) # steep:ignore BlockTypeMismatch
+            column("Code", &:http_status) # steep:ignore BlockTypeMismatch
             column("Message") { |event| event.message.to_s.truncate(120) }
           end
         else
@@ -176,18 +176,18 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
   end
 
   controller do
-    def scoped_collection
-      super.kept
+    def scoped_collection # steep:ignore UndeclaredMethodDefinition
+      super.kept # steep:ignore FallbackAny
     end
 
-    def show
-      @plain_token = session.delete(:warp_engine_plain_token)
-      show!
+    def show # steep:ignore UndeclaredMethodDefinition
+      @plain_token = session.delete(:warp_engine_plain_token) # steep:ignore NoMethod, UnknownInstanceVariable
+      show! # steep:ignore NoMethod
     end
 
-    def destroy
-      WarpEngine::Feeds::Sync::PeerService.new.remove(resource)
-      redirect_to collection_path, notice: "Sync peer deleted; its inbound token is revoked."
+    def destroy # steep:ignore UndeclaredMethodDefinition
+      WarpEngine::Feeds::Sync::PeerService.new.remove(resource) # steep:ignore NoMethod
+      redirect_to collection_path, notice: "Sync peer deleted; its inbound token is revoked." # steep:ignore NoMethod
     end
   end
 end

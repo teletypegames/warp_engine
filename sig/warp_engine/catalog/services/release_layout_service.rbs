@@ -1,0 +1,66 @@
+module WarpEngine
+  module Catalog
+    # Moves the file container from the flat layout before 3.4 to the folder of
+    # every release (WarpEngine::Catalog::ReleaseLayout) with #restructure, and finds
+    # where an old flat path went with #relocate, so the old URLs still lead to
+    # the file.
+    class ReleaseLayoutService
+      @owners: Hash[String, [String, String]]?
+
+      # What #restructure did (or would do): +lines+ to print, one per entry of
+      # the root, and +count+, the entries moved (to be moved).
+      class Report < Data
+        # One line per entry of the root.
+        attr_reader lines: Array[String]
+
+        # The entries moved (to be moved).
+        attr_reader count: Integer
+
+        def self.new: (lines: Array[String], count: Integer) -> instance
+                    | (Array[String] lines, Integer count) -> instance
+
+        def self.members: () -> Array[Symbol]
+      end
+
+      # Moves every root entry of the file container that belongs to a release
+      # (deleted ones too) into that release's folder: a file keeps its name, an
+      # unpacked folder gets its kind's (WarpEngine::Catalog::ReleaseLayout.legacy_parts).
+      # An entry belongs to the release whose <tt>name-version</tt> it starts
+      # with, or to the release of an asset in the root whose name it starts
+      # the same way (a renamed software's files).
+      # The paths of the WarpEngine::Catalog::ReleaseAsset and WarpEngine::Catalog::Download
+      # records follow, then the feeds are refreshed. The reserved folders
+      # (WarpEngine::Catalog::ReleaseLayout.reserved), the software folders and the
+      # hidden entries stay; an entry no release owns, or whose target exists,
+      # is reported and left alone. Returns a Report.
+      def restructure: (?dry_run: bool) -> Report
+
+      # Returns where the flat-layout path +relative+ (relative to the file
+      # container, e.g. <tt>game-1.0.prg</tt> or <tt>game-1.0/index.html</tt>)
+      # is now, or +nil+ when it names no release's file or the file is not
+      # there. A file a renamed software's release still names after the old
+      # name is found by its asset record.
+      def relocate: (_ToS? relative) -> String?
+
+      private
+
+      def root: () -> Pathname
+
+      def software_names: () -> Array[String]
+
+      def owners: () -> Hash[String, [String, String]]
+
+      def release_pairs: (Release::ActiveRecord_Relation scope) -> Array[[String, String]]
+
+      def root_assets: () -> Hash[String, [String, String]]
+
+      def by_release: (String entry, String? rest) -> String?
+
+      def by_asset: (String entry, String? rest) -> String?
+
+      def move: (String entry, String target) -> void
+
+      def repoint: (String entry, String target) -> void
+    end
+  end
+end

@@ -1,0 +1,18 @@
+module WarpEngine
+  class Access
+    # Starts the device authorization grant a client without a browser of its
+    # own uses to sign in.
+    class DevicesController < BaseController
+      # <tt>POST /api/auth/device</tt>.
+      #
+      # [client_name] optional name of the device, shown in the person's account
+      # [scopes]      Admin API scopes a tool asks for; the grant is then
+      #               approved by an administrator on the tool verification page
+      #
+      # Creates a WarpEngine::Access::DeviceGrant and renders it through
+      # WarpEngine::Access::DeviceGrantSerializer: the device and user codes, the
+      # verification URL to open, the polling interval and the seconds until expiry.
+      def create: () -> void
+    end
+  end
+end

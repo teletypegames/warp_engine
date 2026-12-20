@@ -29,7 +29,8 @@ module WarpEngine
         def releases(self_url:, channel: nil, platform: nil, name: nil, subtitle: "Releases")
           channels = channel ? feed.channels & [ channel.to_s ] : feed.channels
           platforms = platform ? [ platform.to_s ] & (feed.platforms.presence || [ platform.to_s ]) : feed.platforms
-          releases = channels.empty? || platforms.empty? && platform ? [] : pick_releases(channels, platforms, name)
+          none = [] #: Array[Catalog::Release]
+          releases = channels.empty? || platforms.empty? && platform ? none : pick_releases(channels, platforms, name)
           document(self_url, subtitle, releases.map { |release| release_entry(release) })
         end
 
@@ -69,10 +70,11 @@ module WarpEngine
 
         def release_entry(release)
           software = release.software
+          created = release.created_at #: ActiveSupport::TimeWithZone
           {
-            id: "tag:warp-engine,#{release.created_at.utc.strftime('%F')}:#{feed.key}/release/#{release.id}",
+            id: "tag:warp-engine,#{created.utc.strftime('%F')}:#{feed.key}/release/#{release.id}",
             title: "#{software.title.presence || software.name} #{release.version}",
-            page: feed.software_page(software.name), published: release.created_at, updated: release.updated_at || release.created_at,
+            page: feed.software_page(software.name), published: created, updated: release.updated_at || created,
             summary: release.notes.presence || software.desc, author: software.author, category: software.category,
             tags: software.tags,
             we: { kind: "release", software: software.name, version: release.version, channel: release.channel,
@@ -81,10 +83,11 @@ module WarpEngine
         end
 
         def software_entry(software)
+          created = software.created_at #: ActiveSupport::TimeWithZone
           {
-            id: "tag:warp-engine,#{software.created_at.utc.strftime('%F')}:#{feed.key}/software/#{software.id}",
+            id: "tag:warp-engine,#{created.utc.strftime('%F')}:#{feed.key}/software/#{software.id}",
             title: software.title.presence || software.name, page: feed.software_page(software.name),
-            published: software.created_at, updated: software.created_at, summary: software.desc,
+            published: created, updated: created, summary: software.desc,
             author: software.author, category: software.category, tags: software.tags,
             we: { kind: "software", software: software.name, platform: software.platform }
           }
@@ -101,8 +104,9 @@ module WarpEngine
           element.add_element("author").add_element("name").text = entry[:author] if entry[:author].present?
           element.add_element("category", "term" => entry[:category]) if entry[:category].present?
           Catalog::Tags.ordered(entry[:tags] || {}).each do |tag, value|
-            element.add_element("category", "term" => value, "scheme" => "tag:#{tag}",
-                                            "label" => Catalog::Tags.find(tag).value(value).badge_label)
+            named = Catalog::Tags.find(tag) #: Catalog::Tags::Tag
+            label = named.value(value) #: Catalog::Tags::Value
+            element.add_element("category", "term" => value, "scheme" => "tag:#{tag}", "label" => label.badge_label)
           end
           entry[:we].compact.each { |name, value| element.add_element("we:#{name}").text = value.to_s }
         end

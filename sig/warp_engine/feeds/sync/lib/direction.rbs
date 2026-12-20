@@ -1,0 +1,71 @@
+module WarpEngine
+  module Feeds
+    class Sync
+      # The settings of one sync direction, the shared part of
+      # WarpEngine::Feeds::Sync::Outbound and WarpEngine::Feeds::Sync::Inbound: whether it is
+      # on, and the lists that decide which releases pass (WarpEngine::Feeds::Sync::Filter).
+      class Direction
+        # The filter lists both directions have, each an Array of strings (empty:
+        # no filter on that axis). The +softwares+ lists take software names with
+        # <tt>*</tt> as a wildcard; the +tags+ lists named tag values as
+        # <tt>tag:value</tt> (WarpEngine::Catalog::TagRule: within one tag any
+        # of them, across tags all; +status+ and +category+ are tags too); the
+        # others exact keys.
+        LISTS: Array[Symbol]
+
+        # [enabled]            the direction is on (default +false+)
+        attr_accessor enabled: bool
+
+        # [allowed_softwares]  software names (<tt>*</tt> wildcards) that may pass
+        attr_accessor allowed_softwares: Array[String]
+
+        # [denied_softwares]   software names (<tt>*</tt> wildcards) that never pass
+        attr_accessor denied_softwares: Array[String]
+
+        # [allowed_platforms]  platform names that may pass
+        attr_accessor allowed_platforms: Array[String]
+
+        # [denied_platforms]   platform names that never pass
+        attr_accessor denied_platforms: Array[String]
+
+        # [allowed_tags]       named tag values (<tt>tag:value</tt>) a software must match: one value of each tag named
+        attr_accessor allowed_tags: Array[String]
+
+        # [denied_tags]        named tag values (<tt>tag:value</tt>) a software carrying one of never passes
+        attr_accessor denied_tags: Array[String]
+
+        # [allowed_channels]   the release channels that pass (default <tt>%w[stable]</tt>)
+        attr_accessor allowed_channels: Array[String]
+
+        # Sets the defaults listed above.
+        def initialize: () -> void
+
+        # Returns the list settings of the class: LISTS, plus a subclass's own.
+        def self.lists: () -> Array[Symbol]
+
+        # Returns the name of the direction in messages (+outbound+, +inbound+).
+        def self.label: () -> String
+
+        # Whether the direction is on.
+        def enabled?: () -> bool
+
+        # Returns +false+: only WarpEngine::Feeds::Sync::Outbound has a per-software switch.
+        def software_switch: () -> Outbound::software_switch
+
+        # Returns a copy with +overrides+ (setting name to value) applied.
+        # The values are those of the settings named, of any of their types.
+        def with: (**untyped overrides) -> self
+
+        # Checks the lists. Raises ArgumentError for a platform or channel no
+        # list may name, or a tag entry that is not <tt>tag:value</tt>.
+        # Returns the warnings worth logging: tag entries the catalog does
+        # not declare.
+        def validate!: () -> Array[String]
+
+        private
+
+        def check_keys: (Array[Symbol] lists, Array[String] known, String what) -> void
+      end
+    end
+  end
+end

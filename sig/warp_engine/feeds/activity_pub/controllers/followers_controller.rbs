@@ -1,0 +1,12 @@
+module WarpEngine
+  module Feeds
+    class ActivityPub
+      # The followers of an actor: only how many, the list stays private.
+      class FollowersController < BaseController
+        # <tt>GET /ap/actors/:id/followers</tt>: renders an +OrderedCollection+
+        # with +totalItems+ only. 404 for an unknown actor.
+        def show: () -> void
+      end
+    end
+  end
+end

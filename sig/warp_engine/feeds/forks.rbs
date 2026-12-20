@@ -1,0 +1,118 @@
+module WarpEngine
+  module Feeds
+    # The forks feed: softwares linked across engines (WarpEngine::Feeds::Forks).
+    # Pushing (after a publish, a fork tells its parent engine through
+    # WarpEngine::Feeds::Forks::ForkService), receiving (<tt>POST /api/forks</tt>, read back
+    # through the catalog API and moderated) and dynamic (the routes below,
+    # drawn always: while announcements are off the list is empty and an
+    # announcement is refused).
+    #
+    # Endpoints (drawn by Forks.draw_routes):
+    #
+    # [<tt>GET /api/softwares/:name/forks</tt>] a software's forks
+    # [<tt>POST /api/forks</tt>]                another engine announces a fork of one of ours
+    #
+    # One per host. Its settings are the +forks+ settings
+    # (WarpEngine::Feeds::Forks::Configuration).
+    #
+    # Forks link softwares across engines. A fork is a software whose metadata
+    # names its parent (+fork_of_engine+, +fork_of_name+); the engine that
+    # publishes it and has a public address tells the parent engine
+    # (<tt>POST /api/forks</tt>), which reads the fork back through the
+    # catalog API before it lists it (WarpEngine::Feeds::Forks::ForkService).
+    #
+    #   WarpEngine.configure do
+    #     forks do
+    #       engine_url "https://games.example"
+    #       announce true
+    #       accept_announcements true
+    #       moderation :pending
+    #     end
+    #   end
+    class Forks < Base
+      include Dynamic
+
+      include Pushing
+
+      include Receiving
+
+      # The private, loopback and link-local address ranges: an engine there is
+      # not public, and its URL is never fetched.
+      PRIVATE_RANGES: Array[IPAddr]
+
+      # Returns +forks+.
+      def self.type_name: () -> String
+
+      # Returns <tt>%w[ci sync]</tt>: a fork that came by sync is announced too.
+      def self.default_origins: () -> Array[String]
+
+      # Draws the fork endpoints into the engine's routes (+mapper+),
+      # without a constraint.
+      def self.draw_routes: (ActionDispatch::Routing::Mapper mapper) -> void
+
+      # Returns the WarpEngine::Feeds::Forks::Configuration of the host.
+      def self.config: () -> Configuration
+
+      # Returns this engine's public base URL: Configuration#engine_url, else
+      # the host's site URL, normalized (see #normalize_url); +nil+ for none.
+      def self.engine_url: () -> String?
+
+      # Returns +url+ as an engine base URL: stripped, without a trailing slash,
+      # with a lowercase scheme and host; +nil+ for a blank value. Anything
+      # that does not parse as an http(s) URL comes back stripped.
+      def self.normalize_url: (_ToS? url) -> String?
+
+      # Whether +url+ names this engine.
+      def self.own?: (String? url) -> bool
+
+      # Whether +url+ is an http(s) URL whose host resolves only to public
+      # addresses (any address under Configuration#allow_private_engines). A
+      # host that does not resolve is not public.
+      def self.public_url?: (_ToS? url) -> bool
+
+      # Whether the address string +address+ is in one of PRIVATE_RANGES.
+      def self.private_address?: (String address) -> bool
+
+      # Whether this engine announces its forks: Configuration#announce, not a
+      # local engine, and a public #engine_url.
+      def self.announce?: () -> bool
+
+      # Whether this engine takes announcements: Configuration#accept_announcements
+      # and an #engine_url to compare them with.
+      def self.accept_announcements?: () -> bool
+
+      # Whether the host of the engine URL +url+ is in Configuration#denied_engines.
+      def self.denied?: (_ToS? url) -> bool
+
+      # Creates the feed under +key+ (by default +forks+) with +options+
+      # (+origins+).
+      def initialize: (?String | Symbol key, ?Hash[untyped, untyped] options) -> void
+
+      # Returns +true+ when this engine takes fork announcements
+      # (WarpEngine::Feeds::Forks.accept_announcements?).
+      def accepting?: () -> bool
+
+      # Checks the options. Raises ConfigurationError on an unknown option or
+      # origin. Returns +self+.
+      def validate!: () -> self
+
+      # Returns why +event+ is not announced: only a publish of a software is.
+      # Whether the software is a fork and the parent is public is decided by
+      # WarpEngine::Feeds::Forks::ForkService#announce_later.
+      def refusal: (Catalog::Event event) -> String?
+
+      # Queues the announcement of the published software
+      # (WarpEngine::Feeds::Forks::ForkService#announce_later). Returns whether a job was queued.
+      def dispatch: (Catalog::Event event) -> bool
+
+      # Announces the software of the delivery-log line +record+ again: the
+      # line goes back to +queued+ and WarpEngine::Feeds::Forks::AnnounceJob runs for it.
+      # Returns the line.
+      def redeliver: (FeedDelivery record) -> FeedDelivery
+
+      # Returns the Base#descriptor with +announce+ (this engine announces
+      # its forks), +accepts+ (#accepting?) and +engineUrl+.
+      def descriptor: () -> Hash[Symbol, untyped]
+    end
+  end
+end

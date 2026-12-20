@@ -83,12 +83,19 @@ module WarpEngine
         # The schema of path param +param+, an id by default.
         def path_param_schema(param)
           schema = path_params[param.to_sym] || Schema.id
-          schema.respond_to?(:call) ? schema.call : schema
+          if schema.respond_to?(:call)
+            builder = schema #: _SchemaBuilder
+            builder.call
+          else
+            schema #: json_schema
+          end
         end
 
         # Every input schema by name: path params, query params and body properties.
         def inputs
-          props = path_param_names.to_h { |param| [ param, path_param_schema(param) ] }
+          props = path_param_names.to_h do |param|
+            [ param, path_param_schema(param) ] #: [String, json_schema]
+          end
           props.merge!(query.transform_keys(&:to_s))
           props.merge!(body[:properties].transform_keys(&:to_s)) if body
           props
