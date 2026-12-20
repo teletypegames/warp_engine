@@ -748,7 +748,8 @@ description lists the options for the developer tools.
 | --- | --- | --- | --- |
 | `c64`, `plus4`, `c16` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64`, `plus4` and `c16` platforms* |
 | `c64` | `optimize`, `outline`, `net`, `sources` | `0`–`3`, `size`; `on`; `ip65`; up to 4 folders | Oscar64 `-O…`, `-Oo`; cc65 links ip65; more C source folders |
-| `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program |
+| `c64` | `programs` | up to 4 folders | Oscar64: one more PRG a folder, onto the disk with `media: d64` |
+| `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program (and the `programs`) |
 | `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
 | `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
 | `dos` | `programs` | 1–4 upper-case 8.3 names | the executables `dos-build` builds |
@@ -881,6 +882,13 @@ program sets its C stack size in an `.s` file under `src/`
 sources (relative paths, such as a library pulled into `lib/`): each is built
 like `src/`, put on the include path (`-i=` / `-I`) and into the tests, its
 `platform/c64/` and `host/` folders split the same way (`sources: lib/kit/core`).
+With Oscar64, `programs:` lists up to four folders of more programs on the same
+disk: each is built as `<folder>.prg` from its own C files, `src/` without
+`src/main.c` and `src/app/`, and the `sources` folders (Oscar64 keeps only what
+the program calls), with its folder on the include path and under the format
+check. With `media: d64` they go onto the disk after the main program, under the
+folder's name (`programs: pxsend` → `"PXSEND"`); a program starts another one
+with the KERNAL's `LOAD` from the disk it was loaded from.
 WE64 is built this way:
 
 ```yaml

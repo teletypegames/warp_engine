@@ -165,6 +165,23 @@ RSpec.describe "Commodore pipelines" do
       expect(render({ "build" => "cc65", "sources" => "lib/a lib/b" })).to include("cl65 -t c64 -O -I src -I lib/a -I lib/b -o ucmd.prg $(find src lib/a lib/b")
     end
 
+    it "builds every folder of programs as its own PRG with src/ but its main.c and app/, and writes them onto the disk" do
+      yaml = render({ "build" => "oscar64", "optimize" => "1", "sources" => "lib/kit", "programs" => "pxsend", "media" => "d64", "format" => "clang-format" })
+
+      expect(yaml).to include("oscar64 -tm=c64 -O1 -i=pxsend -i=src -i=lib/kit -o=pxsend.prg " \
+                              "$(find pxsend src lib/kit -name '*.c' -not -path '*/host/*' -not -path src/main.c -not -path 'src/app/*' | LC_ALL=C sort)",
+                              "cc1541 -q -n 'ucmd' -i 00 -f 'ucmd' -w ucmd.prg -f 'pxsend' -w pxsend.prg ucmd.d64",
+                              "$(find src test pxsend \( -name '*.c' -o -name '*.h' \)")
+    end
+
+    it "builds no more programs with a toolchain other than Oscar64" do
+      expect(render({ "build" => "cc65", "programs" => "pxsend" })).not_to include("pxsend.prg")
+    end
+
+    it "refuses a programs folder outside the repository" do
+      expect { render({ "build" => "oscar64", "programs" => "../other" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
+    end
+
     it "refuses a sources folder outside the repository" do
       expect { render({ "build" => "oscar64", "sources" => "../other" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
       expect { render({ "build" => "oscar64", "sources" => "/abs" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
