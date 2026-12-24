@@ -16,6 +16,13 @@ RSpec.describe WarpEngine::Platform::WebBinding do
     expect(platform("godot").web_bindings).to be_empty
   end
 
+  it "loads the Plus/4's and the C16's disks through the virtual drive, the only one their core finds files with" do
+    %w[plus4 c16].each do |name|
+      expect(platform(name).web_binding.params[:options]).to include("vice_drive_true_emulation" => "disabled")
+    end
+    expect(platform("c64").web_binding.params[:options]).not_to have_key("vice_drive_true_emulation")
+  end
+
   it "takes the core from the platform's libretro core" do
     expect(platform("c64").libretro).to have_attributes(key: "vice_x64sc", file: "vice_x64sc_libretro", name: "VICE x64sc")
     expect(platform("dos").libretro.key).to eq(platform("dos").web_binding.params[:core])

@@ -910,7 +910,9 @@ The C16 is the Plus/4's TED machine with 16 KB of RAM. It runs on the same
 libretro core, `vice_xplus4`, which its web binding starts with the core option
 `vice_plus4_model: C16 PAL`; the native players set yapeSDL's RAM to 16 KB
 (`RamMask = 3fff` in `yape.conf`, the Plus/4 players write `ffff`). It shares the
-`plus4` graphics profile and builds with ACME only.
+`plus4` graphics profile and builds with ACME only. The web player starts both with
+`vice_drive_true_emulation: disabled`: with the true drive emulation on, that core
+finds no file on a `.d64`.
 
 A program too big for one PRG ships on a disk: with `media: d64` the build step
 writes `<name>.d64` around the program with `cc1541` (disk and file name: the

@@ -80,11 +80,14 @@ module WarpEngine
     # core and its name, the graphics profile, the toolchains and the core
     # options the web player starts the core with. The C16 is the Plus/4's
     # TED machine with 16 KB, so it runs on the same core, set to the C16.
+    # That core finds no file on a .d64 with the true drive emulation on, so
+    # both load their disks through the virtual drive.
     COMMODORE_MACHINES = {
       c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65], core_options: {} }, #: commodore_machine
-      plus4: { label: "Plus/4", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme], core_options: {} }, #: commodore_machine
+      plus4: { label: "Plus/4", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
+               core_options: { "vice_drive_true_emulation" => "disabled" } }, #: commodore_machine
       c16:   { label: "C16", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
-               core_options: { "vice_plus4_model" => "C16 PAL" } } #: commodore_machine
+               core_options: { "vice_plus4_model" => "C16 PAL", "vice_drive_true_emulation" => "disabled" } } #: commodore_machine
     }.freeze
 
     COMMODORE_MACHINES.each do |machine, spec|
