@@ -35,6 +35,7 @@ module WarpEngine
           "imageUrl" => { "@id" => "we:imageUrl", "@type" => "@id" },
           "engine" => { "@id" => "we:engine", "@type" => "@id" },
           "forkOf" => { "@id" => "we:forkOf", "@type" => "@json" },
+          "product" => "we:product",
           "tags" => { "@id" => "we:tags", "@type" => "@json" }
         }.freeze
 
@@ -140,6 +141,7 @@ module WarpEngine
             "we:playUrl" => ActivityPub.absolute(Catalog::ReleaseSerializer.play_url(release)),
             "we:imageUrl" => image_url(software),
             "we:forkOf" => software.fork? ? { "engine" => software.fork_of_engine, "name" => software.fork_of_name } : nil,
+            "we:product" => software.product,
             "we:tags" => software.tags.presence
           }.compact
         end

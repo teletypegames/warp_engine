@@ -3,7 +3,7 @@ module WarpEngine
     # Controller concern that reads the catalog filters <tt>GET /api/software</tt>
     # and <tt>GET /api/software/facets</tt> share from the request parameters:
     # +owner_id+, +status+ and +category+ (comma-separated), +platform+,
-    # <tt>tag[KEY]</tt>, +q+, and the tag rule: +allow+ and +deny+
+    # <tt>tag[KEY]</tt>, +q+, +product+ (the variants of one product), and the tag rule: +allow+ and +deny+
     # (comma-separated <tt>tag:value</tt> entries, WarpEngine::Catalog::TagRule)
     # or else +audience+ (+clients+ or +public+, the rule in force of
     # WarpEngine::Catalog::Audiences). A store engine passes these without
@@ -21,6 +21,7 @@ module WarpEngine
           category: params[:category].presence,
           tags:     Tags.filter(params[:tag]),
           query:    params[:q].presence,
+          product:  params[:product].presence&.to_s,
           rule:     requested_rule
         }
       end

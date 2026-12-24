@@ -3,7 +3,7 @@ module WarpEngine
     module Api
       module Definitions
         # The catalog resources: softwares, releases, release assets, links,
-        # sources, forks, software images, the image library and the host-defined additional
+        # store updates, sources, forks, software images, the image library and the host-defined additional
         # resources (extras).
         module Catalog
           # Short name of WarpEngine::Admin::Api::Schema.
@@ -22,6 +22,7 @@ module WarpEngine
             releases(api)
             release_assets(api)
             links(api)
+            store_updates(api)
             sources(api)
             forks(api)
             software_images(api)
@@ -233,6 +234,43 @@ module WarpEngine
                 ctx.no_content
               end
             end
+          end
+
+
+          # Declares the +store_updates+ resource on +api+: the store links a
+          # new release is carried to by hand (WarpEngine::Catalog::StoreUpdateService),
+          # the list and ticking one off or back.
+          def store_updates(api)
+            api.resource(:store_updates, label: "Store updates") do |r|
+              r.action :get, "/store_updates", name: :list, many: true, item: X.store_update,
+                       summary: "The tracked store links; only the due ones unless all=true",
+                       query: { storefront: S.string("Only the links to this storefront"), all: S.boolean("Also the updated ones") } do |ctx|
+                rows = WarpEngine::Catalog::StoreUpdateService.new.rows(storefront: ctx[:storefront], all: ctx[:all].to_s == "true")
+                ctx.ok(rows.map { |row| store_update_payload(row) })
+              end
+
+              r.action :post, "/links/:id/carried", name: :carry, item: X.store_update, body: X.store_update_carry_body,
+                                                    required: %i[releaseId],
+                                                    summary: "Tick a store link off: the release was carried to the store (409 when a newer one came out)" do |ctx|
+                row = WarpEngine::Catalog::StoreUpdateService.new.carry!(link_id: ctx.id, release_id: ctx[:releaseId])
+                ctx.ok(store_update_payload(row))
+              rescue WarpEngine::Catalog::StoreUpdateService::NotLatest => e
+                raise Error.conflict(e.message)
+              end
+
+              r.action :delete, "/links/:id/carried", name: :uncarry, item: X.store_update,
+                                                      summary: "Take the tick back from a store link" do |ctx|
+                ctx.ok(store_update_payload(WarpEngine::Catalog::StoreUpdateService.new.uncarry!(link_id: ctx.id)))
+              end
+            end
+          end
+
+          # Returns the +StoreUpdate+ payload of a WarpEngine::Catalog::StoreUpdateService::Row.
+          def store_update_payload(row)
+            link = row.link
+            { linkId: link.id, softwareId: link.software_id, software: link.software.name, storefront: link.storefront.to_s, url: link.url.to_s,
+              latestReleaseId: row.latest&.id, latestVersion: row.latest&.version,
+              carriedReleaseId: row.carried&.id, carriedVersion: row.carried&.version, carriedAt: link.carried_at&.iso8601(3), updated: row.updated }
           end
 
           # Declares the +sources+ resource on +api+: the one source of a

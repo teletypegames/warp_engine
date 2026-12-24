@@ -30,10 +30,15 @@ module WarpEngine
       # [rule]      only the softwares this WarpEngine::Catalog::TagRule lets through, or +nil+
       # [sort]      a key of SORTS
       # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
+      # [product]   only the variants of this product (WarpEngine::Catalog::Software#product_key)
+      #
+      # Every software carries its +product+ (WarpEngine::Catalog::ProductService):
+      # the other variants the caller may see, read in one query.
       def index(owner_id: nil, subject: nil, page: nil, per_page: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil,
-                rule: nil, sort: nil, channel: ReleaseChannel::STABLE)
-        scope = filtered(visible_scope(subject), owner_id: owner_id, statuses: statuses, platform: platform, category: category, tags: tags,
-                                                 query: query, rule: rule)
+                rule: nil, sort: nil, channel: ReleaseChannel::STABLE, product: nil)
+        visible = visible_scope(subject)
+        scope = filtered(visible, owner_id: owner_id, statuses: statuses, platform: platform, category: category, tags: tags,
+                                  query: query, rule: rule, product: product)
         total = scope.count
         per = page_size(per_page, total, paged: !page.nil?)
         current = [ page.to_i, 1 ].max
@@ -46,6 +51,7 @@ module WarpEngine
                          .limit(per)
                          .to_a
         counts = download_counts_for(softwares.flat_map { |sw| sw.releases.map(&:id) })
+        Current.products = ProductService.new(scope: rule ? rule.apply(visible) : visible).for_softwares(softwares)
 
         {
           api:        API_VERSION,
@@ -64,8 +70,8 @@ module WarpEngine
       # value counted under the empty key) and +tags+ (the host's own
       # tags: tag key to a Hash of value key to count), each counted with
       # every filter but its own. Takes the filters of #index.
-      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil)
-        base = filtered(visible_scope(subject), owner_id: owner_id, query: query, rule: rule)
+      def facets(owner_id: nil, subject: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil, product: nil)
+        base = filtered(visible_scope(subject), owner_id: owner_id, query: query, rule: rule, product: product)
         {
           api:        API_VERSION,
           total:      filtered(base, statuses: statuses, platform: platform, category: category, tags: tags).count,
@@ -106,8 +112,9 @@ module WarpEngine
 
       private
 
-      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil)
-        scope = scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).with_tags(tags).search(query)
+      def filtered(scope, owner_id: nil, statuses: [], platform: nil, category: nil, tags: {}, query: nil, rule: nil, product: nil)
+        scope = scope.with_owner(owner_id).with_statuses(statuses).with_platform(platform).with_category(category).with_tags(tags)
+                     .with_product(product).search(query)
         rule ? rule.apply(scope) : scope
       end
 

@@ -129,7 +129,7 @@ module WarpEngine
 
       # Declares a storefront; see WarpEngine::Configuration#storefront.
       #
-      #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
+      #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com", track_updates: true
       def storefront(key, **options) = @config.storefront(key, **options) # steep:ignore InsufficientKeywordArguments
 
       # Declares the rule of an audience; see WarpEngine::Configuration#audience.

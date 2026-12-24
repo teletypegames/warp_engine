@@ -46,6 +46,86 @@ module ::WarpEngine
 
         def id_for_database: () -> ::Integer
 
+        def carried_at: () -> ::ActiveSupport::TimeWithZone?
+
+        def carried_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+
+        def carried_at?: () -> bool
+
+        def carried_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def carried_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+        def carried_at_will_change!: () -> void
+
+        def carried_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def carried_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def carried_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def carried_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+        def carried_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+        def carried_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def carried_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+        def saved_change_to_carried_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+        def saved_change_to_carried_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def will_save_change_to_carried_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+        def restore_carried_at!: () -> void
+
+        def clear_carried_at_change: () -> void
+
+        def carried_at_before_type_cast: () -> ::Time?
+
+        def carried_at_for_database: () -> ::Time?
+
+        def carried_release_id: () -> ::Integer?
+
+        def carried_release_id=: (::Integer?) -> ::Integer?
+
+        def carried_release_id?: () -> bool
+
+        def carried_release_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def carried_release_id_change: () -> [ ::Integer?, ::Integer? ]
+
+        def carried_release_id_will_change!: () -> void
+
+        def carried_release_id_was: () -> ::Integer?
+
+        def carried_release_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def carried_release_id_previous_change: () -> ::Array[::Integer?]?
+
+        def carried_release_id_previously_was: () -> ::Integer?
+
+        def carried_release_id_before_last_save: () -> ::Integer?
+
+        def carried_release_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+        def carried_release_id_in_database: () -> ::Integer?
+
+        def saved_change_to_carried_release_id: () -> ::Array[::Integer?]?
+
+        def saved_change_to_carried_release_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def will_save_change_to_carried_release_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+        def restore_carried_release_id!: () -> void
+
+        def clear_carried_release_id_change: () -> void
+
+        def carried_release_id_before_type_cast: () -> ::Integer?
+
+        def carried_release_id_for_database: () -> ::Integer?
+
         def created_at: () -> ::ActiveSupport::TimeWithZone?
 
         def created_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
@@ -286,6 +366,46 @@ module ::WarpEngine
 
         def storefront_for_database: () -> ::String?
 
+        def track_updates: () -> bool
+
+        def track_updates=: (bool) -> bool
+
+        def track_updates?: () -> bool
+
+        def track_updates_changed?: (?from: bool?, ?to: bool?) -> bool
+
+        def track_updates_change: () -> [ bool?, bool? ]
+
+        def track_updates_will_change!: () -> void
+
+        def track_updates_was: () -> bool?
+
+        def track_updates_previously_changed?: (?from: bool?, ?to: bool?) -> bool
+
+        def track_updates_previous_change: () -> ::Array[bool?]?
+
+        def track_updates_previously_was: () -> bool?
+
+        def track_updates_before_last_save: () -> bool?
+
+        def track_updates_change_to_be_saved: () -> ::Array[bool?]?
+
+        def track_updates_in_database: () -> bool?
+
+        def saved_change_to_track_updates: () -> ::Array[bool?]?
+
+        def saved_change_to_track_updates?: (?from: bool?, ?to: bool?) -> bool
+
+        def will_save_change_to_track_updates?: (?from: bool?, ?to: bool?) -> bool
+
+        def restore_track_updates!: () -> void
+
+        def clear_track_updates_change: () -> void
+
+        def track_updates_before_type_cast: () -> bool
+
+        def track_updates_for_database: () -> bool
+
         def updated_at: () -> ::ActiveSupport::TimeWithZone?
 
         def updated_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
@@ -418,6 +538,12 @@ module ::WarpEngine
       def build_software: (?untyped) -> ::WarpEngine::Catalog::Software
       def create_software: (?untyped) -> ::WarpEngine::Catalog::Software
       def create_software!: (?untyped) -> ::WarpEngine::Catalog::Software
+      def carried_release: () -> ::WarpEngine::Catalog::Release?
+      def carried_release=: (::WarpEngine::Catalog::Release?) -> ::WarpEngine::Catalog::Release?
+      def reload_carried_release: () -> ::WarpEngine::Catalog::Release?
+      def build_carried_release: (?untyped) -> ::WarpEngine::Catalog::Release
+      def create_carried_release: (?untyped) -> ::WarpEngine::Catalog::Release
+      def create_carried_release!: (?untyped) -> ::WarpEngine::Catalog::Release
 
       module ::WarpEngine::Catalog::SoftwareLink::GeneratedAssociationMethods
       end
@@ -460,6 +586,8 @@ end
 class ::WarpEngine::ApplicationRecord < ::ActiveRecord::Base
 end
 class ::WarpEngine::Catalog::Software < ::WarpEngine::ApplicationRecord
+end
+class ::WarpEngine::Catalog::Release < ::WarpEngine::ApplicationRecord
 end
 module ::WarpEngine
 end

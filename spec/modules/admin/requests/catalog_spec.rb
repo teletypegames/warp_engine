@@ -213,6 +213,36 @@ RSpec.describe "Admin API catalog", type: :request do
     end
   end
 
+  describe "store updates" do
+    before { WarpEngine.config.storefront(:csdb, label: "CSDb", url: "https://csdb.dk", track_updates: true) }
+    after { WarpEngine.config.storefronts.clear }
+
+    it "lists the due store links, ticks one off with the release seen and takes it back" do
+      software = create(:software, name: "hexium")
+      release = create(:release, software: software, version: "1.0")
+      api_post "/softwares/#{software.id}/links", { label: "CSDb", url: "https://csdb.dk/r/1", kind: "store", storefront: "csdb" }
+      link_id = json["data"]["id"]
+      expect(json["data"]).to include("trackUpdates" => true, "carriedReleaseId" => nil, "updated" => false)
+
+      api_get "/store_updates"
+      expect(json["data"].map { |row| [ row["linkId"], row["latestVersion"], row["updated"] ] }).to eq([ [ link_id, "1.0", false ] ])
+
+      api_post "/links/#{link_id}/carried", { releaseId: release.id + 1000 }
+      expect(response).to have_http_status(:conflict)
+
+      api_post "/links/#{link_id}/carried", { releaseId: release.id }
+      expect(json["data"]).to include("carriedVersion" => "1.0", "updated" => true)
+
+      api_get "/store_updates"
+      expect(json["data"]).to eq([])
+      api_get "/store_updates", params: { all: true }
+      expect(json["data"].size).to eq(1)
+
+      api_delete "/links/#{link_id}/carried"
+      expect(json["data"]).to include("carriedReleaseId" => nil, "updated" => false)
+    end
+  end
+
   describe "image library" do
     it "lists, renames and deletes images, and keeps one in use" do
       used = create(:image, original_filename: "cover.png")

@@ -68,6 +68,14 @@ module WarpEngine
       # Calls #find_or_initialize_storefront on a repository over the whole table.
       def self.find_or_initialize_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink
 
+      # Returns the kept store links that follow their updates of kept
+      # softwares, their software and its releases loaded; only those to
+      # +storefront+ when given.
+      def tracked: (?storefront: _ToS?) -> SoftwareLink::ActiveRecord_Relation
+
+      # Calls #tracked on a repository over the whole table.
+      def self.tracked: (?storefront: _ToS?) -> SoftwareLink::ActiveRecord_Relation
+
       # Returns the kept store link of +software_id+ to +storefront+, or +nil+.
       def find_kept_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink?
 

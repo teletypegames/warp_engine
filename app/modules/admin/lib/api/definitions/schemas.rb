@@ -36,7 +36,7 @@ module WarpEngine
               id: S.id, name: S.string, title: S.string, author: text, desc: text, story: text,
               license: text, platform: S.enum(Platform.names),
               app: S.nullable(S.string("The platform variant (cli, gui); null for the platform's default")), status: text, category: text,
-              highlighted: S.nullable(S.boolean), directoryName: text, ownerType: text, ownerId: S.nullable(S.integer),
+              highlighted: S.nullable(S.boolean), directoryName: text, product: text, ownerType: text, ownerId: S.nullable(S.integer),
               disabledKinds: S.array(S.string, "The asset kinds it turns off; web: the web play"),
               tags: S.object({}, description: "Named tags: tag key => value key", additional: S.string),
               forksAllowed: S.boolean, forkOfEngine: text, forkOfName: text, forkOfVersion: text, forkOfRepo: text, **timestamps
@@ -60,6 +60,7 @@ module WarpEngine
               category: S.nullable(S.string("A value of the category tag (see the vocabulary); null removes it")),
               highlighted: S.boolean,
               directoryName: S.nullable(S.string("File name on a directory (A-Z, 0-9, -); null uses the name")),
+              product: S.nullable(S.string("The name of the main variant of the same program; null for the main variant or a program of its own")),
               disabledKinds: S.array(S.string, "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on"),
               tags: S.object({}, description: "Named tags to change: tag key => value key (a key of the vocabulary's tags), null removes the tag; tags not named are kept",
                                  additional: S.nullable(S.string)),
@@ -111,13 +112,32 @@ module WarpEngine
           def software_link
             named("SoftwareLink", { id: S.id, softwareId: S.integer, label: S.string, url: S.string,
                                      kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
-                                     storefront: S.nullable(S.string("The storefront of a store link")), **timestamps })
+                                     storefront: S.nullable(S.string("The storefront of a store link")),
+                                     trackUpdates: S.boolean("A new release is carried to the store by hand"),
+                                     carriedReleaseId: S.nullable(S.integer("The release last carried to the store")),
+                                     carriedAt: S.nullable(S.datetime), updated: S.boolean("The carried release is the latest stable one"),
+                                     **timestamps })
+          end
+
+          # The +StoreUpdate+ schema: a store link that follows its updates,
+          # with the latest stable release of its software and the one carried.
+          def store_update
+            named("StoreUpdate", { linkId: S.integer, softwareId: S.integer, software: S.string, storefront: S.string, url: S.string,
+                                   latestReleaseId: S.integer, latestVersion: S.string,
+                                   carriedReleaseId: S.nullable(S.integer), carriedVersion: S.nullable(S.string),
+                                   carriedAt: S.nullable(S.datetime), updated: S.boolean })
+          end
+
+          # The body of ticking a store link off.
+          def store_update_carry_body
+            S.object({ releaseId: S.integer("The release carried to the store: the latest stable one, as seen") })
           end
 
           # The body of creating or changing a link.
           def software_link_body
             S.object({ label: S.string, url: S.string, kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
-                       storefront: S.nullable(S.string("A declared storefront key; only for kind store")) })
+                       storefront: S.nullable(S.string("A declared storefront key; only for kind store")),
+                       trackUpdates: S.boolean("Only for kind store; default: the storefront's") })
           end
 
           # The +SoftwareSource+ schema: the git repository a software is built from.
@@ -581,7 +601,7 @@ module WarpEngine
 
           # Every Named component schema.
           def all
-            [ software, release, release_asset, software_link, software_source, software_fork, software_image, image, platform_link, client_config, audience,
+            [ software, release, release_asset, software_link, store_update, software_source, software_fork, software_image, image, platform_link, client_config, audience,
               download, download_summary, file_downloads, software_downloads,
               software_download_stats, feed, feed_check, feed_delivery, feed_publish_row, feed_publish_outcome, feed_metadata, ci_repository, pipeline_run, ci_repository_sync, file_entry, file_path,
               runtime_version, runtime_install, application_token, device_grant, principal, extra, scaffold,

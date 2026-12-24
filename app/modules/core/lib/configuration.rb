@@ -414,15 +414,19 @@ module WarpEngine
     # software can also be found in, named by the store links
     # (WarpEngine::Catalog::SoftwareLink of the kind +store+).
     #
-    #   config.storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
+    #   config.storefront :tic80, label: "TIC-80.com", url: "https://tic80.com", track_updates: true
+    #
+    # +track_updates+ (default +false+): a new store link to it follows its
+    # updates by default, a store a new release is carried to by hand.
     #
     # Returns the WarpEngine::Catalog::Storefronts::Storefront. Raises
     # ArgumentError for a malformed key.
-    def storefront(key, label:, url: nil)
+    def storefront(key, label:, url: nil, track_updates: false)
       key = Catalog::Tags.checked_key(key, "storefront")
       existing = @storefronts[key]
       position = existing ? existing.position : @storefronts.size + 1
-      @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position)
+      @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position,
+                                                                 track_updates: track_updates ? true : false)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.

@@ -26,7 +26,7 @@ module WarpEngine
       # [rule]      only the softwares this WarpEngine::Catalog::TagRule lets through, or +nil+
       # [sort]      a key of SORTS
       # [channel]   +beta+ makes a newer pre-release the latest; +stable+ (default) otherwise
-      def index: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?, ?page: untyped, ?per_page: untyped, ?sort: _ToS?, ?channel: String) -> { api: Integer, page: Integer, perPage: Integer, total: Integer, totalPages: Integer, nextPage: Integer?, softwares: Array[Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]]] }
+      def index: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?, ?page: untyped, ?per_page: untyped, ?sort: _ToS?, ?channel: String, ?product: String?) -> { api: Integer, page: Integer, perPage: Integer, total: Integer, totalPages: Integer, nextPage: Integer?, softwares: Array[Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]]] }
 
       # Returns the facet counts of the catalog as a Hash: +api+, the +total+
       # matching every filter, and +statuses+, +platforms+, +categories+
@@ -34,7 +34,7 @@ module WarpEngine
       # value counted under the empty key) and +tags+ (the host's own
       # tags: tag key to a Hash of value key to count), each counted with
       # every filter but its own. Takes the filters of #index.
-      def facets: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?) -> { api: Integer, total: Integer, statuses: Hash[String, Integer], platforms: Hash[String?, Integer], categories: Hash[String, Integer], tags: Hash[String, Hash[String, Integer]] }
+      def facets: (?owner_id: untyped, ?subject: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?, ?product: String?) -> { api: Integer, total: Integer, statuses: Hash[String, Integer], platforms: Hash[String?, Integer], categories: Hash[String, Integer], tags: Hash[String, Hash[String, Integer]] }
 
       # Returns the vocabulary of the catalog as a Hash: +api+, the
       # +statuses+ (the values of the builtin +status+ tag: +key+, +label+,
@@ -53,7 +53,7 @@ module WarpEngine
 
       private
 
-      def filtered: (Software::ActiveRecord_Relation scope, ?owner_id: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?) -> Software::ActiveRecord_Relation
+      def filtered: (Software::ActiveRecord_Relation scope, ?owner_id: untyped, ?statuses: String | Array[String] | nil, ?platform: String?, ?category: String?, ?tags: Hash[String, untyped], ?query: String?, ?rule: TagRule?, ?product: String?) -> Software::ActiveRecord_Relation
 
       def builtin_counts: (String key, Software::ActiveRecord_Relation scope) -> Hash[String, Integer]
 

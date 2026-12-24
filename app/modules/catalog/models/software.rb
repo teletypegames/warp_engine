@@ -46,6 +46,7 @@ module WarpEngine
 
       normalizes :fork_of_engine, with: ->(value) { Feeds::Forks.normalize_url(value) }
       normalizes :fork_of_name, :fork_of_version, :fork_of_repo, with: ->(value) { value.to_s.strip.presence }
+      normalizes :product, with: ->(value) { value.to_s.strip.presence }
       normalizes :directory_name, with: ->(value) { value.to_s.strip.upcase.presence }
       normalizes :disabled_kinds, with: ->(value) { Platform.kind_list(value).presence }
 
@@ -57,6 +58,8 @@ module WarpEngine
       validate :tags_declared
       validate :required_tags_set
       validates :fork_of_name, presence: true, if: -> { fork_of_engine.present? }
+      validates :product, length: { maximum: 128 }, allow_nil: true
+      before_validation :drop_own_product
       validates :directory_name, length: { maximum: 32 }, format: { with: Names::PATTERN },
                              uniqueness: { scope: :platform, conditions: -> { kept } }, allow_nil: true
 
@@ -89,6 +92,8 @@ module WarpEngine
           scope.where(table[:id].in(taggings.project(taggings[:software_id]).where(taggings[:tag_key].eq(tag))))
         end
       }
+      scope :with_product, ->(key) { key.blank? ? all : where(product: key.to_s).or(where(name: key.to_s, product: nil)) }
+      scope :in_products, ->(keys) { where(product: keys).or(where(name: keys, product: nil)) }
       scope :with_owner, ->(owner_id) { owner_id.blank? ? all : where(owner_id: owner_id) }
       scope :search, lambda { |text|
         next all if text.blank?
@@ -124,6 +129,11 @@ module WarpEngine
 
       # Whether this software is a fork of another one.
       def fork? = fork_of_engine.present? && fork_of_name.present?
+
+      # Returns the key of the product this software is a variant of: its
+      # +product+ (the +name+ of the main variant), or its own +name+ when it
+      # has none (a software on its own, or the main variant itself).
+      def product_key = product.presence || name.to_s
 
       # Returns the named tags of this software as a Hash of tag key to value
       # key, in the order the host declared them (WarpEngine::Catalog::Tags);
@@ -204,6 +214,10 @@ module WarpEngine
       def web_disabled? = kind_disabled?(Platform::WEB)
 
       private
+
+      def drop_own_product
+        self.product = nil if product.present? && product == name
+      end
 
       def feed_platform
         previous = saved_changes.fetch("platform", [])[0]

@@ -8,6 +8,11 @@ module WarpEngine
     # +nil+ until #runtime_versions first loads them.
     attribute :installed_runtime_versions
 
+    # The products of the softwares a catalog answer serializes, as a Hash of
+    # software id to the payload of WarpEngine::Catalog::ProductService#payload,
+    # or +nil+ outside such an answer.
+    attribute :products
+
     # The fork counts as a Hash of software name to count, or +nil+ until
     # #fork_count first loads them.
     attribute :fork_counts
@@ -37,6 +42,10 @@ module WarpEngine
       actors = fediverse_actors || (self.fediverse_actors = Feeds::ActivityPub::ActorRepository.enabled_software_actors.index_by(&:software_id)) # steep:ignore BlockTypeMismatch
       actors[software.id]
     end
+
+    # Returns the product +software+ is a variant of in the catalog answer
+    # being serialized (#products), or +nil+.
+    def product(software) = products&.[](software.id)
 
     # Returns how many forks of +software+ are listed: the kept softwares of
     # this engine that name it as their parent and its visible

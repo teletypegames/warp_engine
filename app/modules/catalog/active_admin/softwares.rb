@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   permit_params do
     [
       :name, :title, :author, :desc, :story,
-      :license, :platform, :highlighted, :directory_name, :sync_enabled, { disabled_kinds: [] }, { tags: {} }, # steep:ignore UnannotatedEmptyCollection
+      :license, :platform, :highlighted, :directory_name, :product, :sync_enabled, { disabled_kinds: [] }, { tags: {} }, # steep:ignore UnannotatedEmptyCollection
       :forks_allowed, :fork_of_engine, :fork_of_name, :fork_of_version, :fork_of_repo,
       { software_images_attributes: [ :id, :image_id, :is_default, :position, :file_upload, :_destroy ] },
       { links_attributes: [ :id, :label, :url, :_destroy ] },
@@ -169,6 +169,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
                 collection: WarpEngine::Platform.find(resource.platform, app: resource.app)&.disableable_kinds || [],
                 hint: "Not built, not uploaded, left out of the catalog; web: no web play. The CI marker's disable: key sets them on publish."
         f.input :license
+        f.input :product, hint: "The name of the main variant of the same program on another platform (impostor for impostor-c64); empty for the main variant or a program of its own."
         f.input :desc,  as: :text, input_html: { rows: 4 }
         f.input :story, as: :text, input_html: { rows: 8 }
       end

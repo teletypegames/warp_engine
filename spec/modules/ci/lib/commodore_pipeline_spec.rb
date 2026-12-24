@@ -171,7 +171,7 @@ RSpec.describe "Commodore pipelines" do
       expect(yaml).to include("oscar64 -tm=c64 -O1 -i=pxsend -i=src -i=lib/kit -o=pxsend.prg " \
                               "$(find pxsend src lib/kit -name '*.c' -not -path '*/host/*' -not -path src/main.c -not -path 'src/app/*' | LC_ALL=C sort)",
                               "cc1541 -q -n 'ucmd' -i 00 -f 'ucmd' -w ucmd.prg -f 'pxsend' -w pxsend.prg ucmd.d64",
-                              "$(find src test pxsend \( -name '*.c' -o -name '*.h' \)")
+                              "$(find src test pxsend \\( -name '*.c' -o -name '*.h' \\)")
     end
 
     it "builds no more programs with a toolchain other than Oscar64" do

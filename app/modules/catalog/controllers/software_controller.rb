@@ -50,6 +50,7 @@ module WarpEngine
       param :category, String, required: false, desc: "One category key"
       param :tag, Hash, required: false, desc: "Named tags: tag[origin]=adaptation; several values of one tag comma-separated (any of them), several tags all at once; none matches the softwares without a value (see /api/software/vocabulary)"
       param :q, String, required: false, desc: "Text matched against title and name"
+      param :product, String, required: false, desc: "Only the variants of one product: the main variant's name"
       param :allow, String, required: false, desc: "Comma-separated tag:value entries a software must match (within one tag any of them, across tags all); with deny it replaces audience"
       param :deny, String, required: false, desc: "Comma-separated tag:value entries that keep a software out"
       param :audience, %w[clients public], required: false, desc: "Apply the rule the host set for this audience (clients: what a store lists by default); a store passes it without knowing the catalog's tags"
@@ -73,6 +74,7 @@ module WarpEngine
           property :status, String, desc: "Status (development, demo, released, archived)"
           property :highlighted, :boolean, desc: "Currently highlighted"
           property :tags, Hash, desc: "Named tags it carries: tag key => value key (see /api/software/vocabulary)"
+          property :product, Hash, desc: "The variants of the same program on other platforms the caller may see (key, title, softwares: name, title, platform, latestVersion), or null with fewer than two"
           property :disabledKinds, Array, of: String, desc: "The asset kinds the software turns off; web: no web play, stores: the store engines skip it"
           property :imageUrl, String, desc: "Default image URL"
           property :links, Array, desc: "Links to pages of the software (its git repository is source)" do

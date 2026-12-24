@@ -91,6 +91,12 @@ module WarpEngine
       # Returns the kept software named +name+, or +nil+.
       def find_kept_by_name: (String? name) -> Software?
 
+      # Returns the kept softwares of the products +keys+, their releases loaded.
+      def variants_of: (Array[String] keys) -> Software::ActiveRecord_Relation
+
+      # Calls #variants_of on a repository over the whole table.
+      def self.variants_of: (Array[String] keys) -> Software::ActiveRecord_Relation
+
       # Calls #find_kept_by_name on a repository over the whole table.
       def self.find_kept_by_name: (String? name) -> Software?
 

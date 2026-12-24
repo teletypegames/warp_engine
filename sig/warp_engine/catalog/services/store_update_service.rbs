@@ -1,0 +1,50 @@
+module WarpEngine
+  module Catalog
+    # The store links a new release is carried to by hand (a
+    # WarpEngine::Catalog::SoftwareLink with +track_updates+): which wait for
+    # the latest stable release, and ticking one off.
+    class StoreUpdateService
+      # The release is not the latest stable release of the link's software.
+      class NotLatest < StandardError
+      end
+
+      # One tracked store link: the +link+, the +latest+ stable release of
+      # its software, the +carried+ release, and whether it is +updated+.
+      class Row < Data
+        attr_reader link: SoftwareLink
+        attr_reader latest: Release?
+        attr_reader carried: Release?
+        attr_reader updated: bool
+
+        def self.new: (link: SoftwareLink, latest: Release?, carried: Release?, updated: bool) -> instance
+                    | (SoftwareLink link, Release? latest, Release? carried, bool updated) -> instance
+
+        def self.members: () -> Array[Symbol]
+
+        # Whether the link waits for the latest release.
+        def due?: () -> bool
+      end
+
+      @repository: SoftwareLinkRepository
+
+      def initialize: (?repository: SoftwareLinkRepository) -> void
+
+      # Returns the Row of every tracked store link of a software with a
+      # stable release, only those still due unless +all+.
+      def rows: (?storefront: _ToS?, ?all: bool) -> Array[Row]
+
+      # Returns the Row of the link +link_id+ (kept).
+      def find: (_ToI link_id) -> Row
+
+      # Ticks the link +link_id+ off with the release +release_id+.
+      def carry!: (link_id: _ToI, release_id: _ToI) -> Row
+
+      # Takes the tick back from the link +link_id+.
+      def uncarry!: (link_id: _ToI) -> Row
+
+      private
+
+      def row: (SoftwareLink link) -> Row
+    end
+  end
+end

@@ -66,6 +66,13 @@ module WarpEngine
           # The body of creating or changing a link.
           def self?.software_link_body: () -> json_schema
 
+          # The +StoreUpdate+ schema: a store link that follows its updates,
+          # with the latest stable release of its software and the one carried.
+          def self?.store_update: () -> Named
+
+          # The body of ticking a store link off.
+          def self?.store_update_carry_body: () -> json_schema
+
           # The +SoftwareSource+ schema: the git repository a software is built from.
           def self?.software_source: () -> Named
 

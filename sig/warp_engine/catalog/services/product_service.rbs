@@ -1,0 +1,24 @@
+module WarpEngine
+  module Catalog
+    # The products of the catalog: the variants of one program on several
+    # platforms (WarpEngine::Catalog::Software#product_key).
+    class ProductService
+      @scope: Software::ActiveRecord_Relation
+
+      # [scope] the softwares the caller may see
+      def initialize: (scope: Software::ActiveRecord_Relation) -> void
+
+      # Returns the products of +softwares+ as a Hash of software id to the
+      # product payload.
+      def for_softwares: (Array[Software] softwares) -> Hash[Integer, Hash[Symbol, untyped]]
+
+      # Returns the product +software+ is a variant of, given every visible
+      # variant of its key, or +nil+.
+      def payload: (Software software, Array[Software] group) -> Hash[Symbol, untyped]?
+
+      private
+
+      def entry: (Software variant) -> Hash[Symbol, String?]
+    end
+  end
+end

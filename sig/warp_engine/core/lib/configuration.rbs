@@ -389,7 +389,7 @@ module WarpEngine
     #
     # Returns the WarpEngine::Catalog::Storefronts::Storefront. Raises
     # ArgumentError for a malformed key.
-    def storefront: (String | Symbol key, label: String | Symbol, ?url: String?) -> Catalog::Storefronts::Storefront
+    def storefront: (String | Symbol key, label: String | Symbol, ?url: String?, ?track_updates: bool) -> Catalog::Storefronts::Storefront
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.
     def profile=: (String | Symbol value) -> Symbol

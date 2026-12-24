@@ -124,3 +124,9 @@
 .we-tags-table .we-tag-flags { margin-top: 4px; font-size: 12px; color: var(--we-subtle); }
 .we-tags-table .we-tag-description { margin-top: 6px; font-size: 12px; color: var(--we-muted); max-width: 260px; }
 .we-tag-chip { display: inline-block; margin: 0 4px 3px 0; padding: 1px 7px; border-radius: 10px; background: var(--we-raised); border: 1px solid var(--we-line); font-size: 12px; white-space: nowrap; }
+
+.we-su-table td { vertical-align: top; }
+.we-su-due td:nth-child(7) { color: var(--we-warn); font-weight: 600; }
+.we-su-done td { color: var(--we-muted); }
+.we-su-files { font-family: monospace; font-size: 12px; }
+.we-su-undo { font-size: 12px; padding: 2px 8px; cursor: pointer; }

@@ -26,7 +26,9 @@ module WarpEngine
       # the host does not declare is left out with a warning in the log, and
       # so is the +status+ tag (the admin decides it). Its +category+ sets the
       # builtin +category+ tag the same way: a value the catalog does not
-      # have (or a catalog without the tag) is left out with a warning.
+      # have (or a catalog without the tag) is left out with a warning. A
+      # +product+ whose main variant is not in the catalog yet is kept, with a
+      # warning in the log.
       #
       # Returns the WarpEngine::Catalog::Release. Raises ActiveRecord::RecordInvalid when a
       # record does not save.
@@ -34,6 +36,7 @@ module WarpEngine
         attributes = software_attributes(metadata)
         ActiveRecord::Base.transaction do
           software = restore(Catalog::SoftwareRepository.find_or_initialize_by_name(attributes[:name]), attributes.except(:name))
+          warn_missing_product(software)
           restore(Catalog::SoftwareLinkRepository.find_or_initialize_label(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
           record_source(software, metadata[:repo]) if metadata[:repo].present?
           record_storefronts(software, metadata[:storefronts]) if metadata[:storefronts].present?
@@ -75,6 +78,13 @@ module WarpEngine
 
         Rails.logger.warn("[WarpEngine::Publish] #{name}: category #{category} is not a category here, left out")
         false
+      end
+
+      def warn_missing_product(software)
+        key = software.product
+        return if key.nil? || Catalog::SoftwareRepository.find_kept_by_name(key)
+
+        Rails.logger.warn("[WarpEngine::Publish] #{software.name}: product #{key} is not in the catalog yet; the variants link once it is")
       end
 
       def release_attributes(metadata)

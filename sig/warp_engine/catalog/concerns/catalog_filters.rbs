@@ -10,7 +10,7 @@ module WarpEngine
     # knowing which tags the catalog has; a malformed entry is dropped.
     module CatalogFilters : ActionController::Metal
       # The filters #catalog_filters reads, as WarpEngine::Catalog::SoftwareService takes them.
-      type filters = { owner_id: untyped, statuses: Array[String], platform: String?, category: String?, tags: Hash[String, Array[String]], query: String?, rule: TagRule? }
+      type filters = { owner_id: untyped, statuses: Array[String], platform: String?, category: String?, tags: Hash[String, Array[String]], query: String?, product: String?, rule: TagRule? }
 
       extend ActiveSupport::Concern
 

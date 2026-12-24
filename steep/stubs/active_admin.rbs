@@ -40,6 +40,12 @@ module ActiveAdmin
 
     def admin_softwares_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
+    def admin_store_updates_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_store_updates_carry_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_store_updates_uncarry_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
     def admin_sync_events_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
@@ -47,6 +53,8 @@ module ActiveAdmin
     def admin_sync_runner_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def admin_tool_sign_in_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def button: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def attributes_table: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 

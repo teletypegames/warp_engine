@@ -6,6 +6,8 @@ module WarpEngine
     # whose +storefront+ names one of WarpEngine::Catalog::Storefronts, so a
     # client can show it apart. Soft-deletable. The git repository a software
     # is built from is not a link but its WarpEngine::Catalog::SoftwareSource.
+    # A store link with +track_updates+ follows its updates: +carried_release+
+    # is the release last carried to the store.
     class SoftwareLink < ApplicationRecord
       # The kinds of a link.
       KINDS: Array[String]
@@ -42,7 +44,22 @@ module WarpEngine
       # link, or +nil+.
       def storefront_record: () -> Storefronts::Storefront?
 
+      # Returns the software's latest stable WarpEngine::Catalog::Release, or +nil+.
+      def latest_release: () -> Release?
+
+      # Whether the release last carried to the store is the latest stable one.
+      def updated?: () -> bool
+
+      # Whether the link waits for a release to be carried to its store.
+      def update_due?: () -> bool
+
       private
+
+      def default_track_updates: () -> void
+
+      def tracking_matches_kind: () -> void
+
+      def carried_release_of_software: () -> void
 
       def storefront_matches_kind: () -> void
     end

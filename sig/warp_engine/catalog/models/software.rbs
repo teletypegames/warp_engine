@@ -70,6 +70,10 @@ module WarpEngine
       # Whether this software is a fork of another one.
       def fork?: () -> bool
 
+      # Returns the key of the product this software is a variant of: its
+      # +product+, or its own +name+.
+      def product_key: () -> String
+
       # Returns the named tags of this software as a Hash of tag key to value
       # key, in the order the host declared them (WarpEngine::Catalog::Tags);
       # values of tags the host no longer declares are left out. The builtin
@@ -124,6 +128,8 @@ module WarpEngine
       def web_disabled?: () -> bool
 
       private
+
+      def drop_own_product: () -> void
 
       def feed_platform: () -> String?
 

@@ -33,6 +33,11 @@ module WarpEngine
       # Returns the software +id+, kept or soft-deleted. Raises ActiveRecord::RecordNotFound.
       def find_any(id) = scope.find(id)
 
+      # Returns the kept softwares of the products +keys+ (the main variants
+      # named so and the softwares whose +product+ is one of them), their
+      # releases loaded.
+      def variants_of(keys) = scope.kept.in_products(keys).includes(:releases)
+
       # Returns the kept software named +name+, or +nil+.
       def find_kept_by_name(name) = scope.kept.find_by(name: name)
 

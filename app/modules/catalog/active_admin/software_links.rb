@@ -1,5 +1,5 @@
 ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
-  permit_params :software_id, :label, :url, :kind, :storefront
+  permit_params :software_id, :label, :url, :kind, :storefront, :track_updates
 
   menu false
 
@@ -27,6 +27,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
     column :label
     column :kind
     column :storefront
+    column(:track_updates) { |link| link.store? ? (link.track_updates? ? "yes" : "no") : "" }
     column(:url) { |link| link_to link.url, link.url, target: "_blank" }
     column :created_at
     actions
@@ -38,6 +39,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
       f.input :url
       f.input :kind, as: :select, collection: WarpEngine::Catalog::SoftwareLink::KINDS, include_blank: false
       f.input :storefront, as: :select, collection: WarpEngine::Catalog::Storefronts.all.map { |s| [ s.label, s.key ] }
+      f.input :track_updates, as: :boolean, label: "Track updates (a new release is carried to this store by hand)"
     end
     f.actions
   end
@@ -48,6 +50,9 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
       row :label
       row :kind
       row :storefront
+      row :track_updates
+      row(:carried_release) { |link| link.carried_release && link_to(link.carried_release.version, admin_release_path(link.carried_release)) }
+      row :carried_at
       row(:url) { |link| link_to link.url, link.url, target: "_blank" }
       row :created_at
       row :updated_at

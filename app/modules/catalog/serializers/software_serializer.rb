@@ -12,7 +12,10 @@ module WarpEngine
     # +forkOf+ (the parent's +engine+, +name+, +version+, +repo+ and +local+, or
     # +null+) and +forksCount+ (WarpEngine::Current#fork_count); +fediverse+:
     # its ActivityPub actor (+handle+ <tt>@name@domain</tt> and +url+), or
-    # +null+ when it has none (WarpEngine::Current#fediverse_actor).
+    # +null+ when it has none (WarpEngine::Current#fediverse_actor); +product+:
+    # the other variants of the same program (+key+, +title+ and
+    # +softwares+ with +name+, +title+, +platform+ and +latestVersion+), or
+    # +null+ (WarpEngine::Current#product, WarpEngine::Catalog::ProductService).
     class SoftwareSerializer < Blueprinter::Base
       include TimestampFields
 
@@ -45,6 +48,7 @@ module WarpEngine
                      local: Feeds::Forks.own?(sw.fork_of_engine) } : nil
       }
       field(:forksCount) { |sw| Current.fork_count(sw) }
+      field(:product) { |sw| Current.product(sw) }
       field(:fediverse) { |sw|
         actor = Current.fediverse_actor(sw)
         actor && { handle: "@#{actor.handle}@#{Feeds::ActivityPub.domain}", url: actor.uri,

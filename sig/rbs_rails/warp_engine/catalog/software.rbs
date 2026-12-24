@@ -766,6 +766,46 @@ module ::WarpEngine
 
         def platform_for_database: () -> ::String?
 
+        def product: () -> ::String?
+
+        def product=: (::String?) -> ::String?
+
+        def product?: () -> bool
+
+        def product_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def product_change: () -> [ ::String?, ::String? ]
+
+        def product_will_change!: () -> void
+
+        def product_was: () -> ::String?
+
+        def product_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def product_previous_change: () -> ::Array[::String?]?
+
+        def product_previously_was: () -> ::String?
+
+        def product_before_last_save: () -> ::String?
+
+        def product_change_to_be_saved: () -> ::Array[::String?]?
+
+        def product_in_database: () -> ::String?
+
+        def saved_change_to_product: () -> ::Array[::String?]?
+
+        def saved_change_to_product?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def will_save_change_to_product?: (?from: ::String?, ?to: ::String?) -> bool
+
+        def restore_product!: () -> void
+
+        def clear_product_change: () -> void
+
+        def product_before_type_cast: () -> ::String?
+
+        def product_for_database: () -> ::String?
+
         def site: () -> ::String?
 
         def site=: (::String?) -> ::String?
@@ -1076,6 +1116,8 @@ module ::WarpEngine
       def self.with_category: (untyped key) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
       def self.with_tags: (untyped filter, ?untyped internal) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
       def self.without_tags: (untyped filter) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
+      def self.with_product: (untyped key) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
+      def self.in_products: (untyped keys) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
       def self.with_owner: (untyped owner_id) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
       def self.search: (untyped text) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
 
@@ -1089,6 +1131,10 @@ module ::WarpEngine
         def with_tags: (untyped filter, ?untyped internal) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
 
         def without_tags: (untyped filter) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
+
+        def with_product: (untyped key) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
+
+        def in_products: (untyped keys) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
 
         def with_owner: (untyped owner_id) -> ::WarpEngine::Catalog::Software::ActiveRecord_Relation
 

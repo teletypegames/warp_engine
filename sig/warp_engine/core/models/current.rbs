@@ -14,6 +14,12 @@ module WarpEngine
     def installed_runtime_versions: () -> Array[Platform::RuntimeVersion]?
     def installed_runtime_versions=: (Array[Platform::RuntimeVersion]? value) -> Array[Platform::RuntimeVersion]?
 
+    # The products of the softwares a catalog answer serializes, or +nil+.
+    def self.products: () -> Hash[Integer, Hash[Symbol, untyped]]?
+    def self.products=: (Hash[Integer, Hash[Symbol, untyped]]? value) -> Hash[Integer, Hash[Symbol, untyped]]?
+    def products: () -> Hash[Integer, Hash[Symbol, untyped]]?
+    def products=: (Hash[Integer, Hash[Symbol, untyped]]? value) -> Hash[Integer, Hash[Symbol, untyped]]?
+
     # The fork counts as a Hash of software name to count, or +nil+ until
     # #fork_count first loads them.
     def self.fork_counts: () -> Hash[String, Integer]?
@@ -51,7 +57,14 @@ module WarpEngine
     # this engine that name it as their parent and its visible
     # WarpEngine::Feeds::Forks::SoftwareFork records.
     def self.fork_count: (Catalog::Software software) -> Integer
+
+    # Calls #product on the instance.
+    def self.product: (Catalog::Software software) -> Hash[Symbol, untyped]?
     def fork_count: (Catalog::Software software) -> Integer
+
+    # Returns the product +software+ is a variant of in the catalog answer
+    # being serialized, or +nil+.
+    def product: (Catalog::Software software) -> Hash[Symbol, untyped]?
 
     # Returns the kept WarpEngine::Platform::RuntimeVersion records, components loaded.
     def self.runtime_versions: () -> Array[Platform::RuntimeVersion]

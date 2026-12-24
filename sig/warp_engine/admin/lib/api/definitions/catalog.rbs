@@ -3,7 +3,7 @@ module WarpEngine
     module Api
       module Definitions
         # The catalog resources: softwares, releases, release assets, links,
-        # sources, forks, software images, the image library and the host-defined additional
+        # store updates, sources, forks, software images, the image library and the host-defined additional
         # resources (extras).
         module Catalog
           # A soft-deletable model class (WarpEngine::SoftDeletable): brings back the
@@ -43,6 +43,14 @@ module WarpEngine
           # Declares the +links+ resource on +api+: a software's links
           # (WarpEngine::Catalog::SoftwareLink), add, get, update, delete.
           def self?.links: (Registry::Builder api) -> Resource
+
+          # Declares the +store_updates+ resource on +api+: the store links a
+          # new release is carried to by hand (WarpEngine::Catalog::StoreUpdateService),
+          # the list and ticking one off or back.
+          def self?.store_updates: (Registry::Builder api) -> Resource
+
+          # Returns the +StoreUpdate+ payload of a WarpEngine::Catalog::StoreUpdateService::Row.
+          def self?.store_update_payload: (WarpEngine::Catalog::StoreUpdateService::Row row) -> Hash[Symbol, untyped]
 
           # Declares the +sources+ resource on +api+: the one source of a
           # software (WarpEngine::Catalog::SoftwareSource), get, set and delete. Setting

@@ -2328,6 +2328,23 @@ storefront :indie2go, label: "Indie 2 Go", url: "https://indie2go.com"
 A publish may name them (`"storefronts": { "tic80": "https://tic80.com/play?cart=1" }`); the
 `indie2go` feed writes its own after a successful send.
 
+**Store updates.** A store a new release is carried to by hand (CSDb, a cart page) is
+declared with `track_updates: true`; its new store links follow their updates (a link's own
+*Track updates* switch overrides it). The link remembers the release last carried there, not
+a flag: it is up to date while that is the software's latest stable release, so a new release
+puts it back on the list by itself, and a beta or a dev build does not.
+
+```ruby
+storefront :csdb, label: "CSDb", url: "https://csdb.dk", track_updates: true
+```
+
+*Catalog → Store Updates* in the admin lists what waits (per store, or all), with the store
+page, the latest release's files and notes; a tick names the release seen on the page, so
+one that came out meanwhile stays due. The Admin API has the same: `GET /store_updates`
+(`?storefront=csdb&all=true`), `POST /links/ID/carried` (`{ "releaseId": 42 }`, 409 when a
+newer one came out) and `DELETE /links/ID/carried`; a link gives `trackUpdates`,
+`carriedReleaseId`, `carriedAt` and `updated`. The public catalog does not show it.
+
 **Feed metadata.** A feed may ask for fields the catalog does not have; its type decides
 which, not the host. A field is `string`, `text`, `boolean`, `integer`, an enum, an array of
 values or a nested object, `required` or `requiredIf` a boolean field beside it, with a
@@ -2816,10 +2833,35 @@ never more than `catalog_max_page_size` — and `nextPage` is null on the last o
 Filters narrow the catalog before it is paged: `status=released,demo`, `platform=c64`,
 `category=puzzle`, `tag[origin]=adaptation` (see *Named tags*), `q=ra` (title and name), `owner_id=7`, and a tag
 rule — `allow=status:released,status:archived`, `deny=content:ai_generated`, or else
-`audience=clients` for the rule the host set (see *Audiences*); `sort` is `title` (default),
+`audience=clients` for the rule the host set (see *Audiences*), and `product=impostor` for the
+variants of one program (see *Products*); `sort` is `title` (default),
 `updated` or `newest`. `/api/software/facets` takes the same filters and answers how many
 softwares each value would show given the *other* filters, and `/api/software/vocabulary`
 says what the status, category and tag keys mean, and which rule `audience=clients` applies.
+
+### Products
+
+One program on several platforms is one **product**: its variants are separate softwares
+(own repo, platform, releases), and every one but the main variant names the main one in
+its metadata:
+
+```json
+{ "name": "impostor-c64", "product": "impostor" }
+```
+
+A software without `product` is a product of its own (the main variant needs nothing).
+The value always names the main variant, no chains; only the softwares of the main
+variant's owner join it, and a publish naming a main variant not yet in the catalog keeps
+the key with a warning in the log (the variants link once it arrives). Sync carries the key
+with the metadata; the receiving engine links by its own catalog. Every catalog entry
+carries `product` — the variants the caller may see, the main one first, read in one query —
+or `null` with fewer than two:
+
+```json
+"product": { "key": "impostor", "title": "Definitely not an Impostor",
+  "softwares": [ { "name": "impostor", "title": "Definitely not an Impostor", "platform": "tic80", "latestVersion": "1.0" },
+                 { "name": "impostor-c64", "title": "Definitely not an Impostor C64", "platform": "c64", "latestVersion": "1.2.0" } ] }
+```
 
 ### Named tags
 
@@ -3228,6 +3270,17 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 18.4
+
+18.4 adds products and store updates; run the migrations (two new columns on
+`software_links`, one on `softwares`).
+
+- The catalog's `api` is **14**: every entry has `product` (see *Products*), and
+  `GET /api/software` and the facets take `product=`. A reader of api 13 that ignores unknown
+  keys reads it unchanged.
+- `storefront` takes `track_updates:` (default `false`); see *Stores elsewhere*. A
+  `Storefronts::Storefront` built by hand needs the new `track_updates` member.
 
 ## Upgrading to 18.2
 

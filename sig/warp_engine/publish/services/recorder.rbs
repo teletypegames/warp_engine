@@ -42,6 +42,8 @@ module WarpEngine
 
       def category_declared?: (untyped name, untyped category) -> bool
 
+      def warn_missing_product: (Catalog::Software software) -> void
+
       def release_attributes: (Hash[Symbol, untyped] metadata) -> Hash[Symbol, String]
 
       def record_source: (Catalog::Software software, untyped url) -> Catalog::SoftwareSource

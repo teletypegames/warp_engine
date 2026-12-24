@@ -17,8 +17,10 @@ module WarpEngine
       # see WarpEngine::Catalog::Tags), +storefronts+, the store links (an
       # object of storefront key to URL), and +feeds+, the feeds' own metadata
       # (an object of feed key to an object; WarpEngine::Feeds::SoftwareMetadataService);
-      # every other key is dropped.
-      KEYS = %i[name title author desc site repo license category directory_name web notes tags storefronts feeds
+      # +product+ names the main variant of the program this software is a
+      # variant of (WarpEngine::Catalog::Software#product_key); every other
+      # key is dropped.
+      KEYS = %i[name title author desc site repo license category directory_name product web notes tags storefronts feeds
                 forks_allowed fork_of_engine fork_of_name fork_of_version fork_of_repo].freeze
 
       # The old names of metadata keys, read as their new name when the new
