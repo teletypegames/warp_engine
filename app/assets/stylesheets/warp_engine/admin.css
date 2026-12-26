@@ -36,6 +36,9 @@
 .fm-btn-select { background: var(--we-accent); border-color: transparent; color: var(--we-accent-fg) !important; }
 .fm-btn-select:hover { background: var(--we-accent-hover); }
 .fm-table { width: 100%; border-collapse: collapse; }
+.fm-table .fm-col-type { width: 50px; }
+.fm-table .fm-col-size { width: 90px; }
+.fm-table .fm-col-select { width: 80px; }
 .fm-table th { background: var(--we-raised); padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--we-muted); border-bottom: 1px solid var(--we-line-strong); }
 .fm-table td { padding: 8px 12px; border-bottom: 1px solid var(--we-line); font-size: 13px; color: var(--we-fg); vertical-align: middle; }
 .fm-table tr:hover td { background: var(--we-surface); }

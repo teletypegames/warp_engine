@@ -1,0 +1,3 @@
+{
+  "disable": ["rails.env-in-config"]
+}
