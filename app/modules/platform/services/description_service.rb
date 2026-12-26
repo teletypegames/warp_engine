@@ -138,6 +138,8 @@ module WarpEngine
                             "description" => "The name on the platform's directories; upcased on save" },
           "shelf_name" => { "type" => "string", "maxLength" => DIRECTORY_NAME_LENGTH, "pattern" => "^[A-Za-z0-9-]+$", "deprecated" => true,
                             "description" => "Deprecated alias of directory_name, read when directory_name is not set" },
+          "product" => { "type" => "string", "maxLength" => 128,
+                         "description" => "The name of the main variant of the same program on another platform, e.g. impostor for impostor-c64" },
           "tags" => tags_schema,
           "storefronts" => storefronts_schema,
           "feeds" => { "type" => "object", "additionalProperties" => { "type" => "object" },
