@@ -1,7 +1,7 @@
 module WarpEngine
   module Catalog
     # The store links of the softwares (a WarpEngine::Catalog::SoftwareLink
-    # with +store+): which wait for the latest stable release, and ticking one
+    # under one of WarpEngine::Catalog::ExternalStores): which wait for the latest stable release, and ticking one
     # off once it is in the store. A tick names the release
     # it was made for, so a release that came out meanwhile leaves the link
     # waiting.
@@ -36,9 +36,8 @@ module WarpEngine
         all ? rows : rows.select(&:due?)
       end
 
-      # Returns the base URLs of the stores the softwares have a page in, each
-      # once, in order.
-      def store_base_urls = @repository.store_base_urls
+      # Returns the base URLs of the stores the host lists.
+      def store_base_urls = ExternalStores.all
 
       # Returns the Row of the link +link_id+ (kept). Raises
       # ActiveRecord::RecordNotFound.
@@ -51,7 +50,9 @@ module WarpEngine
       # ActiveRecord::RecordNotFound for an unknown link and for one that is
       # no store link.
       def carry!(link_id:, release_id:)
-        link = @repository.find_by!(id: link_id.to_i, store: true, deleted_at: nil)
+        link = @repository.find_kept(link_id.to_i)
+        raise ActiveRecord::RecordNotFound, "link #{link_id} is not to a store" unless link.store?
+
         latest = link.latest_release
         raise NotLatest, "release #{release_id} is not the latest stable release of #{link.software.name}" unless latest && latest.id == release_id.to_i
 

@@ -3,10 +3,13 @@ require "rails_helper"
 RSpec.describe WarpEngine::Catalog::StoreUpdateService do
   subject(:service) { described_class.new }
 
+  before { WarpEngine.config.external_stores = [ "https://csdb.dk", "https://tic80.com" ] }
+  after { WarpEngine.config.external_stores = [] }
+
   let(:software) { create(:software, name: "hexium") }
   let!(:old) { create(:release, software: software, version: "1.0", created_at: 2.days.ago) }
   let!(:latest) { create(:release, software: software, version: "1.2", created_at: 1.day.ago) }
-  let!(:link) { WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "CSDb", url: "https://csdb.dk/release/?id=1", store: true) }
+  let!(:link) { WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "CSDb", url: "https://csdb.dk/release/?id=1") }
 
   it "leaves plain links out and refuses to tick one off" do
     plain = WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "Home", url: "https://example.org")
@@ -45,12 +48,12 @@ RSpec.describe WarpEngine::Catalog::StoreUpdateService do
   it "leaves out a software without a stable release and filters by the store" do
     lonely = create(:software, name: "lonely")
     create(:release, software: lonely, version: "dev-abc123")
-    WarpEngine::Catalog::SoftwareLink.create!(software: lonely, label: "CSDb", url: "https://csdb.dk/x", store: true)
+    WarpEngine::Catalog::SoftwareLink.create!(software: lonely, label: "CSDb", url: "https://csdb.dk/x")
 
     expect(service.rows(all: true).map { |row| row.link.software.name }).to eq([ "hexium" ])
-    expect(service.rows(base_url: "https://csdb.dk/").size).to eq(1)
+    expect(service.rows(base_url: "https://csdb.dk").size).to eq(1)
     expect(service.rows(base_url: "https://tic80.com")).to be_empty
-    expect(service.store_base_urls).to eq([ "https://csdb.dk" ])
+    expect(service.store_base_urls).to eq([ "https://csdb.dk", "https://tic80.com" ])
   end
 
   it "lists a link as due again when the carried release is deleted" do

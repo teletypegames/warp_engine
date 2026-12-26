@@ -111,7 +111,7 @@ module WarpEngine
           # The +SoftwareLink+ schema.
           def software_link
             named("SoftwareLink", { id: S.id, softwareId: S.integer, label: S.string, url: S.string,
-                                     store: S.boolean("The software's page in a store somewhere else"),
+                                     store: S.boolean("The software's page in one of the external stores; worked out from the url"),
                                      baseUrl: S.nullable(S.string("The store's home; null for a plain link")),
                                      carriedReleaseId: S.nullable(S.integer("The release last carried to the store")),
                                      carriedAt: S.nullable(S.datetime), updated: S.boolean("The carried release is the latest stable one"),
@@ -133,8 +133,7 @@ module WarpEngine
 
           # The body of creating or changing a link.
           def software_link_body
-            S.object({ label: S.string, url: S.string, store: S.boolean("The software's page in a store somewhere else"),
-                       baseUrl: S.nullable(S.string("The store's home, only for a store link; default: taken from the url")) })
+            S.object({ label: S.string, url: S.string })
           end
 
           # The +SoftwareSource+ schema: the git repository a software is built from.

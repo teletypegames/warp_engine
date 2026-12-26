@@ -14,8 +14,8 @@ module WarpEngine
       field(:softwareId) { |link| link.software_id }
       field :label
       field :url
-      field :store
-      field :base_url, name: :baseUrl
+      field(:store) { |link| link.store? }
+      field :store_base_url, name: :baseUrl
     end
   end
 end

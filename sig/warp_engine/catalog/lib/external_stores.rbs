@@ -1,0 +1,19 @@
+module WarpEngine
+  module Catalog
+    # The stores somewhere else a software can also be found in, by their base
+    # URL (WarpEngine::Configuration#external_stores).
+    module ExternalStores
+      # The parts of a web address a link and a store are compared by.
+      ADDRESS: Regexp
+
+      # Returns the base URLs of the stores, as the host listed them.
+      def self?.all: () -> Array[String]
+
+      # Returns the base URL of the store +url+ is a page of, or +nil+.
+      def self?.base_url_of: (_ToS? url) -> String?
+
+      # Whether +url+ is under +base_url+: on its host or a subdomain of it, within its path.
+      def self?.under?: (_ToS? url, _ToS? base_url) -> bool
+    end
+  end
+end

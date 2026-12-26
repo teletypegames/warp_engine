@@ -2316,14 +2316,19 @@ A store somewhere else may carry our titles too. Store links and feed metadata k
 particular store; the one store the engine sends titles to is Indie 2 Go (the `indie2go`
 feed).
 
-**Store links.** A software link marked as a **store page** (`store`) is the software's page in
-a store somewhere else, and its **base URL** (`base_url`, `https://csdb.dk`) says which store:
-the links with the same one belong together. Left empty, it is taken from the link's URL; give
-it where the page is on another host than the store (`https://studio.itch.io/game` →
-`https://itch.io`). Both are set on the software's *Links* tab in the admin or through the Admin
-API; there is nothing to declare, and a publish does not touch them. The catalog API gives every
-link its `store` and `baseUrl`, so a frontend can show the stores apart. The `indie2go` feed
-writes its own link after a successful send.
+**Store links.** List the base URLs of the stores in the initializer:
+
+```ruby
+external_stores "https://tic80.com", "https://csdb.dk", "https://itch.io", "https://indie2go.com"
+```
+
+A software link whose URL is under one of them is the software's page in that store; there is
+nothing to mark on the link, so a link is a label and a URL. A page on a subdomain counts too
+(`https://studio.itch.io/game` is on `https://itch.io`), `http`/`https` and `www.` make no
+difference, and a base URL with a path takes only the pages within it. The catalog API gives
+every link its `store` (true or false) and `baseUrl`, so a frontend can show the stores apart.
+The `indie2go` feed writes its own link after a successful send; list its address too. A publish
+does not touch the links.
 
 **Store updates.** A new release has to get into every store. A store link remembers the release
 last carried there, not a flag: it is up to date while that is the software's latest stable
@@ -3261,6 +3266,19 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.0
+
+A store link is recognised by its URL; the link has no fields for it any more.
+
+- Add `external_stores` to the initializer with the base URLs of your stores (see *Stores
+  elsewhere*), the address of the `indie2go` feed included. Without it no link is a store link.
+- `SoftwareLink` has `store?` and `store_base_url`, worked out, in place of the `store` and
+  `base_url` attributes; the Admin API no longer takes `store` and `baseUrl` for a link. What
+  the catalog and the Admin API answer is unchanged, so `api` stays **15**.
+- Run the migration: it drops `kind`, `storefront` and `track_updates` from `software_links`.
+  A host that deploys without downtime goes to 19.0 first, as 18 still reads them. `store` and
+  `base_url` stay, unused, until a later release.
 
 ## Upgrading to 19.0
 

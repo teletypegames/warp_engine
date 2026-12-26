@@ -1,11 +1,9 @@
 module WarpEngine
   module Catalog
     # A labelled link of a software to a page somewhere else (table
-    # +software_links+). Needs a +label+ and a +url+. With +store+ it is the
-    # software's page in a store somewhere else, and +base_url+ is that
-    # store's home (<tt>https://csdb.dk</tt>): the links of one store have the
-    # same one. Left empty, it is taken from the +url+; a plain link has none.
-    # Soft-deletable. The git repository a software is built from is not a
+    # +software_links+). Needs a +label+ and a +url+. When the +url+ is
+    # under one of WarpEngine::Catalog::ExternalStores it is the software's
+    # page in that store (#store?). Soft-deletable. The git repository a software is built from is not a
     # link but its WarpEngine::Catalog::SoftwareSource.
     #
     # A new release is carried to every store: +carried_release+ is the
@@ -14,7 +12,7 @@ module WarpEngine
     # (WarpEngine::Catalog::StoreUpdateService).
     class SoftwareLink < ApplicationRecord
       self.table_name = "software_links"
-      self.ignored_columns += %w[kind storefront track_updates]
+      self.ignored_columns += %w[store base_url]
 
       include SoftDeletable
 
@@ -23,14 +21,14 @@ module WarpEngine
 
       validates :label, presence: true
       validates :url, presence: true
-      validates :base_url, format: { with: %r{\Ahttps?://[^/\s]+\S*\z}, message: "must be the http(s) address of the store" }, if: :store?
       validate :carried_release_of_software
 
-      before_validation :complete_base_url
+      # Returns the base URL of the store the link is a page of
+      # (WarpEngine::Catalog::ExternalStores), or +nil+ for a plain link.
+      def store_base_url = ExternalStores.base_url_of(url)
 
-      # Returns +base_url+ as it is kept: +address+ without the space around
-      # it and the slash at its end, or +nil+ when nothing is left.
-      def self.normalize_base_url(address) = address.to_s.strip.sub(%r{/+\z}, "").presence
+      # Returns +true+ for the software's page in a store.
+      def store? = !store_base_url.nil?
 
       # Returns the software's latest stable WarpEngine::Catalog::Release
       # (WarpEngine::Catalog::ReleaseChannel.latest), or +nil+.
@@ -51,10 +49,6 @@ module WarpEngine
       ActiveSupport.run_load_hooks(:warp_engine_software_link, self)
 
       private
-
-      def complete_base_url
-        self.base_url = store? ? self.class.normalize_base_url(base_url) || url.to_s[%r{\Ahttps?://[^/\s?#]+}] : nil
-      end
 
       def carried_release_of_software
         carried = carried_release

@@ -5,7 +5,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       :license, :platform, :highlighted, :directory_name, :product, :sync_enabled, { disabled_kinds: [] }, { tags: {} }, # steep:ignore UnannotatedEmptyCollection
       :forks_allowed, :fork_of_engine, :fork_of_name, :fork_of_version, :fork_of_repo,
       { software_images_attributes: [ :id, :image_id, :is_default, :position, :file_upload, :_destroy ] },
-      { links_attributes: [ :id, :label, :url, :store, :base_url, :_destroy ] },
+      { links_attributes: [ :id, :label, :url, :_destroy ] },
       { source_attributes: [ :id, :url, :ref, :_destroy ] },
       { releases_attributes: [ :id, :version, :_destroy,
                                { release_assets_attributes: [ :id, :kind, :path, :_destroy ] } ] }

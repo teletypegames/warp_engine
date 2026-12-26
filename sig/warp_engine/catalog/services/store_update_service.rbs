@@ -1,7 +1,7 @@
 module WarpEngine
   module Catalog
     # The store links of the softwares (a WarpEngine::Catalog::SoftwareLink
-    # with +store+): which wait for
+    # under one of WarpEngine::Catalog::ExternalStores): which wait for
     # the latest stable release, and ticking one off.
     class StoreUpdateService
       # The release is not the latest stable release of the link's software.
@@ -33,7 +33,7 @@ module WarpEngine
       # stable release, only those still due unless +all+.
       def rows: (?base_url: String?, ?all: bool) -> Array[Row]
 
-      # Returns the base URLs of the stores the softwares have a page in.
+      # Returns the base URLs of the stores the host lists.
       def store_base_urls: () -> Array[String]
 
       # Returns the Row of the link +link_id+ (kept).

@@ -268,7 +268,7 @@ module WarpEngine
           # Returns the +StoreUpdate+ payload of a WarpEngine::Catalog::StoreUpdateService::Row.
           def store_update_payload(row)
             link = row.link
-            { linkId: link.id, softwareId: link.software_id, software: link.software.name, label: link.label.to_s, baseUrl: link.base_url.to_s, url: link.url.to_s,
+            { linkId: link.id, softwareId: link.software_id, software: link.software.name, label: link.label.to_s, baseUrl: link.store_base_url.to_s, url: link.url.to_s,
               latestReleaseId: row.latest&.id, latestVersion: row.latest&.version,
               carriedReleaseId: row.carried&.id, carriedVersion: row.carried&.version, carriedAt: link.carried_at&.iso8601(3), updated: row.updated }
           end

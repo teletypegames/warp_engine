@@ -1,9 +1,9 @@
 module WarpEngine
   module Catalog
     # A labelled link of a software to a page somewhere else (table
-    # +software_links+). Needs a +label+ and a +url+. With +store+ it is the
-    # software's page in a store somewhere else, and +base_url+ is that
-    # store's home. Soft-deletable. +carried_release+ is the release last
+    # +software_links+). Needs a +label+ and a +url+. When the +url+ is
+    # under one of WarpEngine::Catalog::ExternalStores it is the software's
+    # page in that store. Soft-deletable. +carried_release+ is the release last
     # carried to the store.
     class SoftwareLink < ApplicationRecord
       include SoftDeletable
@@ -31,9 +31,11 @@ module WarpEngine
         def kept: () -> SoftwareLink::ActiveRecord_Relation
       end
 
-      # Returns +base_url+ as it is kept: without the space around it and the
-      # slash at its end, or +nil+ when nothing is left.
-      def self.normalize_base_url: (_ToS? address) -> String?
+      # Returns the base URL of the store the link is a page of, or +nil+ for a plain link.
+      def store_base_url: () -> String?
+
+      # Returns +true+ for the software's page in a store.
+      def store?: () -> bool
 
       # Returns the software's latest stable WarpEngine::Catalog::Release, or +nil+.
       def latest_release: () -> Release?
@@ -45,8 +47,6 @@ module WarpEngine
       def update_due?: () -> bool
 
       private
-
-      def complete_base_url: () -> void
 
       def carried_release_of_software: () -> void
     end

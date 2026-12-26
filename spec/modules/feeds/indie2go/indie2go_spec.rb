@@ -18,12 +18,14 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
   before do
     WarpEngine.config.tag(:publish_partner, label: "Publish to partner", internal: true) { value "true", label: "Yes" }
     configure
+    WarpEngine.config.external_stores = [ base ]
     File.write(File.join(html_dir, "index.html"), "<html></html>")
     WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: html_dir)
   end
 
   after do
     WarpEngine.config.indie2go = nil
+    WarpEngine.config.external_stores = []
     FileUtils.rm_rf(html_dir)
   end
 
@@ -165,7 +167,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("indie2go", software.id)
     expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor", remote_status: "in_review")
     link = software.links.reload.find(&:store?)
-    expect(link).to have_attributes(base_url: feed.base_url, url: "#{base}/game/impostor", label: "Indie 2 Go", carried_release: release)
+    expect(link).to have_attributes(store_base_url: feed.base_url, url: "#{base}/game/impostor", label: "Indie 2 Go", carried_release: release)
     expect(last_line).to have_attributes(status: "succeeded", http_status: 200, message: "1.0 sent (web), in_review")
   end
 

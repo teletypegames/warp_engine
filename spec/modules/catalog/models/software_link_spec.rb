@@ -14,22 +14,16 @@ RSpec.describe WarpEngine::Catalog::SoftwareLink do
     expect(described_class.new(software: software, label: "Site")).not_to be_valid
   end
 
-  it "takes the store's base URL from the page unless it is given, and keeps none on a plain link" do
-    page = "https://csdb.dk/release/?id=1"
-    store = described_class.create!(software: software, label: "CSDb", url: page, store: true)
-    given = described_class.create!(software: software, label: "itch.io", url: "https://studio.itch.io/game", store: true, base_url: " https://itch.io/ ")
-    plain = described_class.create!(software: software, label: "Site", url: page, base_url: "https://csdb.dk")
+  it "is a store page when its URL is under an external store, and the catalog says so" do
+    WarpEngine.config.external_stores = [ "https://csdb.dk" ]
+    store = described_class.create!(software: software, label: "CSDb", url: "https://csdb.dk/release/?id=1")
+    plain = described_class.create!(software: software, label: "Site", url: "https://example.org")
 
-    expect([ store.base_url, given.base_url, plain.base_url ]).to eq([ "https://csdb.dk", "https://itch.io", nil ])
-    expect(described_class.new(software: software, label: "CSDb", url: page, store: true, base_url: "csdb.dk")).not_to be_valid
-    expect(store.tap { |link| link.update!(store: false) }.base_url).to be_nil
-  end
-
-  it "says in the catalog which link is a store page" do
-    described_class.create!(software: software, label: "CSDb", url: "https://csdb.dk/x", store: true)
-
+    expect([ store.store?, store.store_base_url, plain.store?, plain.store_base_url ]).to eq([ true, "https://csdb.dk", false, nil ])
     links = WarpEngine::Catalog::SoftwareLinkSerializer.render_as_hash(software.links.reload)
-    expect(links.first).to include(store: true, baseUrl: "https://csdb.dk")
+    expect(links.map { |link| link.slice(:store, :baseUrl) }).to eq([ { store: true, baseUrl: "https://csdb.dk" }, { store: false, baseUrl: nil } ])
+  ensure
+    WarpEngine.config.external_stores = []
   end
 
   it "leaves the soft-deleted links out of the software's" do

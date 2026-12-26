@@ -7,7 +7,7 @@ ActiveAdmin.register_page "Store Updates" do
     all = params[:all] == "1"
     rows = service.rows(base_url: base_url, all: all)
 
-    para "The pages of the softwares in other stores (the links marked as a store page). A row is due while the release last " \
+    para "The pages of the softwares in other stores (the links under one of the configured external stores). A row is due while the release last " \
          "carried there is not the latest stable one; a tick names the release seen here, so one that came out meanwhile stays due.",
          class: "we-muted"
 

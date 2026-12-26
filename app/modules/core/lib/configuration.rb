@@ -164,6 +164,20 @@ module WarpEngine
     # what the +clients+ audience lets through.
     attr_reader :client_rules
 
+    # The base URLs of the stores somewhere else the softwares may have a page
+    # in (default empty; WarpEngine::Catalog::ExternalStores).
+    attr_reader :external_stores
+
+    # Sets #external_stores to the addresses +base_urls+, without the slash at
+    # their end. Raises ArgumentError for one that is no http(s) address.
+    def external_stores=(base_urls)
+      @external_stores = Array(base_urls).map do |base_url|
+        raise ArgumentError, "external store #{base_url.inspect} is not an http(s) address" unless base_url.to_s.match?(Catalog::ExternalStores::ADDRESS)
+
+        base_url.to_s.chomp("/")
+      end.uniq
+    end
+
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -210,6 +224,7 @@ module WarpEngine
       @tags                          = {}
       @audiences                     = {}
       @client_rules                  = {}
+      @external_stores               = []
       declare_builtin_tags
     end
 

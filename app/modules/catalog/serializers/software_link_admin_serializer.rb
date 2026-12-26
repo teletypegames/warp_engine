@@ -6,8 +6,9 @@ module WarpEngine
     class SoftwareLinkAdminSerializer < Blueprinter::Base
       identifier :id
       field :software_id, name: :softwareId
-      fields :label, :url, :store
-      field :base_url, name: :baseUrl
+      fields :label, :url
+      field(:store) { |link, _options| link.store? }
+      field :store_base_url, name: :baseUrl
       field :carried_release_id, name: :carriedReleaseId
       field :carried_at, name: :carriedAt
       field(:updated) { |link, _options| link.updated? }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -446,18 +446,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
     t.bigint "carried_release_id", unsigned: true
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
-    t.string "kind", limit: 16, default: "link", null: false
     t.string "label", limit: 128
     t.bigint "software_id", unsigned: true
     t.boolean "store", default: false, null: false
-    t.string "storefront", limit: 32
-    t.boolean "track_updates", default: false, null: false
     t.datetime "updated_at", precision: 3
     t.string "url"
     t.index ["deleted_at"], name: "idx_software_links_deleted_at"
-    t.index ["software_id", "storefront"], name: "idx_software_links_software_storefront"
     t.index ["software_id"], name: "idx_software_links_software_id"
-    t.index ["track_updates"], name: "idx_software_links_track_updates"
   end
 
   create_table "software_sources", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

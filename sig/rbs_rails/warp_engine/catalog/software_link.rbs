@@ -46,46 +46,6 @@ module ::WarpEngine
 
         def id_for_database: () -> ::Integer
 
-        def base_url: () -> ::String?
-
-        def base_url=: (::String?) -> ::String?
-
-        def base_url?: () -> bool
-
-        def base_url_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-        def base_url_change: () -> [ ::String?, ::String? ]
-
-        def base_url_will_change!: () -> void
-
-        def base_url_was: () -> ::String?
-
-        def base_url_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-        def base_url_previous_change: () -> ::Array[::String?]?
-
-        def base_url_previously_was: () -> ::String?
-
-        def base_url_before_last_save: () -> ::String?
-
-        def base_url_change_to_be_saved: () -> ::Array[::String?]?
-
-        def base_url_in_database: () -> ::String?
-
-        def saved_change_to_base_url: () -> ::Array[::String?]?
-
-        def saved_change_to_base_url?: (?from: ::String?, ?to: ::String?) -> bool
-
-        def will_save_change_to_base_url?: (?from: ::String?, ?to: ::String?) -> bool
-
-        def restore_base_url!: () -> void
-
-        def clear_base_url_change: () -> void
-
-        def base_url_before_type_cast: () -> ::String?
-
-        def base_url_for_database: () -> ::String?
-
         def carried_at: () -> ::ActiveSupport::TimeWithZone?
 
         def carried_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
@@ -325,46 +285,6 @@ module ::WarpEngine
         def software_id_before_type_cast: () -> ::Integer?
 
         def software_id_for_database: () -> ::Integer?
-
-        def store: () -> bool
-
-        def store=: (bool) -> bool
-
-        def store?: () -> bool
-
-        def store_changed?: (?from: bool?, ?to: bool?) -> bool
-
-        def store_change: () -> [ bool?, bool? ]
-
-        def store_will_change!: () -> void
-
-        def store_was: () -> bool?
-
-        def store_previously_changed?: (?from: bool?, ?to: bool?) -> bool
-
-        def store_previous_change: () -> ::Array[bool?]?
-
-        def store_previously_was: () -> bool?
-
-        def store_before_last_save: () -> bool?
-
-        def store_change_to_be_saved: () -> ::Array[bool?]?
-
-        def store_in_database: () -> bool?
-
-        def saved_change_to_store: () -> ::Array[bool?]?
-
-        def saved_change_to_store?: (?from: bool?, ?to: bool?) -> bool
-
-        def will_save_change_to_store?: (?from: bool?, ?to: bool?) -> bool
-
-        def restore_store!: () -> void
-
-        def clear_store_change: () -> void
-
-        def store_before_type_cast: () -> bool
-
-        def store_for_database: () -> bool
 
         def updated_at: () -> ::ActiveSupport::TimeWithZone?
 
