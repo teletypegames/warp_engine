@@ -50,7 +50,7 @@ RSpec.describe WarpEngine::Catalog::StoreUpdateService do
     expect(service.rows(all: true).map { |row| row.link.software.name }).to eq([ "hexium" ])
     expect(service.rows(base_url: "https://csdb.dk/").size).to eq(1)
     expect(service.rows(base_url: "https://tic80.com")).to be_empty
-    expect(WarpEngine::Catalog::SoftwareLinkRepository.store_base_urls).to eq([ "https://csdb.dk" ])
+    expect(service.store_base_urls).to eq([ "https://csdb.dk" ])
   end
 
   it "lists a link as due again when the carried release is deleted" do

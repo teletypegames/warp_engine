@@ -13,7 +13,7 @@ ActiveAdmin.register_page "Store Updates" do
 
     div class: "we-tabs" do
       a "Every store", href: admin_store_updates_path(all: (all ? "1" : nil)), class: "we-tab#{' we-tab-active' if base_url.nil?}"
-      WarpEngine::Catalog::SoftwareLinkRepository.store_base_urls.each do |address|
+      service.store_base_urls.each do |address|
         a address.sub(%r{\Ahttps?://(www\.)?}, ""), href: admin_store_updates_path(base_url: address, all: (all ? "1" : nil)),
                                                     class: "we-tab#{' we-tab-active' if address == base_url}"
       end

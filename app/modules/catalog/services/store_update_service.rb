@@ -36,6 +36,10 @@ module WarpEngine
         all ? rows : rows.select(&:due?)
       end
 
+      # Returns the base URLs of the stores the softwares have a page in, each
+      # once, in order.
+      def store_base_urls = @repository.store_base_urls
+
       # Returns the Row of the link +link_id+ (kept). Raises
       # ActiveRecord::RecordNotFound.
       def find(link_id) = row(@repository.find_kept(link_id.to_i))

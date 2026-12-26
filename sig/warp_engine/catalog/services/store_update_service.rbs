@@ -29,9 +29,12 @@ module WarpEngine
 
       def initialize: (?repository: SoftwareLinkRepository) -> void
 
-      # Returns the Row of every tracked store link of a software with a
+      # Returns the Row of every store link of a software with a
       # stable release, only those still due unless +all+.
       def rows: (?base_url: String?, ?all: bool) -> Array[Row]
+
+      # Returns the base URLs of the stores the softwares have a page in.
+      def store_base_urls: () -> Array[String]
 
       # Returns the Row of the link +link_id+ (kept).
       def find: (_ToI link_id) -> Row

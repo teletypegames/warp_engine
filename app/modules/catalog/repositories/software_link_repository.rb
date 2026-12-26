@@ -33,7 +33,7 @@ module WarpEngine
 
       # Returns the base URLs of the stores the kept softwares have a kept
       # link to, each once, in order.
-      def store_base_urls = stores.reorder(nil).distinct.pluck(:base_url).sort
+      def store_base_urls = stores.except(:includes, :order).distinct.pluck(:base_url).sort
 
       # Returns the kept link of +software_id+ to the store at +base_url+, or +nil+.
       def find_kept_store(software_id:, base_url:)
