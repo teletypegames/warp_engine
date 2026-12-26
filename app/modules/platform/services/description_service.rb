@@ -110,9 +110,8 @@ module WarpEngine
       # named +name+ as a Hash, or +nil+ when there is none. It holds every key a
       # publish reads (WarpEngine::Publish::MetadataReader::KEYS), +version+ when
       # the version comes from the metadata, the known categories as examples,
-      # the named +tags+ with the values this engine declares, the +storefronts+
-      # and the +feeds+ (others are
-      # allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
+      # the named +tags+ with the values this engine declares and
+      # the +feeds+ (others are allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
       # parameters.
       def metadata_schema(name)
         platform = Platform.find(name)
@@ -141,7 +140,6 @@ module WarpEngine
           "product" => { "type" => "string", "maxLength" => 128,
                          "description" => "The name of the main variant of the same program on another platform, e.g. impostor for impostor-c64" },
           "tags" => tags_schema,
-          "storefronts" => storefronts_schema,
           "feeds" => { "type" => "object", "additionalProperties" => { "type" => "object" },
                        "description" => "A publishing feed's own metadata: feed key => the fields of its schema; merged into what is saved" },
           "web" => web_schema(platform)
@@ -240,14 +238,6 @@ module WarpEngine
         { "type" => "string", "maxLength" => CATEGORY_LENGTH, "enum" => tag.value_keys,
           "x-labels" => labels(tag),
           "description" => "A category key of this engine (see the vocabulary); another one is left out" }
-      end
-
-      def storefronts_schema
-        properties = Catalog::Storefronts.all.to_h do |storefront|
-          [ storefront.key, { "type" => "string", "format" => "uri", "description" => storefront.label } ] #: [String, json]
-        end
-        { "type" => "object", "properties" => properties, "additionalProperties" => { "type" => "string" },
-          "description" => "Store links: storefront key => the software's page in that store; an undeclared storefront is left out" }
       end
 
       def tags_schema

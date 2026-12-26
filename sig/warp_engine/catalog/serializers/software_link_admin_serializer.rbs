@@ -1,8 +1,8 @@
 module WarpEngine
   module Catalog
     # Admin API view of a WarpEngine::Catalog::SoftwareLink: id, software id, label, URL,
-    # kind, storefront, the update tracking (+trackUpdates+, the carried
-    # release and when, +updated+) and timestamps.
+    # +store+ and +baseUrl+, the release last carried to the store and when,
+    # +updated+, and timestamps.
     class SoftwareLinkAdminSerializer < Blueprinter::Base
       include Admin::Timestamps
     end

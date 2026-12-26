@@ -45,11 +45,9 @@ module WarpEngine
       # both empty when the catalog has no such tag; the host's own named
       # +tags+ (+key+, +label+, +description+, +position+ among them and their +values+:
       # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
-      # the +storefronts+ the store links name (+key+, +label+, +url+,
-      # +position+; WarpEngine::Catalog::Storefronts);
       # and the +audiences+ a client may ask the catalog to apply (+clients+:
       # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
-      def vocabulary: (?subject: untyped) -> { api: Integer, statuses: Array[Hash[Symbol, untyped]], categories: Array[Hash[Symbol, untyped]], tags: Array[Hash[Symbol, untyped]], storefronts: Array[{ key: String, label: String, url: String?, position: Integer }], audiences: Hash[String, { allow: Array[String], deny: Array[String] }] }
+      def vocabulary: (?subject: untyped) -> { api: Integer, statuses: Array[Hash[Symbol, untyped]], categories: Array[Hash[Symbol, untyped]], tags: Array[Hash[Symbol, untyped]], audiences: Hash[String, { allow: Array[String], deny: Array[String] }] }
 
       private
 

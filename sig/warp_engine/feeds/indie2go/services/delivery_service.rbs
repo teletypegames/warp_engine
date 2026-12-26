@@ -7,7 +7,7 @@ module WarpEngine
       # the metadata with every target's ZIP, the pictures, then each ZIP to
       # the upload address the metadata call answered for it; then keeps what is up
       # (WarpEngine::Feeds::FeedPublication) and the store link
-      # (WarpEngine::Catalog::SoftwareLink of the feed's storefront); a removal
+      # (WarpEngine::Catalog::SoftwareLink to the feed's +base_url+); a removal
       # takes the link and the publication away.
       class DeliveryService
         @transaction: String?
@@ -55,7 +55,7 @@ module WarpEngine
 
         def remember: (Indie2go feed, Catalog::Software software, Catalog::Release release, Hash[String, untyped] body, String? state) -> void
 
-        def link_store: (Indie2go feed, Catalog::Software software, String url) -> void
+        def link_store: (Indie2go feed, Catalog::Software software, Catalog::Release release, String url) -> void
 
         def unpublish: (Indie2go feed, FeedDelivery line) -> void
       end

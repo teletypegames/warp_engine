@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -441,6 +441,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   end
 
   create_table "software_links", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "base_url"
     t.datetime "carried_at", precision: 3
     t.bigint "carried_release_id", unsigned: true
     t.datetime "created_at", precision: 3
@@ -448,6 +449,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
     t.string "kind", limit: 16, default: "link", null: false
     t.string "label", limit: 128
     t.bigint "software_id", unsigned: true
+    t.boolean "store", default: false, null: false
     t.string "storefront", limit: 32
     t.boolean "track_updates", default: false, null: false
     t.datetime "updated_at", precision: 3

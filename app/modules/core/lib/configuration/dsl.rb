@@ -127,11 +127,6 @@ module WarpEngine
       #   remove_tag :category
       def remove_tag(key) = @config.remove_tag(key)
 
-      # Declares a storefront; see WarpEngine::Configuration#storefront.
-      #
-      #   storefront :tic80, label: "TIC-80.com", url: "https://tic80.com", track_updates: true
-      def storefront(key, **options) = @config.storefront(key, **options) # steep:ignore InsufficientKeywordArguments
-
       # Declares the rule of an audience; see WarpEngine::Configuration#audience.
       #
       #   audience :public, deny: %w[status:demo]
@@ -244,7 +239,6 @@ module WarpEngine
       def singleton_feed(key, type_name, options, &block)
         entry = { key: key.to_s, options: options } #: singleton_feed
         @config.singleton_feeds = @config.singleton_feeds.merge(type_name => entry)
-        Feeds::Indie2go.declare_storefront(@config) if type_name == Feeds::Indie2go.type_name
         return if block.nil?
 
         settings, dsl = SINGLETON_DSLS.fetch(type_name)

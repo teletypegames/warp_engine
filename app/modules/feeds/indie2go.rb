@@ -20,7 +20,7 @@ module WarpEngine
     # Every call overwrites; a new version is a new release at the partner,
     # which shows it once every target's ZIP is in and passed its virus check.
     # After a send the feed keeps what is up (WarpEngine::Feeds::FeedPublication)
-    # and puts the store link of its +storefront+ on the software
+    # and puts its store link on the software, ticked off with that release
     # (WarpEngine::Catalog::SoftwareLink). A removal takes the link and the
     # publication away; the partner API has no removal of its own.
     #
@@ -30,8 +30,7 @@ module WarpEngine
     #
     # One per host. Its settings are the +indie2go+ settings
     # (WarpEngine::Feeds::Indie2go::Configuration), set in the block of its
-    # +feed+ line; the line also declares the +indie2go+ storefront unless
-    # the host did (STOREFRONT).
+    # +feed+ line.
     #
     #   feed :indie2go, type: :indie2go do
     #     api_key ENV["INDIE2GO_API_KEY"]
@@ -61,11 +60,8 @@ module WarpEngine
       # The address of the store when the +base_url+ setting is not given.
       DEFAULT_BASE_URL = "https://indie2go.com".freeze
 
-      # The storefront of the store links it writes.
-      STOREFRONT = "indie2go".freeze
-
-      # The label of STOREFRONT when the feed declares it.
-      STOREFRONT_LABEL = "Indie 2 Go".freeze
+      # The label of the store links it writes.
+      STORE_LABEL = "Indie 2 Go".freeze
 
       # The genres of the +genre+ field.
       GENRES = %w[akcio horror kaland strategia puzzle platform roguelike scifi nyugodt verseny rpg tuleles szimulator ritmus].freeze
@@ -94,12 +90,6 @@ module WarpEngine
 
         # Returns the host's WarpEngine::Feeds::Indie2go::Configuration.
         def config = WarpEngine.config.indie2go
-
-        # Declares STOREFRONT in the WarpEngine::Configuration +config+ unless
-        # the host declared it. Returns the storefront.
-        def declare_storefront(config)
-          config.storefronts[STOREFRONT] || config.storefront(STOREFRONT, label: STOREFRONT_LABEL, url: DEFAULT_BASE_URL)
-        end
 
         # Returns the schema of the metadata Indie 2 Go takes: the
         # title and the short descriptions, the +genre+ (GENRES), whether
@@ -148,9 +138,6 @@ module WarpEngine
       # Returns the Indie 2 Go API key.
       def api_key = options[:api_key].to_s
 
-      # Returns the storefront key of the store links it writes (STOREFRONT).
-      def storefront = STOREFRONT
-
       # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
       # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
       # whole number, pixel for pixel (WarpEngine::Feeds::Indie2go::Picture).
@@ -174,7 +161,7 @@ module WarpEngine
       def enabled? = api_key.present?
 
       # Checks the options and the settings. Raises ConfigurationError on an
-      # unknown option, platform, bundle, storefront, publish mode, tag or
+      # unknown option, platform, bundle, publish mode, tag or
       # origin. Returns +self+.
       def validate!
         unknown = @line_options.keys - OPTIONS
@@ -185,7 +172,6 @@ module WarpEngine
         listed = Array(options[:targets]) #: Array[untyped]
         unknown_target = listed.map(&:to_s) - TARGETS.keys
         raise ConfigurationError, "#{key}: unknown target #{unknown_target.first}; the targets are #{TARGETS.keys.join(', ')}" if unknown_target.any?
-        raise ConfigurationError, "#{key}: unknown storefront #{storefront}" if enabled? && !Catalog::Storefronts.exists?(storefront)
         size = options[:picture_min_size]
         unless size.nil? || (size.is_a?(Array) && size.size == 2 && size.all? { |side| side.is_a?(Integer) && side.positive? })
           raise ConfigurationError, "#{key}: picture_min_size is [width, height] in pixels"
@@ -239,9 +225,9 @@ module WarpEngine
         record
       end
 
-      # Returns the Base#descriptor with +baseUrl+, +storefront+, the +publish+ mode and the +targets+.
+      # Returns the Base#descriptor with +baseUrl+, the +publish+ mode and the +targets+.
       def descriptor
-        super.merge(baseUrl: base_url, storefront: storefront, publish: publish_mode, targets: targets)
+        super.merge(baseUrl: base_url, publish: publish_mode, targets: targets)
       end
 
       # Returns the bundle form of +software+'s platform (BUNDLES), or +nil+ when it is not ready.

@@ -214,15 +214,12 @@ RSpec.describe "Admin API catalog", type: :request do
   end
 
   describe "store updates" do
-    before { WarpEngine.config.storefront(:csdb, label: "CSDb", url: "https://csdb.dk", track_updates: true) }
-    after { WarpEngine.config.storefronts.clear }
-
     it "lists the due store links, ticks one off with the release seen and takes it back" do
       software = create(:software, name: "hexium")
       release = create(:release, software: software, version: "1.0")
-      api_post "/softwares/#{software.id}/links", { label: "CSDb", url: "https://csdb.dk/r/1", kind: "store", storefront: "csdb" }
+      api_post "/softwares/#{software.id}/links", { label: "CSDb", url: "https://csdb.dk/r/1", store: true }
       link_id = json["data"]["id"]
-      expect(json["data"]).to include("trackUpdates" => true, "carriedReleaseId" => nil, "updated" => false)
+      expect(json["data"]).to include("store" => true, "baseUrl" => "https://csdb.dk", "carriedReleaseId" => nil, "updated" => false)
 
       api_get "/store_updates"
       expect(json["data"].map { |row| [ row["linkId"], row["latestVersion"], row["updated"] ] }).to eq([ [ link_id, "1.0", false ] ])

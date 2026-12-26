@@ -9,8 +9,8 @@ module WarpEngine
       # the metadata with every target's ZIP, the pictures, then each ZIP to
       # the upload address the metadata call answered for it; then keeps what is up
       # (WarpEngine::Feeds::FeedPublication) and the store link
-      # (WarpEngine::Catalog::SoftwareLink of the feed's storefront); a removal
-      # takes the link and the publication away.
+      # (WarpEngine::Catalog::SoftwareLink to the feed's +base_url+), ticked off
+      # with the release sent; a removal takes the link and the publication away.
       class DeliveryService
         # The most screenshots a send carries.
         MAX_SCREENSHOTS = 8
@@ -135,21 +135,18 @@ module WarpEngine
           publication = FeedPublicationRepository.find_or_initialize_for(feed.key, software.id)
           publication.update!(release: release, version: release.version, remote_id: body["id"]&.to_s, remote_url: body["page_url"],
                               remote_status: state, published_at: Time.current)
-          link_store(feed, software, body["page_url"]) if feed.storefront && body["page_url"].present?
+          link_store(feed, software, release, body["page_url"]) if body["page_url"].present?
         end
 
-        def link_store(feed, software, url)
-          link = Catalog::SoftwareLinkRepository.find_or_initialize_storefront(software_id: software.id, storefront: feed.storefront)
-          label = link.label.presence || Catalog::Storefronts.find(feed.storefront)&.label || feed.storefront
-          link.update!(url: url, label: label, deleted_at: nil)
+        def link_store(feed, software, release, url)
+          link = Catalog::SoftwareLinkRepository.find_or_initialize_store(software_id: software.id, base_url: feed.base_url)
+          link.update!(url: url, label: link.label.presence || STORE_LABEL, carried_release: release, carried_at: Time.current, deleted_at: nil)
         end
 
         def unpublish(feed, line)
           FeedPublicationRepository.find_for(feed.key, line.software_id)&.destroy!
-          if feed.storefront
-            software_id = line.software_id #: Integer
-            Catalog::SoftwareLinkRepository.find_kept_storefront(software_id: software_id, storefront: feed.storefront)&.soft_delete!
-          end
+          software_id = line.software_id #: Integer
+          Catalog::SoftwareLinkRepository.find_kept_store(software_id: software_id, base_url: feed.base_url)&.soft_delete!
           line.update!(status: "skipped", message: "the partner API has no removal; the store link and the publication are gone here")
         end
       end

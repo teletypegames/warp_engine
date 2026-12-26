@@ -48,8 +48,6 @@ module WarpEngine
 
       def record_source: (Catalog::Software software, untyped url) -> Catalog::SoftwareSource
 
-      def record_storefronts: (Catalog::Software software, untyped storefronts) -> void
-
       def restore: [R < ActiveRecord::Base] (R record, Hash[Symbol, untyped] attributes) -> R
     end
   end

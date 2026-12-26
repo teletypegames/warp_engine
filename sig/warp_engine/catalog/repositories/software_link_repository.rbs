@@ -61,26 +61,31 @@ module WarpEngine
       # Calls #find_or_initialize_label on a repository over the whole table.
       def self.find_or_initialize_label: (software_id: Integer, label: String) -> SoftwareLink
 
-      # Returns the store link of +software_id+ to the storefront +storefront+
-      # (kept or not), or a new one (not saved).
-      def find_or_initialize_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink
+      # Returns the link of +software_id+ to the store at +base_url+ (kept or
+      # not), or a new one (not saved).
+      def find_or_initialize_store: (software_id: Integer, base_url: _ToS? base_url) -> SoftwareLink
 
-      # Calls #find_or_initialize_storefront on a repository over the whole table.
-      def self.find_or_initialize_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink
+      # Calls #find_or_initialize_store on a repository over the whole table.
+      def self.find_or_initialize_store: (software_id: Integer, base_url: _ToS? base_url) -> SoftwareLink
 
-      # Returns the kept store links that follow their updates of kept
-      # softwares, their software and its releases loaded; only those to
-      # +storefront+ when given.
-      def tracked: (?storefront: _ToS?) -> SoftwareLink::ActiveRecord_Relation
+      # Returns the kept store links of kept softwares, their software and its
+      # releases loaded; only those to the store at +base_url+ when given.
+      def stores: (?base_url: String?) -> SoftwareLink::ActiveRecord_Relation
 
-      # Calls #tracked on a repository over the whole table.
-      def self.tracked: (?storefront: _ToS?) -> SoftwareLink::ActiveRecord_Relation
+      # Calls #stores on a repository over the whole table.
+      def self.stores: (?base_url: String?) -> SoftwareLink::ActiveRecord_Relation
 
-      # Returns the kept store link of +software_id+ to +storefront+, or +nil+.
-      def find_kept_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink?
+      # Returns the base URLs of the stores the kept softwares have a kept link to.
+      def store_base_urls: () -> Array[String]
 
-      # Calls #find_kept_storefront on a repository over the whole table.
-      def self.find_kept_storefront: (software_id: Integer, storefront: _ToS storefront) -> SoftwareLink?
+      # Calls #store_base_urls on a repository over the whole table.
+      def self.store_base_urls: () -> Array[String]
+
+      # Returns the kept link of +software_id+ to the store at +base_url+, or +nil+.
+      def find_kept_store: (software_id: Integer, base_url: _ToS? base_url) -> SoftwareLink?
+
+      # Calls #find_kept_store on a repository over the whole table.
+      def self.find_kept_store: (software_id: Integer, base_url: _ToS? base_url) -> SoftwareLink?
     end
   end
 end

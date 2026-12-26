@@ -3,25 +3,16 @@ require "rails_helper"
 RSpec.describe WarpEngine::Catalog::StoreUpdateService do
   subject(:service) { described_class.new }
 
-  before do
-    WarpEngine.config.storefront(:csdb, label: "CSDb", url: "https://csdb.dk", track_updates: true)
-    WarpEngine.config.storefront(:tic80, label: "TIC-80.com", url: "https://tic80.com")
-  end
-
-  after { WarpEngine.config.storefronts.clear }
-
   let(:software) { create(:software, name: "hexium") }
   let!(:old) { create(:release, software: software, version: "1.0", created_at: 2.days.ago) }
   let!(:latest) { create(:release, software: software, version: "1.2", created_at: 1.day.ago) }
-  let!(:link) { WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "CSDb", url: "https://csdb.dk/release/?id=1", kind: "store", storefront: "csdb") }
+  let!(:link) { WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "CSDb", url: "https://csdb.dk/release/?id=1", store: true) }
 
-  it "takes track_updates from the storefront unless it is given" do
-    plain = WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "TIC", url: "https://tic80.com/x", kind: "store", storefront: "tic80")
-    given = WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "TIC2", url: "https://tic80.com/y", kind: "store", storefront: "tic80", track_updates: true)
-    other = WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "Home", url: "https://example.org")
+  it "leaves plain links out and refuses to tick one off" do
+    plain = WarpEngine::Catalog::SoftwareLink.create!(software: software, label: "Home", url: "https://example.org")
 
-    expect([ link.track_updates, plain.track_updates, given.track_updates, other.track_updates ]).to eq([ true, false, true, false ])
-    expect(other.tap { |l| l.track_updates = true }).not_to be_valid
+    expect(service.rows(all: true).map(&:link)).to eq([ link ])
+    expect { service.carry!(link_id: plain.id, release_id: latest.id) }.to raise_error(ActiveRecord::RecordNotFound)
   end
 
   it "lists a link as due until the latest stable release is carried, and again after a new one" do
@@ -51,13 +42,15 @@ RSpec.describe WarpEngine::Catalog::StoreUpdateService do
     expect([ row.carried, row.updated, link.reload.carried_at ]).to eq([ nil, false, nil ])
   end
 
-  it "leaves out a software without a stable release and filters by storefront" do
+  it "leaves out a software without a stable release and filters by the store" do
     lonely = create(:software, name: "lonely")
     create(:release, software: lonely, version: "dev-abc123")
-    WarpEngine::Catalog::SoftwareLink.create!(software: lonely, label: "CSDb", url: "https://csdb.dk/x", kind: "store", storefront: "csdb")
+    WarpEngine::Catalog::SoftwareLink.create!(software: lonely, label: "CSDb", url: "https://csdb.dk/x", store: true)
 
     expect(service.rows(all: true).map { |row| row.link.software.name }).to eq([ "hexium" ])
-    expect(service.rows(storefront: "tic80")).to be_empty
+    expect(service.rows(base_url: "https://csdb.dk/").size).to eq(1)
+    expect(service.rows(base_url: "https://tic80.com")).to be_empty
+    expect(WarpEngine::Catalog::SoftwareLinkRepository.store_base_urls).to eq([ "https://csdb.dk" ])
   end
 
   it "lists a link as due again when the carried release is deleted" do

@@ -1,20 +1,20 @@
 module WarpEngine
   module Catalog
-    # The store links a new release is carried to by hand (a
-    # WarpEngine::Catalog::SoftwareLink with +track_updates+): which wait for
-    # the latest stable release, and ticking one off. A tick names the release
+    # The store links of the softwares (a WarpEngine::Catalog::SoftwareLink
+    # with +store+): which wait for the latest stable release, and ticking one
+    # off once it is in the store. A tick names the release
     # it was made for, so a release that came out meanwhile leaves the link
     # waiting.
     #
     #   service = StoreUpdateService.new
-    #   service.rows(storefront: "csdb")                # what still waits
+    #   service.rows(base_url: "https://csdb.dk")        # what still waits
     #   service.carry!(link_id: 7, release_id: 42)       # carried to the store
     class StoreUpdateService
       # The release is not the latest stable release of the link's software.
       class NotLatest < StandardError
       end
 
-      # One tracked store link: the +link+, the +latest+ stable release of
+      # One store link: the +link+, the +latest+ stable release of
       # its software (or +nil+), the +carried+ release (or +nil+), and whether
       # it is +updated+ (the carried release is the latest).
       class Row < ::Data.define(:link, :latest, :carried, :updated)
@@ -28,11 +28,11 @@ module WarpEngine
         @repository = repository
       end
 
-      # Returns the Row of every tracked store link of a software with a
-      # stable release, only those still due unless +all+, only those to
-      # +storefront+ when given.
-      def rows(storefront: nil, all: false)
-        rows = @repository.tracked(storefront: storefront).map { |link| row(link) }.reject { |row| row.latest.nil? }
+      # Returns the Row of every store link of a software with a stable
+      # release, only those still due unless +all+, only those to the store at
+      # +base_url+ when given.
+      def rows(base_url: nil, all: false)
+        rows = @repository.stores(base_url: base_url).map { |link| row(link) }.reject { |row| row.latest.nil? }
         all ? rows : rows.select(&:due?)
       end
 
@@ -44,14 +44,14 @@ module WarpEngine
       # its store now. Saves +carried_release+ and +carried_at+ and returns
       # the Row. Raises NotLatest when +release_id+ is not the latest stable
       # release of the link's software (a newer one came out meanwhile),
-      # ActiveRecord::RecordNotFound for an unknown link and
-      # ActiveRecord::RecordInvalid for a link that is no store link.
+      # ActiveRecord::RecordNotFound for an unknown link and for one that is
+      # no store link.
       def carry!(link_id:, release_id:)
-        link = @repository.find_kept(link_id.to_i)
+        link = @repository.find_by!(id: link_id.to_i, store: true, deleted_at: nil)
         latest = link.latest_release
         raise NotLatest, "release #{release_id} is not the latest stable release of #{link.software.name}" unless latest && latest.id == release_id.to_i
 
-        link.update!(carried_release: latest, carried_at: Time.current, track_updates: true)
+        link.update!(carried_release: latest, carried_at: Time.current)
         row(link)
       end
 

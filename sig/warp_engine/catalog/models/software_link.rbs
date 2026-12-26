@@ -1,17 +1,11 @@
 module WarpEngine
   module Catalog
     # A labelled link of a software to a page somewhere else (table
-    # +software_links+). Needs a +label+ and a +url+. Its +kind+ is +link+ (a
-    # plain link) or +store+: the software's page in a store somewhere else,
-    # whose +storefront+ names one of WarpEngine::Catalog::Storefronts, so a
-    # client can show it apart. Soft-deletable. The git repository a software
-    # is built from is not a link but its WarpEngine::Catalog::SoftwareSource.
-    # A store link with +track_updates+ follows its updates: +carried_release+
-    # is the release last carried to the store.
+    # +software_links+). Needs a +label+ and a +url+. With +store+ it is the
+    # software's page in a store somewhere else, and +base_url+ is that
+    # store's home. Soft-deletable. +carried_release+ is the release last
+    # carried to the store.
     class SoftwareLink < ApplicationRecord
-      # The kinds of a link.
-      KINDS: Array[String]
-
       include SoftDeletable
 
       # Returns the relation of the kept links (WarpEngine::SoftDeletable).
@@ -37,12 +31,9 @@ module WarpEngine
         def kept: () -> SoftwareLink::ActiveRecord_Relation
       end
 
-      # Returns +true+ for a store link.
-      def store?: () -> bool
-
-      # Returns the WarpEngine::Catalog::Storefronts::Storefront of a store
-      # link, or +nil+.
-      def storefront_record: () -> Storefronts::Storefront?
+      # Returns +base_url+ as it is kept: without the space around it and the
+      # slash at its end, or +nil+ when nothing is left.
+      def self.normalize_base_url: (_ToS? address) -> String?
 
       # Returns the software's latest stable WarpEngine::Catalog::Release, or +nil+.
       def latest_release: () -> Release?
@@ -55,13 +46,9 @@ module WarpEngine
 
       private
 
-      def default_track_updates: () -> void
-
-      def tracking_matches_kind: () -> void
+      def complete_base_url: () -> void
 
       def carried_release_of_software: () -> void
-
-      def storefront_matches_kind: () -> void
     end
   end
 end

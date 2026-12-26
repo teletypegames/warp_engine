@@ -1,7 +1,7 @@
 module WarpEngine
   module Catalog
-    # The store links a new release is carried to by hand (a
-    # WarpEngine::Catalog::SoftwareLink with +track_updates+): which wait for
+    # The store links of the softwares (a WarpEngine::Catalog::SoftwareLink
+    # with +store+): which wait for
     # the latest stable release, and ticking one off.
     class StoreUpdateService
       # The release is not the latest stable release of the link's software.
@@ -31,7 +31,7 @@ module WarpEngine
 
       # Returns the Row of every tracked store link of a software with a
       # stable release, only those still due unless +all+.
-      def rows: (?storefront: _ToS?, ?all: bool) -> Array[Row]
+      def rows: (?base_url: String?, ?all: bool) -> Array[Row]
 
       # Returns the Row of the link +link_id+ (kept).
       def find: (_ToI link_id) -> Row

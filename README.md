@@ -2316,34 +2316,27 @@ A store somewhere else may carry our titles too. Store links and feed metadata k
 particular store; the one store the engine sends titles to is Indie 2 Go (the `indie2go`
 feed).
 
-**Store links.** A software link is a plain `link` or a `store` link naming a declared
-storefront. The catalog API gives every link its `kind` and `storefront`, and the vocabulary
-lists the `storefronts`, so a frontend can show the stores apart:
+**Store links.** A software link marked as a **store page** (`store`) is the software's page in
+a store somewhere else, and its **base URL** (`base_url`, `https://csdb.dk`) says which store:
+the links with the same one belong together. Left empty, it is taken from the link's URL; give
+it where the page is on another host than the store (`https://studio.itch.io/game` →
+`https://itch.io`). Both are set on the software's *Links* tab in the admin or through the Admin
+API; there is nothing to declare, and a publish does not touch them. The catalog API gives every
+link its `store` and `baseUrl`, so a frontend can show the stores apart. The `indie2go` feed
+writes its own link after a successful send.
 
-```ruby
-storefront :tic80,    label: "TIC-80.com", url: "https://tic80.com"
-storefront :indie2go, label: "Indie 2 Go", url: "https://indie2go.com"
-```
-
-A publish may name them (`"storefronts": { "tic80": "https://tic80.com/play?cart=1" }`); the
-`indie2go` feed writes its own after a successful send.
-
-**Store updates.** A store a new release is carried to by hand (CSDb, a cart page) is
-declared with `track_updates: true`; its new store links follow their updates (a link's own
-*Track updates* switch overrides it). The link remembers the release last carried there, not
-a flag: it is up to date while that is the software's latest stable release, so a new release
-puts it back on the list by itself, and a beta or a dev build does not.
-
-```ruby
-storefront :csdb, label: "CSDb", url: "https://csdb.dk", track_updates: true
-```
+**Store updates.** A new release has to get into every store. A store link remembers the release
+last carried there, not a flag: it is up to date while that is the software's latest stable
+release, so a new release puts it back on the list by itself, and a beta or a dev build does
+not.
 
 *Catalog → Store Updates* in the admin lists what waits (per store, or all), with the store
 page, the latest release's files and notes; a tick names the release seen on the page, so
-one that came out meanwhile stays due. The Admin API has the same: `GET /store_updates`
-(`?storefront=csdb&all=true`), `POST /links/ID/carried` (`{ "releaseId": 42 }`, 409 when a
-newer one came out) and `DELETE /links/ID/carried`; a link gives `trackUpdates`,
-`carriedReleaseId`, `carriedAt` and `updated`. The public catalog does not show it.
+one that came out meanwhile stays due. The `indie2go` feed ticks its own link with the release it
+sent. The Admin API has the same: `GET /store_updates` (`?baseUrl=https://csdb.dk&all=true`),
+`POST /links/ID/carried` (`{ "releaseId": 42 }`, 409 when a newer one came out) and
+`DELETE /links/ID/carried`; a link gives `carriedReleaseId`, `carriedAt` and `updated`. The
+public catalog does not show it.
 
 **Feed metadata.** A feed may ask for fields the catalog does not have; its type decides
 which, not the host. A field is `string`, `text`, `boolean`, `integer`, an enum, an array of
@@ -2369,9 +2362,7 @@ with a schema:
   `ai_runtime`; each defaults to its mildest value).
 
 **The `indie2go` feed.** Sends titles to [Indie 2 Go](https://indie2go.com). It exists once per
-host, pushing, publishing and trusted; its settings go in the block of its `feed` line, which
-also declares the `indie2go` storefront (*Indie 2 Go*, `https://indie2go.com`) unless the
-host did. A title goes under one `transaction_id`: `POST /warp-engine/metadata` (the composed
+host, pushing, publishing and trusted; its settings go in the block of its `feed` line. A title goes under one `transaction_id`: `POST /warp-engine/metadata` (the composed
 metadata, the catalog URL, `platforms` and the release with its version, changelog from the
 release notes and the size and SHA-256 of every target's ZIP), `POST /warp-engine/image` (the
 cover, then up to 8 screenshots), then every ZIP to the upload address the metadata answer gave
@@ -3270,6 +3261,23 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 19.0
+
+A store link is a link with a flag and the store's address; the declared storefronts are gone.
+Run the migration: it marks the store links and takes their base URL from their URL.
+
+- Delete the `storefront` lines of the initializer (the setting no longer exists).
+- `we.metadata.json` has no `storefronts`; a publish ignores the key. Set store pages in the
+  admin or through the Admin API.
+- `SoftwareLink` has `store` and `base_url` in place of `kind`, `storefront` and
+  `track_updates`: every store link is on *Store Updates*. The three old columns stay in the
+  table, unused, so that a host still running 18 beside 19 during a deploy keeps working; a
+  later release drops them.
+- The catalog's `api` is **15**: a link has `store` and `baseUrl` instead of `kind` and
+  `storefront`, and the vocabulary has no `storefronts`. The Admin API's links and store updates
+  changed the same way (`?storefront=` is `?baseUrl=`), and a store update has the link's `label`.
+- The descriptor of the `indie2go` feed has no `storefront`.
 
 ## Upgrading to 18.4
 

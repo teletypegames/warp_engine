@@ -227,10 +227,6 @@ module WarpEngine
     # what the +clients+ audience lets through.
     attr_reader client_rules: Hash[String, Catalog::TagRule]
 
-    # The storefronts: a Hash of key to WarpEngine::Catalog::Storefronts::Storefront
-    # in declaration order, set by #storefront (default empty).
-    attr_reader storefronts: Hash[String, Catalog::Storefronts::Storefront]
-
     @admin_api: Admin::Api::Configuration?
     @sync: Feeds::Sync::Configuration?
     @local: Local::Configuration?
@@ -380,16 +376,6 @@ module WarpEngine
     # Returns the WarpEngine::Catalog::TagRule. Raises ArgumentError for a key
     # that is no store engine or a malformed entry.
     def client_rule: (String | Symbol key, ?allow: Array[String], ?deny: Array[String]) -> Catalog::TagRule
-
-    # Declares (or replaces) the storefront +key+: a store somewhere else a
-    # software can also be found in, named by the store links
-    # (WarpEngine::Catalog::SoftwareLink of the kind +store+).
-    #
-    #   config.storefront :tic80, label: "TIC-80.com", url: "https://tic80.com"
-    #
-    # Returns the WarpEngine::Catalog::Storefronts::Storefront. Raises
-    # ArgumentError for a malformed key.
-    def storefront: (String | Symbol key, label: String | Symbol, ?url: String?, ?track_updates: bool) -> Catalog::Storefronts::Storefront
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.
     def profile=: (String | Symbol value) -> Symbol

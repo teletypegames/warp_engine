@@ -20,7 +20,7 @@ module WarpEngine
     # Every call overwrites; a new version is a new release at the partner,
     # which shows it once every target's ZIP is in and passed its virus check.
     # After a send the feed keeps what is up (WarpEngine::Feeds::FeedPublication)
-    # and puts the store link of its +storefront+ on the software
+    # and puts its store link on the software, ticked off with that release
     # (WarpEngine::Catalog::SoftwareLink). A removal takes the link and the
     # publication away; the partner API has no removal of its own.
     #
@@ -30,8 +30,7 @@ module WarpEngine
     #
     # One per host. Its settings are the +indie2go+ settings
     # (WarpEngine::Feeds::Indie2go::Configuration), set in the block of its
-    # +feed+ line; the line also declares the +indie2go+ storefront unless
-    # the host did (STOREFRONT).
+    # +feed+ line.
     #
     #   feed :indie2go, type: :indie2go do
     #     api_key ENV["INDIE2GO_API_KEY"]
@@ -66,11 +65,8 @@ module WarpEngine
       # The address of the store when the +base_url+ setting is not given.
       DEFAULT_BASE_URL: String
 
-      # The storefront of the store links it writes.
-      STOREFRONT: String
-
-      # The label of STOREFRONT when the feed declares it.
-      STOREFRONT_LABEL: String
+      # The label of the store links it writes.
+      STORE_LABEL: String
 
       # The genres of the +genre+ field.
       GENRES: Array[String]
@@ -90,10 +86,6 @@ module WarpEngine
 
       # Returns the host's WarpEngine::Feeds::Indie2go::Configuration.
       def self.config: () -> Configuration
-
-      # Declares STOREFRONT in the WarpEngine::Configuration +config+ unless
-      # the host declared it. Returns the storefront.
-      def self.declare_storefront: (::WarpEngine::Configuration config) -> Catalog::Storefronts::Storefront
 
       # Returns the schema of the metadata Indie 2 Go takes: the
       # title and the short descriptions, the +genre+ (GENRES), whether
@@ -115,9 +107,6 @@ module WarpEngine
       # Returns the Indie 2 Go API key.
       def api_key: () -> String
 
-      # Returns the storefront key of the store links it writes (STOREFRONT).
-      def storefront: () -> String
-
       # Returns the smallest picture the store takes as <tt>[width, height]</tt>,
       # or +nil+ (+picture_min_size+): a smaller PNG or GIF is scaled up by a
       # whole number, pixel for pixel (WarpEngine::Feeds::Indie2go::Picture).
@@ -137,7 +126,7 @@ module WarpEngine
       def enabled?: () -> bool
 
       # Checks the options and the settings. Raises ConfigurationError on an
-      # unknown option, platform, bundle, storefront, publish mode, tag or
+      # unknown option, platform, bundle, publish mode, tag or
       # origin. Returns +self+.
       def validate!: () -> self
 
@@ -161,7 +150,7 @@ module WarpEngine
       # WarpEngine::Feeds::Indie2go::DeliveryJob. Returns the line.
       def redeliver: (FeedDelivery record) -> FeedDelivery
 
-      # Returns the Base#descriptor with +baseUrl+, +storefront+, the +publish+ mode and the +targets+.
+      # Returns the Base#descriptor with +baseUrl+, the +publish+ mode and the +targets+.
       def descriptor: () -> Hash[Symbol, untyped]
 
       # Returns the bundle form of +software+'s platform (BUNDLES), or +nil+ when it is not ready.

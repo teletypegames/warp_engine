@@ -237,15 +237,15 @@ module WarpEngine
           end
 
 
-          # Declares the +store_updates+ resource on +api+: the store links a
-          # new release is carried to by hand (WarpEngine::Catalog::StoreUpdateService),
+          # Declares the +store_updates+ resource on +api+: the store links and
+          # the release each has (WarpEngine::Catalog::StoreUpdateService),
           # the list and ticking one off or back.
           def store_updates(api)
             api.resource(:store_updates, label: "Store updates") do |r|
               r.action :get, "/store_updates", name: :list, many: true, item: X.store_update,
-                       summary: "The tracked store links; only the due ones unless all=true",
-                       query: { storefront: S.string("Only the links to this storefront"), all: S.boolean("Also the updated ones") } do |ctx|
-                rows = WarpEngine::Catalog::StoreUpdateService.new.rows(storefront: ctx[:storefront], all: ctx[:all].to_s == "true")
+                       summary: "The store links; only the due ones unless all=true",
+                       query: { baseUrl: S.string("Only the links to the store with this base URL"), all: S.boolean("Also the updated ones") } do |ctx|
+                rows = WarpEngine::Catalog::StoreUpdateService.new.rows(base_url: ctx[:baseUrl], all: ctx[:all].to_s == "true")
                 ctx.ok(rows.map { |row| store_update_payload(row) })
               end
 
@@ -268,7 +268,7 @@ module WarpEngine
           # Returns the +StoreUpdate+ payload of a WarpEngine::Catalog::StoreUpdateService::Row.
           def store_update_payload(row)
             link = row.link
-            { linkId: link.id, softwareId: link.software_id, software: link.software.name, storefront: link.storefront.to_s, url: link.url.to_s,
+            { linkId: link.id, softwareId: link.software_id, software: link.software.name, label: link.label.to_s, baseUrl: link.base_url.to_s, url: link.url.to_s,
               latestReleaseId: row.latest&.id, latestVersion: row.latest&.version,
               carriedReleaseId: row.carried&.id, carriedVersion: row.carried&.version, carriedAt: link.carried_at&.iso8601(3), updated: row.updated }
           end

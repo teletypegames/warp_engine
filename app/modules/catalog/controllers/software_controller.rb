@@ -13,6 +13,8 @@ module WarpEngine
         property :softwareId, Integer, desc: "Parent software ID"
         property :label, String, desc: "Link label (e.g. GitHub)"
         property :url, String, desc: "Link URL"
+        property :store, [ true, false ], desc: "Whether it is the software's page in a store somewhere else"
+        property :baseUrl, String, desc: "The store's home (null for a plain link)"
       end
 
       def_param_group :software_image do

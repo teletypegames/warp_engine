@@ -164,10 +164,6 @@ module WarpEngine
     # what the +clients+ audience lets through.
     attr_reader :client_rules
 
-    # The storefronts: a Hash of key to WarpEngine::Catalog::Storefronts::Storefront
-    # in declaration order, set by #storefront (default empty).
-    attr_reader :storefronts
-
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -214,7 +210,6 @@ module WarpEngine
       @tags                          = {}
       @audiences                     = {}
       @client_rules                  = {}
-      @storefronts                   = {}
       declare_builtin_tags
     end
 
@@ -408,25 +403,6 @@ module WarpEngine
       raise ArgumentError, "client_rule takes a store engine (#{Clients.keys.join(', ')}), not #{key.inspect}" unless Clients.keys.include?(key)
 
       @client_rules[key] = Catalog::TagRule.build(allow: allow, deny: deny)
-    end
-
-    # Declares (or replaces) the storefront +key+: a store somewhere else a
-    # software can also be found in, named by the store links
-    # (WarpEngine::Catalog::SoftwareLink of the kind +store+).
-    #
-    #   config.storefront :tic80, label: "TIC-80.com", url: "https://tic80.com", track_updates: true
-    #
-    # +track_updates+ (default +false+): a new store link to it follows its
-    # updates by default, a store a new release is carried to by hand.
-    #
-    # Returns the WarpEngine::Catalog::Storefronts::Storefront. Raises
-    # ArgumentError for a malformed key.
-    def storefront(key, label:, url: nil, track_updates: false)
-      key = Catalog::Tags.checked_key(key, "storefront")
-      existing = @storefronts[key]
-      position = existing ? existing.position : @storefronts.size + 1
-      @storefronts[key] = Catalog::Storefronts::Storefront.new(key: key, label: label.to_s, url: url&.to_s, position: position,
-                                                                 track_updates: track_updates ? true : false)
     end
 
     # Sets #profile. Raises ArgumentError for a value not in PROFILES.

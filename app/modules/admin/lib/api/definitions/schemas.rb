@@ -111,18 +111,16 @@ module WarpEngine
           # The +SoftwareLink+ schema.
           def software_link
             named("SoftwareLink", { id: S.id, softwareId: S.integer, label: S.string, url: S.string,
-                                     kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
-                                     storefront: S.nullable(S.string("The storefront of a store link")),
-                                     trackUpdates: S.boolean("A new release is carried to the store by hand"),
+                                     store: S.boolean("The software's page in a store somewhere else"),
+                                     baseUrl: S.nullable(S.string("The store's home; null for a plain link")),
                                      carriedReleaseId: S.nullable(S.integer("The release last carried to the store")),
                                      carriedAt: S.nullable(S.datetime), updated: S.boolean("The carried release is the latest stable one"),
                                      **timestamps })
           end
 
-          # The +StoreUpdate+ schema: a store link that follows its updates,
-          # with the latest stable release of its software and the one carried.
+          # The +StoreUpdate+ schema: a store link with the latest stable release of its software and the one carried.
           def store_update
-            named("StoreUpdate", { linkId: S.integer, softwareId: S.integer, software: S.string, storefront: S.string, url: S.string,
+            named("StoreUpdate", { linkId: S.integer, softwareId: S.integer, software: S.string, label: S.string, baseUrl: S.string, url: S.string,
                                    latestReleaseId: S.integer, latestVersion: S.string,
                                    carriedReleaseId: S.nullable(S.integer), carriedVersion: S.nullable(S.string),
                                    carriedAt: S.nullable(S.datetime), updated: S.boolean })
@@ -135,9 +133,8 @@ module WarpEngine
 
           # The body of creating or changing a link.
           def software_link_body
-            S.object({ label: S.string, url: S.string, kind: S.enum(WarpEngine::Catalog::SoftwareLink::KINDS),
-                       storefront: S.nullable(S.string("A declared storefront key; only for kind store")),
-                       trackUpdates: S.boolean("Only for kind store; default: the storefront's") })
+            S.object({ label: S.string, url: S.string, store: S.boolean("The software's page in a store somewhere else"),
+                       baseUrl: S.nullable(S.string("The store's home, only for a store link; default: taken from the url")) })
           end
 
           # The +SoftwareSource+ schema: the git repository a software is built from.

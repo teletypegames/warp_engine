@@ -90,9 +90,8 @@ module WarpEngine
       # named +name+ as a Hash, or +nil+ when there is none. It holds every key a
       # publish reads (WarpEngine::Publish::MetadataReader::KEYS), +version+ when
       # the version comes from the metadata, the known categories as examples,
-      # the named +tags+ with the values this engine declares, the +storefronts+
-      # and the +feeds+ (others are
-      # allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
+      # the named +tags+ with the values this engine declares and
+      # the +feeds+ (others are allowed: another engine may declare them), and the +web+ section with the platform's binding keys and their runtime
       # parameters.
       def metadata_schema: (_ToS? name) -> json?
 
@@ -115,8 +114,6 @@ module WarpEngine
       def ci: (Platform platform) -> json
 
       def category_schema: () -> json
-
-      def storefronts_schema: () -> json
 
       def tags_schema: () -> json
 

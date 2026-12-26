@@ -39,7 +39,6 @@ module WarpEngine
           warn_missing_product(software)
           restore(Catalog::SoftwareLinkRepository.find_or_initialize_label(software_id: software.id, label: SITE_LABEL), url: metadata[:site]) if metadata[:site].present?
           record_source(software, metadata[:repo]) if metadata[:repo].present?
-          record_storefronts(software, metadata[:storefronts]) if metadata[:storefronts].present?
           Feeds::SoftwareMetadataService.new.record_publish(software: software, feeds: metadata[:feeds]) if metadata[:feeds].present?
 
           release = restore(Catalog::ReleaseRepository.find_or_initialize_version(software_id: software.id, version: version), release_attributes(metadata))
@@ -55,7 +54,7 @@ module WarpEngine
       private
 
       def software_attributes(metadata)
-        attributes = metadata.except(:site, :repo, :web, :notes, :storefronts, :feeds).merge(platform: @definition.name, app: @definition.app)
+        attributes = metadata.except(:site, :repo, :web, :notes, :feeds).merge(platform: @definition.name, app: @definition.app)
         attributes[:tags] = declared_tags(attributes[:name], attributes[:tags]) if attributes.key?(:tags)
         attributes.delete(:category) unless category_declared?(attributes[:name], attributes[:category])
         if attributes.key?(:forks_allowed)
@@ -94,20 +93,6 @@ module WarpEngine
 
       def record_source(software, url)
         restore(Catalog::SoftwareSourceRepository.for_software(software), url: url)
-      end
-
-      def record_storefronts(software, storefronts)
-        storefronts.to_h.each do |key, url|
-          storefront = Catalog::Storefronts.find(key)
-          if storefront.nil?
-            Rails.logger.warn("[WarpEngine::Publish] #{software.name}: unknown storefront #{key}, left out")
-            next
-          end
-          next if url.blank?
-
-          link = Catalog::SoftwareLinkRepository.find_or_initialize_storefront(software_id: software.id, storefront: storefront.key)
-          restore(link, url: url.to_s, label: link.label.presence || storefront.label)
-        end
       end
 
       def restore(record, attributes)

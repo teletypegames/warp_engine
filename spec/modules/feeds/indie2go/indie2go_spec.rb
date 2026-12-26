@@ -17,14 +17,12 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
 
   before do
     WarpEngine.config.tag(:publish_partner, label: "Publish to partner", internal: true) { value "true", label: "Yes" }
-    WarpEngine::Feeds::Indie2go.declare_storefront(WarpEngine.config)
     configure
     File.write(File.join(html_dir, "index.html"), "<html></html>")
     WarpEngine::Catalog::ReleaseAsset.create!(release: release, kind: "html", path: html_dir)
   end
 
   after do
-    WarpEngine.config.storefronts.clear
     WarpEngine.config.indie2go = nil
     FileUtils.rm_rf(html_dir)
   end
@@ -97,16 +95,13 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     end
   end
 
-  it "refuses to run without its storefront, and is off without an API key" do
-    WarpEngine.config.storefronts.clear
-    expect { feed.validate! }.to raise_error(WarpEngine::ConfigurationError, /storefront indie2go/)
+  it "is off without an API key" do
     configure(api_key: nil)
     expect(feed).not_to be_enabled
     expect(feed.validate!).to be_a(described_class)
   end
 
-  it "takes its settings from the feed line's block and declares its storefront" do
-    WarpEngine.config.storefronts.clear
+  it "takes its settings from the feed line's block" do
     WarpEngine::Configuration::DSL.new(WarpEngine.config).feed(:indie2go, type: :indie2go) do
       api_key "k"
       ready_platforms tic80: :runtime_bundle
@@ -115,7 +110,6 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     end
 
     expect(WarpEngine.config.indie2go.to_options).to include(api_key: "k", ready_platforms: { tic80: :runtime_bundle }, picture_min_size: [ 320, 180 ], publish: :manual)
-    expect(WarpEngine::Catalog::Storefronts.find(:indie2go)).to have_attributes(label: "Indie 2 Go", url: "https://indie2go.com")
   ensure
     WarpEngine.config.singleton_feeds = {}
   end
@@ -171,7 +165,7 @@ RSpec.describe WarpEngine::Feeds::Indie2go do
     publication = WarpEngine::Feeds::FeedPublicationRepository.find_for("indie2go", software.id)
     expect(publication).to have_attributes(version: "1.0", remote_id: "1234", remote_url: "#{base}/game/impostor", remote_status: "in_review")
     link = software.links.reload.find(&:store?)
-    expect(link).to have_attributes(storefront: "indie2go", url: "#{base}/game/impostor", label: "Indie 2 Go")
+    expect(link).to have_attributes(base_url: feed.base_url, url: "#{base}/game/impostor", label: "Indie 2 Go", carried_release: release)
     expect(last_line).to have_attributes(status: "succeeded", http_status: 200, message: "1.0 sent (web), in_review")
   end
 
