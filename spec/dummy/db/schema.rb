@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   create_table "application_tokens", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "created_at", precision: 3
     t.datetime "deleted_at", precision: 3
@@ -387,6 +387,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.index ["deleted_at"], name: "idx_releases_deleted_at"
     t.index ["runtime_version_id"], name: "idx_releases_runtime_version_id"
     t.index ["software_id"], name: "idx_releases_software_id"
+  end
+
+  create_table "role_assignments", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", precision: 3
+    t.bigint "granted_by_id", unsigned: true
+    t.string "granted_by_type", limit: 128
+    t.string "role", limit: 64, null: false
+    t.bigint "subject_id", null: false, unsigned: true
+    t.string "subject_type", limit: 128, null: false
+    t.datetime "updated_at", precision: 3
+    t.index ["subject_type", "subject_id", "role"], name: "idx_role_assignments_subject_role", unique: true
   end
 
   create_table "runtime_components", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

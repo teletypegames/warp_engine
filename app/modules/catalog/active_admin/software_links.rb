@@ -1,9 +1,11 @@
 ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
-  permit_params :software_id, :label, :url
+  permit_params do
+    params[:action] == "create" ? %i[software_id label url] : %i[label url]
+  end
 
   menu false
 
-  batch_action :destroy, confirm: "Delete the selected records?" do |ids|
+  batch_action :destroy, confirm: "Delete the selected records?", if: proc { authorized?(:destroy, WarpEngine::Catalog::SoftwareLink) } do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
     redirect_to collection_path, notice: "Deleted."
   end

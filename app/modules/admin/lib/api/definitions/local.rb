@@ -49,7 +49,7 @@ module WarpEngine
             end
 
             { enable: "Start a provider (and what it needs) and set it up", disable: "Stop a provider (and what needs it); its data stays" }.each do |verb, summary|
-              r.action :post, "/local_providers/:key/#{verb}", name: verb, status: 202, item: X.local_task, summary: summary,
+              r.action :post, "/local_providers/:key/#{verb}", name: verb, permission: :update, status: 202, item: X.local_task, summary: summary,
                                                                  path_params: key do |ctx|
                 accepted(ctx, WarpEngine::Local::ProviderService.new.queue(verb.to_s, ctx[:key]))
               end
@@ -61,7 +61,7 @@ module WarpEngine
               accepted(ctx, WarpEngine::Local::ProviderService.new.queue(ctx[:purge] == true ? "purge" : "remove", ctx[:key]))
             end
 
-            r.action :get, "/local_providers/:key/credentials", name: :credentials, item: X.local_credentials, scope: Scopes::TOKENS,
+            r.action :get, "/local_providers/:key/credentials", name: :credentials, item: X.local_credentials, scope: Scopes::TOKENS, permission: :read_credentials,
                                                                   path_params: key,
                      summary: "The generated sign-in of a provider, to open it in a browser" do |ctx|
               record = WarpEngine::Local::ProviderStateRepository.find_by!(key: ctx[:key])

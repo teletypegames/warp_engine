@@ -12,6 +12,8 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
 - **Catalog domain**: `Software`, `Release`, `ReleaseAsset`, `SoftwareLink`,
   `SoftwareSource`, `SoftwareFork`, `PlatformLink`, `SoftwareImage`, `Download` models with soft-delete
   semantics and download statistics.
+- **Access control**: roles declared in the initializer for the admin and the Admin API,
+  down to "only their own software" (see *Access control*).
 - **Platform registry**: `WarpEngine::Platform` is the one place a platform is
   named, and each platform is declared once (`app/modules/platform/lib/builtin.rb`):
   the asset kinds it accepts and requires, which of them its pipeline builds, where
@@ -2224,6 +2226,74 @@ word from any one host's domain would make it specific to that host.
 download, logged. An artifact served because the gatekeeper crashed is the one
 failure mode this engine must not have.
 
+## Access control
+
+Who may do what in the admin and over the Admin API (its MCP server included).
+Without an `access_control` block whoever signs in to the admin may do everything,
+and a token what its scopes say. With one, what no role allows is refused:
+
+```ruby
+access_control do
+  # the host's own admin pages: a model or the name of a register_page
+  resource :events,  group: :site, model: "Event"
+  resource :preview, group: :site, page: "SEO preview"
+
+  role :admin do
+    can :manage, :all
+  end
+
+  role :author, label: "Author" do
+    can :read, :all
+    cannot :manage, group(:access)
+    can :create, :softwares
+    can %i[update destroy], :softwares, own: true
+    can :manage, %i[releases release_assets links software_images], own: true
+  end
+
+  role :viewer do
+    can :read, :all
+    cannot :read, group(:access)
+  end
+
+  default_role :viewer        # whoever was given none; without it they may do nothing
+end
+```
+
+- **Resources and actions.** The engine's are in `WarpEngine::Access::Permissions`, in the
+  groups `catalog`, `platform`, `feeds`, `access` and `system`; the actions are `read`,
+  `create`, `update`, `destroy` and a few of their own (`trigger`, `publish`, `rotate`).
+  `:manage` is all of them. An unknown name is a `ConfigurationError` at boot. An action that
+  hands out a secret is never `read`.
+- **The order counts** within a role: a later line overrides an earlier one. With more
+  roles it is enough if one allows it.
+- **`own: true`** holds for the software whose `owner` is the person, and for what belongs to
+  it: releases, assets, links, images, feed metadata, the CI repository. Reading is never
+  narrowed. Whoever creates a software owns it; the *Owner* field of the software page and
+  `ownerId` of the Admin API change it, with the right `assign_owner`. With such a role an
+  asset's path must be in the folder of its release.
+- **Who has which role** is in the table `role_assignments`: *Access → Roles* in the admin, or
+  the rake below. The last person with a role that may do everything cannot lose it. A host
+  that keeps the roles itself gives `roles_from ->(person) { %i[author] }`.
+- **Tokens.** An admin token can do what its scopes *and* the roles of its owner allow, asked on
+  every call. The tokens of the pipelines (`update`, `upload`) and of the sync peers belong to
+  a machine: roles do not touch them, so issuing one needs the right to change any software.
+  A pipeline with such a token can publish other titles too, unless
+  `enforce_software_ownership` is on.
+- **The admin pages.** The engine puts its ActiveAdmin adapter and a 403 page in place itself,
+  unless the host set its own `authorization_adapter` or `on_unauthorized_access`. Every
+  action of every page is asked for, member, collection and batch actions of the host included; one
+  that is not an action of its resource counts as `update`. A page in no resource can be opened by
+  nobody. In a page `authorized?(:update, record)` or `allowed_to?(:update, :events)` hides a
+  button.
+
+```sh
+rake warp_engine:access:grant  SUBJECT=AdminUser:1 ROLE=admin
+rake warp_engine:access:revoke SUBJECT=AdminUser:1 ROLE=admin
+rake warp_engine:access:matrix   # what each role may do
+rake warp_engine:access:check    # every admin page has a resource
+rake warp_engine:access:owners   # the software nobody owns
+```
+
 ## Client sign-in
 
 A desktop client has no cookie jar and no browser session, so it cannot host a
@@ -3269,6 +3339,14 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.2
+
+- Run the migration: it creates `role_assignments`. Nothing else changes for a host without
+  an `access_control` block.
+- To turn access control on, give your admins a role **before** the block goes live, in a
+  migration for example: with it whoever has no role gets `default_role`. Declare your own admin
+  pages with `resource` and run `rake warp_engine:access:check`.
 
 ## Upgrading to 20.0
 

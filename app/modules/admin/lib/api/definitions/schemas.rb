@@ -59,6 +59,7 @@ module WarpEngine
               status: S.nullable(S.string("A value of the status tag (see the vocabulary); unknown on a catalog without it")),
               category: S.nullable(S.string("A value of the category tag (see the vocabulary); null removes it")),
               highlighted: S.boolean,
+              ownerId: S.nullable(S.integer("The person the software belongs to, by id; null for nobody. Needs the assign_owner right")),
               directoryName: S.nullable(S.string("File name on a directory (A-Z, 0-9, -); null uses the name")),
               product: S.nullable(S.string("The name of the main variant of the same program; null for the main variant or a program of its own")),
               disabledKinds: S.array(S.string, "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on"),
@@ -456,6 +457,9 @@ module WarpEngine
               label: text, ownerType: text, ownerId: S.nullable(S.integer), scopes: S.array(S.string),
               unrestricted: S.boolean, tokenPrefix: text, expiresAt: S.nullable(S.datetime),
               resources: S.array(S.string, "The resources this caller may use here"),
+              roles: S.nullable(S.array(S.string, "The caller's roles; null when the engine has no access control")),
+              permissions: S.nullable(S.object({}, description: "What the roles allow: resource => action => all or own (only the caller's own software)",
+                                                   additional: S.object({}, additional: S.enum(%w[all own])))),
               readOnly: S.boolean, mcp: S.boolean
             })
           end

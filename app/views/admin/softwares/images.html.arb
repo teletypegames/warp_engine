@@ -15,5 +15,5 @@ active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, t
       si.input :position, as: :number, input_html: { min: 0 }
     end
   end
-  f.actions
+  f.actions if authorized?(:update, resource)
 end

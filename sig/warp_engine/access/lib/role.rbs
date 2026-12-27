@@ -1,0 +1,25 @@
+module WarpEngine
+  class Access
+    # A named set of rules.
+    class Role < ::Data
+      attr_reader key: Symbol
+      attr_reader label: String
+      attr_reader rules: Array[Rule]
+
+      def self.new: (key: Symbol, label: String, rules: Array[Rule]) -> instance
+
+      # Returns whether the role may do everything.
+      def full?: () -> bool
+
+      # One +can+ or +cannot+ line.
+      class Rule < ::Data
+        attr_reader allow: bool
+        attr_reader actions: Array[Symbol]
+        attr_reader resources: Array[Symbol]
+        attr_reader own: bool
+
+        def self.new: (allow: bool, actions: Array[Symbol], resources: Array[Symbol], own: bool) -> instance
+      end
+    end
+  end
+end

@@ -20,6 +20,15 @@ module WarpEngine
       # Returns the absolute folder of the release +version+ of +name+.
       def absolute_directory(name, version) = File.join(WarpEngine.config.file_container_path.to_s, directory(name, version))
 
+      # Returns whether the absolute +path+ is in the folder of the release
+      # +version+ of +name+. Never for a name or version that would lead out of it.
+      def inside?(name, version, path)
+        parts = [ name.to_s, version.to_s ]
+        return false if parts.any? { |part| part.empty? || part.include?("/") }
+
+        File.expand_path(path.to_s).start_with?("#{File.join(File.expand_path(WarpEngine.config.file_container_path.to_s), *parts)}/")
+      end
+
       # Returns the names of the root folders of the file container that are no
       # software's: the runtimes (WarpEngine::Platform::Runtime::ROOT) and the first
       # folder of every feed with a +path+ (the directories).

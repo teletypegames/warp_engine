@@ -20,14 +20,17 @@ module WarpEngine
           end
 
           # The <tt>GET /me</tt> answer for +principal+: Principal#as_json plus the
-          # resources it may use, whether the Admin API is read-only and whether MCP is on.
+          # resources it may use, its roles and what they allow (+nil+ without access control), whether the Admin API is read-only and whether MCP is on.
           def principal_payload(principal)
             config = Api.config
+            rights = principal.rights
             usable = Registry.resources.reject(&:always?).select do |resource|
               resource.operations.any? { |operation| Runner.permitted?(operation, principal) }
             end
             principal.as_json.merge(
               resources: usable.map { |resource| resource.name.to_s },
+              roles:     rights.controlled? ? rights.roles.map { |role| role.key.to_s } : nil,
+              permissions: rights.controlled? ? rights.to_h : nil,
               readOnly:  config.read_only?,
               mcp:       config.mcp?
             )

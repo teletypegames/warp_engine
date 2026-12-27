@@ -172,6 +172,11 @@ module WarpEngine
         AdminApiDSL.new(@config.admin_api).instance_eval(&block)
       end
 
+      # Declares the roles and what they may do in the admin and the Admin API;
+      # see WarpEngine::Configuration::AccessControlDSL. Without it everyone who
+      # gets in may do everything.
+      def access_control(&block) = @config.access_control = AccessControlDSL.build(&block)
+
       # Registers the sync transport +key+ with the class named +class_name+, a
       # WarpEngine::Feeds::Sync::Transport subclass (see WarpEngine::Feeds::Sync::Transports).
       #

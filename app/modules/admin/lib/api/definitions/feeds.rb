@@ -41,7 +41,7 @@ module WarpEngine
               publishing(r)
               metadata_actions(r)
 
-              r.action :post, "/feeds/:key/deliveries/:id/retry", name: :retry_delivery, item: X.feed_delivery,
+              r.action :post, "/feeds/:key/deliveries/:id/retry", name: :retry_delivery, permission: :retry, software: ->(ctx) { delivery_software(ctx) }, item: X.feed_delivery,
                        path_params: { key: -> { S.string("The key of a pushing feed") } },
                        summary: "Send one delivery of a pushing feed again" do |ctx|
                 ctx.ok(pushing_feed(ctx[:key]).delivery_log.retry(ctx.id).to_payload)
@@ -80,7 +80,7 @@ module WarpEngine
               ctx.ok(WarpEngine::Feeds::PublishingService.new.status(feed: publishing_feed(ctx[:key])).map(&:to_payload))
             end
 
-            r.action :post, "/feeds/:key/publish", name: :publish, many: true, item: X.feed_publish_outcome, path_params: key,
+            r.action :post, "/feeds/:key/publish", name: :publish, permission: :publish, software: ->(ctx) { named_softwares(ctx) }, many: true, item: X.feed_publish_outcome, path_params: key,
                      body: X.feed_publish_body, required: %i[names],
                      summary: "Send the newest stable release of the named titles now, whatever the publish mode" do |ctx|
               ctx.ok(WarpEngine::Feeds::PublishingService.new.publish(feed: publishing_feed(ctx[:key]), names: ctx[:names]).map(&:to_payload))
@@ -97,7 +97,7 @@ module WarpEngine
               ctx.ok(metadata_payload(feed, software))
             end
 
-            r.action :put, "/feeds/:key/softwares/:name/metadata", name: :update_metadata, item: X.feed_metadata, path_params: params,
+            r.action :put, "/feeds/:key/softwares/:name/metadata", name: :update_metadata, software: ->(ctx) { metadata_target(ctx).last }, item: X.feed_metadata, path_params: params,
                      body: X.feed_metadata_body, required: %i[data], summary: "Replace a feed's own metadata of a software" do |ctx|
               feed, software = metadata_target(ctx)
               WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: feed, software: software, data: ctx[:data].to_h)
@@ -105,6 +105,17 @@ module WarpEngine
             rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
               raise Error.conflict(e.message)
             end
+          end
+
+          # The kept softwares of the +names+ param of +ctx+, an unknown one as +nil+.
+          def named_softwares(ctx)
+            names = Array(ctx[:names]) #: Array[untyped]
+            names.map { |name| WarpEngine::Catalog::SoftwareRepository.find_kept_by_name(name.to_s) }
+          end
+
+          # The software of the delivery +ctx+ names in the general delivery log, or +nil+.
+          def delivery_software(ctx)
+            WarpEngine::Feeds::FeedDeliveryRepository.for_feed(ctx[:key]).find_by(id: ctx.id)&.software
           end
 
           # The publishing feed under +key+. Raises a 404 Error when there is

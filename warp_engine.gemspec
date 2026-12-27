@@ -27,5 +27,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "chunky_png", "~> 1.4"
   spec.add_dependency "rexml", "~> 3.2"
   spec.add_dependency "apipie-rails"
+  spec.add_dependency "cancancan", "~> 3.7", ">= 3.7.1"
   spec.add_dependency "hailing_frequencies", "~> 0.3"
 end

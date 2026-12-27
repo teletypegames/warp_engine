@@ -7,6 +7,9 @@ module WarpEngine
         # The URL prefix of every operation route.
         PREFIX = "/api/admin/v2".freeze
 
+        # The action a role needs, by verb.
+        VERB_PERMISSIONS = { get: :read, post: :create, patch: :update, put: :update, delete: :destroy }.freeze
+
         # The declaration: owning Resource, name, HTTP verb, path (with <tt>:param</tt>
         # segments), summary, description, query and body schemas, required body
         # fields, path param schemas, response shape (<tt>{ kind:, item: }</tt>),
@@ -22,10 +25,14 @@ module WarpEngine
         # [idempotent]  mark it idempotent for MCP (GET, PUT, PATCH, DELETE always are)
         # [scope]       the scope it needs, overriding the resource's
         # [tool_name]   the MCP tool name, overriding the default
+        # [permission]  the action a role needs on the resource (WarpEngine::Access::Permission),
+        #               overriding the one of the verb
+        # [software]    a callable that takes the Context and returns the software (or a list of
+        #               them) the call is about, overriding the resource's
         def initialize(resource:, name:, verb:, path:, summary:, handler:, description: nil, query: {},
                        body: nil, body_required: [], path_params: {}, response: { kind: :none },
                        status: 200, multipart: false, mcp: true, destructive: false, idempotent: false,
-                       scope: nil, tool_name: nil, sort: {}, default_sort: nil)
+                       scope: nil, tool_name: nil, sort: {}, default_sort: nil, permission: nil, software: nil)
           @resource      = resource
           @name          = name.to_sym
           @verb          = verb.to_sym
@@ -47,6 +54,8 @@ module WarpEngine
           @tool_name     = tool_name
           @sort_columns  = sort.transform_keys(&:to_s)
           @default_sort  = default_sort
+          @permission    = permission
+          @software      = software
         end
 
         # The unique key: <tt>resource.name</tt>, a dot, then #name.
@@ -66,6 +75,21 @@ module WarpEngine
         # and Scopes::WRITE for writes. <tt>:any</tt> means any admin caller.
         def required_scope
           @scope || resource.scope || (read? ? Scopes::READ : Scopes::WRITE)
+        end
+
+        # The action a role needs on the resource: its own, or the one of the verb. +nil+ for
+        # an operation open to any admin caller.
+        def permission
+          return nil if required_scope == :any
+
+          @permission || VERB_PERMISSIONS.fetch(verb)
+        end
+
+        # The softwares a call with +context+ is about, an unknown one as +nil+. Empty when
+        # the operation is about none.
+        def softwares(context)
+          resolver = @software || resource.software
+          resolver ? [ resolver.call(context) ].flatten : []
         end
 
         # The full route path, with PREFIX.

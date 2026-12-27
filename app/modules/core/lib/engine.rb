@@ -129,6 +129,7 @@ module WarpEngine
           app.config.watchable_dirs[admin_dir] = [ :rb ]
         end
         app.config.assets.precompile += %w[warp_engine/admin.css warp_engine/admin.js] if app.config.respond_to?(:assets)
+        ActiveSupport.on_load(:active_admin_controller) { include Access::AdminGuard if respond_to?(:active_admin_config) }
       end
     end
 
@@ -138,6 +139,7 @@ module WarpEngine
         ActiveAdmin.application.register_javascript "warp_engine/admin.js"
       end
       WarpEngine::Admin::Menu.install if defined?(ActiveAdmin)
+      WarpEngine::Access::AdminGuard.install if defined?(ActiveAdmin)
     end
   end
 end

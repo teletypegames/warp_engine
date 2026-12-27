@@ -14,6 +14,11 @@ module WarpEngine
         def self.unauthorized = new(401, "Unauthorized", headers: { "WWW-Authenticate" => %(Bearer realm="warp_engine") })
         # A 403 with +message+.
         def self.forbidden(message = "Forbidden") = new(403, message)
+        # A 403 for a caller whose roles do not allow +action+ on +resource+; with +own+ they
+        # do on the software the caller owns.
+        def self.role_forbidden(action, resource, own: false)
+          forbidden(own ? "Your role allows #{action} on #{resource} only for your own software" : "Your role does not allow #{action} on #{resource}")
+        end
         # A 400 with +message+.
         def self.bad_request(message) = new(400, message)
         # A 409 with +message+.

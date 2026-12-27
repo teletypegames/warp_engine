@@ -25,6 +25,12 @@ module WarpEngine
           # (a publishing feed's +schema+, Assembly64, ActivityPub) on +r+.
           def self?.metadata_actions: (Resource r) -> Operation
 
+          # The kept softwares of the +names+ param, an unknown one as +nil+.
+          def self?.named_softwares: (Context ctx) -> Array[WarpEngine::Catalog::Software?]
+
+          # The software of the delivery +ctx+ names, or +nil+.
+          def self?.delivery_software: (Context ctx) -> WarpEngine::Catalog::Software?
+
           # The publishing feed under +key+. Raises a 404 Error when there is
           # none.
           def self?.publishing_feed: (_ToS key) -> WarpEngine::Feeds::Base

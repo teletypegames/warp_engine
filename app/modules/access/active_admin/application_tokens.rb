@@ -1,6 +1,9 @@
 ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Token" do
   actions :index, :show, :new, :create, :edit, :update, :destroy
-  permit_params :name, :owner_id, :expires_at, :scopes_string, :unrestricted
+  permit_params do
+    list = %i[name expires_at scopes_string unrestricted]
+    params[:action] == "create" ? list + [ :owner_id ] : list
+  end
 
   menu parent: WarpEngine::Admin::Menu.parent(:access), label: "App Tokens"
 
@@ -44,7 +47,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
       if f.object.new_record?
         if owner_class
           f.input :owner_id, as: :select, label: owner_class.name,
-                  collection: owner_class.all.map { |o| [ o.try(:email) || o.try(:name) || "##{o.id}", o.id ] },
+                  collection: (allowed_to?(:update, :application_tokens) ? owner_class.all : [ current_active_admin_user ]).map { |o| [ o.try(:email) || o.try(:name) || "##{o.id}", o.id ] },
                   include_blank: false
         else
           f.template.concat(f.template.content_tag(:li,
@@ -62,7 +65,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
   end
 
   action_item :rotate, only: :show do
-    if WarpEngine.ci.configured?
+    if WarpEngine.ci.configured? && authorized?(:rotate, resource)
       link_to "Rotate Token", rotate_admin_application_token_path(resource),
               method: :post, data: { confirm: "This will revoke the current token, create a new one, and push it to Woodpecker. Continue?" }
     end
@@ -121,6 +124,16 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
           redirect_to resource_path(resource) and return # steep:ignore NoMethod
         end
       end
+    end
+
+    def save_resource(object) # steep:ignore UndeclaredMethodDefinition
+      object.owner_type = WarpEngine.config.application_token_owner_class if object.owner_type.blank?
+      require_right!(:update, :application_tokens) unless object.owner == current_active_admin_user # steep:ignore NoMethod
+      refused = access_rights.refused_scopes(Array(object.scopes)) # steep:ignore NoMethod
+      return super if refused.empty? # steep:ignore FallbackAny
+
+      object.errors.add(:scopes_string, "your role does not allow a token with #{refused.join(', ')}")
+      false
     end
 
     def show # steep:ignore UndeclaredMethodDefinition

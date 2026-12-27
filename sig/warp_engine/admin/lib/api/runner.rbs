@@ -48,7 +48,13 @@ module WarpEngine
         # Whether .gate lets +principal+ run +operation+.
         def self.permitted?: (Operation operation, Principal? principal) -> bool
 
+        # The role part of .gate.
+        def self.gate_role: (Operation operation, Principal principal) -> nil
+
         private
+
+        # Raises a 403 Error unless the caller's roles allow the operation for every software it is about.
+        def authorize!: (Context context) -> void
 
         # Runs .gate for this run.
         def gate!: () -> nil

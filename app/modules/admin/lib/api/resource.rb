@@ -13,6 +13,9 @@ module WarpEngine
         # answered while unavailable.
         attr_reader :name, :label, :scope, :operations, :unavailable
 
+        # The callable that finds the software a call is about (see Operation#softwares), or +nil+.
+        attr_reader :software
+
         # [name]        the resource name
         # [label]       a human name
         # [scope]       the scope its operations need, or +nil+ for read/write by verb
@@ -20,7 +23,8 @@ module WarpEngine
         # [unavailable] <tt>{ status:, message: }</tt> answered while unavailable
         # [always]      served even when Configuration#resources leaves it out
         # [singular]    the singular name used in MCP tool names
-        def initialize(name, label:, scope: nil, condition: nil, unavailable: UNAVAILABLE, always: false, singular: nil)
+        # [software]    a callable that takes the Context and returns the software the call is about
+        def initialize(name, label:, scope: nil, condition: nil, unavailable: UNAVAILABLE, always: false, singular: nil, software: nil)
           @name        = name.to_sym
           @label       = label
           @scope       = scope
@@ -28,6 +32,7 @@ module WarpEngine
           @unavailable = unavailable
           @always      = always
           @singular    = singular
+          @software    = software
           @operations  = []
         end
 

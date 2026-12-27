@@ -23,6 +23,9 @@ module WarpEngine
       # Returns the absolute folder of the release +version+ of +name+.
       def self?.absolute_directory: (_ToS? name, _ToS? version) -> String
 
+      # Returns whether +path+ is in the folder of the release +version+ of +name+.
+      def self?.inside?: (_ToS? name, _ToS? version, _ToS? path) -> bool
+
       # Returns the names of the root folders of the file container that are no
       # software's: the runtimes (WarpEngine::Platform::Runtime::ROOT) and the first
       # folder of every feed with a +path+ (the directories).

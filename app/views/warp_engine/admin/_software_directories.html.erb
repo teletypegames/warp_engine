@@ -17,6 +17,6 @@
         <% end %>
       </tbody>
     </table>
-    <div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save directory name</button></div>
+    <% if authorized?(:update, software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save directory name</button></div><% end %>
   <% end %>
 </div>

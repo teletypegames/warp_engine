@@ -106,10 +106,10 @@ RSpec.describe "Admin API catalog", type: :request do
     end
 
     it "ignores fields the API does not take" do
-      api_post "/softwares", { name: "sly", title: "Sly", platform: "tic80", ownerId: 99, deletedAt: Time.current }
+      api_post "/softwares", { name: "sly", title: "Sly", platform: "tic80", ownerType: "Image", deletedAt: Time.current }
 
       software = WarpEngine::Catalog::Software.find(json["data"]["id"])
-      expect(software.owner_id).to be_nil
+      expect(software.owner_type).to be_nil
       expect(software.deleted_at).to be_nil
     end
 

@@ -37,6 +37,7 @@ module WarpEngine
           principal = @principal #: Principal
           context = Context.new(operation: @operation, principal: principal, params: coerced_params,
                                 base_url: @base_url, via: @via)
+          authorize!(context)
           result = @operation.handler.call(context)
           instrument(result) unless @operation.read?
           result
@@ -61,7 +62,8 @@ module WarpEngine
         # Raises the Error that stops +principal+ from running +operation+: 404 when the
         # Admin API or the resource is off, 401 without a principal, the resource's own
         # answer while unavailable, 405 for a write when read-only, 403 without the
-        # needed scope. Returns +nil+ when allowed.
+        # needed scope or without a role that allows the operation at least on the caller's own
+        # software. Under access control a caller nobody stands behind is a 401. Returns +nil+ when allowed.
         def self.gate(operation, principal)
           config = Api.config
           resource = operation.resource
@@ -74,7 +76,22 @@ module WarpEngine
 
           scope = operation.required_scope
           raise Error.forbidden("This needs the #{scope} scope") unless scope == :any || principal.scope?(scope)
+
+          gate_role(operation, principal)
         end
+
+        # The role part of .gate.
+        def self.gate_role(operation, principal)
+          rights = principal.rights
+          return unless rights.controlled?
+          raise Error.unauthorized unless principal.identified?
+
+          action = operation.permission
+          return if action.nil? || rights.allows_some?(action, operation.resource.name)
+
+          raise Error.role_forbidden(action, operation.resource.name)
+        end
+        private_class_method :gate_role
 
         # Whether .gate lets +principal+ run +operation+.
         def self.permitted?(operation, principal)
@@ -88,6 +105,16 @@ module WarpEngine
 
         def gate!
           self.class.gate(@operation, @principal)
+        end
+
+        def authorize!(context)
+          action = @operation.permission
+          resource = @operation.resource.name
+          return if action.nil? || context.allows?(action, resource)
+
+          softwares = @operation.softwares(context)
+          context.authorize!(action, resource) if softwares.empty?
+          softwares.each { |software| context.authorize!(action, resource, software: software) }
         end
 
         def coerced_params

@@ -65,6 +65,12 @@ module WarpEngine
         # body) as a hash with snake case keys, ready for <tt>assign_attributes</tt>.
         def attributes: (*Symbol | String keys) -> Hash[String, untyped]
 
+        # Whether the caller's roles allow +action+ on +resource+.
+        def allows?: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> bool
+
+        # Raises a 403 Error unless #allows?.
+        def authorize!: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> void
+
         # A 200 Result with +data+ and an optional +meta+.
         def ok: (json data, ?meta: Hash[Symbol, untyped]?) -> Result
 

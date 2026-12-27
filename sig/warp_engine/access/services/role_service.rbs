@@ -1,0 +1,28 @@
+module WarpEngine
+  class Access
+    # Gives roles to people and takes them back.
+    class RoleService
+      # Raised when the last person who may do everything would lose that role.
+      class LastFullRole < Error
+      end
+
+      # Raised for a role the +access_control+ block does not have.
+      class UnknownRole < Error
+      end
+
+      @control: Control
+
+      # [control] the WarpEngine::Access::Control, the configured one by default
+      def initialize: (?control: Control) -> void
+
+      # Gives +role+ to +subject+.
+      def grant: (subject: person, role: Symbol | String, ?by: person?) -> RoleAssignment
+
+      # Takes +role+ back from +subject+.
+      def revoke: (subject: person, role: Symbol | String) -> bool
+
+      # Deletes +assignment+.
+      def remove: (RoleAssignment assignment) -> RoleAssignment
+    end
+  end
+end

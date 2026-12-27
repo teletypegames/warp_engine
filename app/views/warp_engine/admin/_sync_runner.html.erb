@@ -111,7 +111,7 @@
 
     <div class="we-sr-actions">
       <button type="submit" class="we-sr-btn" name="preview" value="1">Preview</button>
-      <button type="submit" class="we-sr-btn we-sr-btn-primary" <%= "disabled" unless enabled && form.available_peers.any? %>
+      <button type="submit" class="we-sr-btn we-sr-btn-primary" <%= "disabled" unless enabled && form.available_peers.any? && allowed_to?(:push, :sync_peers) %>
               data-confirm="Queue these pushes to the chosen peers?">Run</button>
     </div>
   <% end %>

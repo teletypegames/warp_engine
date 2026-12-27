@@ -94,6 +94,15 @@ module WarpEngine
           # +ctx+, placed last unless a position is given. Raises a 422 Error when invalid.
           def self?.add_image: (Context ctx, Hash[String, untyped] attributes) -> WarpEngine::Catalog::SoftwareImage
 
+          # The kept software of the +softwareId+ path param, or the one of the block's record.
+          def self?.software_of: (Context ctx) { () -> untyped } -> WarpEngine::Catalog::Software?
+
+          # Gives +software+ the owner of the +ownerId+ param.
+          def self?.assign_owner: (Context ctx, WarpEngine::Catalog::Software software) -> void
+
+          # Raises a 403 Error for an asset path outside the release's folder.
+          def self?.check_asset_path!: (Context ctx, WarpEngine::Catalog::Release release) -> void
+
           # The +model+ record built from +attributes+: the soft-deleted one whose
           # +keys+ match, brought back (WarpEngine::SoftDeletable.revive), or a new one.
           def self?.revived: [R < ActiveRecord::Base] (_Revivable[R] model, Hash[String, untyped] attributes, *Symbol | String keys) -> R

@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
   actions :index, :show, :destroy
 
   menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Forks",
-       if: -> { WarpEngine::Feeds::Forks.accept_announcements? || WarpEngine::Feeds::Forks::SoftwareForkRepository.any_kept? }
+       if: -> { (WarpEngine::Feeds::Forks.accept_announcements? || WarpEngine::Feeds::Forks::SoftwareForkRepository.any_kept?) && authorized?(:read, WarpEngine::Feeds::Forks::SoftwareFork) }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
@@ -43,6 +43,8 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
     column("Status") { |link| status_tag link.status, class: { "visible" => "yes", "gone" => "no" }[link.status] }
     column :checked_at
     column("Moderate") do |link|
+      next unless authorized?(:moderate, link)
+
       safe_join((%w[visible hidden] - [ link.status ]).map do |status|
         link_to(status == "visible" ? "Show" : "Hide", moderate_admin_software_fork_path(link, status: status), method: :post)
       end, " · ")
@@ -52,7 +54,7 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
 
   filter :software, as: :select, collection: -> { WarpEngine::Catalog::SoftwareRepository.by_name.map { |software| [ software.name, software.id ] } }
   filter :status, as: :select, collection: WarpEngine::Feeds::Forks::SoftwareFork::STATUSES
-  filter :child_engine_cont, label: "Engine"
+  filter :engine_url_cont, label: "Engine"
   filter :created_at
 
   show title: proc { |link| link.title.presence || link.name } do
@@ -68,6 +70,8 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
       row :created_at
       row :updated_at
     end
+    next unless authorized?(:moderate, resource)
+
     para do
       safe_join((%w[visible hidden] - [ resource.status ]).map do |status|
         link_to(status == "visible" ? "Show on the software's page" : "Hide", moderate_admin_software_fork_path(resource, status: status), method: :post)

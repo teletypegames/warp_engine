@@ -29,6 +29,9 @@ module WarpEngine
         # A 403 with +message+.
         def self.forbidden: (?String message) -> Error
 
+        # A 403 for a caller whose roles do not allow +action+ on +resource+.
+        def self.role_forbidden: (Symbol action, Symbol resource, ?own: bool) -> Error
+
         # A 400 with +message+.
         def self.bad_request: (String message) -> Error
 

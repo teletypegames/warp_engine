@@ -6,6 +6,8 @@ module ActiveAdmin
   class DSLContext
     def a: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
+    def access_rights: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
     def action_item: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def actions: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
@@ -40,9 +42,9 @@ module ActiveAdmin
 
     def admin_softwares_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
-    def admin_store_updates_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
-
     def admin_store_updates_carry_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def admin_store_updates_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def admin_store_updates_uncarry_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
@@ -54,17 +56,21 @@ module ActiveAdmin
 
     def admin_tool_sign_in_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
-    def button: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+    def allowed_to?: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def attributes_table: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def attributes_table_for: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def authorized?: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def b: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def back_to_tab: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def batch_action: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def button: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def check_admin_sync_peer_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
@@ -146,6 +152,8 @@ module ActiveAdmin
 
     def parent_dir_of: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
+    def pending_delivery_id: () -> Integer
+
     def permit_params: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def pre: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
@@ -166,7 +174,11 @@ module ActiveAdmin
 
     def request: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
+    def require_right!: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
     def resource: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
+
+    def resource_params: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def resource_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
@@ -215,7 +227,6 @@ module ActiveAdmin
     def tr: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
 
     def trigger_admin_ci_repository_path: (*untyped, **untyped) ?{ (?) [self: DSLContext] -> untyped } -> untyped
-
   end
 
   def self.register: (untyped resource, ?as: String) ?{ () [self: DSLContext] -> void } -> untyped
@@ -234,6 +245,15 @@ module ActiveAdmin
     def register_stylesheet: (String path, *untyped) -> void
 
     def register_javascript: (String path, *untyped) -> void
+  end
+
+  # The adapter ActiveAdmin has by default (WarpEngine::Access::AdminGuard.install).
+  class AuthorizationAdapter
+  end
+
+  # What a refused action raises.
+  class AccessDenied < StandardError
+    def initialize: (untyped user, untyped action, ?untyped subject) -> void
   end
 
   # An ActiveAdmin namespace (WarpEngine::Admin::Menu.install).

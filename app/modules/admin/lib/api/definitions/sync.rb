@@ -69,8 +69,11 @@ module WarpEngine
           end
 
           # Returns the principal of +ctx+ when it may pair: +admin:write+, or
-          # +sync:pair+ while anyone may pair. Raises a 403 Error otherwise.
+          # +sync:pair+ while anyone may pair, and with access control a role with
+          # +pair+ on +sync_peers+: the token of a pair publishes any software.
+          # Raises a 403 Error otherwise.
           def pairer!(ctx)
+            ctx.authorize!(:pair, :sync_peers)
             principal = ctx.principal
             return principal if principal.scope?(Scopes::WRITE)
             return principal if principal.scope?(Scopes::PAIR) && WarpEngine::Feeds::Sync.config.inbound.pairing_open?
@@ -135,13 +138,13 @@ module WarpEngine
                 ctx.no_content
               end
 
-              r.action :post, "/sync_peers/:id/check", name: :check, summary: "Ask the peer's transport whether the other side takes us",
+              r.action :post, "/sync_peers/:id/check", name: :check, permission: :update, summary: "Ask the peer's transport whether the other side takes us",
                                                        item: X.sync_check do |ctx|
                 result = WarpEngine::Feeds::Sync::SyncService.new.check(peer(ctx.id))
                 ctx.ok({ ok: result.ok, status: result.status, version: result.version, message: result.message })
               end
 
-              r.action :post, "/sync_peers/:id/inbound_token", name: :inbound_token, status: 201,
+              r.action :post, "/sync_peers/:id/inbound_token", name: :inbound_token, permission: :issue_token, status: 201,
                        summary: "Issue a new inbound token for the peer (the old one stops working); shown in this answer only",
                        item: X.sync_inbound_token do |ctx|
                 record = peer(ctx.id)
@@ -151,13 +154,13 @@ module WarpEngine
                 ctx.created({ tokenPrefix: token.token_prefix, plainToken: token.plain_token })
               end
 
-              r.action :post, "/sync_peers/:id/push", name: :push,
+              r.action :post, "/sync_peers/:id/push", name: :push, permission: :push,
                        summary: "Queue releases for the peer: the newest allowed of every software, or every one with all",
                        item: X.sync_push, body: X.sync_run_body do |ctx|
                 ctx.ok(run(ctx, [ peer(ctx.id) ]))
               end
 
-              r.action :post, "/sync_peers/run", name: :run,
+              r.action :post, "/sync_peers/run", name: :run, permission: :push,
                        summary: "Queue releases for every outbound peer, or the ones in peerIds",
                        item: X.sync_push,
                        body: S.object(X.sync_run_body[:properties].merge(peerIds: S.array(S.integer, "Default: every outbound peer"))) do |ctx|

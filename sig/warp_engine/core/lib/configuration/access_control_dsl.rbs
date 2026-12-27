@@ -1,0 +1,57 @@
+module WarpEngine
+  class Configuration
+    # The <tt>access_control do ... end</tt> block of WarpEngine::Configuration::DSL.
+    class AccessControlDSL
+      @control: Access::Control
+
+      @roles: Array[[Symbol, String, ^(RoleDSL) [self: RoleDSL] -> void]]
+
+      @default_role: Symbol?
+
+      # Evaluates the block and returns the WarpEngine::Access::Control it describes.
+      def self.build: () { (AccessControlDSL) [self: AccessControlDSL] -> void } -> Access::Control
+
+      # Creates a DSL with nothing declared.
+      def initialize: () -> void
+
+      # Declares a resource of the host.
+      def resource: (Symbol | String name, group: Symbol | String, ?model: _ToS?, ?page: _ToS?, ?actions: Array[Symbol | String]) -> Access::Permission
+
+      # Declares the role +key+.
+      def role: (Symbol | String key, ?label: String) { (RoleDSL) [self: RoleDSL] -> void } -> void
+
+      # Names the role of a person who was given none.
+      def default_role: (Symbol | String key) -> Symbol
+
+      # Sets the callable (or the block) that returns the role keys of a person.
+      def roles_from: (?Access::_RoleSource? callable) ?{ (Access::person) -> Array[Symbol | String]? } -> void
+
+      # Returns the WarpEngine::Access::Control declared so far.
+      def control: () -> Access::Control
+
+      # The block of one +role+.
+      class RoleDSL
+        @control: Access::Control
+
+        # The rules collected so far.
+        attr_reader rules: Array[Access::Role::Rule]
+
+        # Creates a DSL for a role under +control+.
+        def initialize: (Access::Control control) -> void
+
+        # Allows +actions+ on +resources+.
+        def can: (Symbol | Array[Symbol] actions, Symbol | Array[Symbol] resources, ?own: bool) -> void
+
+        # Takes +actions+ on +resources+ back.
+        def cannot: (Symbol | Array[Symbol] actions, Symbol | Array[Symbol] resources) -> void
+
+        # Returns the names of the resources in the group +name+.
+        def group: (Symbol | String name) -> Array[Symbol]
+
+        private
+
+        def add: (bool allow, Symbol | Array[Symbol] actions, Symbol | Array[Symbol] resources, bool own) -> void
+      end
+    end
+  end
+end

@@ -32,7 +32,7 @@ module WarpEngine
 
           # Declares the +softwares+ resource on +api+: filtered list, get with includes, create, update, delete.
           def softwares(api)
-            api.resource(:softwares, label: "Softwares") do |r|
+            api.resource(:softwares, label: "Softwares", software: ->(ctx) { WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id) if ctx.key?(:id) }) do |r|
               r.list "/softwares", summary: "List the softwares", item: X.software,
                      filters: {
                        name:        S.string("Name contains"),
@@ -63,7 +63,14 @@ module WarpEngine
 
               r.create "/softwares", summary: "Create a software (a deleted one of the name comes back)", body: X.software_body,
                        required: %i[name title platform], item: X.software do |ctx|
-                software = ctx.save!(revived(WarpEngine::Catalog::Software, ctx.attributes, :name))
+                software = revived(WarpEngine::Catalog::Software, ctx.attributes.except("owner_id"), :name)
+                if software.persisted?
+                  ctx.authorize!(:update, :softwares, software: software)
+                elsif ctx.principal.rights.controlled?
+                  software.owner = ctx.principal.owner
+                end
+                assign_owner(ctx, software)
+                ctx.save!(software)
                 ctx.created(WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(software))
               end
 
@@ -85,7 +92,8 @@ module WarpEngine
 
               r.update "/softwares/:id", summary: "Change a software", body: X.software_body, item: X.software do |ctx|
                 software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx.id)
-                software.assign_attributes(ctx.attributes)
+                software.assign_attributes(ctx.attributes.except("owner_id"))
+                assign_owner(ctx, software)
                 ctx.ok(WarpEngine::Catalog::SoftwareAdminSerializer.render_as_hash(ctx.save!(software)))
               end
 
@@ -98,7 +106,7 @@ module WarpEngine
 
           # Declares the +releases+ resource on +api+: a software's releases, add, get, update, delete.
           def releases(api)
-            api.resource(:releases, label: "Releases") do |r|
+            api.resource(:releases, label: "Releases", software: ->(ctx) { software_of(ctx) { release(ctx.id) } }) do |r|
               r.list "/softwares/:softwareId/releases", summary: "The releases of a software", item: X.release,
                      filters: { commitSha: S.string("The commit the CI built the release from"), channel: S.enum(WarpEngine::Catalog::ReleaseChannel::ALL) },
                      sort: { createdAt: :created_at, version: :version }, default_sort: "-createdAt" do |ctx|
@@ -136,7 +144,7 @@ module WarpEngine
           # Declares the +release_assets+ resource on +api+: a release's assets, add, get,
           # update, delete. An +html+ asset is refused (422) on platforms that are not web playable.
           def release_assets(api)
-            api.resource(:release_assets, label: "Release assets") do |r|
+            api.resource(:release_assets, label: "Release assets", software: ->(ctx) { (ctx.key?(:releaseId) ? release(ctx[:releaseId]) : asset(ctx.id).release).software }) do |r|
               r.action :get, "/releases/:releaseId/assets", name: :list, summary: "The assets of a release",
                        item: X.release_asset, many: true do |ctx|
                 assets = release(ctx[:releaseId]).release_assets.sort_by(&:kind)
@@ -147,6 +155,7 @@ module WarpEngine
                        required: %i[kind path], item: X.release_asset do |ctx|
                 release = release(ctx[:releaseId])
                 check_web_playable!(release, AssetKinds.canonical(ctx[:kind]))
+                check_asset_path!(ctx, release)
                 attributes = asset_attributes(ctx.attributes).merge("release_id" => release.id)
                 asset = ctx.save!(revived(WarpEngine::Catalog::ReleaseAsset, attributes, :release_id, :kind))
                 ctx.created(WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(asset))
@@ -159,6 +168,7 @@ module WarpEngine
               r.update "/assets/:id", summary: "Change an asset", body: X.release_asset_body, item: X.release_asset do |ctx|
                 asset = asset(ctx.id)
                 check_web_playable!(asset.release, ctx[:kind]) if ctx.key?(:kind)
+                check_asset_path!(ctx, asset.release) if ctx.key?(:path)
                 asset.assign_attributes(asset_attributes(ctx.attributes))
                 ctx.ok(WarpEngine::Catalog::ReleaseAssetAdminSerializer.render_as_hash(ctx.save!(asset)))
               end
@@ -188,7 +198,7 @@ module WarpEngine
                 ctx.ok(WarpEngine::Feeds::Forks::SoftwareForkAdminSerializer.render_as_hash(WarpEngine::Feeds::Forks::SoftwareForkRepository.find_kept(ctx.id)))
               end
 
-              r.update "/forks/:id", summary: "Moderate an announced fork: visible lists it, hidden keeps it out",
+              r.update "/forks/:id", permission: :moderate, summary: "Moderate an announced fork: visible lists it, hidden keeps it out",
                        body: X.software_fork_body, required: %i[status], item: X.software_fork do |ctx|
                 fork = WarpEngine::Feeds::Forks::SoftwareForkRepository.find_kept(ctx.id)
                 fork.assign_attributes(ctx.attributes)
@@ -205,7 +215,7 @@ module WarpEngine
           # Declares the +links+ resource on +api+: a software's links
           # (WarpEngine::Catalog::SoftwareLink), add, get, update, delete.
           def links(api)
-            api.resource(:links, label: "Links") do |r|
+            api.resource(:links, label: "Links", software: ->(ctx) { software_of(ctx) { WarpEngine::Catalog::SoftwareLinkRepository.find_kept(ctx.id) } }) do |r|
               r.action :get, "/softwares/:softwareId/links", name: :list,
                        summary: "The links of a software", item: X.software_link, many: true do |ctx|
                 links = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).links.order(:id)
@@ -241,7 +251,7 @@ module WarpEngine
           # the release each has (WarpEngine::Catalog::StoreUpdateService),
           # the list and ticking one off or back.
           def store_updates(api)
-            api.resource(:store_updates, label: "Store updates") do |r|
+            api.resource(:store_updates, label: "Store updates", software: ->(ctx) { WarpEngine::Catalog::SoftwareLinkRepository.find_kept(ctx.id).software if ctx.key?(:id) }) do |r|
               r.action :get, "/store_updates", name: :list, many: true, item: X.store_update,
                        summary: "The store links; only the due ones unless all=true",
                        query: { baseUrl: S.string("Only the links to the store with this base URL"), all: S.boolean("Also the updated ones") } do |ctx|
@@ -249,7 +259,7 @@ module WarpEngine
                 ctx.ok(rows.map { |row| store_update_payload(row) })
               end
 
-              r.action :post, "/links/:id/carried", name: :carry, item: X.store_update, body: X.store_update_carry_body,
+              r.action :post, "/links/:id/carried", name: :carry, permission: :update, item: X.store_update, body: X.store_update_carry_body,
                                                     required: %i[releaseId],
                                                     summary: "Tick a store link off: the release was carried to the store (409 when a newer one came out)" do |ctx|
                 row = WarpEngine::Catalog::StoreUpdateService.new.carry!(link_id: ctx.id, release_id: ctx[:releaseId])
@@ -258,7 +268,7 @@ module WarpEngine
                 raise Error.conflict(e.message)
               end
 
-              r.action :delete, "/links/:id/carried", name: :uncarry, item: X.store_update,
+              r.action :delete, "/links/:id/carried", name: :uncarry, permission: :update, item: X.store_update,
                                                       summary: "Take the tick back from a store link" do |ctx|
                 ctx.ok(store_update_payload(WarpEngine::Catalog::StoreUpdateService.new.uncarry!(link_id: ctx.id)))
               end
@@ -277,7 +287,7 @@ module WarpEngine
           # software (WarpEngine::Catalog::SoftwareSource), get, set and delete. Setting
           # it brings a deleted source back; a new URL or ref clears the check.
           def sources(api)
-            api.resource(:sources, label: "Sources") do |r|
+            api.resource(:sources, label: "Sources", software: ->(ctx) { WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]) }) do |r|
               r.get "/softwares/:softwareId/source", summary: "The source repository of a software (404 when it has none)",
                                                      item: X.software_source do |ctx|
                 source = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).source
@@ -306,7 +316,7 @@ module WarpEngine
           # Declares the +software_images+ resource on +api+: a software's images, link a
           # library image, upload a new image (multipart), get, update, unlink.
           def software_images(api)
-            api.resource(:software_images, label: "Software images") do |r|
+            api.resource(:software_images, label: "Software images", software: ->(ctx) { software_of(ctx) { WarpEngine::Catalog::SoftwareImageRepository.find(ctx.id) } }) do |r|
               r.action :get, "/softwares/:softwareId/images", name: :list, summary: "The images of a software, in order",
                        item: X.software_image, many: true do |ctx|
                 images = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]).software_images
@@ -406,7 +416,7 @@ module WarpEngine
           def extras(api)
             association = -> { S.enum(WarpEngine::Feeds::AdditionalResource.api_for(:software).map(&:association)) }
 
-            api.resource(:extras, label: "Additional resources",
+            api.resource(:extras, label: "Additional resources", software: ->(ctx) { WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]) },
                                   condition: -> { WarpEngine::Feeds::AdditionalResource.api_for(:software).any? }) do |r|
               r.get "/softwares/:softwareId/extras/:association", summary: "What a host-defined resource holds for a software",
                     item: X.extra, path_params: { association: association } do |ctx|
@@ -479,6 +489,38 @@ module WarpEngine
             software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
             attributes["position"] ||= software.software_images.maximum(:position).to_i + 1
             ctx.save!(WarpEngine::Catalog::SoftwareImage.new(attributes.merge("software" => software)))
+          end
+
+          # The kept software of the +softwareId+ path param of +ctx+, or without one
+          # the software of the record the block returns.
+          def software_of(ctx)
+            return WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId]) if ctx.key?(:softwareId)
+
+            yield.software
+          end
+
+          # Gives +software+ the owner of the +ownerId+ param of +ctx+ when it names
+          # another one than it has. Raises a 403 Error without the +assign_owner+ right
+          # and a 422 when there is no such person.
+          def assign_owner(ctx, software)
+            return if !ctx.key?(:ownerId) || ctx[:ownerId] == software.owner_id
+
+            ctx.authorize!(:assign_owner, :softwares, software: software)
+            owner = ctx[:ownerId] && Api.config.owner_class_name&.constantize&.find_by(id: ctx[:ownerId])
+            raise Error.new(422, "Validation failed", details: { ownerId: [ "is nobody" ] }) if ctx[:ownerId] && owner.nil?
+
+            software.owner = owner
+          end
+
+          # Raises a 403 Error when the caller of +ctx+ may change assets only on their
+          # own software and the +path+ param is outside the folder of +release+
+          # (WarpEngine::Catalog::ReleaseLayout): it could name any file of the store.
+          def check_asset_path!(ctx, release)
+            return if ctx.allows?(:update, :release_assets)
+
+            return if WarpEngine::Catalog::ReleaseLayout.inside?(release.software&.name, release.version, ctx[:path])
+
+            raise Error.forbidden("The path of an asset must be in the folder of its release")
           end
 
           # The +model+ record built from +attributes+: the soft-deleted one whose

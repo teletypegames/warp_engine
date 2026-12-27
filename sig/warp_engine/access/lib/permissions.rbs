@@ -1,0 +1,24 @@
+module WarpEngine
+  class Access
+    # The engine's part of the permission catalogue.
+    module Permissions
+      # The resources that belong to a software, with their group.
+      OWNED: Hash[Symbol, Symbol]
+
+      # The other resources, with their group.
+      SHARED: Hash[Symbol, Symbol]
+
+      # The actions a resource has besides Permission::BASE_ACTIONS.
+      ACTIONS: Hash[Symbol, Array[Symbol]]
+
+      # The model an ActiveAdmin page of the engine is for, by resource.
+      MODELS: Hash[Symbol, String]
+
+      # The ActiveAdmin page of the engine that shows a resource, by resource.
+      PAGES: Hash[Symbol, String]
+
+      # Returns a new Hash of every engine resource.
+      def self.all: () -> Hash[Symbol, Permission]
+    end
+  end
+end

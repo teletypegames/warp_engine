@@ -237,6 +237,8 @@ module WarpEngine
     def external_stores=: (Array[untyped] | Hash[String, String] | String base_urls) -> void
 
     @admin_api: Admin::Api::Configuration?
+
+    @access_control: Access::Control?
     @sync: Feeds::Sync::Configuration?
     @local: Local::Configuration?
     @forks: Feeds::Forks::Configuration?
@@ -395,6 +397,12 @@ module WarpEngine
     # Returns the WarpEngine::Admin::Api::Configuration, creating it with its
     # defaults on first use.
     def admin_api: () -> Admin::Api::Configuration
+
+    # Returns the WarpEngine::Access::Control.
+    def access_control: () -> Access::Control
+
+    # Replaces the WarpEngine::Access::Control returned by #access_control.
+    attr_writer access_control: Access::Control?
 
     # Returns the WarpEngine::Feeds::Sync::Configuration, creating it with its
     # defaults on first use.

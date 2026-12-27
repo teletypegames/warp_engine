@@ -21,6 +21,9 @@
       <div class="we-ts-scopes">
         <% Array(grant.scopes).each do |scope| %><span class="we-ts-scope"><%= scope %></span><% end %>
       </div>
+      <% refused = Array(grant.scopes) - WarpEngine::Access::DeviceGrantService.new.tool_scopes(grant, current_active_admin_user) %>
+      <% if refused.any? %><p>Your role does not allow <strong><%= refused.join(", ") %></strong>, the tool will not get it.</p><% end %>
+      <% if WarpEngine.config.access_control.enabled? %><p>The tool can do what your role allows, nothing more.</p><% end %>
       <div class="we-ts-row">
         <%= form_tag admin_tool_sign_in_approve_path, method: :post do %>
           <%= hidden_field_tag :code, grant.user_code %>

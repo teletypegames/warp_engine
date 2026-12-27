@@ -1,0 +1,17 @@
+module WarpEngine
+  class Access
+    # The table of roles and permissions.
+    class MatrixService
+      @control: Control
+
+      # [control] the WarpEngine::Access::Control, the configured one by default
+      def initialize: (?control: Control) -> void
+
+      # Returns the actions +role+ has on +permission+ as text.
+      def cell: (Role role, Permission permission) -> String
+
+      # Returns the table as lines.
+      def lines: () -> Array[String]
+    end
+  end
+end

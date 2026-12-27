@@ -201,6 +201,9 @@ module WarpEngine
       # admin API settings.
       def admin_api: [T] () { (AdminApiDSL) [self: AdminApiDSL] -> T } -> T
 
+      # Declares the roles and what they may do in the admin and the Admin API.
+      def access_control: () { (AccessControlDSL) [self: AccessControlDSL] -> void } -> Access::Control
+
       # Registers the sync transport +key+ with the class named +class_name+, a
       # WarpEngine::Feeds::Sync::Transport subclass (see WarpEngine::Feeds::Sync::Transports).
       #

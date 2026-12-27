@@ -15,6 +15,8 @@ module WarpEngine
       class NotConfigured < Error; end
       # Raised when no grant (or no pending grant) matches the code given.
       class UnknownCode < Error; end
+      # Raised when the roles of the approver leave a tool no scope.
+      class NotAllowed < Error; end
       # Raised when a grant asks for scopes that are not Admin API scopes.
       class InvalidScopes < Error; end
 
@@ -74,15 +76,27 @@ module WarpEngine
       # +admin+ (an instance of the Admin API token owner class): the token gets
       # the scopes the grant asked for, and +sync:pair+ while anyone may pair
       # (WarpEngine::Feeds::Sync::Inbound#pairing_open?), and is owned by +admin+.
-      # Returns the grant. Raises UnknownCode (also for a catalog client's
-      # grant) and NotConfigured.
+      # A scope the roles of +admin+ make no use of (+admin:tokens+, +sync:pair+)
+      # is left out (#tool_scopes); what the others allow is decided on every call.
+      # Returns the grant. Raises NotAllowed when no scope is left, UnknownCode
+      # (also for a catalog client's grant) and NotConfigured.
       def approve_tool(user_code:, admin:)
         ensure_tools_configured!
 
         grant = find_pending_tool(user_code)
-        scopes = Array(grant.scopes)
-        scopes |= [ Admin::Api::Scopes::PAIR ] if Feeds::Sync.config.inbound.pairing_open?
+        scopes = tool_scopes(grant, admin)
+        raise NotAllowed, "your role allows none of the scopes the tool asks for" if scopes.empty?
+
         issue(grant, owner_type: WarpEngine.config.admin_api.owner_class_name, subject: admin, scopes: scopes)
+      end
+
+      # Returns the scopes +admin+ would give to the tool of +grant+.
+      def tool_scopes(grant, admin)
+        rights = Rights.of(admin)
+        scopes = Array(grant.scopes)
+        scopes |= [ Admin::Api::Scopes::PAIR ] if Feeds::Sync.config.inbound.pairing_open? && rights.allows?(:pair, :sync_peers)
+        scopes -= [ Admin::Api::Scopes::TOKENS ] unless rights.allows?(:create, :application_tokens)
+        scopes
       end
 
       # Returns the pending tool grant +user_code+. Raises UnknownCode when there

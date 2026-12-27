@@ -59,13 +59,13 @@ module WarpEngine
                 ctx.ok(WarpEngine::Feeds::ActivityPub::FollowerAdminSerializer.render_as_hash(WarpEngine::Feeds::ActivityPub::FollowerRepository.newest_of(actor, limit: 500)))
               end
 
-              r.action :delete, "/ap_followers/:id", name: :remove_follower,
+              r.action :delete, "/ap_followers/:id", name: :remove_follower, permission: :update,
                        summary: "Remove a follower (it may follow again; block its domain to stop it)" do |ctx|
                 WarpEngine::Feeds::ActivityPub::FollowerRepository.find(ctx.id).delete
                 ctx.no_content
               end
 
-              r.action :post, "/ap_actors/backfill", name: :backfill, item: X.ap_backfill,
+              r.action :post, "/ap_actors/backfill", name: :backfill, permission: :update, item: X.ap_backfill,
                        summary: "Give every eligible software an actor and write the posts of its releases, without sending them",
                        body: S.object({ dryRun: S.boolean("Only list what it would do") }) do |ctx|
                 dry_run = ctx[:dryRun] == true
@@ -105,7 +105,7 @@ module WarpEngine
                 ctx.ok(WarpEngine::Feeds::ActivityPub::DeliveryAdminSerializer.render_as_hash(WarpEngine::Feeds::ActivityPub::DeliveryRepository.find(ctx.id)))
               end
 
-              r.action :post, "/ap_deliveries/:id/retry", name: :retry, item: X.ap_delivery,
+              r.action :post, "/ap_deliveries/:id/retry", name: :retry, permission: :retry, item: X.ap_delivery,
                        summary: "Send a delivery again" do |ctx|
                 delivery = WarpEngine::Feeds::ActivityPub::CatalogService.new.retry_delivery(WarpEngine::Feeds::ActivityPub::DeliveryRepository.find(ctx.id))
                 ctx.ok(WarpEngine::Feeds::ActivityPub::DeliveryAdminSerializer.render_as_hash(delivery))

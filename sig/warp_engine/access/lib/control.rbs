@@ -1,0 +1,60 @@
+module WarpEngine
+  class Access
+    # A person a role is given to: a record of the host (its admin user).
+    type person = ActiveRecord::Base
+
+    # The host's callable that returns the role keys of a person.
+    interface _RoleSource
+      def call: (person subject) -> Array[Symbol | String]?
+    end
+
+    # The access control of the host.
+    class Control
+      @default_role: Symbol?
+
+      # The permission catalogue.
+      attr_reader permissions: Hash[Symbol, Permission]
+
+      # The roles, in the order declared.
+      attr_reader roles: Hash[Symbol, Role]
+
+      # The key of the role of a person who has none, or +nil+.
+      attr_reader default_role: Symbol?
+
+      # The host's role callable, or +nil+.
+      attr_accessor role_source: _RoleSource?
+
+      # Creates an access control with the engine's resources and no roles.
+      def initialize: () -> void
+
+      # Returns whether there are roles to go by.
+      def enabled?: () -> bool
+
+      # Returns whether the roles of people are in the +role_assignments+ table.
+      def assignments?: () -> bool
+
+      # Adds +permission+ to the catalogue.
+      def add_permission: (Permission permission) -> Permission
+
+      # Adds +role+.
+      def add_role: (Role role) -> Role
+
+      # Sets #default_role.
+      def default_role=: (Symbol? key) -> Symbol?
+
+      # Returns the names of the resources in +group+.
+      def group: (Symbol | String group) -> Array[Symbol]
+
+      # Returns the roles of +subject+.
+      def roles_of: (person? subject) -> Array[Role]
+
+      private
+
+      def check!: (Role role, Role::Rule rule) -> void
+
+      def check_resource!: (Role role, Role::Rule rule, Symbol name) -> void
+
+      def fail_rule!: (Role role, String message) -> bot
+    end
+  end
+end

@@ -66,6 +66,7 @@ module WarpEngine
             description:        operation.description,
             tags:               [ operation.resource.label ],
             "x-required-scope": operation.required_scope == :any ? nil : operation.required_scope,
+            "x-permission":     operation.permission && "#{operation.resource.name}.#{operation.permission}",
             parameters:         parameters(operation).presence,
             requestBody:        request_body(operation),
             responses:          responses(operation)

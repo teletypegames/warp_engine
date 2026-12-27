@@ -447,6 +447,15 @@ module WarpEngine
       @admin_api ||= Admin::Api::Configuration.new
     end
 
+    # Returns the WarpEngine::Access::Control: the roles and what they may do.
+    # Off until the host has an +access_control+ block.
+    def access_control
+      @access_control ||= Access::Control.new
+    end
+
+    # Replaces the WarpEngine::Access::Control returned by #access_control.
+    attr_writer :access_control
+
     # Returns the WarpEngine::Feeds::Sync::Configuration, creating it with its
     # defaults on first use.
     def sync

@@ -14,6 +14,9 @@ module WarpEngine
           def respond_to?: (Symbol name, ?boolish include_all) -> bool
         end
 
+        # Finds the software (or softwares) a call is about.
+        type software_resolver = ^(Context) -> (Catalog::Software? | Array[Catalog::Software?])
+
         @resource: Resource
 
         @name: Symbol
@@ -56,8 +59,15 @@ module WarpEngine
 
         @default_sort: String?
 
+        @permission: Symbol?
+
+        @software: software_resolver?
+
         # The URL prefix of every operation route.
         PREFIX: String
+
+        # The action a role needs, by verb.
+        VERB_PERMISSIONS: Hash[Symbol, Symbol]
 
         # The declaration: owning Resource, name, HTTP verb, path (with <tt>:param</tt>
         # segments), summary, description, query and body schemas, required body
@@ -120,7 +130,8 @@ module WarpEngine
                          ?body_required: Array[Symbol | String], ?path_params: Hash[Symbol, path_param],
                          ?response: response_shape, ?status: Integer, ?multipart: bool, ?mcp: bool,
                          ?destructive: bool, ?idempotent: bool, ?scope: scope_name?, ?tool_name: String?,
-                         ?sort: Hash[Symbol | String, Symbol], ?default_sort: String?) -> void
+                         ?sort: Hash[Symbol | String, Symbol], ?default_sort: String?,
+                         ?permission: Symbol?, ?software: software_resolver?) -> void
 
         # The unique key: <tt>resource.name</tt>, a dot, then #name.
         def key: () -> String
@@ -143,6 +154,12 @@ module WarpEngine
         # The scope the caller needs: its own, the resource's, or Scopes::READ for reads
         # and Scopes::WRITE for writes. <tt>:any</tt> means any admin caller.
         def required_scope: () -> scope_name
+
+        # The action a role needs on the resource, or +nil+ when open to any admin caller.
+        def permission: () -> Symbol?
+
+        # The softwares a call is about, an unknown one as +nil+.
+        def softwares: (Context context) -> Array[Catalog::Software?]
 
         # The full route path, with PREFIX.
         def route_path: () -> String

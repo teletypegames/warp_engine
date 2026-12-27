@@ -1,0 +1,43 @@
+module WarpEngine
+  class Access
+    # Reads and writes the WarpEngine::Access::RoleAssignment records.
+    class RoleAssignmentRepository < ApplicationRepository
+      # Returns WarpEngine::Access::RoleAssignment.
+      def self.model: () -> singleton(RoleAssignment)
+
+      # The relation this repository reads, all assignments by default.
+      def scope: () -> RoleAssignment::ActiveRecord_Relation
+
+      # Returns the keys of the roles +subject+ was given.
+      def roles_of: (person subject) -> Array[String]
+
+      # Returns the assignment of +role+ to +subject+, or +nil+.
+      def find_for: (person subject, Symbol | String role) -> RoleAssignment?
+
+      # Returns the assignments of the +roles+, their rows locked.
+      def locked_with_roles: (Array[Symbol] roles) -> Array[RoleAssignment]
+
+      # Creates an assignment. Raises ActiveRecord::RecordInvalid.
+      def create!: (**untyped attributes) ?{ (RoleAssignment) -> void } -> RoleAssignment
+
+      # #roles_of on the default instance.
+      def self.roles_of: (person subject) -> Array[String]
+
+      # #find_for on the default instance.
+      def self.find_for: (person subject, Symbol | String role) -> RoleAssignment?
+
+      # #locked_with_roles on the default instance.
+      def self.locked_with_roles: (Array[Symbol] roles) -> Array[RoleAssignment]
+
+      # #create! on the default instance.
+      def self.create!: (**untyped attributes) ?{ (RoleAssignment) -> void } -> RoleAssignment
+
+      # #transaction on the default instance.
+      def self.transaction: [T] () { () -> T } -> T
+
+      private
+
+      def of: (person subject) -> RoleAssignment::ActiveRecord_Relation
+    end
+  end
+end

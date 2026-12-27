@@ -22,6 +22,10 @@ module WarpEngine
 
         @token: untyped
 
+        @role_keys: Array[Symbol]?
+
+        @rights: Access::Rights?
+
         # The owning record (the host's token owner, e.g. a user), the frozen scope
         # strings, a display label and the application token, when there is one.
         #
@@ -47,7 +51,13 @@ module WarpEngine
         # [label]        a display name
         # [token]        the WarpEngine::Access::ApplicationToken it came from, if any
         def initialize: (owner: untyped, scopes: Array[String | Symbol] | String | Symbol, ?unrestricted: boolish,
-                         ?label: String?, ?token: untyped) -> void
+                         ?label: String?, ?token: untyped, ?roles: Array[String | Symbol]?) -> void
+
+        # What the caller's roles allow, looked up once.
+        def rights: () -> Access::Rights
+
+        # Whether there is a person or a role behind the caller.
+        def identified?: () -> bool
 
         # Whether the caller is unrestricted.
         def unrestricted?: () -> bool

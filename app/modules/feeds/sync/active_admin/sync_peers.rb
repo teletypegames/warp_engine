@@ -71,18 +71,18 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
   end
 
   action_item :check, only: :show do
-    link_to "Check connection", check_admin_sync_peer_path(resource), method: :post if resource.outbound_enabled
+    link_to "Check connection", check_admin_sync_peer_path(resource), method: :post if resource.outbound_enabled && authorized?(:check, resource)
   end
 
   action_item :push_latest, only: :show do
-    if WarpEngine::Feeds::Sync.outbound? && resource.outbound_enabled
+    if WarpEngine::Feeds::Sync.outbound? && resource.outbound_enabled && authorized?(:push, resource)
       link_to "Push latest releases", push_admin_sync_peer_path(resource), method: :post,
               data: { confirm: "Queue a push of the newest allowed release of every software to #{resource.label}?" }
     end
   end
 
   action_item :full_sync, only: :show do
-    if WarpEngine::Feeds::Sync.outbound? && resource.outbound_enabled
+    if WarpEngine::Feeds::Sync.outbound? && resource.outbound_enabled && authorized?(:push, resource)
       link_to "Full sync", push_admin_sync_peer_path(resource, all: 1), method: :post,
               data: { confirm: "Queue a push of every allowed release of every software to #{resource.label}, oldest first? " \
                                "This can be a lot of uploads." }
@@ -97,7 +97,7 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
   end
 
   action_item :inbound_token, only: :show do
-    if resource.inbound_enabled
+    if resource.inbound_enabled && authorized?(:issue_inbound_token, resource)
       link_to resource.inbound_token_id ? "Issue new inbound token" : "Issue inbound token", issue_inbound_token_admin_sync_peer_path(resource),
               method: :post, data: { confirm: resource.inbound_token_id ? "The current inbound token of #{resource.label} stops working. Continue?" : nil }
     end

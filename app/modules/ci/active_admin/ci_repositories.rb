@@ -33,7 +33,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     }
     column :last_pipeline_at
     actions defaults: true do |repository|
-      if repository.active && WarpEngine.ci.configured?
+      if repository.active && WarpEngine.ci.configured? && authorized?(:trigger, repository)
         item "Trigger", trigger_admin_ci_repository_path(repository), method: :post, class: "member_link"
       end
     end
@@ -121,7 +121,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   end
 
   action_item :sync_repos, only: :index do
-    if WarpEngine.ci.configured?
+    if WarpEngine.ci.configured? && authorized?(:sync, WarpEngine::Ci::Repository)
       link_to "Sync from #{WarpEngine.ci.name}", sync_admin_ci_repositories_path, method: :post
     end
   end

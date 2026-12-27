@@ -1,0 +1,30 @@
+module WarpEngine
+  class Access
+    # Asks for the right to every action of every ActiveAdmin controller.
+    module AdminGuard
+      extend ActiveSupport::Concern
+
+      @access_rights: Rights
+
+      # The actions ActiveAdmin checks the record of.
+      STANDARD_ACTIONS: Array[String]
+
+      # Puts the adapter and the 403 page in place in ActiveAdmin.
+      def self.install: () -> void
+
+      private
+
+      def allowed_to?: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> bool
+
+      def require_right!: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> void
+
+      def access_rights: () -> Rights
+
+      def guard_access!: () -> void
+
+      def guard_batch!: (untyped host) -> void
+
+      def render_access_denied: () -> void
+    end
+  end
+end

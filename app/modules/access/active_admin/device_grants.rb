@@ -2,7 +2,7 @@ ActiveAdmin.register WarpEngine::Access::DeviceGrant, as: "Device Sign-in" do
   actions :index, :show
 
   menu parent: WarpEngine::Admin::Menu.parent(:access), label: "Device Sign-ins",
-       if: proc { WarpEngine.identity_configured? || WarpEngine.config.admin_api.enabled? }
+       if: proc { (WarpEngine.identity_configured? || WarpEngine.config.admin_api.enabled?) && authorized?(:read, WarpEngine::Access::DeviceGrant) }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false

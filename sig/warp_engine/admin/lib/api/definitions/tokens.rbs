@@ -38,6 +38,12 @@ module WarpEngine
           # being so, or an expiry later than its own.
           def self?.authorize_grant!: (Principal principal, scopes: Array[String], unrestricted: bool, expires_at: (Time | ActiveSupport::TimeWithZone)?) -> nil
 
+          # Raises a 403 Error when the caller's roles do not cover the +scopes+.
+          def self?.authorize_scopes!: (Context ctx, Array[String] scopes) -> void
+
+          # Whether +owner_type+ and +owner_id+ are the caller.
+          def self?.own?: (Context ctx, String? owner_type, Integer owner_id) -> bool
+
           # The requested expiry of +ctx+, or the caller's own expiry when none is given.
           def self?.granted_expiry: (Context ctx) -> (Time | ActiveSupport::TimeWithZone)?
 

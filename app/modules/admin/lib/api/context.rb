@@ -31,6 +31,17 @@ module WarpEngine
           names.map(&:to_s).select { |key| params.key?(key) }.to_h { |key| [ key.underscore, params[key] ] }
         end
 
+        # Whether the caller's roles allow +action+ on +resource+, for +software+ when the record
+        # belongs to one (WarpEngine::Access::Rights#allows?).
+        def allows?(action, resource, software: nil) = principal.rights.allows?(action, resource, software: software)
+
+        # Raises a 403 Error unless #allows?.
+        def authorize!(action, resource, software: nil)
+          return if allows?(action, resource, software: software)
+
+          raise Error.role_forbidden(action, resource, own: principal.rights.allows_some?(action, resource))
+        end
+
         # A 200 Result with +data+ and an optional +meta+.
         def ok(data, meta: nil) = Result.new(status: 200, data: data, meta: meta)
         # A 201 Result with +data+.

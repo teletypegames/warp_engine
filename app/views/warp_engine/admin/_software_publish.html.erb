@@ -12,9 +12,10 @@
   </dl>
   <% if row.reason %><p class="we-fp-hint"><%= row.reason %></p><% end %>
   <div class="we-fp-actions">
-    <% if row.pending %>
-      <%= button_to "Send pending", feed_send_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn we-fp-btn-primary", form: { class: "we-pub-form" } %>
-      <%= button_to "Drop pending", feed_drop_pending_admin_software_path(software), params: { feed: feed.key, id: row.pending.id }, class: "we-fp-btn", form: { class: "we-pub-form" } %>
+    <% if !allowed_to?(:publish, :feeds, software: software) %>
+    <% elsif row.pending %>
+      <%= button_to "Send pending", feed_send_pending_admin_software_path(software), params: { feed: feed.key, delivery: row.pending.id }, class: "we-fp-btn we-fp-btn-primary", form: { class: "we-pub-form" } %>
+      <%= button_to "Drop pending", feed_drop_pending_admin_software_path(software), params: { feed: feed.key, delivery: row.pending.id }, class: "we-fp-btn", form: { class: "we-pub-form" } %>
     <% else %>
       <%= button_to "Publish", feed_publish_admin_software_path(software), params: { feed: feed.key }, class: "we-fp-btn we-fp-btn-primary", disabled: row.reason.present?, form: { class: "we-pub-form" } %>
     <% end %>

@@ -10,7 +10,7 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
     scope(platform.label) { |s| s.where(platform: platform.name) }
   end
 
-  batch_action :destroy, confirm: "Delete the selected records?" do |ids|
+  batch_action :destroy, confirm: "Delete the selected records?", if: proc { authorized?(:destroy, WarpEngine::Catalog::PlatformLink) } do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
     redirect_to collection_path, notice: "Deleted."
   end

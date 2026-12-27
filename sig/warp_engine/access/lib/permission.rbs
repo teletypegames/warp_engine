@@ -1,0 +1,24 @@
+module WarpEngine
+  class Access
+    # One resource of the permission catalogue.
+    class Permission < ::Data
+      # The actions every resource has.
+      BASE_ACTIONS: Array[Symbol]
+
+      attr_reader name: Symbol
+      attr_reader group: Symbol
+      attr_reader actions: Array[Symbol]
+      attr_reader owned: bool
+      attr_reader model: String?
+      attr_reader page: String?
+
+      def self.new: (name: Symbol, group: Symbol, actions: Array[Symbol], owned: bool, model: String?, page: String?) -> instance
+
+      # Builds a permission; +actions+ are the ones besides BASE_ACTIONS.
+      def self.build: (Symbol | String name, group: Symbol | String, ?actions: Array[Symbol | String], ?owned: bool, ?model: _ToS?, ?page: _ToS?) -> Permission
+
+      # Returns whether +action+ (or +:manage+, all of them) exists on the resource.
+      def action?: (Symbol action) -> bool
+    end
+  end
+end

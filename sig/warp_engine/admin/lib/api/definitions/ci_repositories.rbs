@@ -18,6 +18,9 @@ module WarpEngine
           # get, update, <tt>GET /ci_repositories/:id/runs</tt> and <tt>POST /ci_repositories/:id/trigger</tt>
           # (409 for an inactive CI repository).
           def self?.define: (Registry::Builder api) -> void
+
+          # The softwares a call is about.
+          def self?.softwares: (Context ctx) -> Array[WarpEngine::Catalog::Software?]
         end
       end
     end

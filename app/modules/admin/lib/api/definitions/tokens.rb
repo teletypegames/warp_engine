@@ -47,9 +47,12 @@ module WarpEngine
                 authorize_grant!(ctx.principal, scopes: scopes, unrestricted: unrestricted, expires_at: expires_at)
 
                 owner_type = owner_type_for(scopes)
+                owner_id = owner_id_for(ctx, owner_type)
+                authorize_scopes!(ctx, scopes)
+                ctx.authorize!(:update, :application_tokens) unless own?(ctx, owner_type, owner_id)
                 result = Access::ApplicationTokenService.new.create(
                   name: ctx[:name], scopes: scopes, unrestricted: unrestricted, expires_at: expires_at,
-                  owner_type: owner_type, owner_id: owner_id_for(ctx, owner_type)
+                  owner_type: owner_type, owner_id: owner_id
                 )
                 raise Error.invalid(result.token) unless result.created?
 
@@ -65,6 +68,7 @@ module WarpEngine
                   requested = Array(ctx[:scopes]) #: Array[String | Symbol]
                   token.scopes = requested.map(&:to_s).uniq
                 end
+                authorize_scopes!(ctx, Array(token.scopes))
                 token.unrestricted = ctx[:unrestricted] ? true : false if ctx.key?(:unrestricted)
                 token.unrestricted = true if token.sync?
                 token.expires_at = time(ctx[:expiresAt]) if ctx.key?(:expiresAt)
@@ -81,7 +85,7 @@ module WarpEngine
                 ctx.no_content
               end
 
-              r.action :post, "/application_tokens/:id/rotate", name: :rotate,
+              r.action :post, "/application_tokens/:id/rotate", name: :rotate, permission: :rotate,
                        summary: "Replace a token with a new one and push it to its pipelines",
                        item: X.application_token, status: 201 do |ctx|
                 token = token(ctx.id)
@@ -131,6 +135,19 @@ module WarpEngine
             return if expires_at.present? && expires_at <= limit
 
             raise Error.forbidden("The token cannot outlive yours (#{limit.utc.iso8601})")
+          end
+
+          # Raises a 403 Error when the roles of the caller of +ctx+ do not cover what a
+          # token with +scopes+ can do whoever holds it (WarpEngine::Access::Rights#refused_scopes).
+          def authorize_scopes!(ctx, scopes)
+            refused = ctx.principal.rights.refused_scopes(scopes)
+            raise Error.forbidden("Your role does not allow a token with #{refused.join(', ')}") if refused.any?
+          end
+
+          # Whether +owner_type+ and +owner_id+ are the caller of +ctx+.
+          def own?(ctx, owner_type, owner_id)
+            owner = ctx.principal.owner
+            !owner.nil? && owner.class.name == owner_type && owner.id == owner_id
           end
 
           # The requested expiry of +ctx+, or the caller's own expiry when none is given.

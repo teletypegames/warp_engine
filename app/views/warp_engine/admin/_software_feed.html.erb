@@ -41,7 +41,7 @@
           <div class="we-fp-field"><%= render_field.call(field, "data", own[field.name], mapped[field.name]) %></div>
         <% end %>
       </div>
-      <div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save metadata</button></div>
+      <% if allowed_to?(:update, :feeds, software: software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save metadata</button></div><% end %>
     <% end %>
 
     <details>

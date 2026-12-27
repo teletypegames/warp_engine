@@ -1,0 +1,34 @@
+module WarpEngine
+  class Access
+    # What one person may do.
+    class Rights
+      @control: Control
+
+      @abilities: Array[Ability]
+
+      # Returns the rights of +subject+ under the configured access control.
+      def self.of: (person? subject, ?control: Control) -> Rights
+
+      # The roles the rights come from.
+      attr_reader roles: Array[Role]
+
+      # Creates the rights +roles+ give +subject+ under +control+.
+      def initialize: (control: Control, subject: person?, roles: Array[Role]) -> void
+
+      # Returns whether access control is on.
+      def controlled?: () -> bool
+
+      # Returns what is allowed, resource name to action to +:all+ or +:own+.
+      def to_h: () -> Hash[Symbol, Hash[Symbol, Symbol]]
+
+      # Returns whether +action+ is allowed on +resource+.
+      def allows?: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> bool
+
+      # Returns the scopes the person may not put into a token.
+      def refused_scopes: (Array[String | Symbol] scopes) -> Array[String]
+
+      # Returns whether +action+ is allowed at least on the person's own.
+      def allows_some?: (Symbol action, Symbol resource) -> bool
+    end
+  end
+end

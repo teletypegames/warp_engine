@@ -12,6 +12,8 @@ ActiveAdmin.register_page "Tool Sign In" do
     redirect_to admin_tool_sign_in_path, notice: "Signed in. You can return to your tool."
   rescue WarpEngine::Access::DeviceGrantService::UnknownCode
     redirect_to admin_tool_sign_in_path, alert: "No pending tool sign-in has this code."
+  rescue WarpEngine::Access::DeviceGrantService::NotAllowed => e
+    redirect_to admin_tool_sign_in_path, alert: e.message
   end
 
   page_action :deny, method: :post do

@@ -13,6 +13,18 @@ module CatalogAdmin
 
     def build_new_resource: () -> untyped
 
+    def save_resource: (untyped object) -> untyped
+
+    def require_right!: (Symbol action, Symbol resource, ?software: untyped) -> void
+
+    def allowed_to?: (Symbol action, Symbol resource, ?software: untyped) -> bool
+
+    def current_active_admin_user: () -> untyped
+
+    def check_asset_paths!: (untyped software) -> void
+
+    def pending_delivery_id: () -> Integer
+
     def update: () ?{ (untyped success, untyped failure) -> void } -> untyped
 
     def destroy: () -> untyped

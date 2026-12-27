@@ -59,7 +59,7 @@ ActiveAdmin.register_page "Store Updates" do
             end
           end
         end
-        input type: "submit", value: "Mark the ticked ones carried", class: "button" if rows.any?(&:due?)
+        input type: "submit", value: "Mark the ticked ones carried", class: "button" if rows.any?(&:due?) && authorized?(:update)
       end
     end
   end
@@ -68,6 +68,7 @@ ActiveAdmin.register_page "Store Updates" do
     service = WarpEngine::Catalog::StoreUpdateService.new
     stale = [] #: Array[String]
     pairs = Array(params[:carry]) #: Array[untyped]
+    pairs.each { |pair| require_right!(:update, :store_updates, software: service.find(pair.to_s.split(":", 2).first).link.software) }
     pairs.each do |pair|
       link_id, release_id = pair.to_s.split(":", 2)
       service.carry!(link_id: link_id.to_s, release_id: release_id.to_s)
@@ -83,7 +84,9 @@ ActiveAdmin.register_page "Store Updates" do
   end
 
   page_action :uncarry, method: :post do
-    WarpEngine::Catalog::StoreUpdateService.new.uncarry!(link_id: params[:uncarry])
+    service = WarpEngine::Catalog::StoreUpdateService.new
+    require_right!(:update, :store_updates, software: service.find(params[:uncarry]).link.software)
+    service.uncarry!(link_id: params[:uncarry])
     redirect_to admin_store_updates_path(base_url: params[:base_url].presence, all: params[:all].presence), notice: "The tick is taken back."
   end
 end

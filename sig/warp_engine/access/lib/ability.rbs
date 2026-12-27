@@ -1,0 +1,24 @@
+module WarpEngine
+  class Access
+    # The CanCanCan ability of one role held by one person.
+    class Ability
+      # The role.
+      attr_reader role: Role
+
+      # The person it is for.
+      attr_reader subject: person?
+
+      # Defines the rules of +role+ for +subject+.
+      def initialize: (Role role, person? subject) -> void
+
+      # Returns whether the role allows +action+ on +resource+.
+      def allows?: (Symbol action, Symbol resource, ?software: Catalog::Software?) -> bool
+
+      private
+
+      def define: (Role::Rule rule) -> void
+
+      def own?: (Catalog::Software? software) -> bool
+    end
+  end
+end

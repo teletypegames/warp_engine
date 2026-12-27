@@ -25,6 +25,10 @@ module WarpEngine
       class UnknownCode < Error
       end
 
+      # Raised when the roles of the approver leave a tool no scope.
+      class NotAllowed < Error
+      end
+
       # Raised when a grant asks for scopes that are not Admin API scopes.
       class InvalidScopes < Error
       end
@@ -62,7 +66,10 @@ module WarpEngine
       # (WarpEngine::Feeds::Sync::Inbound#pairing_open?), and is owned by +admin+.
       # Returns the grant. Raises UnknownCode (also for a catalog client's
       # grant) and NotConfigured.
-      def approve_tool: (user_code: _ToS?, admin: _Subject) -> DeviceGrant
+      def approve_tool: (user_code: _ToS?, admin: Access::person) -> DeviceGrant
+
+      # Returns the scopes +admin+ would give to the tool of +grant+.
+      def tool_scopes: (DeviceGrant grant, person admin) -> Array[String]
 
       # Returns the pending tool grant +user_code+. Raises UnknownCode when there
       # is none.

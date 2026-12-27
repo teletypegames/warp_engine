@@ -1,0 +1,48 @@
+module WarpEngine
+  class Access
+    # The authorization adapter of ActiveAdmin over the permission catalogue.
+    class AdminAuthorization
+      @resource: untyped
+      @user: person?
+      @rights: Rights
+
+      # The actions of ActiveAdmin by the name the catalogue has for them.
+      STANDARD: Hash[Symbol, Symbol]
+
+      # The custom actions of the engine's pages: resource to action to the resource and action asked for.
+      CUSTOM: Hash[Symbol, Hash[Symbol, [Symbol, Symbol]]]
+
+      # The pages open to everyone who can sign in.
+      OPEN_PAGES: Array[String]
+
+      # Returns the names of the ActiveAdmin pages no resource of the catalogue covers.
+      def self.uncovered: () -> Array[String]
+
+      def initialize: (untyped resource, person? user) -> void
+
+      # Returns the rights of the person.
+      def rights: () -> Rights
+
+      # Returns whether the person may do +action+ on +subject+.
+      def authorized?: (Symbol | String action, ?untyped subject) -> bool
+
+      # Returns whether the catalogue has a resource for the page.
+      def covered?: (untyped page) -> bool
+
+      # Returns +collection+ as it is.
+      def scope_collection: [T] (T collection, ?untyped _action) -> T
+
+      private
+
+      def translate: (Permission permission, Symbol action) -> [Symbol, Symbol]
+
+      def permission_for: (untyped subject) -> Permission?
+
+      def page_name: (untyped subject) -> String?
+
+      def class_of: (untyped subject) -> untyped
+
+      def software_of: (untyped record) -> Catalog::Software?
+    end
+  end
+end
