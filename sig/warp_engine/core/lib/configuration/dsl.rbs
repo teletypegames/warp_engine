@@ -162,8 +162,8 @@ module WarpEngine
       #   remove_tag :category
       def remove_tag: (String | Symbol key) -> Catalog::Tags::Tag?
 
-      # Lists the external stores by their base URL.
-      def external_stores: (*(String | Array[String]) base_urls) -> Array[String]
+      # Lists the external stores by their base URL, with their name when given.
+      def external_stores: (*(String | Array[String] | Hash[String, String]) base_urls) -> void
 
       # Declares the rule of an audience; see WarpEngine::Configuration#audience.
       #

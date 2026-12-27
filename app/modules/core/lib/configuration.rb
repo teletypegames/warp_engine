@@ -168,14 +168,23 @@ module WarpEngine
     # in (default empty; WarpEngine::Catalog::ExternalStores).
     attr_reader :external_stores
 
-    # Sets #external_stores to the addresses +base_urls+, without the slash at
-    # their end. Raises ArgumentError for one that is no http(s) address.
+    # The names of the #external_stores that were given one: a Hash of base URL
+    # to name (WarpEngine::Catalog::ExternalStores.name_of).
+    attr_reader :external_store_names
+
+    # Sets #external_stores and #external_store_names from +base_urls+: base
+    # URLs, and Hashes of base URL to the store's name. The slash at the end of
+    # an address is dropped. Raises ArgumentError for one that is no http(s) address.
     def external_stores=(base_urls)
-      @external_stores = Array(base_urls).map do |base_url|
+      pairs = [ base_urls ].flatten.flat_map { |entry| entry.is_a?(Hash) ? entry.to_a : [ [ entry, nil ] ] }
+      names = {} #: Hash[String, String]
+      pairs.each do |base_url, name|
         raise ArgumentError, "external store #{base_url.inspect} is not an http(s) address" unless base_url.to_s.match?(Catalog::ExternalStores::ADDRESS)
 
-        base_url.to_s.chomp("/")
-      end.uniq
+        names[base_url.to_s.chomp("/")] = name.to_s
+      end
+      @external_stores = names.keys
+      @external_store_names = names.reject { |_base_url, name| name.empty? }
     end
 
     # Creates a configuration with every setting at its default.
@@ -225,6 +234,7 @@ module WarpEngine
       @audiences                     = {}
       @client_rules                  = {}
       @external_stores               = []
+      @external_store_names          = {}
       declare_builtin_tags
     end
 

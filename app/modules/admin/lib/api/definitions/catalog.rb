@@ -213,7 +213,7 @@ module WarpEngine
               end
 
               r.create "/softwares/:softwareId/links", summary: "Add a link",
-                       body: X.software_link_body, required: %i[label url], item: X.software_link do |ctx|
+                       body: X.software_link_body, required: %i[url], item: X.software_link do |ctx|
                 software = WarpEngine::Catalog::SoftwareRepository.find_kept(ctx[:softwareId])
                 link = ctx.save!(WarpEngine::Catalog::SoftwareLink.new(ctx.attributes.merge("software" => software)))
                 ctx.created(WarpEngine::Catalog::SoftwareLinkAdminSerializer.render_as_hash(link))

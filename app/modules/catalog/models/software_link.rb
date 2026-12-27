@@ -1,7 +1,9 @@
 module WarpEngine
   module Catalog
     # A labelled link of a software to a page somewhere else (table
-    # +software_links+). Needs a +label+ and a +url+. When the +url+ is
+    # +software_links+). Needs a +url+; a +label+ left empty is filled in from
+    # it (WarpEngine::Catalog::ExternalStores.label_for), and such a label
+    # follows the +url+ when that changes. When the +url+ is
     # under one of WarpEngine::Catalog::ExternalStores it is the software's
     # page in that store (#store?). Soft-deletable. The git repository a software is built from is not a
     # link but its WarpEngine::Catalog::SoftwareSource.
@@ -18,6 +20,9 @@ module WarpEngine
 
       belongs_to :software, class_name: "WarpEngine::Catalog::Software"
       belongs_to :carried_release, optional: true, class_name: "WarpEngine::Catalog::Release"
+
+      before_validation :fill_label
+      before_save :stamp_carried, if: -> { carried_release_id_changed? && !carried_at_changed? }
 
       validates :label, presence: true
       validates :url, presence: true
@@ -49,6 +54,15 @@ module WarpEngine
       ActiveSupport.run_load_hooks(:warp_engine_software_link, self)
 
       private
+
+      def fill_label
+        followed = url_changed? && !label_changed? && label == ExternalStores.label_for(url_was)
+        self.label = ExternalStores.label_for(url) if label.blank? || followed
+      end
+
+      def stamp_carried
+        self.carried_at = carried_release_id ? Time.zone.now : nil
+      end
 
       def carried_release_of_software
         carried = carried_release

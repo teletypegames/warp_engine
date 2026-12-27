@@ -33,7 +33,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
 
   form do |f|
     f.inputs do
-      f.input :label
+      f.input :label, required: false, hint: "Empty: the name of the store, or the host name of the URL"
       f.input :url
     end
     f.actions

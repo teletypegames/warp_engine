@@ -230,8 +230,11 @@ module WarpEngine
     # The base URLs of the stores somewhere else the softwares may have a page in.
     attr_reader external_stores: Array[String]
 
-    # Sets #external_stores. Raises ArgumentError for one that is no http(s) address.
-    def external_stores=: (Array[String] | String base_urls) -> Array[String]
+    # The names of the #external_stores that were given one, by base URL.
+    attr_reader external_store_names: Hash[String, String]
+
+    # Sets #external_stores and #external_store_names. Raises ArgumentError for one that is no http(s) address.
+    def external_stores=: (Array[untyped] | Hash[String, String] | String base_urls) -> void
 
     @admin_api: Admin::Api::Configuration?
     @sync: Feeds::Sync::Configuration?

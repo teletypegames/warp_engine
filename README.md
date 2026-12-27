@@ -2319,11 +2319,13 @@ feed).
 **Store links.** List the base URLs of the stores in the initializer:
 
 ```ruby
-external_stores "https://tic80.com", "https://csdb.dk", "https://itch.io", "https://indie2go.com"
+external_stores "https://itch.io", "https://csdb.dk" => "CSDb", "https://plus4world.com" => "Plus4World"
 ```
 
 A software link whose URL is under one of them is the software's page in that store; there is
-nothing to mark on the link, so a link is a label and a URL. A page on a subdomain counts too
+nothing to mark on the link. A link needs only its URL: a label left empty becomes the name of
+the store, its host name when the list gives no name, and the host name of the URL for a link to
+no store. A page on a subdomain counts too
 (`https://studio.itch.io/game` is on `https://itch.io`), `http`/`https` and `www.` make no
 difference, and a base URL with a path takes only the pages within it. The catalog API gives
 every link its `store` (true or false) and `baseUrl`, so a frontend can show the stores apart.
@@ -2337,7 +2339,8 @@ not.
 
 *Catalog → Store Updates* in the admin lists what waits (per store, or all), with the store
 page, the latest release's files and notes; a tick names the release seen on the page, so
-one that came out meanwhile stays due. The `indie2go` feed ticks its own link with the release it
+one that came out meanwhile stays due. The software's *Links* tab shows the same on each store
+link (the release in the store, the latest one) with a tick of its own. The `indie2go` feed ticks its own link with the release it
 sent. The Admin API has the same: `GET /store_updates` (`?baseUrl=https://csdb.dk&all=true`),
 `POST /links/ID/carried` (`{ "releaseId": 42 }`, 409 when a newer one came out) and
 `DELETE /links/ID/carried`; a link gives `carriedReleaseId`, `carriedAt` and `updated`. The

@@ -1,7 +1,7 @@
 module WarpEngine
   module Catalog
     # A labelled link of a software to a page somewhere else (table
-    # +software_links+). Needs a +label+ and a +url+. When the +url+ is
+    # +software_links+). Needs a +url+; an empty +label+ is filled in from it. When the +url+ is
     # under one of WarpEngine::Catalog::ExternalStores it is the software's
     # page in that store. Soft-deletable. +carried_release+ is the release last
     # carried to the store.
@@ -47,6 +47,10 @@ module WarpEngine
       def update_due?: () -> bool
 
       private
+
+      def fill_label: () -> void
+
+      def stamp_carried: () -> void
 
       def carried_release_of_software: () -> void
     end

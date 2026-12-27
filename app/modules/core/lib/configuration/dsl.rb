@@ -132,10 +132,11 @@ module WarpEngine
       #   audience :public, deny: %w[status:demo]
       def audience(key, **options) = @config.audience(key, **options)
 
-      # Lists the external stores by their base URL; a software link under one
-      # is a store link. See WarpEngine::Catalog::ExternalStores.
+      # Lists the external stores by their base URL, with a name when the host
+      # name is not good enough; a software link under one is a store link, and
+      # takes the name for its label. See WarpEngine::Catalog::ExternalStores.
       #
-      #   external_stores "https://tic80.com", "https://itch.io"
+      #   external_stores "https://itch.io", "https://plus4world.com" => "Plus4World"
       def external_stores(*base_urls) = @config.external_stores = base_urls.flatten
 
       # Sets a store engine's own listing rule; see WarpEngine::Configuration#client_rule.

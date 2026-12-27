@@ -220,9 +220,9 @@ RSpec.describe "Admin API catalog", type: :request do
     it "lists the due store links, ticks one off with the release seen and takes it back" do
       software = create(:software, name: "hexium")
       release = create(:release, software: software, version: "1.0")
-      api_post "/softwares/#{software.id}/links", { label: "CSDb", url: "https://csdb.dk/r/1" }
+      api_post "/softwares/#{software.id}/links", { url: "https://csdb.dk/r/1" }
       link_id = json["data"]["id"]
-      expect(json["data"]).to include("store" => true, "baseUrl" => "https://csdb.dk", "carriedReleaseId" => nil, "updated" => false)
+      expect(json["data"]).to include("label" => "csdb.dk", "store" => true, "baseUrl" => "https://csdb.dk", "carriedReleaseId" => nil, "updated" => false)
 
       api_get "/store_updates"
       expect(json["data"].map { |row| [ row["linkId"], row["latestVersion"], row["updated"] ] }).to eq([ [ link_id, "1.0", false ] ])

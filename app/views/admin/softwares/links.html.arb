@@ -3,8 +3,16 @@ render "warp_engine/admin/software_tabs", software: resource, current: "links"
 active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "links"), html: { method: :put } do |f|
   f.inputs "Links" do
     f.has_many :links, allow_destroy: true, new_record: true do |link|
-      link.input :label
       link.input :url
+      link.input :label, required: false, hint: "Empty: the name of the store, or the host name of the URL"
+      latest = link.object.latest_release if link.object.persisted? && link.object.store?
+      if latest
+        updated = link.object.updated?
+        link.input :carried_release_id, as: :boolean, label: "#{latest.version} is in the store",
+                                        checked_value: latest.id, unchecked_value: (updated ? "" : link.object.carried_release_id.to_s),
+                                        hint: "Store: #{link.object.store_base_url} · in the store: #{link.object.carried_release&.version || 'unknown'} · " \
+                                              "latest: #{latest.version} · #{updated ? 'up to date' : 'due'}"
+      end
     end
   end
   f.actions
