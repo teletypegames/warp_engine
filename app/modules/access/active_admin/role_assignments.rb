@@ -19,16 +19,16 @@ ActiveAdmin.register WarpEngine::Access::RoleAssignment, as: "Role" do
     para "Whoever has no role here is #{default_role.label}.", class: "we-muted" if default_role
   end
 
-  form do |f|
+  form do |form|
     owner_class = WarpEngine.config.admin_api.owner_class_name&.safe_constantize
     people = owner_class ? owner_class.all.to_a : [] #: Array[untyped]
-    f.inputs do
-      f.input :subject_id, as: :select, label: "Person", include_blank: false,
-                           collection: people.map { |person| [ person.try(:email) || person.try(:name) || "##{person.id}", person.id ] }
-      f.input :role, as: :select, include_blank: false,
-                     collection: WarpEngine.config.access_control.roles.values.map { |role| [ role.label, role.key ] }
+    form.inputs do
+      form.input :subject_id, as: :select, label: "Person", include_blank: false,
+                              collection: people.map { |person| [ person.try(:email) || person.try(:name) || "##{person.id}", person.id ] }
+      form.input :role, as: :select, include_blank: false,
+                        collection: WarpEngine.config.access_control.roles.values.map { |role| [ role.label, role.key ] }
     end
-    f.actions
+    form.actions
   end
 
   controller do
@@ -37,15 +37,15 @@ ActiveAdmin.register WarpEngine::Access::RoleAssignment, as: "Role" do
       person = WarpEngine.config.admin_api.owner_class_name.to_s.constantize.find(attributes[:subject_id])
       WarpEngine::Access::RoleService.new.grant(subject: person, role: attributes[:role].to_s, by: current_active_admin_user) # steep:ignore NoMethod
       redirect_to collection_path, notice: "The role is given." # steep:ignore NoMethod
-    rescue WarpEngine::Access::RoleService::UnknownRole => e
-      redirect_to collection_path, alert: e.message # steep:ignore NoMethod
+    rescue WarpEngine::Access::RoleService::UnknownRole => error
+      redirect_to collection_path, alert: error.message # steep:ignore NoMethod
     end
 
     def destroy # steep:ignore UndeclaredMethodDefinition
       WarpEngine::Access::RoleService.new.remove(resource) # steep:ignore NoMethod
       redirect_to collection_path, notice: "The role is taken back." # steep:ignore NoMethod
-    rescue WarpEngine::Access::RoleService::LastFullRole => e
-      redirect_to collection_path, alert: e.message # steep:ignore NoMethod
+    rescue WarpEngine::Access::RoleService::LastFullRole => error
+      redirect_to collection_path, alert: error.message # steep:ignore NoMethod
     end
   end
 end

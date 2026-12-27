@@ -11,8 +11,8 @@ namespace :warp_engine do
       role = WarpEngine::Tasks.env!("ROLE")
       WarpEngine::Access::RoleService.new.grant(subject: subject.call, role: role)
       puts "#{ENV["SUBJECT"]} has the role #{role}"
-    rescue WarpEngine::Access::RoleService::UnknownRole => e
-      WarpEngine::Tasks.fail!(e.message)
+    rescue WarpEngine::Access::RoleService::UnknownRole => error
+      WarpEngine::Tasks.fail!(error.message)
     end
 
     desc "Take a role back from a person (SUBJECT=AdminUser:1 ROLE=editor)"
@@ -20,8 +20,8 @@ namespace :warp_engine do
       role = WarpEngine::Tasks.env!("ROLE")
       had = WarpEngine::Access::RoleService.new.revoke(subject: subject.call, role: role)
       puts had ? "#{ENV["SUBJECT"]} no longer has the role #{role}" : "#{ENV["SUBJECT"]} did not have the role #{role}"
-    rescue WarpEngine::Access::RoleService::LastFullRole => e
-      WarpEngine::Tasks.fail!(e.message)
+    rescue WarpEngine::Access::RoleService::LastFullRole => error
+      WarpEngine::Tasks.fail!(error.message)
     end
 
     desc "Print what each role may do on each resource (* only on the person's own software)"

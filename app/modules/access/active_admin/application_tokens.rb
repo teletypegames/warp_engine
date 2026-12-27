@@ -47,7 +47,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
       if f.object.new_record?
         if owner_class
           f.input :owner_id, as: :select, label: owner_class.name,
-                  collection: (allowed_to?(:update, :application_tokens) ? owner_class.all : [ current_active_admin_user ]).map { |o| [ o.try(:email) || o.try(:name) || "##{o.id}", o.id ] },
+                  collection: (allowed_to?(:update, :application_tokens) ? owner_class.all : [ current_active_admin_user ]).map { |owner| [ owner.try(:email) || owner.try(:name) || "##{owner.id}", owner.id ] },
                   include_blank: false
         else
           f.template.concat(f.template.content_tag(:li,
