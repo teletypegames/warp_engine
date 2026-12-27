@@ -6,6 +6,9 @@ module WarpEngine
   # at a 2:1 pixel ratio, cells with their color limits). The TED has no
   # hardware sprites. A bitmap's colors go out as the TED's two tables: the
   # screen (the cell's two color codes) and the attributes (their luminances).
+  # A packed picture is the count of its distinct cells (0 for 256), their
+  # bitmaps in ascending order and one run-length packed stream, as the C64's:
+  # each cell's dictionary index, color codes and luminances.
   Platform.graphics :plus4 do
     palette :colodore, "Colodore (TED)", fixed: true, colors: %w[
       000000 171717 46070a 002a26 3e0246 003300 0f0d70 1f2100
@@ -48,9 +51,12 @@ module WarpEngine
     preset :charset_multicolor, "Charset (multicolor)", size: [ 64, 128 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 3 }, export: :charset
     preset :bitmap_hires,       "Bitmap (hires)",       size: [ 320, 200 ], cell: { size: [ 8, 8 ], colors: 2 }, export: :bitmap_hires
     preset :bitmap_multicolor,  "Bitmap (multicolor)",  size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 2 }, export: :bitmap_multicolor
+    preset :packed_hires,       "Packed picture (hires)",      size: [ 320, 200 ], cell: { size: [ 8, 8 ], colors: 2 }, export: :packed_picture
+    preset :packed_multicolor,  "Packed picture (multicolor)", size: [ 160, 200 ], ratio: [ 2, 1 ], cell: { size: [ 4, 8 ], colors: 4, global: 2 }, export: :packed_picture
 
     export :charset,           bpp: 1, order: :msb, layout: [ :tiles, 8, 8 ], wrappers: %i[bin acme c], dir: "gfx"
     export :bitmap_hires,      encoder: :ted_attributes, layout: :ted_hires, wrappers: %i[acme c bin], dir: "gfx"
     export :bitmap_multicolor, encoder: :ted_attributes, layout: :ted_multicolor, wrappers: %i[acme c bin], dir: "gfx"
+    export :packed_picture,    encoder: :ted_dictionary, layout: :cells, wrappers: %i[acme c bin], dir: "gfx"
   end
 end

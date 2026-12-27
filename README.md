@@ -3340,6 +3340,12 @@ instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which modul
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
 
+## Upgrading to 20.3
+
+No migration. The Plus/4 and C16 Paint profile has packed pictures (`packed_hires`, `packed_multicolor`), with the
+new encoder `ted_dictionary`: `WarpEngine::Platform` hosts that run `warpengine-paint` in CI need a CLI that knows it
+(Toolbox 2.27 or newer) before a project uses the presets.
+
 ## Upgrading to 20.2
 
 - Run the migration: it creates `role_assignments`. Nothing else changes for a host without

@@ -44,6 +44,8 @@ RSpec.describe WarpEngine::Platform::Graphics do
 
     expect(graphics["palettes"].map { |palette| [ palette["key"], palette["fixed"], palette["colors"].size ] }).to eq([ [ "colodore", true, 128 ], [ "yape", true, 128 ] ])
     expect(graphics["exports"]["bitmap_multicolor"]).to include("encoder" => "ted_attributes", "layout" => { "kind" => "ted_multicolor" })
+    expect(graphics["presets"].find { |preset| preset["key"] == "packed_multicolor" }).to include("pixelRatio" => [ 2, 1 ], "export" => "packed_picture")
+    expect(graphics["exports"]["packed_picture"]).to include("encoder" => "ted_dictionary", "layout" => { "kind" => "cells" })
   end
 
   it "gives the C16 the Plus/4 profile" do
