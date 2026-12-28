@@ -56,7 +56,7 @@ module WarpEngine
       # The pattern the value of a marker option that takes names must match
       # (names or relative paths, separated by spaces or commas); the option's
       # own pattern then decides each name.
-      LIST_FORMAT = %r{\A[A-Za-z0-9_./, -]{1,128}\z}
+      LIST_FORMAT = %r{\A[A-Za-z0-9_./, -]{1,2048}\z}
       # The directory of the builtin CI-neutral platform templates.
       TEMPLATES_DIR = Pathname.new(__dir__.to_s).join("platforms")
       # The shared steps that release a build and run on tags only when releases follow tags.
