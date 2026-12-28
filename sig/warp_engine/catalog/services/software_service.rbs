@@ -47,7 +47,10 @@ module WarpEngine
       # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
       # and the +audiences+ a client may ask the catalog to apply (+clients+:
       # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
-      def vocabulary: (?subject: untyped) -> { api: Integer, statuses: Array[Hash[Symbol, untyped]], categories: Array[Hash[Symbol, untyped]], tags: Array[Hash[Symbol, untyped]], audiences: Hash[String, { allow: Array[String], deny: Array[String] }] }
+      #
+      # The texts are in +language+ (a code of WarpEngine::Languages.available;
+      # the default language without one), named in +lang+.
+      def vocabulary: (?subject: untyped, ?language: _ToS?) -> { api: Integer, lang: String, statuses: Array[Hash[Symbol, untyped]], categories: Array[Hash[Symbol, untyped]], tags: Array[Hash[Symbol, untyped]], audiences: Hash[String, { allow: Array[String], deny: Array[String] }] }
 
       private
 
@@ -55,11 +58,11 @@ module WarpEngine
 
       def builtin_counts: (String key, Software::ActiveRecord_Relation scope) -> Hash[String, Integer]
 
-      def builtin_values: (String key, Software::ActiveRecord_Relation visible) { (Tags::Value, Integer) -> Hash[Symbol, untyped] } -> Array[Hash[Symbol, untyped]]
+      def builtin_values: (String key, Software::ActiveRecord_Relation visible, String language) { (Tags::Value, Integer) -> Hash[Symbol, untyped] } -> Array[Hash[Symbol, untyped]]
 
       def tag_facets: (Software::ActiveRecord_Relation base, statuses: String | Array[String] | nil, platform: String?, category: String?, tags: Hash[String, untyped]) -> Hash[String, Hash[String, Integer]]
 
-      def tag_vocabulary: (Software::ActiveRecord_Relation visible) -> Array[Hash[Symbol, untyped]]
+      def tag_vocabulary: (Software::ActiveRecord_Relation visible, String language) -> Array[Hash[Symbol, untyped]]
 
       def page_size: (untyped per_page, Integer total, paged: bool) -> Integer
     end

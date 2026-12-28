@@ -72,14 +72,14 @@
   <summary>
     <%= WarpEngine::Admin::Icons.svg(:chevron, size: 18, css_class: "we-si-chev", stroke: 2.2) %>
     <span class="we-si-gicon"><%= WarpEngine::Admin::Icons.svg(:terminal, size: 18) %></span>
-    <span class="we-si-gtext"><span class="we-si-gtitle">Admin API reference</span><span class="we-si-gintro"><%= reference.operation_count %> operations in <%= reference.groups.size %> groups, read from the OpenAPI document</span></span>
+    <span class="we-si-gtext"><span class="we-si-gtitle"><%= WarpEngine::Admin.t("api_reference.title") %></span><span class="we-si-gintro"><%= WarpEngine::Admin.t("api_reference.intro", operations: reference.operation_count, groups: reference.groups.size) %></span></span>
   </summary>
   <div class="we-si-body">
     <div class="we-si-ref-tools">
       <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>openapi.json</a>
       <a class="we-si-link" href="<%= warp_engine.api_admin_openapi_yaml_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>openapi.yaml</a>
-      <% if admin_api.docs_ui? %><a class="we-si-link" href="<%= warp_engine.api_admin_docs_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>Docs page</a><% end %>
-      <% if !admin_api.openapi_requires_auth? && admin_api.public_docs_url.present? %><a class="we-si-link" href="<%= admin_api.public_docs_url %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %>Public reference</a><% end %>
+      <% if admin_api.docs_ui? %><a class="we-si-link" href="<%= warp_engine.api_admin_docs_path %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %><%= WarpEngine::Admin.t("api_reference.docs_page") %></a><% end %>
+      <% if !admin_api.openapi_requires_auth? && admin_api.public_docs_url.present? %><a class="we-si-link" href="<%= admin_api.public_docs_url %>" target="_blank" rel="noopener"><%= WarpEngine::Admin::Icons.svg(:external, size: 13) %><%= WarpEngine::Admin.t("api_reference.public") %></a><% end %>
       <% if admin_api.mcp? %><span>MCP: <code><%= warp_engine.api_admin_mcp_path %></code></span><% end %>
     </div>
     <div class="we-ar-wrap">
@@ -90,13 +90,13 @@
       </div>
       <p class="we-ar-desc"><%= reference.description %></p>
       <div class="we-ar-base">
-        <span>Base URL <code><%= reference.server_url %></code></span>
-        <span>Header <code>Authorization: Bearer &lt;token&gt;</code></span>
+        <span><%= WarpEngine::Admin.t("api_reference.base_url") %> <code><%= reference.server_url %></code></span>
+        <span><%= WarpEngine::Admin.t("api_reference.header") %> <code>Authorization: Bearer &lt;token&gt;</code></span>
       </div>
       <% if reference.auth.present? %><p class="we-ar-desc"><%= reference.auth %></p><% end %>
       <div class="we-ar-tools">
-        <label class="we-ar-filter"><%= WarpEngine::Admin::Icons.svg(:search, size: 15) %><input type="search" placeholder="Filter operations: path, summary, scope…" data-ar-filter aria-label="Filter operations"></label>
-        <span class="we-ar-count" data-ar-count><%= reference.operation_count %> operations</span>
+        <label class="we-ar-filter"><%= WarpEngine::Admin::Icons.svg(:search, size: 15) %><input type="search" placeholder="<%= WarpEngine::Admin.t("api_reference.filter") %>" data-ar-filter aria-label="<%= WarpEngine::Admin.t("api_reference.filter_label") %>"></label>
+        <span class="we-ar-count" data-ar-count data-label="<%= WarpEngine::Admin.t("api_reference.operations", count: "%d") %>"><%= WarpEngine::Admin.t("api_reference.operations", count: reference.operation_count) %></span>
       </div>
 
       <% reference.groups.each do |group| %>
@@ -114,13 +114,13 @@
                 <% if op.description.present? && op.description != op.summary %><p class="we-ar-desc"><%= op.description %></p><% end %>
                 <% if op.parameters.any? %>
                   <div>
-                    <p class="we-ar-h">Parameters</p>
+                    <p class="we-ar-h"><%= WarpEngine::Admin.t("api_reference.parameters") %></p>
                     <table class="we-ar-table">
-                      <thead><tr><th>Name</th><th>In</th><th>Type</th><th>Description</th></tr></thead>
+                      <thead><tr><th><%= WarpEngine::Admin.t("common.name") %></th><th><%= WarpEngine::Admin.t("api_reference.in") %></th><th><%= WarpEngine::Admin.t("api_reference.type") %></th><th><%= WarpEngine::Admin.t("api_reference.description") %></th></tr></thead>
                       <tbody>
                         <% op.parameters.each do |field| %>
                           <tr>
-                            <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req">required</span><% end %></td>
+                            <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req"><%= WarpEngine::Admin.t("api_reference.required") %></span><% end %></td>
                             <td class="we-ar-type"><%= field.location %></td>
                             <td class="we-ar-type"><%= type_cell.call(field) %></td>
                             <td><%= field.description %><% field.notes.each do |note| %><span class="we-ar-note"><%= note %></span><% end %></td>
@@ -132,13 +132,13 @@
                 <% end %>
                 <% if op.body.any? %>
                   <div>
-                    <p class="we-ar-h">Request body <span class="we-ar-type"><%= op.media %></span></p>
+                    <p class="we-ar-h"><%= WarpEngine::Admin.t("api_reference.body") %> <span class="we-ar-type"><%= op.media %></span></p>
                     <table class="we-ar-table">
-                      <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                      <thead><tr><th><%= WarpEngine::Admin.t("api_reference.field") %></th><th><%= WarpEngine::Admin.t("api_reference.type") %></th><th><%= WarpEngine::Admin.t("api_reference.description") %></th></tr></thead>
                       <tbody>
                         <% op.body.each do |field| %>
                           <tr>
-                            <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req">required</span><% end %></td>
+                            <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req"><%= WarpEngine::Admin.t("api_reference.required") %></span><% end %></td>
                             <td class="we-ar-type"><%= type_cell.call(field) %></td>
                             <td><%= field.description %><% field.notes.each do |note| %><span class="we-ar-note"><%= note %></span><% end %></td>
                           </tr>
@@ -150,10 +150,10 @@
                 <% success, errors = op.responses.partition(&:success?) %>
                 <% success.each do |response| %>
                   <div>
-                    <p class="we-ar-h">Response <span class="we-ar-type"><%= response.status %> · <%= response.description %></span></p>
+                    <p class="we-ar-h"><%= WarpEngine::Admin.t("api_reference.response") %> <span class="we-ar-type"><%= response.status %> · <%= response.description %></span></p>
                     <% if response.fields.any? %>
                       <table class="we-ar-table">
-                        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                        <thead><tr><th><%= WarpEngine::Admin.t("api_reference.field") %></th><th><%= WarpEngine::Admin.t("api_reference.type") %></th><th><%= WarpEngine::Admin.t("api_reference.description") %></th></tr></thead>
                         <tbody>
                           <% response.fields.each do |field| %>
                             <tr>
@@ -169,20 +169,20 @@
                 <% end %>
                 <% if errors.any? %>
                   <div>
-                    <p class="we-ar-h">Errors <% if errors.first.ref %><span class="we-ar-type">body <a href="#<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>" data-ar-schema="<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>"><%= errors.first.ref %></a></span><% end %></p>
+                    <p class="we-ar-h"><%= WarpEngine::Admin.t("api_reference.errors") %> <% if errors.first.ref %><span class="we-ar-type"><%= WarpEngine::Admin.t("api_reference.error_body") %> <a href="#<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>" data-ar-schema="<%= WarpEngine::Admin::ApiReference.schema_anchor(errors.first.ref) %>"><%= errors.first.ref %></a></span><% end %></p>
                     <div class="we-ar-codes"><% errors.each do |response| %><span class="we-ar-code" title="<%= response.description %>"><b><%= response.status %></b> <%= response.description %></span><% end %></div>
                   </div>
                 <% end %>
-                <div class="we-ar-curl"><pre><%= op.curl %></pre><button type="button" class="we-ar-copy" data-ar-copy>Copy</button></div>
+                <div class="we-ar-curl"><pre><%= op.curl %></pre><button type="button" class="we-ar-copy" data-ar-copy data-copied="<%= WarpEngine::Admin.t("api_reference.copied") %>"><%= WarpEngine::Admin.t("api_reference.copy") %></button></div>
               </div>
             </details>
           <% end %>
         </section>
       <% end %>
-      <div class="we-si-empty" data-ar-empty hidden>No operation matches.</div>
+      <div class="we-si-empty" data-ar-empty hidden><%= WarpEngine::Admin.t("api_reference.no_match") %></div>
 
       <details class="we-ar-schemas">
-        <summary><%= WarpEngine::Admin::Icons.svg(:chevron, size: 14, css_class: "we-si-chev", stroke: 2.4) %> Schemas <span class="we-ar-count"><%= reference.schemas.size %></span></summary>
+        <summary><%= WarpEngine::Admin::Icons.svg(:chevron, size: 14, css_class: "we-si-chev", stroke: 2.4) %> <%= WarpEngine::Admin.t("api_reference.schemas") %> <span class="we-ar-count"><%= reference.schemas.size %></span></summary>
         <% reference.schemas.each do |schema| %>
           <details class="we-ar-schema" id="<%= schema.anchor %>">
             <summary><%= schema.name %></summary>
@@ -190,11 +190,11 @@
               <% if schema.description.present? %><p class="we-ar-desc"><%= schema.description %></p><% end %>
               <% if schema.fields.any? %>
                 <table class="we-ar-table">
-                  <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                  <thead><tr><th><%= WarpEngine::Admin.t("api_reference.field") %></th><th><%= WarpEngine::Admin.t("api_reference.type") %></th><th><%= WarpEngine::Admin.t("api_reference.description") %></th></tr></thead>
                   <tbody>
                     <% schema.fields.each do |field| %>
                       <tr>
-                        <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req">required</span><% end %></td>
+                        <td class="we-ar-name"><%= field.name %><% if field.required %><span class="we-ar-req"><%= WarpEngine::Admin.t("api_reference.required") %></span><% end %></td>
                         <td class="we-ar-type"><%= type_cell.call(field) %></td>
                         <td><%= field.description %><% field.notes.each do |note| %><span class="we-ar-note"><%= note %></span><% end %></td>
                       </tr>
@@ -202,7 +202,7 @@
                   </tbody>
                 </table>
               <% else %>
-                <p class="we-ar-desc">No fields.</p>
+                <p class="we-ar-desc"><%= WarpEngine::Admin.t("api_reference.no_fields") %></p>
               <% end %>
             </div>
           </details>
@@ -229,7 +229,7 @@
           });
           group.hidden = !any;
         });
-        count.textContent = shown + " operations";
+        count.textContent = count.getAttribute("data-label").replace("%d", shown);
         root.querySelector("[data-ar-empty]").hidden = shown > 0;
       });
       root.addEventListener("click", function (event) {
@@ -246,9 +246,10 @@
         }
         var copy = event.target.closest("[data-ar-copy]");
         if (copy && navigator.clipboard) {
+          var label = copy.textContent;
           navigator.clipboard.writeText(copy.previousElementSibling.textContent).then(function () {
-            copy.textContent = "Copied";
-            setTimeout(function () { copy.textContent = "Copy"; }, 1200);
+            copy.textContent = copy.getAttribute("data-copied");
+            setTimeout(function () { copy.textContent = label; }, 1200);
           });
         }
       });

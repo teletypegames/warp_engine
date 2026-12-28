@@ -4,6 +4,7 @@ require "zeitwerk"
 require "blueprinter"
 require "apipie-rails"
 require "hailing_frequencies"
+require "rails-i18n"
 
 require "warp_engine/version"
 

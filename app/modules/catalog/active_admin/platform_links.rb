@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
   permit_params :name, :url, :platform, :position
 
-  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: "Platform Links"
+  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: proc { WarpEngine::Admin.t("platform_links.menu") }
 
   config.sort_order = "platform_asc"
 
@@ -10,9 +10,9 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
     scope(platform.label) { |s| s.where(platform: platform.name) }
   end
 
-  batch_action :destroy, confirm: "Delete the selected records?", if: proc { authorized?(:destroy, WarpEngine::Catalog::PlatformLink) } do |ids|
+  batch_action :destroy, confirm: proc { WarpEngine::Admin.t("common.delete_selected") }, if: proc { authorized?(:destroy, WarpEngine::Catalog::PlatformLink) } do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
-    redirect_to collection_path, notice: "Deleted."
+    redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
   end
 
   controller do
@@ -24,7 +24,7 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
 
     def destroy
       resource.soft_delete!
-      redirect_to collection_path, notice: "Deleted."
+      redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
     end
   end
 

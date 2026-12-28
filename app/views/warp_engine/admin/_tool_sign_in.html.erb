@@ -12,35 +12,35 @@
     .we-ts .we-ts-secondary{background:transparent;color:var(--we-fg);border:1px solid var(--we-line);border-radius:6px;padding:7px 14px;cursor:pointer;text-shadow:none;background-image:none;box-shadow:none}
   </style>
 
-  <p>A tool on your computer (an editor extension, a script) asks for an Admin API token in your name. Approve it only if you started the sign-in and the code matches the one your tool shows.</p>
+  <p><%= WarpEngine::Admin.t("tool_sign_in.intro") %></p>
 
   <% if grant %>
     <div class="we-ts-card">
       <div class="we-ts-code"><%= grant.formatted_user_code %></div>
-      <div><strong><%= grant.client_name.presence || "Unnamed tool" %></strong> asks for:</div>
+      <div><strong><%= grant.client_name.presence || WarpEngine::Admin.t("tool_sign_in.unnamed") %></strong> <%= WarpEngine::Admin.t("tool_sign_in.asks_for") %></div>
       <div class="we-ts-scopes">
         <% Array(grant.scopes).each do |scope| %><span class="we-ts-scope"><%= scope %></span><% end %>
       </div>
-      <% if refused_scopes.any? %><p>Your role does not allow <strong><%= refused_scopes.join(", ") %></strong>, the tool will not get it.</p><% end %>
-      <% if WarpEngine.config.access_control.enabled? %><p>The tool can do what your role allows, nothing more.</p><% end %>
+      <% if refused_scopes.any? %><p><%= WarpEngine::Admin.t("tool_sign_in.refused_html", scopes: refused_scopes.join(", ")) %></p><% end %>
+      <% if WarpEngine.config.access_control.enabled? %><p><%= WarpEngine::Admin.t("tool_sign_in.role_limit") %></p><% end %>
       <div class="we-ts-row">
         <%= form_tag admin_tool_sign_in_approve_path, method: :post do %>
           <%= hidden_field_tag :code, grant.user_code %>
-          <button type="submit" class="we-ts-primary">Approve</button>
+          <button type="submit" class="we-ts-primary"><%= WarpEngine::Admin.t("tool_sign_in.approve") %></button>
         <% end %>
         <%= form_tag admin_tool_sign_in_deny_path, method: :post do %>
           <%= hidden_field_tag :code, grant.user_code %>
-          <button type="submit" class="we-ts-secondary">Deny</button>
+          <button type="submit" class="we-ts-secondary"><%= WarpEngine::Admin.t("tool_sign_in.deny") %></button>
         <% end %>
       </div>
     </div>
   <% else %>
-    <% if code.present? %><p>No pending tool sign-in has the code <strong><%= code %></strong>. It may have expired.</p><% end %>
+    <% if code.present? %><p><%= WarpEngine::Admin.t("tool_sign_in.not_found_html", code: code) %></p><% end %>
     <%= form_tag admin_tool_sign_in_path, method: :get, class: "we-ts-card" do %>
-      <label for="we-ts-code">The code your tool shows</label>
+      <label for="we-ts-code"><%= WarpEngine::Admin.t("tool_sign_in.code") %></label>
       <div class="we-ts-row">
         <%= text_field_tag :code, nil, id: "we-ts-code", placeholder: "ABCD-EFGH", autocomplete: "off", autofocus: true %>
-        <button type="submit" class="we-ts-primary">Continue</button>
+        <button type="submit" class="we-ts-primary"><%= WarpEngine::Admin.t("tool_sign_in.continue") %></button>
       </div>
     <% end %>
   <% end %>

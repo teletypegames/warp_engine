@@ -21,9 +21,16 @@ module WarpEngine
         at most one value of a tag. A value has its full `label`, the `badgeLabel` (one word
         or a hyphenated word, the text of a badge) and the `abbr` (at most four printable
         ASCII characters, for 40-column and text screens).
+
+        The labels and descriptions are in the default language of the catalog, or in the one
+        `lang` asks for; `GET /api/service` lists the `languages`. A text without a translation
+        and a language the catalog does not have read the default language; `lang` of the answer
+        says which one it is.
       DESC
+      param :lang, String, desc: "Language of the texts (`hu`, `hu-HU`); the default language without it"
       returns code: 200, desc: "Statuses and categories" do
         property :api, Integer, desc: "Shape version of this JSON"
+        property :lang, String, desc: "The language of the texts"
         property :statuses, Array, desc: "In display order" do
           property :key, String, desc: "The value a software's status holds"
           property :label, String, desc: "What to call it"
@@ -67,9 +74,10 @@ module WarpEngine
       #
       # Renders WarpEngine::Catalog::SoftwareService#vocabulary: the statuses and
       # categories (the builtin tags' values; empty without the tag), the host's named
-      # tags with their values in display order, and the +clients+ audience rule.
+      # tags with their values in display order, and the +clients+ audience rule. The texts are in
+      # the language of the +lang+ parameter.
       def show
-        render json: SoftwareService.new.vocabulary(subject: current_subject)
+        render json: SoftwareService.new.vocabulary(subject: current_subject, language: params[:lang])
       end
     end
   end

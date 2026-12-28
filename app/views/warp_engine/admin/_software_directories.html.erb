@@ -1,12 +1,12 @@
 <div class="we-fp">
   <%= form_with model: software, scope: :software, url: admin_software_path(software, tab: "feeds", feed: "directories"), method: :put, class: "we-fp-stack" do |f| %>
     <label class="we-fp-stack">
-      <span class="we-fp-h">Directory name</span>
+      <span class="we-fp-h"><%= WarpEngine::Admin.t("directories.name") %></span>
       <%= f.text_field :directory_name, id: nil, placeholder: software.name.upcase %>
-      <span class="we-fp-hint">File name on a directory (A-Z, 0-9, -); empty uses the name. The CI metadata's directory_name sets it on publish.</span>
+      <span class="we-fp-hint"><%= WarpEngine::Admin.t("directories.hint") %></span>
     </label>
     <table class="we-fp-table">
-      <thead><tr><th>Directory</th><th>Path</th><th>File</th></tr></thead>
+      <thead><tr><th><%= WarpEngine::Admin.t("directories.directory") %></th><th><%= WarpEngine::Admin.t("directories.path") %></th><th><%= WarpEngine::Admin.t("common.file") %></th></tr></thead>
       <tbody>
         <% directories.each do |directory| %>
           <tr>
@@ -17,6 +17,6 @@
         <% end %>
       </tbody>
     </table>
-    <% if authorized?(:update, software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save directory name</button></div><% end %>
+    <% if authorized?(:update, software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn"><%= WarpEngine::Admin.t("directories.save") %></button></div><% end %>
   <% end %>
 </div>

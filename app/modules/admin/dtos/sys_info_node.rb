@@ -48,7 +48,9 @@ module WarpEngine
       # Returns a short count of what is below it, e.g. <tt>6 settings · 1 to look at</tt>.
       def tally
         problems = leaves.select(&:problem?).size
-        "#{leaves.size} #{leaves.size == 1 ? 'setting' : 'settings'}#{" · #{problems} to look at" if problems.positive?}"
+        parts = [ Admin.t("sys_info.settings", count: leaves.size) ]
+        parts << Admin.t("sys_info.to_look_at", count: problems) if problems.positive?
+        parts.join(" · ")
       end
     end
   end

@@ -17,6 +17,10 @@ module WarpEngine
     #   end
     #
     #   WarpEngine::Catalog::Tags.find(:origin).value(:original).badge_label # => "Original"
+    #
+    # A text is a String or, in a catalog with more languages
+    # (WarpEngine::Configuration#locales), a Hash of language to text:
+    # <tt>label: { en: "Origin", hu: "Eredet" }</tt>.
     module Tags
       # Allowed characters of a tag or value key: lower-case letters, digits and underscore.
       KEY_FORMAT = /\A[a-z0-9_]+\z/
@@ -42,19 +46,35 @@ module WarpEngine
       # The tags the engine declares itself; a host may replace or remove them.
       BUILTIN = [ STATUS, CATEGORY ].freeze
 
-      # One value of a tag: its +key+, the full +label+, the short +badge_label+
-      # (one word or a hyphenated word, the text of a badge), the +abbr+
+      # One value of a tag: its +key+, the full +labels+, the short +badge_labels+
+      # (one word or a hyphenated word, the text of a badge; both a
+      # WarpEngine::LocalizedText, read with #label and #badge_label), the +abbr+
       # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
-      # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
-      class Value < ::Data.define(:key, :label, :badge_label, :abbr, :badge, :position)
+      # screens, the same in every language), a +badge+ style hint (or +nil+)
+      # and its +position+ in the tag.
+      class Value < ::Data.define(:key, :labels, :badge_labels, :abbr, :badge, :position)
+        # Returns the full name in +language+, the default language without one.
+        def label(language = nil) = labels.in(language)
+
+        # Returns the badge text in +language+, the default language without one.
+        def badge_label(language = nil) = badge_labels.in(language)
       end
 
-      # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
+      # One tag: its +key+, +labels+ and +descriptions+ (a
+      # WarpEngine::LocalizedText each, the latter or +nil+; read with #label
+      # and #description), +position+,
       # +values+ (a list of Value), whether it is +required+ (a software cannot
       # be saved without a value), its +default+ value key (set on a new
       # software that names none), or +nil+, and whether it is +internal+ (not
       # served to the public: see #own).
-      class Tag < ::Data.define(:key, :label, :description, :position, :values, :required, :default, :internal)
+      class Tag < ::Data.define(:key, :labels, :descriptions, :position, :values, :required, :default, :internal)
+        # Returns the name in +language+, the default language without one.
+        def label(language = nil) = labels.in(language)
+
+        # Returns the description in +language+ (the default language without
+        # one), or +nil+ when the tag has none.
+        def description(language = nil) = descriptions&.in(language)
+
         # Returns the Value with the key +key+, or +nil+.
         def value(key) = values.find { |value| value.key == key.to_s }
 
@@ -73,16 +93,18 @@ module WarpEngine
         # The values declared so far, a list of Value.
         attr_reader :values
 
-        # Creates a builder for the tag +tag_key+ with no values.
-        def initialize(tag_key)
+        # Creates a builder for the tag +tag_key+ with no values, its texts in
+        # +languages+ (language codes, the default first).
+        def initialize(tag_key, languages)
           @tag_key = tag_key
+          @languages = languages
           @values = []
         end
 
         # Adds the value +key+ of the tag.
         #
-        # [label]       the full name
-        # [badge_label] the badge text (default: +label+); at most BADGE_LABEL_LENGTH characters
+        # [label]       the full name, a String or a Hash of language to text
+        # [badge_label] the badge text, the same way (default: +label+); at most BADGE_LABEL_LENGTH characters in every language
         # [abbr]        the abbreviation (default: the first ABBR_LENGTH letters of the key, upper-cased)
         # [badge]       a style hint for clients, or +nil+
         #
@@ -91,13 +113,14 @@ module WarpEngine
           key = Tags.checked_key(key, "value of #{@tag_key}")
           raise ArgumentError, "#{@tag_key} has the value #{key} twice" if @values.any? { |value| value.key == key }
 
-          badge_label = (badge_label || label).to_s
-          raise ArgumentError, "the badge label of #{@tag_key}:#{key} is longer than #{BADGE_LABEL_LENGTH}" if badge_label.length > BADGE_LABEL_LENGTH
+          labels = LocalizedText.build(label, "the label of #{@tag_key}:#{key}", @languages) || LocalizedText.new(texts: { @languages.first.to_s => key })
+          badge_labels = LocalizedText.build(badge_label, "the badge label of #{@tag_key}:#{key}", @languages) || labels
+          raise ArgumentError, "the badge label of #{@tag_key}:#{key} is longer than #{BADGE_LABEL_LENGTH}" if badge_labels.texts.each_value.any? { |text| text.length > BADGE_LABEL_LENGTH }
 
           abbr = (abbr || key.delete("_")[0, ABBR_LENGTH]).to_s.upcase
           raise ArgumentError, "the abbr of #{@tag_key}:#{key} must be 1-#{ABBR_LENGTH} printable ASCII characters" unless abbr.match?(/\A[\x21-\x7E]{1,#{ABBR_LENGTH}}\z/o)
 
-          @values << Value.new(key: key, label: label.to_s, badge_label: badge_label, abbr: abbr, badge: badge&.to_s,
+          @values << Value.new(key: key, labels: labels, badge_labels: badge_labels, abbr: abbr, badge: badge&.to_s,
                                position: @values.size + 1)
         end
       end

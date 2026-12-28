@@ -12,7 +12,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     ] + (allowed_to?(:assign_owner, :softwares) ? [ :owner_id ] : []) + WarpEngine::Feeds::AdditionalResource.permitted_params_for(:software)
   end
 
-  menu parent: WarpEngine::Admin::Menu::ROOT, priority: 1, label: "Softwares"
+  menu parent: WarpEngine::Admin::Menu::ROOT, priority: 1, label: proc { WarpEngine::Admin.t("softwares.menu") }
 
   actions :all, except: [ :edit ]
 
@@ -33,7 +33,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         tags = sw.tags(builtin: true)
         chips = WarpEngine::Catalog::Tags.all.filter_map do |tag|
           value = tag.value(tags[tag.key])
-          content_tag(:span, "#{tag.label}: #{value.badge_label}", class: "we-tag-chip", title: "#{tag.key}=#{value.key}") if value
+          content_tag(:span, "#{tag.label(I18n.locale)}: #{value.badge_label(I18n.locale)}", class: "we-tag-chip", title: "#{tag.key}=#{value.key}") if value
         end
         safe_join(chips)
       end
@@ -55,19 +55,19 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   filter :author
   filter :platform, as: :select, collection: WarpEngine::Platform.names
   WarpEngine::Catalog::Tags.all.each do |tag|
-    filter WarpEngine::Catalog::Tags.scope_name(tag.key).to_sym, as: :select, label: tag.label,
-           collection: -> { tag.values.map { |value| [ value.label, value.key ] } + [ [ "(none)", WarpEngine::Catalog::Tags::NONE ] ] }
+    filter WarpEngine::Catalog::Tags.scope_name(tag.key).to_sym, as: :select, label: proc { tag.label(I18n.locale) },
+           collection: -> { tag.values.map { |value| [ value.label(I18n.locale), value.key ] } + [ [ WarpEngine::Admin.t("softwares.none"), WarpEngine::Catalog::Tags::NONE ] ] }
   end
   filter :highlighted
 
-  sidebar "Publish to", only: tab_pages, priority: 0, if: -> { WarpEngine::Feeds.publishing.any? } do
+  sidebar :publish_to, only: tab_pages, priority: 0, if: -> { WarpEngine::Feeds.publishing.any? } do
     WarpEngine::Feeds.publishing.each do |feed|
       render "warp_engine/admin/software_publish", feed: feed, software: resource,
                                                    row: WarpEngine::Feeds::PublishingService.new.software_status(feed: feed, software: resource)
     end
   end
 
-  sidebar "Quick Links", only: tab_pages, priority: 1 do
+  sidebar :quick_links, only: tab_pages, priority: 1 do
     site_url = WarpEngine.config.site_url.to_s
     if site_url.present?
       catalog_url = "#{site_url.chomp('/')}/catalog/#{resource.name}"
@@ -75,7 +75,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       div class: "we-quick-link" do
         a href: catalog_url, target: "_blank" do
           text_node WarpEngine::Admin::Icons.svg(:globe)
-          text_node "View on site"
+          text_node WarpEngine::Admin.t("softwares.view_on_site")
         end
       end
     end
@@ -84,55 +84,55 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
       div class: "we-quick-link" do
         a href: admin_ci_repository_path(resource.ci_repository) do
           text_node WarpEngine::Admin::Icons.svg(:branch)
-          text_node "CI repository"
+          text_node WarpEngine::Admin.t("softwares.ci_repository")
         end
       end
     end
   end
 
-  sidebar "Sync", only: :show, if: -> { WarpEngine::Feeds::Sync::PeerRepository.any_kept? } do
+  sidebar :sync, only: :show, if: -> { WarpEngine::Feeds::Sync::PeerRepository.any_kept? } do
     lines = WarpEngine::Feeds::Sync::SyncService.new.status(resource)
     if lines.any?
       table_for lines do
-        column("Peer") { |line| link_to line.peer.label, admin_sync_peer_path(line.peer) }
-        column("Dir") { |line| line.direction == "outbound" ? "out" : "in" }
-        column("Last") do |line|
+        column(WarpEngine::Admin.t("common.peer")) { |line| link_to line.peer.label, admin_sync_peer_path(line.peer) }
+        column(WarpEngine::Admin.t("softwares.dir")) { |line| line.direction == "outbound" ? WarpEngine::Admin.t("softwares.out") : WarpEngine::Admin.t("softwares.in") }
+        column(WarpEngine::Admin.t("common.last")) do |line|
           if line.event
             span(status_tag(line.event.status, class: line.event.succeeded? ? "yes" : (line.event.failed? ? "no" : nil)))
             span "#{line.event.version} · #{line.event.created_at&.strftime('%m-%d %H:%M')}", class: "we-muted"
           else
-            span "never", class: "we-muted"
+            span WarpEngine::Admin.t("common.never"), class: "we-muted"
           end
         end
       end
       held = lines.find { |line| line.direction == "outbound" && line.reason }
-      para "Not pushed: #{held.reason}", class: "we-muted" if held
+      para WarpEngine::Admin.t("softwares.not_pushed", reason: held.reason), class: "we-muted" if held
       if WarpEngine::Feeds::Sync.outbound? && lines.any? { |line| line.direction == "outbound" }
-        para link_to("Push now", admin_sync_runner_path(softwares: resource.name, mode: "latest", filtered: "1", skip_existing: "1",
+        para link_to(WarpEngine::Admin.t("softwares.push_now"), admin_sync_runner_path(softwares: resource.name, mode: "latest", filtered: "1", skip_existing: "1",
                                                         channels: WarpEngine::Feeds::Sync.config.outbound.allowed_channels,
                                                         peer_ids: lines.select { |line| line.direction == "outbound" }.map { |line| line.peer.id }))
       end
     else
-      para "No peer takes part in sync", class: "we-muted"
+      para WarpEngine::Admin.t("softwares.no_peer"), class: "we-muted"
     end
-    para link_to("All sync events of #{resource.name}", admin_sync_events_path(q: { software_id_eq: resource.id })) if WarpEngine::Feeds::Sync.config.events?
+    para link_to(WarpEngine::Admin.t("softwares.all_events", name: resource.name), admin_sync_events_path(q: { software_id_eq: resource.id })) if WarpEngine::Feeds::Sync.config.events?
   end
 
-  sidebar "Forks", only: :show, if: -> { resource.fork? || WarpEngine::Current.fork_count(resource).positive? || resource.forks.exists? } do
-    para "Fork of #{resource.fork_of_name} (#{resource.fork_of_engine})" if resource.fork?
+  sidebar :forks, only: :show, if: -> { resource.fork? || WarpEngine::Current.fork_count(resource).positive? || resource.forks.exists? } do
+    para WarpEngine::Admin.t("softwares.fork_of", name: resource.fork_of_name, engine: resource.fork_of_engine) if resource.fork?
     forks = WarpEngine::Feeds::Forks::ForkService.new.forks(resource)
-    para "#{forks.size} listed fork(s)"
+    para WarpEngine::Admin.t("softwares.listed_forks", count: forks.size)
     pending = resource.forks.where(status: "pending").count
-    para link_to("#{pending} waiting for moderation", admin_software_forks_path(q: { software_id_eq: resource.id, status_eq: "pending" })) if pending.positive?
-    para link_to("All announced forks", admin_software_forks_path(q: { software_id_eq: resource.id })) if resource.forks.exists?
+    para link_to(WarpEngine::Admin.t("softwares.waiting", count: pending), admin_software_forks_path(q: { software_id_eq: resource.id, status_eq: "pending" })) if pending.positive?
+    para link_to(WarpEngine::Admin.t("softwares.all_forks"), admin_software_forks_path(q: { software_id_eq: resource.id })) if resource.forks.exists?
   end
 
-  sidebar "Download Statistics", only: :releases do
+  sidebar :download_statistics, only: :releases do
     sw = resource
     stats = WarpEngine::Catalog::DownloadStatsService.new.for_software(sw)
 
     div style: "margin-bottom:12px;" do
-      strong "Total downloads: "
+      strong WarpEngine::Admin.t("common.total_downloads")
       span stats[:total].to_s, style: "font-size:18px;font-weight:bold;"
     end
 
@@ -144,12 +144,12 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         end
         if rel[:files].any?
           table_for rel[:files] do
-            column("File") { |row| span row[:file_path].split("/").last, style: "font-family:monospace;font-size:11px;" }
-            column("DL") { |row| row[:downloads] }
-            column("Last") { |row| row[:last_download_at]&.strftime("%m-%d") }
+            column(WarpEngine::Admin.t("common.file")) { |row| span row[:file_path].split("/").last, style: "font-family:monospace;font-size:11px;" }
+            column(WarpEngine::Admin.t("common.dl")) { |row| row[:downloads] }
+            column(WarpEngine::Admin.t("common.last")) { |row| row[:last_download_at]&.strftime("%m-%d") }
           end
         else
-          para "No downloads", class: "we-muted"
+          para WarpEngine::Admin.t("softwares.no_downloads"), class: "we-muted"
         end
       end
     end
@@ -159,60 +159,60 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
     render "warp_engine/admin/software_tabs", software: resource, current: "show"
 
     active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "show"), html: { method: :put, multipart: true } do |f|
-      f.inputs "Details" do
+      f.inputs WarpEngine::Admin.t("common.details") do
         f.input :name
         f.input :title
         f.input :author
         owner_class = WarpEngine.config.admin_api.owner_class_name&.safe_constantize
         if owner_class && allowed_to?(:assign_owner, :softwares, software: resource)
-          f.input :owner_id, as: :select, label: "Owner", include_blank: "nobody",
+          f.input :owner_id, as: :select, label: WarpEngine::Admin.t("common.owner"), include_blank: WarpEngine::Admin.t("softwares.nobody"),
                              collection: owner_class.all.map { |person| [ person.try(:email) || person.try(:name) || "##{person.id}", person.id ] },
-                             hint: "Who may change it with a role that covers only the own software"
+                             hint: WarpEngine::Admin.t("softwares.owner_hint")
         end
         f.input :platform, as: :select, collection: WarpEngine::Platform.names
         f.input :highlighted
-        f.input :disabled_kinds, as: :check_boxes, label: "Disabled kinds",
+        f.input :disabled_kinds, as: :check_boxes, label: WarpEngine::Admin.t("softwares.disabled_kinds"),
                 collection: WarpEngine::Platform.find(resource.platform, app: resource.app)&.disableable_kinds || [],
-                hint: "Not built, not uploaded, left out of the catalog; web: no web play. The CI marker's disable: key sets them on publish."
+                hint: WarpEngine::Admin.t("softwares.disabled_kinds_hint")
         f.input :license
-        f.input :product, hint: "The name of the main variant of the same program on another platform (impostor for impostor-c64); empty for the main variant or a program of its own."
+        f.input :product, hint: WarpEngine::Admin.t("softwares.product_hint")
         f.input :desc,  as: :text, input_html: { rows: 4 }
         f.input :story, as: :text, input_html: { rows: 8 }
       end
 
       if WarpEngine::Catalog::Tags.all.any?
-        f.inputs "Tags", for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags(builtin: true)) ] do |tags|
+        f.inputs WarpEngine::Admin.t("softwares.tags"), for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags(builtin: true)) ] do |tags|
           WarpEngine::Catalog::Tags.all.each do |tag|
-            tags.input tag.key, as: :select, label: tag.label, include_blank: !tag.required, hint: tag.description,
-                                collection: tag.values.map { |value| [ value.label, value.key ] }
+            tags.input tag.key, as: :select, label: tag.label(I18n.locale), include_blank: !tag.required, hint: tag.description(I18n.locale),
+                                collection: tag.values.map { |value| [ value.label(I18n.locale), value.key ] }
           end
         end
       end
 
       if WarpEngine::Feeds::Sync.config.outbound.software_switch?
         opt_in = WarpEngine::Feeds::Sync.config.outbound.software_switch == :opt_in
-        f.inputs "Sync" do
-          f.input :sync_enabled, as: :select, label: "Sync to other engines",
-                  collection: [ [ "Default (#{opt_in ? 'off' : 'on'})", "" ], [ "On", true ], [ "Off", false ] ],
+        f.inputs WarpEngine::Admin.t("common.sync") do
+          f.input :sync_enabled, as: :select, label: WarpEngine::Admin.t("softwares.sync_enabled"),
+                  collection: [ [ WarpEngine::Admin.t("softwares.sync_default", state: WarpEngine::Admin.t(opt_in ? "common.off" : "common.on").downcase), "" ], [ WarpEngine::Admin.t("common.on"), true ], [ WarpEngine::Admin.t("common.off"), false ] ],
                   include_blank: false,
-                  hint: "Whether the releases of this software go to the sync peers. The denied_* lists of the outbound settings still win."
+                  hint: WarpEngine::Admin.t("softwares.sync_hint")
         end
       end
 
-      f.inputs "Source", for: [ :source, f.object.source || f.object.build_source ] do |source|
-        state = { true => "public", false => "private or unreachable", nil => "not checked yet" }[source.object.public]
-        source.input :url, label: "Repository URL",
-                           hint: (source.object.persisted? ? "Source check: #{state} #{source.object.verify_error}".strip : "The git repository the software is built from")
-        source.input :ref, hint: "Branch or tag; empty for the default branch"
-        source.input :_destroy, as: :boolean, label: "Remove the source" if source.object.persisted?
+      f.inputs WarpEngine::Admin.t("softwares.source"), for: [ :source, f.object.source || f.object.build_source ] do |source|
+        state = { true => WarpEngine::Admin.t("softwares.source_public"), false => WarpEngine::Admin.t("softwares.source_private"), nil => WarpEngine::Admin.t("softwares.source_unchecked") }[source.object.public]
+        source.input :url, label: WarpEngine::Admin.t("softwares.repository_url"),
+                           hint: (source.object.persisted? ? WarpEngine::Admin.t("softwares.source_check", state: state, error: source.object.verify_error) : WarpEngine::Admin.t("softwares.source_hint"))
+        source.input :ref, hint: WarpEngine::Admin.t("softwares.ref_hint")
+        source.input :_destroy, as: :boolean, label: WarpEngine::Admin.t("softwares.remove_source") if source.object.persisted?
       end
 
-      f.inputs "Forks" do
-        f.input :forks_allowed, label: "Allow forks", hint: "The developer tools offer a fork when the source repository is public"
-        f.input :fork_of_engine, label: "Fork of: engine", hint: "Base URL of the parent's engine; empty when this is no fork"
-        f.input :fork_of_name, label: "Fork of: name"
-        f.input :fork_of_version, label: "Fork of: version"
-        f.input :fork_of_repo, label: "Fork of: repository"
+      f.inputs WarpEngine::Admin.t("softwares.forks") do
+        f.input :forks_allowed, label: WarpEngine::Admin.t("softwares.allow_forks"), hint: WarpEngine::Admin.t("softwares.allow_forks_hint")
+        f.input :fork_of_engine, label: WarpEngine::Admin.t("softwares.fork_of_engine"), hint: WarpEngine::Admin.t("softwares.fork_of_engine_hint")
+        f.input :fork_of_name, label: WarpEngine::Admin.t("softwares.fork_of_name")
+        f.input :fork_of_version, label: WarpEngine::Admin.t("softwares.fork_of_version")
+        f.input :fork_of_repo, label: WarpEngine::Admin.t("softwares.fork_of_repo")
       end
 
       f.actions if authorized?(:update, resource)
@@ -237,7 +237,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   member_action :feed_metadata, method: :post do
     WarpEngine::Feeds::SoftwareMetadataService.new.save(feed: metadata_feed, software: resource, data: params.fetch(:data, {}).to_unsafe_h) # steep:ignore UnannotatedEmptyCollection
-    redirect_to feeds_admin_software_path(resource, feed: params[:feed]), notice: "#{params[:feed]} metadata saved."
+    redirect_to feeds_admin_software_path(resource, feed: params[:feed]), notice: WarpEngine::Admin.t("softwares.metadata_saved", feed: params[:feed])
   rescue WarpEngine::Feeds::SoftwareMetadataService::NoSchema => e
     redirect_to feeds_admin_software_path(resource, feed: params[:feed]), alert: e.message
   end
@@ -257,14 +257,14 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
   member_action :feed_drop_pending, method: :post do
     WarpEngine::Feeds::PublishingService.new.drop_pending(feed: publishing_feed, id: pending_delivery_id)
-    back_to_tab notice: "Pending #{params[:feed]} delivery dropped."
+    back_to_tab notice: WarpEngine::Admin.t("softwares.pending_dropped", feed: params[:feed])
   rescue WarpEngine::Feeds::PublishingService::NotPublishing, ActiveRecord::RecordNotFound => e
     back_to_tab alert: e.message
   end
 
-  batch_action :destroy, confirm: "Delete the selected records?", if: proc { authorized?(:destroy, WarpEngine::Catalog::Software) } do |ids|
+  batch_action :destroy, confirm: proc { WarpEngine::Admin.t("common.delete_selected") }, if: proc { authorized?(:destroy, WarpEngine::Catalog::Software) } do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
-    redirect_to collection_path, notice: "Deleted."
+    redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
   end
 
   controller do
@@ -304,7 +304,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
     def destroy
       resource.soft_delete!
-      redirect_to collection_path, notice: "Deleted."
+      redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
     end
 
     private
@@ -345,7 +345,7 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
     def feed_outcome(outcome)
       if outcome.queued
-        back_to_tab notice: "Queued for #{params[:feed]}."
+        back_to_tab notice: WarpEngine::Admin.t("softwares.queued", feed: params[:feed])
       else
         back_to_tab alert: "#{params[:feed]}: #{outcome.reason}"
       end

@@ -3,14 +3,14 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
 
   permit_params :platform, :software_id
 
-  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "CI Repositories"
+  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: proc { WarpEngine::Admin.t("ci_repositories.menu") }
 
   config.sort_order = "repo_name_asc"
   config.batch_actions = false
 
   scope :all, default: true
-  scope("Active")   { |s| s.where(active: true) }
-  scope("Inactive") { |s| s.where(active: false) }
+  scope(:active)   { |s| s.where(active: true) }
+  scope(:inactive) { |s| s.where(active: false) }
 
   WarpEngine::Platform.all.each do |platform|
     scope(platform.label) { |s| s.where(platform: platform.name) }
@@ -21,9 +21,9 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     column :repo_owner
     column :repo_name
     column :platform
-    column("Software") { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
+    column(WarpEngine::Admin.t("common.software")) { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
     column(:active) { |r| status_tag(r.active ? "active" : "inactive", class: r.active ? "yes" : "no") }
-    column("Last run") { |r|
+    column(WarpEngine::Admin.t("ci_repositories.last_run")) { |r|
       if r.last_pipeline_status
         status_tag r.last_pipeline_status,
                    class: r.last_pipeline_status == "success" ? "yes" : "no"
@@ -34,7 +34,7 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     column :last_pipeline_at
     actions defaults: true do |repository|
       if repository.active && WarpEngine.ci.configured? && authorized?(:trigger, repository)
-        item "Trigger", trigger_admin_ci_repository_path(repository), method: :post, class: "member_link"
+        item WarpEngine::Admin.t("ci_repositories.trigger"), trigger_admin_ci_repository_path(repository), method: :post, class: "member_link"
       end
     end
   end
@@ -48,22 +48,20 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
       f.input :platform, as: :select, collection: -> { WarpEngine::Platform.names }
       f.input :software_id, as: :select,
               collection: WarpEngine::Catalog::SoftwareRepository.by_title.map { |s| [ s.title, s.id ] },
-              include_blank: "- none -",
-              hint: "One repository per software. Picking one that another repository already " \
-                    "has moves the link here — that repository is left without a software, " \
-                    "and the move is written to the log."
+              include_blank: WarpEngine::Admin.t("ci_repositories.none"),
+              hint: WarpEngine::Admin.t("ci_repositories.software_hint")
     end
     f.actions
   end
 
-  sidebar "Details", only: :show do
+  sidebar :details, only: :show do
     attributes_table_for resource do
       row :id
-      row("Repo id") { |r| r.remote_repo_id }
+      row(WarpEngine::Admin.t("ci_repositories.repo_id")) { |r| r.remote_repo_id }
       row :repo_owner
       row :repo_name
       row :platform
-      row("Software") { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
+      row(WarpEngine::Admin.t("common.software")) { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
       row(:active) { |r| status_tag(r.active ? "active" : "inactive", class: r.active ? "yes" : "no") }
       row :last_pipeline_status
       row :last_pipeline_at
@@ -73,28 +71,28 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   end
 
   show do
-    panel "Pipeline runs" do
+    panel WarpEngine::Admin.t("ci_repositories.runs") do
       if !WarpEngine.ci.configured?
-        para "No CI provider is configured. Set c.ci_adapter in the WarpEngine initializer.",
+        para WarpEngine::Admin.t("ci_repositories.no_provider"),
              class: "we-muted"
       elsif !resource.active
-        para "This repository is inactive.", class: "we-muted"
+        para WarpEngine::Admin.t("ci_repositories.inactive"), class: "we-muted"
       else
         begin
           runs = WarpEngine::Ci::RepositoryService.new.runs(resource, page: 1)
           if runs.any?
             table_for runs.first(10) do
-              column("Number") { |r| r.number }
-              column("Status") { |r| status_tag r.status, class: r.success? ? "yes" : "no" }
-              column("Branch") { |r| r.branch }
-              column("Message") { |r| r.message&.truncate(60) }
-              column("Created") { |r| r.created_at ? r.created_at.strftime("%Y-%m-%d %H:%M") : "-" }
+              column(WarpEngine::Admin.t("ci_repositories.number")) { |r| r.number }
+              column(WarpEngine::Admin.t("common.status")) { |r| status_tag r.status, class: r.success? ? "yes" : "no" }
+              column(WarpEngine::Admin.t("ci_repositories.branch")) { |r| r.branch }
+              column(WarpEngine::Admin.t("common.message")) { |r| r.message&.truncate(60) }
+              column(WarpEngine::Admin.t("ci_repositories.created")) { |r| r.created_at ? r.created_at.strftime("%Y-%m-%d %H:%M") : "-" }
             end
           else
-            para "No pipeline runs found.", class: "we-muted"
+            para WarpEngine::Admin.t("ci_repositories.no_runs"), class: "we-muted"
           end
         rescue => e
-          para "Error fetching pipeline runs: #{e.message}", style: "color:red;"
+          para WarpEngine::Admin.t("ci_repositories.runs_failed", error: e.message), style: "color:red;"
         end
       end
     end
@@ -103,9 +101,9 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   member_action :trigger, method: :post do
     repository = WarpEngine::Ci::CiRepositoryRepository.find(params[:id])
     WarpEngine::Ci::RepositoryService.new.trigger(repository)
-    redirect_to resource_path(repository), notice: "Pipeline triggered for #{repository.full_name}"
+    redirect_to resource_path(repository), notice: WarpEngine::Admin.t("ci_repositories.triggered", name: repository.full_name)
   rescue => e
-    redirect_to resource_path(repository), alert: "Trigger failed: #{e.message}"
+    redirect_to resource_path(repository), alert: WarpEngine::Admin.t("ci_repositories.trigger_failed", error: e.message)
   end
 
   collection_action :sync, method: [ :get, :post ] do
@@ -115,14 +113,14 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     end
     result = WarpEngine::Ci::RepositorySyncService.new.sync_all
     redirect_to collection_path,
-      notice: "Synced: #{result[:created].size} new, #{result[:updated].size} updated, #{result[:deactivated].size} deactivated"
+      notice: WarpEngine::Admin.t("ci_repositories.synced", created: result[:created].size, updated: result[:updated].size, deactivated: result[:deactivated].size)
   rescue => e
-    redirect_to collection_path, alert: "Sync failed: #{e.message}"
+    redirect_to collection_path, alert: WarpEngine::Admin.t("ci_repositories.sync_failed", error: e.message)
   end
 
   action_item :sync_repos, only: :index do
     if WarpEngine.ci.configured? && authorized?(:sync, WarpEngine::Ci::Repository)
-      link_to "Sync from #{WarpEngine.ci.name}", sync_admin_ci_repositories_path, method: :post
+      link_to WarpEngine::Admin.t("ci_repositories.sync_from", ci: WarpEngine.ci.name), sync_admin_ci_repositories_path, method: :post
     end
   end
 

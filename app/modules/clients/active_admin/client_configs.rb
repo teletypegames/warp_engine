@@ -1,7 +1,7 @@
 ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
   permit_params :client, :software_name, :name, :store_key, :subfolder, :logo_urls, :pinned_version
 
-  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: "Store Engines"
+  menu parent: WarpEngine::Admin::Menu.parent(:platform), label: proc { WarpEngine::Admin.t("store_engines.menu") }
 
   config.sort_order = "client_asc"
   config.filters = false
@@ -25,7 +25,7 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
       row :subfolder
       row(:listing) do |record|
         rule = WarpEngine.config.client_rules[record.client]
-        rule ? "allow #{rule.allow.join(', ').presence || '-'}; deny #{rule.deny.join(', ').presence || '-'} (initializer)" : "the clients audience"
+        rule ? WarpEngine::Admin.t("store_engines.rule", allow: rule.allow.join(", ").presence || "-", deny: rule.deny.join(", ").presence || "-") : WarpEngine::Admin.t("store_engines.clients_audience")
       end
       row(:logo_urls) { |record| safe_join(Array(record.logo_urls), tag.br) }
       row :pinned_version
@@ -35,15 +35,15 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
   end
 
   form do |f|
-    f.inputs "Store engine" do
+    f.inputs WarpEngine::Admin.t("store_engines.engine") do
       f.input :client, as: :select, collection: WarpEngine::Clients.keys, include_blank: false
-      f.input :software_name, hint: "The catalog software the engine is released as; blank: we-batocera or we-retroarch"
-      f.input :name, hint: "The store's name on the machine; blank: the catalog's store name or host"
-      f.input :store_key, label: "Store id", hint: "Folder and file names on the machine; blank: from the host"
-      f.input :subfolder, hint: "Where the games go; blank: the store id"
+      f.input :software_name, hint: WarpEngine::Admin.t("store_engines.software_name_hint")
+      f.input :name, hint: WarpEngine::Admin.t("store_engines.name_hint")
+      f.input :store_key, label: WarpEngine::Admin.t("store_engines.store_key"), hint: WarpEngine::Admin.t("store_engines.store_key_hint")
+      f.input :subfolder, hint: WarpEngine::Admin.t("store_engines.subfolder_hint")
       f.input :logo_urls, as: :text, input_html: { rows: 3, value: Array(f.object.logo_urls).join("\n") },
-                          hint: "One http(s) URL per line, .png or .svg"
-      f.input :pinned_version, hint: "Every machine runs this release instead of the newest stable one"
+                          hint: WarpEngine::Admin.t("store_engines.logo_urls_hint")
+      f.input :pinned_version, hint: WarpEngine::Admin.t("store_engines.pinned_hint")
     end
     f.actions
   end

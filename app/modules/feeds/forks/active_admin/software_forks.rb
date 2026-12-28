@@ -1,17 +1,17 @@
 ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork" do
   actions :index, :show, :destroy
 
-  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Forks",
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: proc { WarpEngine::Admin.t("forks.menu") },
        if: -> { (WarpEngine::Feeds::Forks.accept_announcements? || WarpEngine::Feeds::Forks::SoftwareForkRepository.any_kept?) && authorized?(:read, WarpEngine::Feeds::Forks::SoftwareFork) }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
 
   scope :all, default: true
-  scope("Pending") { |scope| scope.where(status: "pending") }
-  scope("Visible") { |scope| scope.where(status: "visible") }
-  scope("Hidden")  { |scope| scope.where(status: "hidden") }
-  scope("Gone")    { |scope| scope.where(status: "gone") }
+  scope(:pending) { |scope| scope.where(status: "pending") }
+  scope(:visible) { |scope| scope.where(status: "visible") }
+  scope(:hidden)  { |scope| scope.where(status: "hidden") }
+  scope(:gone)    { |scope| scope.where(status: "gone") }
 
   controller do
     def scoped_collection # steep:ignore UndeclaredMethodDefinition
@@ -20,7 +20,7 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
 
     def destroy # steep:ignore UndeclaredMethodDefinition
       resource.soft_delete! # steep:ignore NoMethod
-      redirect_to collection_path, notice: "Deleted." # steep:ignore NoMethod
+      redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted") # steep:ignore NoMethod
     end
   end
 
@@ -30,23 +30,23 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
       resource.update!(status: status)
       redirect_back fallback_location: resource_path(resource), notice: "#{resource.name}: #{status}"
     else
-      redirect_back fallback_location: resource_path(resource), alert: "Unknown status #{status}"
+      redirect_back fallback_location: resource_path(resource), alert: WarpEngine::Admin.t("forks.unknown_status", status: status)
     end
   end
 
   index do
     id_column
     column :created_at
-    column("Software") { |link| link.software ? link_to(link.software.name, admin_software_path(link.software)) : "—" }
-    column("Fork") { |link| link_to(link.title.presence || link.name, link.engine_url, target: "_blank", rel: "noopener") }
+    column(WarpEngine::Admin.t("common.software")) { |link| link.software ? link_to(link.software.name, admin_software_path(link.software)) : "—" }
+    column(WarpEngine::Admin.t("forks.fork")) { |link| link_to(link.title.presence || link.name, link.engine_url, target: "_blank", rel: "noopener") }
     column(:engine_url)
-    column("Status") { |link| status_tag link.status, class: { "visible" => "yes", "gone" => "no" }[link.status] }
+    column(WarpEngine::Admin.t("common.status")) { |link| status_tag link.status, class: { "visible" => "yes", "gone" => "no" }[link.status] }
     column :checked_at
-    column("Moderate") do |link|
+    column(WarpEngine::Admin.t("forks.moderate")) do |link|
       next unless authorized?(:moderate, link)
 
       safe_join((%w[visible hidden] - [ link.status ]).map do |status|
-        link_to(status == "visible" ? "Show" : "Hide", moderate_admin_software_fork_path(link, status: status), method: :post)
+        link_to(status == "visible" ? WarpEngine::Admin.t("forks.show") : WarpEngine::Admin.t("forks.hide"), moderate_admin_software_fork_path(link, status: status), method: :post)
       end, " · ")
     end
     actions
@@ -54,7 +54,7 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
 
   filter :software, as: :select, collection: -> { WarpEngine::Catalog::SoftwareRepository.by_name.map { |software| [ software.name, software.id ] } }
   filter :status, as: :select, collection: WarpEngine::Feeds::Forks::SoftwareFork::STATUSES
-  filter :engine_url_cont, label: "Engine"
+  filter :engine_url_cont, label: proc { WarpEngine::Admin.t("forks.engine") }
   filter :created_at
 
   show title: proc { |link| link.title.presence || link.name } do
@@ -74,7 +74,7 @@ ActiveAdmin.register WarpEngine::Feeds::Forks::SoftwareFork, as: "Software Fork"
 
     para do
       safe_join((%w[visible hidden] - [ resource.status ]).map do |status|
-        link_to(status == "visible" ? "Show on the software's page" : "Hide", moderate_admin_software_fork_path(resource, status: status), method: :post)
+        link_to(status == "visible" ? WarpEngine::Admin.t("forks.show_on_page") : WarpEngine::Admin.t("forks.hide"), moderate_admin_software_fork_path(resource, status: status), method: :post)
       end, " · ")
     end
   end

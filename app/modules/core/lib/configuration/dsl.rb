@@ -43,6 +43,12 @@ module WarpEngine
         @config.application_token_owner_class = owner&.to_s
       end
 
+      # Sets the languages of the catalog's words and of the admin, the default
+      # first; see WarpEngine::Configuration#locales.
+      #
+      #   locales :en, :hu
+      def locales(*codes) = @config.locales = codes
+
       # Sets the class name of the host's image model.
       def image_class(name) = @config.image_class_name = name.to_s
 

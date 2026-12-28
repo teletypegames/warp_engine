@@ -1,27 +1,26 @@
 ActiveAdmin.register_page "Store Updates" do
-  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: "Store Updates"
+  menu parent: WarpEngine::Admin::Menu.parent(:catalog), label: proc { WarpEngine::Admin.t("store_updates.title") }
 
-  content title: "Store Updates" do
+  content title: proc { WarpEngine::Admin.t("store_updates.title") } do
     service = WarpEngine::Catalog::StoreUpdateService.new
     base_url = params[:base_url].presence
     all = params[:all] == "1"
     rows = service.rows(base_url: base_url, all: all)
 
-    para "The pages of the softwares in other stores (the links under one of the configured external stores). A row is due while the release last " \
-         "carried there is not the latest stable one; a tick names the release seen here, so one that came out meanwhile stays due.",
+    para WarpEngine::Admin.t("store_updates.intro"),
          class: "we-muted"
 
     div class: "we-tabs" do
-      a "Every store", href: admin_store_updates_path(all: (all ? "1" : nil)), class: "we-tab#{' we-tab-active' if base_url.nil?}"
+      a WarpEngine::Admin.t("store_updates.every_store"), href: admin_store_updates_path(all: (all ? "1" : nil)), class: "we-tab#{' we-tab-active' if base_url.nil?}"
       service.store_base_urls.each do |address|
         a address.sub(%r{\Ahttps?://(www\.)?}, ""), href: admin_store_updates_path(base_url: address, all: (all ? "1" : nil)),
                                                     class: "we-tab#{' we-tab-active' if address == base_url}"
       end
-      a(all ? "Only the due ones" : "All", href: admin_store_updates_path(base_url: base_url, all: (all ? nil : "1")), class: "we-tab")
+      a(all ? WarpEngine::Admin.t("store_updates.only_due") : WarpEngine::Admin.t("store_updates.all"), href: admin_store_updates_path(base_url: base_url, all: (all ? nil : "1")), class: "we-tab")
     end
 
     if rows.empty?
-      para(all ? "No software with a stable release has a store page." : "Nothing to carry: every store has the latest release.", class: "we-muted")
+      para(all ? WarpEngine::Admin.t("store_updates.no_pages") : WarpEngine::Admin.t("store_updates.nothing_due"), class: "we-muted")
     else
       form action: admin_store_updates_carry_path, method: "post" do
         input type: "hidden", name: "authenticity_token", value: form_authenticity_token
@@ -30,7 +29,7 @@ ActiveAdmin.register_page "Store Updates" do
         table class: "index_table we-su-table" do
           thead do
             tr do
-              [ "", "Software", "Store", "In the store", "Latest", "Files and notes", "Carried" ].each { |heading| th heading }
+              [ "", WarpEngine::Admin.t("common.software"), WarpEngine::Admin.t("store_updates.store"), WarpEngine::Admin.t("store_updates.in_store"), WarpEngine::Admin.t("store_updates.latest"), WarpEngine::Admin.t("store_updates.files_notes"), WarpEngine::Admin.t("store_updates.carried") ].each { |heading| th heading }
             end
           end
           tbody do
@@ -41,25 +40,25 @@ ActiveAdmin.register_page "Store Updates" do
                 td { input(type: "checkbox", name: "carry[]", value: "#{link.id}:#{latest.id}") if row.due? }
                 td { a link.software.title.presence || link.software.name, href: admin_software_path(link.software) }
                 td { a link.label, href: link.url, target: "_blank", rel: "noopener" }
-                td row.carried&.version || "unknown"
+                td row.carried&.version || WarpEngine::Admin.t("common.unknown")
                 td { a latest.version, href: admin_release_path(latest) }
                 td do
-                  div latest.release_assets.map(&:kind).sort.join(", ").presence || "no files", class: "we-su-files"
+                  div latest.release_assets.map(&:kind).sort.join(", ").presence || WarpEngine::Admin.t("store_updates.no_files"), class: "we-su-files"
                   div latest.notes.to_s.truncate(160), class: "we-muted" if latest.notes.present?
                 end
                 td do
                   if row.updated
                     span "#{row.link.carried_at&.strftime('%m-%d')} "
-                    button "Undo", type: "submit", name: "uncarry", value: link.id, class: "we-su-undo", formaction: admin_store_updates_uncarry_path
+                    button WarpEngine::Admin.t("store_updates.undo"), type: "submit", name: "uncarry", value: link.id, class: "we-su-undo", formaction: admin_store_updates_uncarry_path
                   else
-                    span "due"
+                    span WarpEngine::Admin.t("store_updates.due")
                   end
                 end
               end
             end
           end
         end
-        input type: "submit", value: "Mark the ticked ones carried", class: "button" if rows.any?(&:due?) && authorized?(:update)
+        input type: "submit", value: WarpEngine::Admin.t("store_updates.mark"), class: "button" if rows.any?(&:due?) && authorized?(:update)
       end
     end
   end
@@ -77,9 +76,9 @@ ActiveAdmin.register_page "Store Updates" do
     end
     back = admin_store_updates_path(base_url: params[:base_url].presence, all: params[:all].presence)
     if stale.any?
-      redirect_to back, alert: "A newer release came out for #{stale.size} of them meanwhile; they stay due."
+      redirect_to back, alert: WarpEngine::Admin.t("store_updates.newer", count: stale.size)
     else
-      redirect_to back, notice: "Marked carried."
+      redirect_to back, notice: WarpEngine::Admin.t("store_updates.marked")
     end
   end
 
@@ -87,6 +86,6 @@ ActiveAdmin.register_page "Store Updates" do
     service = WarpEngine::Catalog::StoreUpdateService.new
     require_right!(:update, :store_updates, software: service.find(params[:uncarry]).link.software)
     service.uncarry!(link_id: params[:uncarry])
-    redirect_to admin_store_updates_path(base_url: params[:base_url].presence, all: params[:all].presence), notice: "The tick is taken back."
+    redirect_to admin_store_updates_path(base_url: params[:base_url].presence, all: params[:all].presence), notice: WarpEngine::Admin.t("store_updates.taken_back")
   end
 end

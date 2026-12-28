@@ -1,10 +1,10 @@
 module WarpEngine
   # The gem version of the engine.
-  VERSION = "20.6.2"
+  VERSION = "20.7.0"
 
   # The name of the HTTP header that carries the engine VERSION.
   VERSION_HEADER = "WarpEngine-Version".freeze
 
   # The version of the catalog API envelope served to clients.
-  API_VERSION = 15
+  API_VERSION = 16
 end

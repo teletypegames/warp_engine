@@ -22,7 +22,7 @@ RSpec.describe "GET /api/software products", type: :request do
     expect(entry(json, "impostor")["product"]).to eq(expected)
     expect(entry(json, "impostor-c64")["product"]).to eq(expected)
     expect(entry(json, "hexium")["product"]).to be_nil
-    expect(json["api"]).to eq(15)
+    expect(json["api"]).to eq(16)
   end
 
   it "filters to the variants of one product" do

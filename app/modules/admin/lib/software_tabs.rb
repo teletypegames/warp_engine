@@ -58,20 +58,20 @@ module WarpEngine
       # a feed (#feeds), named by its key.
       def feed_sections(software)
         sections = [] #: Array[Tab]
-        sections << Tab.new(key: DIRECTORIES, label: "Directories") if directories(software.platform).any?
+        sections << Tab.new(key: DIRECTORIES, label: WarpEngine::Admin.t("tabs.directories")) if directories(software.platform).any?
         sections + feeds.map { |feed| Tab.new(key: feed.key, label: feed.key) }
       end
 
       # Returns the Tab list of +software+'s page, in order.
       def all(software)
         tabs = [
-          Tab.new(key: "show", label: "Details"),
-          Tab.new(key: "images", label: "Images (#{software.software_images.size})"),
-          Tab.new(key: "links", label: "Links (#{software.links.size})"),
-          Tab.new(key: "releases", label: "Releases (#{software.releases.size})")
+          Tab.new(key: "show", label: WarpEngine::Admin.t("common.details")),
+          Tab.new(key: "images", label: WarpEngine::Admin.t("tabs.images", count: software.software_images.size)),
+          Tab.new(key: "links", label: WarpEngine::Admin.t("tabs.links", count: software.links.size)),
+          Tab.new(key: "releases", label: WarpEngine::Admin.t("tabs.releases", count: software.releases.size))
         ]
         tabs += additional_resources.map { |extra| Tab.new(key: extra.association.to_s, label: extra.label) }
-        tabs << Tab.new(key: FEEDS, label: "Feed metadata") if feeds?
+        tabs << Tab.new(key: FEEDS, label: WarpEngine::Admin.t("tabs.feeds")) if feeds?
         tabs
       end
     end

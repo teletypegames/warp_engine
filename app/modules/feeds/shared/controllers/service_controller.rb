@@ -19,6 +19,9 @@ module WarpEngine
         can render a store that never gates differently from one that sometimes does,
         without having to read the whole catalog first to find out.
 
+        `languages` lists the languages of the vocabulary's labels: a client asks for one with
+        `GET /api/software/vocabulary?lang=`.
+
         `admin` is null unless the host turned the Admin API on. Where present it names the
         Admin API's version and addresses; what lives there needs an admin token.
 
@@ -52,6 +55,10 @@ module WarpEngine
         property :catalog, Hash, desc: "Catalog properties" do
           property :gated, :boolean, desc: "Whether titles here can require an entitlement"
         end
+        property :languages, Hash, desc: "The languages of the vocabulary's texts" do
+          property :default, String, desc: "The language served without a `lang`"
+          property :available, Array, desc: "Every language, the default first"
+        end
         property :auth, Hash, desc: "How to sign in, or null where there is no sign-in"
         property :admin, Hash, desc: "The Admin API, or null where it is off" do
           property :version, Integer, desc: "Admin API version (WarpEngine::Admin::Api::VERSION)"
@@ -80,6 +87,7 @@ module WarpEngine
       #
       # Renders what this deployment offers: the engine name and version, the API
       # shape version and catalog paging limits, whether the catalog is gated, the
+      # +languages+ of the vocabulary (WarpEngine::Languages), the
       # device sign-in endpoints (+auth+, +null+ without client identity), the
       # Admin API addresses (+admin+, +null+ while it is off) and the feed
       # descriptors (WarpEngine::Feeds.descriptors) and the store registry
@@ -97,6 +105,7 @@ module WarpEngine
             }
           },
           catalog: { gated: !Access::Policy.open? },
+          languages: { default: Languages.default, available: Languages.available },
           auth:    auth_descriptor,
           admin:   admin_descriptor,
           stores:  Clients::StoreRegistry.enabled? ? { url: warp_engine.api_stores_url } : nil,

@@ -4,7 +4,7 @@ sections = WarpEngine::Admin::SoftwareTabs.feed_sections(resource)
 current = sections.find { |section| section.key == params[:feed].to_s } || sections.first
 
 if current.nil?
-  para "No feed has metadata of its own for a software.", class: "we-muted we-empty"
+  para WarpEngine::Admin.t("software_feeds.none"), class: "we-muted we-empty"
 else
   nav class: "we-tabs we-subtabs" do
     sections.each do |section|
@@ -15,7 +15,7 @@ else
   end
 
   if current.key == WarpEngine::Admin::SoftwareTabs::DIRECTORIES
-    panel "Directories" do
+    panel WarpEngine::Admin.t("software_feeds.directories") do
       render "warp_engine/admin/software_directories", software: resource, directories: WarpEngine::Admin::SoftwareTabs.directories(resource.platform)
     end
   else

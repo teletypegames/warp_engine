@@ -8,6 +8,7 @@ module TagHelpers
 
   def self.reset!
     WarpEngine.config.tags.clear
+    WarpEngine.config.locales = %w[en]
     WarpEngine.config.send(:declare_builtin_tags)
     WarpEngine.config.tag(:category, label: "Category") do
       SPEC_CATEGORIES.each { |key| value key, label: key.capitalize }

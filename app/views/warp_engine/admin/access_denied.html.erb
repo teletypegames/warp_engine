@@ -1,5 +1,5 @@
 <div class="we-panel-warn">
-  <h3>Not allowed</h3>
+  <h3><%= WarpEngine::Admin.t("access_denied.title") %></h3>
   <p><%= message %></p>
-  <p class="we-muted">An administrator can give you another role.</p>
+  <p class="we-muted"><%= WarpEngine::Admin.t("access_denied.ask") %></p>
 </div>

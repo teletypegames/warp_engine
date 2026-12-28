@@ -1,0 +1,1054 @@
+# The Hungarian of en.yml, and what ActiveAdmin, Formtastic and Kaminari leave
+# untranslated in Hungarian on the admin pages.
+hu:
+  warp_engine:
+    admin:
+      access_denied:
+        ask: Másik szerepkört egy adminisztrátor adhat.
+        message: Ezt a szerepköre nem engedi.
+        title: Nincs jogosultsága
+      api_reference:
+        base_url: Alap-URL
+        body: A kérés törzse
+        copied: Másolva
+        copy: Másolás
+        description: Leírás
+        docs_page: Dokumentáció
+        error_body: törzs
+        errors: Hibák
+        field: Mező
+        filter: 'Műveletek szűrése: útvonal, összefoglaló, jogkör…'
+        filter_label: Műveletek szűrése
+        header: Fejléc
+        in: Helye
+        intro: "%{operations} művelet %{groups} csoportban, az OpenAPI-dokumentumból"
+        no_fields: Nincs mezője.
+        no_match: Nincs ilyen művelet.
+        operations: "%{count} művelet"
+        parameters: Paraméterek
+        public: Nyilvános referencia
+        required: kötelező
+        response: Válasz
+        schemas: Sémák
+        title: Admin API-referencia
+        type: Típus
+      application_tokens:
+        created_synced: A token létrejött, és %{count} CI Repositoryra eljutott.
+        digest: "%{prefix}… (SHA256-lenyomatként tárolva)"
+        expires_hint: Üresen hagyva a token nem jár le.
+        menu: App tokenek
+        no_owner_class: Az application_token_owner_class nincs beállítva, token nem hozható létre.
+        revoked: A token visszavonva, a Woodpecker-secretek törölve.
+        rotate: Token cseréje
+        rotate_confirm: Ez visszavonja a mostani tokent, újat hoz létre, és azt feltölti a Woodpeckerre. Folytatja?
+        rotated: A token kicserélve, és %{count} CI Repositoryra eljutott
+        rotation_failed: 'A csere nem sikerült: %{reason}'
+        scope_refused: 'a szerepköre nem enged ilyen tokent: %{scopes}'
+        scopes_hint: A /build/publish az „update”, a /build/upload az „upload”, az API-t olvasó kliens a „catalog” jogkört kéri. A klienstokeneket általában az eszközös belépés adja ki, nem itt készülnek. Az „admin:read”, „admin:write” és „admin:tokens” az Admin API-t nyitja meg (/api/admin/v2); ezeket csak admin tulajdonos kaphatja. A „sync” tokent a Sync Peer oldala adja ki (Bejövő token kiadása), és azé a Sync Peeré.
+        scopes_label: Jogkörök (vesszővel elválasztva)
+        shown_once: 'Token: csak egyszer látható, most másolja ki'
+        sync_failed: "%{count} CI Repositoryra nem sikerült eljuttatni."
+        token_prefix: A token eleje
+        unrestricted_hint: 'Belső token: nem vonatkozik rá a tulajdonosok elkülönítése (enforce_software_ownership).'
+      ci_repositories:
+        branch: Ág
+        created: Létrejött
+        inactive: Ez a CI Repository inaktív.
+        last_run: Utolsó futás
+        menu: CI Repositoryk
+        no_provider: Nincs beállított CI. A c.ci_adapter értékét a WarpEngine initializerében kell megadni.
+        no_runs: Nincs pipeline-futás.
+        none: "- nincs -"
+        number: Szám
+        repo_id: Repository azonosítója
+        runs: Pipeline-futások
+        runs_failed: 'A pipeline-futások lekérése nem sikerült: %{error}'
+        software_hint: Egy Software-hez egy CI Repository tartozik. Ha olyat választ, amely már egy másikhoz tartozik, a kapcsolat ide kerül át, a másik Software nélkül marad, és az átkötés bekerül a naplóba.
+        sync_failed: 'A szinkronizálás nem sikerült: %{error}'
+        sync_from: 'Szinkronizálás innen: %{ci}'
+        synced: 'Szinkronizálva: %{created} új, %{updated} frissült, %{deactivated} kikapcsolva'
+        trigger: Indítás
+        trigger_failed: 'Az indítás nem sikerült: %{error}'
+        triggered: 'A pipeline elindítva: %{name}'
+      common:
+        code: Kód
+        delete: Törlés
+        delete_selected: Törli a kijelölt elemeket?
+        deleted: Törölve.
+        details: Részletek
+        device: Eszköz
+        direction: Irány
+        dl: Let.
+        download: Letöltés
+        downloads: Letöltések
+        feed: Feed
+        file: Fájl
+        last: Utolsó
+        message: Üzenet
+        name: Név
+        never: soha
+        none: nincs
+        'off': Ki
+        off_state: ki
+        'on': Be
+        on_state: be
+        open: megnyitás
+        owner: Tulajdonos
+        peer: Peer
+        person: Személy
+        platform: Platform
+        release: Release
+        role: Szerepkör
+        scopes: Jogkörök
+        select: Kiválasztás
+        size: Méret
+        software: Software
+        state: Állapot
+        status: Állapot
+        step: Lépés
+        sync: Sync
+        tag: Tag
+        today: Ma
+        token: Token
+        total: Összesen
+        total_downloads: 'Összes letöltés: '
+        unknown: ismeretlen
+        upload: Feltöltés
+        value: Érték
+        version: Verzió
+        when: Mikor
+        who: Ki
+      device_grants:
+        menu: Eszközös belépések
+        user_code: Belépőkód
+      directories:
+        directory: Directory
+        hint: Fájlnév a Directoryn (A-Z, 0-9, -); üresen a nevet használja. Közzétételkor a CI-metaadatok directory_name mezője állítja be.
+        name: Directory-név
+        path: Útvonal
+        save: Directory-név mentése
+      downloads:
+        client_id: Client-Id
+        file_path: Fájlútvonal
+        ip_address: IP-cím
+        menu: Letöltések
+        no_data: Nincs adat
+        referer: Hivatkozó
+        this_month: Ebben a hónapban
+        this_week: Ezen a héten
+        user_agent: User-Agent
+      files:
+        confirm_delete: 'Törli ezt: „%{name}”?'
+        create_folder: Mappa létrehozása
+        delete_failed: 'A törlés nem sikerült: %{error}'
+        empty: 'Nincs fájl itt: %{path}'
+        folder_created: A mappa létrejött.
+        folder_failed: 'Nem sikerült: %{error}'
+        menu: Fájlok
+        modified: Módosítva
+        new_folder: Új mappa neve
+        new_name: 'Új név:'
+        picker: ": válasszon fájlt vagy mappát"
+        rename: Átnevezés
+        rename_failed: 'Az átnevezés nem sikerült: %{error}'
+        renamed: Átnevezve.
+        stats: Statisztika
+        title: Fájlkezelő
+        upload_failed: 'A feltöltés nem sikerült: %{error}'
+        uploaded: A fájl feltöltve.
+      forks:
+        engine: Motor
+        fork: Fork
+        hide: Elrejtés
+        menu: Forkok
+        moderate: Moderálás
+        show: Megjelenítés
+        show_on_page: Megjelenítés a Software oldalán
+        unknown_status: 'Ismeretlen állapot: %{status}'
+      language_name: Magyar
+      language_switch: Az admin magyar nyelven
+      menu:
+        access: Hozzáférés
+        catalog: Katalógus
+        feeds: Feedek
+        platform: Platform
+        system: Rendszer
+      platform_links:
+        menu: Platformlinkek
+      publish:
+        drop_pending: Függő eldobása
+        mode: Mód
+        'off': 'A Feed ki van kapcsolva: kell neki az alap-URL és az API-kulcs. Addig semmi nem megy ki.'
+        ours: Nálunk
+        publish: Közzététel
+        send_pending: Függő küldése
+        theirs: Ott
+      releases:
+        assets: Fájlok
+        by_file: Letöltések fájlonként
+        from: 'innen: %{peer}'
+        from_sync: 'innen: %{peer} (sync)'
+        html_folder: a saját html mappája
+        last_download: Utolsó letöltés
+        no_assets: Ennek a Release-nek nincs fájlja.
+        no_downloads: Ezt a Release-t még nem töltötték le.
+        plays_in: Ebben játszható
+        published_here: ci (itt közzétéve)
+      roles:
+        default_role: 'Akinek itt nincs szerepköre, annak ez jár: %{role}.'
+        given: A szerepkör megadva.
+        given_by: Adta
+        menu: Szerepkörök
+        taken_back: A szerepkör visszavéve.
+        undeclared: "%{role} (már nincs deklarálva)"
+      runtimes:
+        components: Összetevők
+        files: Fájlok
+        menu: Runtime-ok
+        platforms: Platformok
+        releases: Release-ek
+      software_feed:
+        answer: Válasz
+        deliveries: Küldések
+        mapped: 'a leképezésből: %{value}'
+        mapping_hint: A leképezett mezők a katalógusból kapják az értéküket; itt csak a felülíráshoz kell kitölteni őket. A leképezés nélküli mező csak innen jön.
+        metadata: Metaadatok
+        none: Még semmi nem ment ki.
+        off_html: 'A(z) <span class="we-fp-mono">%{feed}</span> Feed ki van kapcsolva: kell neki az alap-URL és az API-kulcs. Addig semmi nem megy ki.'
+        queued_hint: 'A sorban álló küldés a háttérben megy ki: a válasza az oldal újratöltése után látszik.'
+        save: Metaadatok mentése
+        sends: Ezt küldi
+        what: Mi
+        when: " * (ha %{condition})"
+      software_feeds:
+        directories: Directoryk
+        none: Egy Feednek sincs a Software-hez saját metaadata.
+      software_images:
+        image: Kép
+        images: Képek
+        select: "— válasszon —"
+        upload: Új kép feltöltése
+      software_links:
+        in_store: A(z) %{version} a boltban van
+        label_hint: 'Üresen: a bolt neve vagy az URL hosztneve'
+        links: Linkek
+        store_hint: 'Bolt: %{store} · a boltban: %{carried} · legújabb: %{latest} · %{state}'
+        up_to_date: naprakész
+      softwares:
+        all_events: "%{name} összes Sync Eventje"
+        all_forks: Minden bejelentett fork
+        allow_forks: Forkolható
+        allow_forks_hint: A fejlesztőeszközök forkot ajánlanak, ha a forrásrepository nyilvános
+        ci_repository: CI Repository
+        dir: Irány
+        disabled_kinds: Kikapcsolt kindok
+        disabled_kinds_hint: 'Nem épül, nem töltődik fel, kimarad a katalógusból; web: nincs webes játék. Közzétételkor a CI-marker disable: kulcsa állítja be.'
+        fork_of: 'Ennek a forkja: %{name} (%{engine})'
+        fork_of_engine: A szülő motorja
+        fork_of_engine_hint: A szülő motorjának alap-URL-je; üres, ha ez nem fork
+        fork_of_name: A szülő neve
+        fork_of_repo: A szülő repositoryja
+        fork_of_version: A szülő verziója
+        forks: Forkok
+        in: be
+        listed_forks: "%{count} listázott fork"
+        menu: Softwares
+        metadata_saved: A(z) %{feed} metaadatai elmentve.
+        no_downloads: Nincs letöltés
+        no_peer: Egy Sync Peer sem vesz részt a syncben
+        nobody: senki
+        none: "(nincs)"
+        not_pushed: 'Nem megy ki: %{reason}'
+        out: ki
+        owner_hint: Ő módosíthatja olyan szerepkörrel, amely csak a saját Software-ekre szól
+        pending_dropped: 'A függő küldés eldobva: %{feed}.'
+        product_hint: Ugyanannak a programnak a fő változata egy másik platformon (impostor-c64 esetén impostor); üres a fő változatnál és az önálló programnál.
+        push_now: Küldés most
+        queued: 'Sorba állítva ide: %{feed}.'
+        ref_hint: Ág vagy tag; üresen az alapértelmezett ág
+        remove_source: A forrás eltávolítása
+        repository_url: A repository URL-je
+        source: Forrás
+        source_check: 'Forrásellenőrzés: %{state} %{error}'
+        source_hint: A git repository, amelyből a Software épül
+        source_private: privát vagy nem elérhető
+        source_public: nyilvános
+        source_unchecked: még nincs ellenőrizve
+        sync_default: Alapértelmezett (%{state})
+        sync_enabled: Sync más motorokra
+        sync_hint: Kimennek-e ennek a Software-nek a Release-ei a Sync Peerekhez. A kimenő beállítások denied_* listái ezt is felülírják.
+        tags: Tagek
+        view_on_site: Megnyitás az oldalon
+        waiting: "%{count} vár moderálásra"
+      store_engines:
+        clients_audience: a clients közönség szabálya
+        engine: Store Engine
+        logo_urls_hint: Soronként egy http(s) URL, .png vagy .svg
+        menu: Store Engine-ek
+        name_hint: 'A bolt neve a gépen; üresen: a katalógus boltneve vagy hosztja'
+        pinned_hint: Minden gép ezt a Release-t futtatja a legújabb stabil helyett
+        rule: 'engedi: %{allow}; tiltja: %{deny} (initializer)'
+        software_name_hint: 'A katalógus Software-e, amelyként a Store Engine megjelenik; üresen: we-batocera vagy we-retroarch'
+        store_key: Boltazonosító
+        store_key_hint: 'Mappa- és fájlnevek a gépen; üresen: a hosztból'
+        subfolder_hint: 'Ide kerülnek a játékok; üresen: a boltazonosító'
+      store_updates:
+        all: Mind
+        carried: Átvitel
+        due: esedékes
+        every_store: Minden bolt
+        files_notes: Fájlok és jegyzetek
+        in_store: A boltban
+        intro: A Software-ek oldalai más boltokban (a beállított külső boltok alá mutató linkek). Egy sor addig esedékes, amíg az oda utoljára átvitt Release nem a legújabb stabil; a pipa az itt látott Release-re szól, így ami közben jelent meg, esedékes marad.
+        latest: Legújabb
+        mark: A kipipáltak átvittek
+        marked: Átvittnek jelölve.
+        newer: Közülük %{count} közben újabb Release-t kapott; ezek esedékesek maradnak.
+        no_files: nincs fájl
+        no_pages: Egyetlen stabil Release-zel bíró Software-nek sincs bolti oldala.
+        nothing_due: 'Nincs mit átvinni: minden boltban a legújabb Release van.'
+        only_due: Csak az esedékesek
+        store: Bolt
+        taken_back: A pipa visszavonva.
+        title: Bolti frissítések
+        undo: Visszavonás
+      sync_events:
+        menu: Sync Eventek
+        software_name: A Software neve
+      sync_peers:
+        accepted: Fogadjuk
+        all_allowed: minden engedélyezett
+        channels: Csatornák
+        channels_hint: 'Pipa nélkül: a kimenő allowed_channels minden csatornája (%{channels}).'
+        channels_label: A neki küldött csatornák
+        check: Kapcsolat ellenőrzése
+        full_sync: Teljes sync
+        full_sync_confirm: 'Sorba állítja minden Software minden engedélyezett Release-ét ide: %{peer}, a legrégebbivel kezdve? Ez sok feltöltés lehet.'
+        full_sync_queued: 'A teljes sync ide: %{peer} most áll sorba; a Legutóbbi események alatt követhető.'
+        how_to_reach: "%{transport}: hogyan érhető el"
+        inbound: Bejövő
+        inbound_enabled: Fogadjuk a küldéseit (bejövő)
+        inbound_hint: Az ezen az oldalon kiadott tokennel küld.
+        inbound_issued: 'A bejövő token elkészült. Ezt kapja meg %{peer}: náluk ez a token annál a Sync Peernél szerepel, amelyik ide mutat.'
+        inbound_off: A bejövő sync ki van kapcsolva az initializerben (sync { inbound { enabled true } }).
+        inbound_panel: 'Bejövő: ő küld nekünk'
+        inbound_token: Bejövő token
+        inbound_token_button: Bejövő token kiadása
+        inbound_token_confirm: "%{peer} mostani bejövő tokenje nem fog tovább működni. Folytatja?"
+        keep_secret: "%{hint} Üresen a tárolt marad."
+        label: Címke
+        last_used: Utoljára használva
+        latest_queued: 'A legújabb Release-ek küldése ide: %{peer} most áll sorba; a Legutóbbi események alatt követhető.'
+        menu: Sync Peerek
+        new_inbound_token: Új bejövő token kiadása
+        no_events: Még nincs esemény
+        none_issued: nincs kiadva
+        outbound: Kimenő
+        outbound_enabled: Küldjük neki a Release-einket (kimenő)
+        outbound_off: A kimenő sync ki van kapcsolva az initializerben (sync { outbound { enabled true } }).
+        outbound_panel: 'Kimenő: mi küldünk neki'
+        push_latest: A legújabb Release-ek küldése
+        push_latest_confirm: 'Sorba állítja minden Software legújabb engedélyezett Release-ét ide: %{peer}?'
+        pushes: Küldés
+        recent: Legutóbbi események
+        releases_from: Tőle kapott Release-ek
+        removed: A Sync Peer törölve, a bejövő tokenje visszavonva.
+        runner: Sync futtatása
+        secret: Titok
+        shown_once: 'Bejövő token: csak egyszer látható, most másolja ki'
+        stored_encrypted: "%{prefix}… (titkosítva tárolva)"
+        target: Cél
+      sync_runner:
+        apply: Érvényesek
+        categories: Kategóriák
+        channel: Csatorna
+        channels: Csatornák
+        choose_peer: Válasszon legalább egy Sync Peert, amelynek küldünk.
+        confirm: Sorba állítja ezeket a küldéseket a kiválasztott Sync Peereknek?
+        every: Minden Release, a legrégebbivel kezdve (teljes sync)
+        filters: Beállított szűrők
+        filters_hint: Kikapcsolva minden Software minden fájlfajtája kimegy, bármit mondanak a listák és a Software-ek saját kapcsolója. A fenti csatornák ekkor is érvényesek.
+        held_back: "%{count} visszatartva"
+        intro_html: 'Release-ek kézi küldése a Sync Peereknek: minden Software legújabb Release-e, vagy az összes (teljes sync). Az initializerben beállított szűrők érvényesek, hacsak itt ki nem kapcsolja őket; a lenti választások tovább szűkítenek. Az <strong>Előnézet</strong> megmutatja, mi menne ki, a <strong>Futtatás</strong> sorba állítja a küldéseket; itt követhetők: %{link}.'
+        names_hint: 'Nevek vesszővel elválasztva, a * helyettesítő karakter. Üresen: minden Software.'
+        narrow: Szűkítés (nem kötelező)
+        narrow_hint: Ahol nincs pipa, ott nincs szűkítés.
+        newest: Minden Software legújabb Release-e
+        no_filters: 'Nincs beállítva egy sem: így is, úgy is minden Software és minden kind kimegy.'
+        no_peers_html: 'Egy Sync Peernek sem küldünk. Itt adhat hozzá: %{link}.'
+        off_html: 'A kimenő sync ki van kapcsolva. A futtatáshoz írja be az initializer sync-beállításainak outbound blokkjába: <span class="we-sr-mono">enabled true</span>; addig az oldal csak előnézetet ad.'
+        peers: Sync Peerek
+        platforms: Platformok
+        preview: Előnézet
+        queued: "%{pushes} küldés sorba állítva: %{releases} Release ide: %{peers}. A Sync Eventek alatt követhető."
+        result_html: "<strong>%{releases}</strong> Release <strong>%{peers}</strong> Sync Peernek: %{summary}."
+        run: Futtatás
+        skip: Ami már megvan a másik oldalon, maradjon ki
+        skip_hint: Minden küldés előbb megkérdezi a Sync Peert; az a Release, amely már ott van a küldendő fájlfajták mindegyikével, kimarad. A pipa nélkül újra kimennek.
+        skip_note: Hogy egy Sync Peernek mi van már meg, az a küldéskor derül ki, ezért a listában lehet olyan Release, amely ki fog maradni.
+        softwares: Softwares
+        statuses: Állapotok
+        title: Sync futtatása
+        what: Mi menjen ki
+      sys_info:
+        accept: Bejelentések fogadása
+        accepts: Elfogadja
+        access_open: 'nyitott: minden cím szabadon letölthető'
+        access_policy: Hozzáférési szabály
+        account_model: A fiók modellje
+        adapters: Tárolás, képek és hozzáférés
+        adapters_intro: A cserélhető részek; alapértelmezettek, hacsak a host nem adott sajátot
+        all: Mind
+        all_counted: minden kliens beleszámít
+        all_resources: mind
+        allow: 'engedi: %{entry}'
+        and: " és "
+        announce: A forkjaink bejelentése
+        announce_hint: az announce be van állítva, de ez a motor helyi, vagy az URL-je nem nyilvános
+        any_client: bármely Client-Id
+        any_host: bármely hoszt
+        anyone: bárki, akinek admin jogkörű tokenje van
+        api_on: 'Be, itt: %{path}'
+        api_read_only: 'Be, itt: %{path}, csak olvasható'
+        broken: "%{count} hibás"
+        browser: Böngészős munkamenetek
+        browser_off: nincs felismerve
+        browser_on: felismerve (van subject resolver)
+        builds_platforms: Amelyik platformokra buildel
+        cards:
+          check: Ellenőrizendő
+          check_detail: működik, de van vele gond
+          healthy: Rendben
+          healthy_detail: beállítás és ellenőrzés
+          'off': Kikapcsolva
+          off_detail: szándékosan kikapcsolva
+          problems: Hibák
+          problems_detail: javítani kell
+        catalog: Katalógus
+        catalog_api: katalógus-API v%{version}
+        catalog_page: A katalógus lapja
+        characters: "%{count} karakter"
+        checked: 'ellenőrizve: %{time}'
+        chip_default: alapértelmezett
+        chip_unused: "%{kind} %{component} (nem használt)"
+        chosen: a host választotta
+        ci_incomplete: Hiányzik a szerver URL-je vagy az API-token.
+        ci_intro: Buildek, pipeline-konfigurációk és secretek
+        ci_off: Ez a host nem buildel; a /build/config és a pipeline-műveletek ki vannak kapcsolva.
+        ci_setting:
+          api_token: API-token
+          config_signature: A konfiguráció aláírása
+          repo_owner: Repó tulajdonosa
+          server: Szerver
+          webhook_secret: Webhook-titok
+        clients: Kliensek
+        collapse: Mindent becsuk
+        complete: teljes
+        components: Összetevők
+        components_hint: A rake warp_engine:runtimes:install NAME=%{name} telepíti, ami a kötésekhez kell.
+        components_missing: "%{count} hiányzik"
+        computed: Minden betöltéskor a WarpEngine.config alapján készül.
+        configuration: Konfiguráció
+        configuration_invalid: érvénytelen konfiguráció
+        container: Fájltároló
+        container_missing: A feltöltésekhez és a Directorykhoz kell a mappa; hozza létre, vagy javítsa a file_container_path értékét.
+        container_readonly: A feltöltés addig nem sikerül, amíg a folyamat nem írhat bele.
+        credentials: A build hitelesítése
+        credentials_database: App tokenek az adatbázisból
+        credentials_shared: a közös UPDATE_SECRET
+        damaged: "%{count} sérült vagy hiányzó"
+        default_adapter: beépített alapértelmezés
+        deny_rule: 'tiltja: %{entry}'
+        device_code: Eszközkód
+        device_code_value: 'érvényes: %{ttl}, lekérdezés: %{interval}'
+        docs_hint: Az admin_api blokkban a docs_ui kapcsolja be.
+        docs_page: Dokumentáció
+        docs_token_hint: Admin token kell hozzá, amit a böngésző nem küld; a lenti referencia itt is működik.
+        downloads_detail: ma · %{count} az elmúlt 30 napban
+        duration:
+          days:
+            one: "%{count} nap"
+            other: "%{count} nap"
+          hours:
+            one: "%{count} óra"
+            other: "%{count} óra"
+          minutes:
+            one: "%{count} perc"
+            other: "%{count} perc"
+          months:
+            one: "%{count} hónap"
+            other: "%{count} hónap"
+          seconds:
+            one: "%{count} másodperc"
+            other: "%{count} másodperc"
+          weeks:
+            one: "%{count} hét"
+            other: "%{count} hét"
+          years:
+            one: "%{count} év"
+            other: "%{count} év"
+        dynamic: dinamikus
+        elsewhere: Másik Directoryban
+        engine: Motor
+        engine_intro: Verzió, fájltároló és a katalógus lapozása
+        engine_url: A motor URL-je
+        engine_url_hint: 'Állítsa be: forks { engine_url ... } (vagy site_url): a forkok ezt a címet nevezik meg szülőnek.'
+        entries: "%{count} bejegyzés"
+        event_log: Eseménynapló
+        events_on: be, %{count} napig megőrizve
+        events_verbose: részletes, %{count} napig megőrizve
+        everything: mindent
+        exists: létezik
+        expand: Mindent kinyit
+        exporter: exportáló
+        extras: További erőforrások
+        extras_intro: A host rekordjai, amelyek a motor adminoldalain szerkeszthetők
+        feeds: Feedek
+        feeds_intro: Itt lép ki a katalógus a motorból; a FeedRefreshJob frissíti
+        files: Fájlok
+        files_hint: Az élő ellenőrzés minden fájlt beolvas, és összeveti az SHA-256-ját.
+        filters: Szűrők
+        folder: Mappa
+        folder_missing: A következő közzététel elkészíti; a rake warp_engine:feeds:sync most is.
+        folder_readonly: A frissítés nem tud írni; az olvasók a korábbi fájlokat kapják.
+        folders:
+          one: "%{count} mappa"
+          other: "%{count} mappa"
+        folders_of: legfeljebb %{count} karakteres mappák
+        forks: Forkok
+        forks_accepts: fogad bejelentéseket
+        forks_announces: bejelent
+        forks_pending: Moderálásra váró forkok
+        health: Állapot
+        host_records: A host rekordjai
+        host_supplied: a host adja
+        identity: Kliensek belépése
+        identity_intro: Eszközkódos belépés böngésző nélküli klienseknek (RFC 8628)
+        images: Képek
+        in_admin_api: az Admin API-ban is
+        inbound: Bejövő
+        incomplete: hiányos
+        install_hint: 'Futtassa: rake warp_engine:runtimes:install NAME=%{name}.'
+        intact: épek
+        intro: 'A motor, ahogy most fut: a host konfigurációja, ami abból következik, és élő ellenőrzések azokon a szolgáltatásokon, amelyekre épül. A titkoknál csak az látszik, hogy be vannak-e állítva.'
+        invalid: érvénytelen
+        largest_upload: Legnagyobb feltöltés
+        layout: Elrendezés
+        left_out: Kimaradt
+        lists: Listázza
+        live: Élő ellenőrzés
+        live_check: Élő ellenőrzés
+        live_failed: Ellenőrizze a szerver URL-jét, és hogy érvényes-e még az API-token.
+        live_for_good: A sys_info_live_checks false végleg kikapcsolta.
+        live_hint_html: 'Az élő ellenőrzés a CI-szervert hívja; a host így kapcsolhatja ki végleg: <span class="we-si-chip">sys_info_live_checks false</span>.'
+        live_off: az élő ellenőrzés kikapcsolva
+        live_turn_on: A CI-szerver hívásához kapcsolja be az élő ellenőrzést.
+        live_unavailable: A sys_info_live_checks false kikapcsolta, vagy nincs megkérdezhető CI-szerver
+        marker_decides: a marker dönt
+        mcp: MCP-szerver
+        mcp_hint: Az mcp gem hiányzik a host Gemfile-jából.
+        missing: hiányzik
+        model: 'modell: %{name}'
+        needs_token: token kell hozzá
+        newest: legújabb
+        no_builder: nincs builder
+        no_index: nincs INDEX.TXT
+        no_live_check: ehhez az adapterhez nincs ellenőrzés
+        no_match: Nincs találat. Törölje a keresést, vagy mutassa mindet.
+        no_peer: nincs Sync Peer
+        no_push: még nem volt küldés
+        no_runtime: nincs Runtime
+        no_status: állapot nélkül
+        no_token: nincs kiadott token
+        none_bound: egy sincs hozzákötve
+        none_needed: nem kell
+        none_uploaded: nincs feltöltve
+        none_yet: még nincs
+        not_built_here: itt nem épül
+        not_built_yet: még nem készült el
+        not_checked: nincs ellenőrizve
+        not_counted: Nem számít bele
+        not_counted_hint: A letöltési statisztikából kihagyott user agentek.
+        not_installed: "%{version} nincs telepítve"
+        not_linked: nincs belinkelve
+        not_published: nincs közzétéve
+        not_set: nincs beállítva
+        not_writable: NEM írható
+        nothing: semmit
+        nothing_installed: nincs telepítve semmi
+        'on': 'Be: %{parts}'
+        on_disk: A lemezen
+        on_moderation: 'be, moderálás: %{moderation}'
+        one: egy
+        open: Megnyitás
+        openapi: OpenAPI-dokumentum
+        origin_builtin: beépített
+        origin_legacy: host (régi szolgáltatás)
+        origin_replaces: host (a beépített helyett)
+        outbound: Kimenő
+        ownership: A Software-ek tulajdona
+        ownership_off: 'nincs érvényben: bármely token bármely Software-t közzéteheti'
+        ownership_on: 'érvényben: egy token csak a tulajdonosa Software-eit teheti közzé'
+        page_size: Lapméret
+        page_size_value: "%{usual}, legfeljebb %{max}"
+        paging: alapesetben %{usual} cím, legfeljebb %{max}
+        path: Útvonal
+        peers_count: "%{count} Sync Peer"
+        pipeline_builds: A pipeline ezt építi
+        platforms: Platformok
+        platforms_count: "%{count} platform"
+        platforms_intro: "%{count} platform; a kötelező kind nélkül a közzététel nem sikerül"
+        plays_in: A weben ebben játszható
+        preview_kind: 'előnézet: %{kind}'
+        problems_only: Csak a gondok
+        public: nyilvános
+        public_docs: Nyilvános referencia
+        public_docs_hint: A mindenki által olvasható oldalt az admin_api blokkban a public_docs_url nevezi meg.
+        public_docs_none: 'nincs: a dokumentumhoz token kell'
+        publishing: Közzététel
+        publishing_intro: Mivel igazolja egy pipeline, hogy feltölthet és közzétehet
+        pushed:
+          days: "%{count} napja elküldve"
+          hours: "%{count} órája elküldve"
+          minutes: "%{count} perce elküldve"
+          now: az imént elküldve
+        rate_limit: Kéréskorlát
+        rate_limit_hint: Kéréskorlát nélkül egy kiszivárgott token eláraszthatja az API-t.
+        registry_fixed: rögzített lista
+        registry_host: a címének hosztneve
+        registry_off: 'ki: a GET /api/stores 404-et ad'
+        registry_own: csak ez a katalógus, %{name} néven
+        releases: Release-ek
+        releases_from: Innen lesz Release
+        repository: Repository
+        requests_per: "%{count} kérés / %{time}"
+        requires: Megköveteli
+        resources: Erőforrások
+        run: Ellenőrzés futtatása
+        runtimes: Runtime-ok
+        runtimes_detail: "%{runtimes} Runtime · %{size} · %{releases} Release játszható bennük"
+        runtimes_intro: Ezekben játszhatók a Release-ek a weben; a rake warp_engine:runtimes:install telepíti őket
+        scm_release: SCM-release
+        search: Keresés a beállításokban
+        search_placeholder: Beállítás, érték, kulcs…
+        secret_hint: Beállításig minden feltöltés és közzététel elutasítva.
+        secret_not_needed: adatbázisbeli tokenek mellett nem kell
+        selection: Válogatás
+        served: elérhető
+        served_at: Elérhető itt
+        set: beállítva
+        settings:
+          one: "%{count} beállítás"
+          other: "%{count} beállítás"
+        several: több
+        show: Megjelenítés
+        sign_in: Belépés
+        sign_in_hint: Nincs beállítva access_token_owner_class, ezért a kliensek nem tudnak belépni.
+        site_url: Az oldal URL-je
+        site_url_hint: Az API linkjei relatívak maradnak; a site_url az initializerben állítható be.
+        softwares: Softwares
+        source: Forrás
+        source_download: letöltve, SHA-256-tal ellenőrizve
+        source_links: Forráslinkek
+        source_links_value: "%{count} (%{public} nyilvános, %{unchecked} nincs ellenőrizve)"
+        source_upload: egy build tölti fel
+        status:
+          error: Hiba
+          info: Infó
+          'off': Kikapcsolva
+          ok: Rendben
+          warn: Ellenőrizendő
+        storage: Tárolás
+        store_registry: Boltjegyzék
+        sync: Sync
+        sync_accepts: fogadja a küldéseiket
+        sync_failures: Sikertelen küldések az elmúlt 24 órában
+        sync_hint: A küldést a sync { outbound { enabled true } }, a fogadást a sync { inbound { enabled true } } kapcsolja be.
+        sync_off: Mindkét irányban ki van kapcsolva
+        sync_pushes: küld a Sync Peereknek
+        this_month: "%{count} ebben a hónapban"
+        title: SysInfo
+        titles:
+          one: "%{count} cím"
+          other: "%{count} cím"
+        to_look_at: "%{count} megnézendő"
+        token: 'token: %{prefix}…'
+        token_owners: A tokenek tulajdonosai
+        tokens_owned: A tokenek tulajdonosa
+        tools: Eszközök
+        transports: Átvitelek
+        tree: A konfiguráció fája
+        unreadable: a katalógus nem olvasható
+        updated:
+          days: "%{count} napja frissült"
+          hours: "%{count} órája frissült"
+          minutes: "%{count} perce frissült"
+          now: az imént frissült
+        upload_hint: Egy build telepíti a POST /build/runtime útján; addig a platformjai a html-fájlokból játszhatók.
+        upload_it: Töltse fel a POST /build/runtime útján.
+        upload_request: arra az URL-re, ahonnan a kérés jött
+        upload_to: A pipeline-ok ide töltenek fel
+        verification: Ellenőrző oldal
+        verification_hint: A kliensek a motor alapoldalát mutatják; az identity_verification_url küldi az embereket a host oldalára.
+        version_releases: "%{version}: %{count} Release"
+        web_shell: webes keret
+        without: "%{name} nélkül"
+        writable: írható
+      tabs:
+        directories: Directoryk
+        feeds: Feed-metaadatok
+        images: Képek (%{count})
+        links: Linkek (%{count})
+        releases: Release-ek (%{count})
+      tags:
+        builtin: beépített
+        default: 'alapérték: %{value}'
+        head_abbr: Rövidítés
+        head_badge: Címke
+        head_key: Kulcs
+        head_label: Felirat
+        head_softwares: Softwares
+        head_tag: Tag
+        internal: belső
+        intro: A nevesített tageket a host konfigurációja deklarálja (tag ... do value ... end); egy Software egy tagből legfeljebb egy értéket visel. A status és a category a motor sajátja; a host lecserélheti vagy elveheti őket.
+        no_values: Nincs deklarált érték.
+        required: kötelező
+        title: Tagek
+        undeclared: Már nem deklarált értékek
+      tool_sign_in:
+        approve: Jóváhagyás
+        asks_for: 'ezt kéri:'
+        code: Az eszközön látható kód
+        continue: Tovább
+        denied: Belépés elutasítva.
+        deny: Elutasítás
+        intro: A számítógépén egy eszköz (szerkesztőbővítmény, szkript) Admin API-tokent kér az Ön nevében. Csak akkor hagyja jóvá, ha a belépést Ön indította, és a kód egyezik azzal, amit az eszköz mutat.
+        no_pending: Ehhez a kódhoz nem tartozik függő belépés.
+        not_found_html: 'Nincs függő belépés ezzel a kóddal: <strong>%{code}</strong>. Lehet, hogy lejárt.'
+        refused_html: 'A szerepköre nem engedi ezt: <strong>%{scopes}</strong>, az eszköz nem kapja meg.'
+        role_limit: Az eszköz csak azt teheti meg, amit az Ön szerepköre enged.
+        signed_in: A belépés sikerült, visszatérhet az eszközhöz.
+        title: Eszköz beléptetése
+        unnamed: Névtelen eszköz
+      transports:
+        http:
+          host: Hoszt
+          host_hint: A másik motor alap-URL-je a csatolási útjával, például https://games.example.org
+          token: Token
+          token_hint: 'A másik motor által nekünk kiadott sync token (az ottani Sync Peer oldalán: Bejövő token kiadása)'
+        rsync:
+          host: Hoszt
+          host_hint: Az SSH-hoszt, például mirror.example.org
+          host_key: Hosztkulcs
+          host_key_hint: 'A known_hosts sora (ssh-keyscan). Üresen: az elsőként mutatott kulcsot fogadja el'
+          path: Útvonal
+          path_hint: 'Az ottani alapmappa; a Release-ek ide kerülnek: <útvonal>/<név>/<verzió>/'
+          port: Port
+          port_hint: 'Alapértelmezés: 22'
+          ssh_key: Privát kulcs
+          ssh_key_hint: A felhasználó privát kulcsa (OpenSSH-formátum, jelmondat nélkül)
+          user: Felhasználó
+          user_hint: Az SSH-felhasználó, aki írhat a mappába
+  active_admin:
+    scopes:
+      all: Összes
+      today: Ma
+      this_week: Ezen a héten
+      this_month: Ebben a hónapban
+      active: Aktív
+      admin_api: Admin API
+      approved: Jóváhagyott
+      clients: Kliensek
+      denied: Elutasított
+      expired: Lejárt
+      failed: Sikertelen
+      gone: Megszűnt
+      hidden: Rejtett
+      inactive: Inaktív
+      inbound: Bejövő
+      outbound: Kimenő
+      pending: Függő
+      publishing: Közzététel
+      sync: Sync
+      visible: Látható
+      with_release: Release-zel
+      without_release: Release nélkül
+    sidebars:
+      details: Részletek
+      download_statistics: Letöltési statisztika
+      forks: Forkok
+      publish_to: Közzététel ide
+      quick_links: Gyorslinkek
+      summary: Összesítés
+      sync: Sync
+      top_10_files: A 10 legtöbbet letöltött fájl
+      top_5_software: Az 5 legtöbbet letöltött Software
+      search_status: A keresés állapota
+    status_tag:
+      'on': Be
+      'off': Ki
+      active: Aktív
+      inactive: Inaktív
+      pending: Függő
+      approved: Jóváhagyva
+      denied: Elutasítva
+      expired: Lejárt
+      used: Felhasználva
+      claimed: Átvéve
+      succeeded: Sikerült
+      failed: Sikertelen
+      queued: Sorban áll
+      running: Fut
+      started: Elindult
+      success: Sikerült
+      failure: Sikertelen
+      error: Hiba
+      killed: Leállítva
+      skipped: Kihagyva
+      refused: Visszautasítva
+      accepted: Elfogadva
+      visible: Látható
+      hidden: Rejtett
+      gone: Megszűnt
+      ci: CI
+    create_another: Még egy %{model} létrehozása
+    move: Áthelyezés
+    search_status:
+      headline: 'A keresés állapota:'
+      current_scope: 'Szűkítés:'
+      current_filters: 'Szűrők:'
+      no_current_filters: Nincs
+    pagination:
+      per_page: 'Oldalanként: '
+    comments:
+      created_at: Létrehozva
+      resource_type: Az erőforrás típusa
+      author_type: A szerző típusa
+      delete: Hozzászólás törlése
+      delete_confirmation: Biztosan törli ezeket a hozzászólásokat?
+      author_missing: Névtelen
+    devise:
+      username:
+        title: Felhasználónév
+      email:
+        title: E-mail
+      subdomain:
+        title: Aldomain
+      password:
+        title: Jelszó
+      password_confirmation:
+        title: Jelszó megerősítése
+      sign_up:
+        title: Regisztráció
+        submit: Regisztráció
+      links:
+        sign_up: Regisztráció
+        resend_unlock_instructions: Feloldási útmutató újraküldése
+        resend_confirmation_instructions: Megerősítő levél újraküldése
+    access_denied:
+      message: Ehhez a művelethez nincs jogosultsága.
+    index_list:
+      table: Táblázat
+      block: Lista
+      grid: Rács
+      blog: Blog
+  activerecord:
+    models:
+      application_token:
+        one: App token
+        other: App tokenek
+      ci_repository:
+        one: CI Repository
+        other: CI Repositoryk
+      device_sign_in:
+        one: Eszközös belépés
+        other: Eszközös belépések
+      download:
+        one: Letöltés
+        other: Letöltések
+      link:
+        one: Link
+        other: Linkek
+      platform_link:
+        one: Platformlink
+        other: Platformlinkek
+      release:
+        one: Release
+        other: Release-ek
+      role:
+        one: Szerepkör
+        other: Szerepkörök
+      runtime:
+        one: Runtime
+        other: Runtime-ok
+      software_fork:
+        one: Fork
+        other: Forkok
+      store_engine:
+        one: Store Engine
+        other: Store Engine-ek
+      sync_event:
+        one: Sync Event
+        other: Sync Eventek
+      sync_peer:
+        one: Sync Peer
+        other: Sync Peerek
+  attributes:
+    id: Azonosító
+    _destroy: Törlés
+    active: Aktív
+    actor_type: Az actor típusa
+    address: Cím
+    admin_user: Admin felhasználó
+    allowed_channels: Engedélyezett csatornák
+    alternates: Nyelvi változatok
+    approved_at: Jóváhagyva
+    assets: Fájlok
+    author: Szerző
+    author_handle: A szerző fiókja
+    avatar_filename: Avatár fájlneve
+    canonical: Kanonikus URL
+    canonical_path: Kanonikus útvonal
+    carried_at: Átvéve
+    carried_release: Átvett Release
+    catalog_url: Katalógus-URL
+    checked_at: Ellenőrizve
+    client: Kliens
+    content_type: Tartalomtípus
+    created_at: Létrehozva
+    date: Dátum
+    denied_at: Elutasítva
+    desc: Leírás
+    description: Leírás
+    direction: Irány
+    disabled_kinds: Kikapcsolt kindok
+    discoverable: Felfedezhető
+    deleted_at: Törölve
+    directory_name: Directory-név
+    owner_type: A tulajdonos típusa
+    site: Oldal
+    domain: Domain
+    email: E-mail
+    enabled: Bekapcsolva
+    engine_url: A motor URL-je
+    expires_at: Lejár
+    feed: Feed
+    file_path: Fájlútvonal
+    file_upload: Feltöltött fájl
+    filename: Fájlnév
+    followers: Követők
+    fork_of_engine: A szülő motorja
+    fork_of_name: A szülő neve
+    fork_of_version: A szülő verziója
+    fork_of_repo: A szülő repója
+    forks_allowed: Forkolható
+    hidden: Rejtett
+    highlighted: Kiemelt
+    image: Kép
+    image_id: Kép
+    image_upload: Kép feltöltése
+    inbound_enabled: Bejövő sync
+    installer: Telepítő
+    ip_address: IP-cím
+    is_default: Alapértelmezett
+    kind: Kind
+    label: Felirat
+    language: Nyelv
+    last_error: Utolsó hiba
+    last_pipeline_at: Utolsó pipeline
+    last_pipeline_status: Az utolsó pipeline állapota
+    last_synced_at: Utolsó sync
+    last_used_at: Utoljára használva
+    license: Licenc
+    links: Linkek
+    listing: Listázás
+    locale: Nyelv
+    logo_urls: Logók URL-jei
+    match: Egyezés
+    match_kind: Az egyezés módja
+    match_value: Egyezési érték
+    member: Tag
+    member_id: Tag
+    message: Üzenet
+    motto: Mottó
+    name: Név
+    nick: Becenév
+    og_type: OG-típus
+    origin: Eredet
+    original_filename: Eredeti fájlnév
+    outbound_enabled: Kimenő sync
+    owner: Tulajdonos
+    owner_id: Tulajdonos
+    owner_ref: Tulajdonos
+    password: Jelszó
+    password_confirmation: Jelszó megerősítése
+    path: Útvonal
+    pinned_version: Rögzített verzió
+    platform: Platform
+    position: Sorrend
+    posts: Bejegyzések
+    preview: Előnézet
+    product: Termék
+    published_at: Közzétéve
+    real_nick: Valódi becenév
+    reason: Ok
+    redirect: Átirányítás
+    redirect_path: Átirányítás útvonala
+    ref: Ref
+    referer: Hivatkozó oldal
+    release_assets: Release-fájlok
+    releases: Release-ek
+    repo_name: Repó neve
+    repo_owner: Repó tulajdonosa
+    robots: Robots
+    role: Szerepkör
+    same_as: Azonos ezzel
+    scope: Jogkör
+    scopes_string: Jogkörök
+    secret: Titok
+    software: Software
+    software_id: Software
+    software_images: Software-képek
+    software_name: Software neve
+    source: Forrás
+    status: Állapot
+    step: Lépés
+    store: Bolt
+    store_key: Boltkulcs
+    story: Történet
+    subfolder: Almappa
+    subject: Tárgy
+    subject_id: Tárgy
+    summary: Összefoglaló
+    sync_enabled: Sync
+    sync_peer: Sync Peer
+    tags: Tagek
+    text: Szöveg
+    title: Cím
+    to: Címzett
+    token_prefix: A token eleje
+    transport: Átvitel
+    unrestricted: Korlátlan
+    updated_at: Módosítva
+    url: URL
+    usage: Használat
+    user_agent: User agent
+    value: Érték
+    version: Verzió
+    web_binding: Webes kötés
+  formtastic:
+    'yes': Igen
+    'no': Nem
+    create: "%{model} létrehozása"
+    update: "%{model} mentése"
+    submit: "%{model} elküldése"
+    cancel: Mégsem
+    reset: "%{model} visszaállítása"
+    required: kötelező
+  views:
+    pagination:
+      first: "&laquo; Első"
+      last: Utolsó &raquo;
+      previous: "&lsaquo; Előző"
+      next: Következő &rsaquo;
+      truncate: "&hellip;"

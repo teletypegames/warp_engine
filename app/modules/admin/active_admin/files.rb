@@ -1,7 +1,7 @@
 ActiveAdmin.register_page "Files" do
-  menu parent: WarpEngine::Admin::Menu.parent(:system), label: "Files"
+  menu parent: WarpEngine::Admin::Menu.parent(:system), label: proc { WarpEngine::Admin.t("files.menu") }
 
-  content do
+  content title: proc { WarpEngine::Admin.t("files.menu") } do
     service = WarpEngine::Admin::FileManagerService.new
     current_dir = params[:dir].to_s.presence || ""
     picker_mode = params[:picker].present?
@@ -19,9 +19,9 @@ ActiveAdmin.register_page "Files" do
 
     div class: "file-manager" do
       h2 do
-        text_node "File Manager"
+        text_node WarpEngine::Admin.t("files.title")
         if picker_mode
-          span " — select a file or folder", class: "we-muted"
+          span WarpEngine::Admin.t("files.picker"), class: "we-muted"
         end
       end
 
@@ -42,24 +42,24 @@ ActiveAdmin.register_page "Files" do
           input type: "hidden", name: "authenticity_token", value: form_authenticity_token
           input type: "hidden", name: "dir", value: current_dir
           input type: "file", name: "file", required: true
-          input type: "submit", value: "Upload", class: "fm-btn"
+          input type: "submit", value: WarpEngine::Admin.t("common.upload"), class: "fm-btn"
         end
 
         form action: admin_files_mkdir_path, method: "post", class: "fm-inline-form" do |_f|
           input type: "hidden", name: "authenticity_token", value: form_authenticity_token
           input type: "hidden", name: "dir", value: current_dir
-          input type: "text", name: "name", placeholder: "New folder name", required: true, class: "fm-text-input"
-          input type: "submit", value: "Create Folder", class: "fm-btn"
+          input type: "text", name: "name", placeholder: WarpEngine::Admin.t("files.new_folder"), required: true, class: "fm-text-input"
+          input type: "submit", value: WarpEngine::Admin.t("files.create_folder"), class: "fm-btn"
         end
       end
 
       table class: "fm-table" do
         thead do
           tr do
-            th "Name"
-            th "Size", style: "width:100px"
-            th "DL", style: "width:50px"
-            th "Modified", style: "width:160px"
+            th WarpEngine::Admin.t("common.name")
+            th WarpEngine::Admin.t("common.size"), style: "width:100px"
+            th WarpEngine::Admin.t("common.dl"), style: "width:50px"
+            th WarpEngine::Admin.t("files.modified"), style: "width:160px"
             th "", style: "width:#{picker_mode ? '160' : '120'}px"
           end
         end
@@ -110,22 +110,22 @@ ActiveAdmin.register_page "Files" do
                 entry_id = entry[:path].parameterize
 
                 if entry[:type] != :directory
-                  a WarpEngine::Admin::Icons.svg(:download, label: "Download"), href: "/file/#{entry[:path]}", class: "fm-icon-btn", title: "Download", download: entry[:name]
+                  a WarpEngine::Admin::Icons.svg(:download, label: WarpEngine::Admin.t("common.download")), href: "/file/#{entry[:path]}", class: "fm-icon-btn", title: WarpEngine::Admin.t("common.download"), download: entry[:name]
                 end
 
-                a WarpEngine::Admin::Icons.svg(:pencil, label: "Rename"), href: "#", class: "fm-icon-btn", title: "Rename",
-                  onclick: "var n=prompt('New name:','#{escape_javascript(entry[:name])}');if(n){var f=document.getElementById('rename-#{entry_id}');f.querySelector('[name=new_name]').value=n;f.submit();}return false;"
+                a WarpEngine::Admin::Icons.svg(:pencil, label: WarpEngine::Admin.t("files.rename")), href: "#", class: "fm-icon-btn", title: WarpEngine::Admin.t("files.rename"),
+                  onclick: "var n=prompt('#{escape_javascript(WarpEngine::Admin.t("files.new_name"))}','#{escape_javascript(entry[:name])}');if(n){var f=document.getElementById('rename-#{entry_id}');f.querySelector('[name=new_name]').value=n;f.submit();}return false;"
 
-                a WarpEngine::Admin::Icons.svg(:trash, label: "Delete"), href: "#", class: "fm-icon-btn fm-icon-danger", title: "Delete",
-                  onclick: "if(confirm('Delete \\'#{escape_javascript(entry[:name])}\\'?')){document.getElementById('delete-#{entry_id}').submit();}return false;"
+                a WarpEngine::Admin::Icons.svg(:trash, label: WarpEngine::Admin.t("common.delete")), href: "#", class: "fm-icon-btn fm-icon-danger", title: WarpEngine::Admin.t("common.delete"),
+                  onclick: "if(confirm('#{escape_javascript(WarpEngine::Admin.t("files.confirm_delete", name: entry[:name]))}')){document.getElementById('delete-#{entry_id}').submit();}return false;"
 
                 if entry[:type] != :directory
-                  a WarpEngine::Admin::Icons.svg(:chart, label: "Stats"), href: admin_downloads_path(q: { file_path_cont: entry[:path] }), class: "fm-icon-btn", title: "Stats"
+                  a WarpEngine::Admin::Icons.svg(:chart, label: WarpEngine::Admin.t("files.stats")), href: admin_downloads_path(q: { file_path_cont: entry[:path] }), class: "fm-icon-btn", title: WarpEngine::Admin.t("files.stats")
                 end
 
                 if picker_mode
                   abs_path = File.join(WarpEngine.config.file_container_path, entry[:path])
-                  a "Select", href: "#", class: "fm-btn fm-btn-select",
+                  a WarpEngine::Admin.t("common.select"), href: "#", class: "fm-btn fm-btn-select",
                     onclick: "var inp=window.parent.document.getElementById('#{escape_javascript(picker_field)}');if(inp){inp.value='#{escape_javascript(abs_path)}';}var ov=window.parent.document.querySelector('.fm-modal-overlay');if(ov){ov.remove();window.parent.document.body.style.overflow='';}return false;"
                 end
 
@@ -149,7 +149,7 @@ ActiveAdmin.register_page "Files" do
       end
 
       if entries.empty? && current_dir.blank?
-        para "No files found in #{WarpEngine.config.file_container_path}", class: "we-muted we-empty"
+        para WarpEngine::Admin.t("files.empty", path: WarpEngine.config.file_container_path), class: "we-muted we-empty"
       end
     end
   end
@@ -177,30 +177,30 @@ ActiveAdmin.register_page "Files" do
 
   page_action :upload, method: :post do
     WarpEngine::Admin::FileManagerService.new.upload(params[:dir].to_s, params[:file])
-    redirect_to_files notice: "File uploaded."
+    redirect_to_files notice: WarpEngine::Admin.t("files.uploaded")
   rescue => e
-    redirect_to_files alert: "Upload failed: #{e.message}"
+    redirect_to_files alert: WarpEngine::Admin.t("files.upload_failed", error: e.message)
   end
 
   page_action :mkdir, method: :post do
     WarpEngine::Admin::FileManagerService.new.mkdir(params[:dir].to_s, params[:name].to_s)
-    redirect_to_files notice: "Folder created."
+    redirect_to_files notice: WarpEngine::Admin.t("files.folder_created")
   rescue => e
-    redirect_to_files alert: "Failed: #{e.message}"
+    redirect_to_files alert: WarpEngine::Admin.t("files.folder_failed", error: e.message)
   end
 
   page_action :rename, method: :post do
     WarpEngine::Admin::FileManagerService.new.rename(params[:path].to_s, params[:new_name].to_s)
-    redirect_to_files notice: "Renamed."
+    redirect_to_files notice: WarpEngine::Admin.t("files.renamed")
   rescue => e
-    redirect_to_files alert: "Rename failed: #{e.message}"
+    redirect_to_files alert: WarpEngine::Admin.t("files.rename_failed", error: e.message)
   end
 
   page_action :delete, method: :delete do
     WarpEngine::Admin::FileManagerService.new.delete(params[:path].to_s)
-    redirect_to_files dir: params[:dir].presence || parent_dir_of(params[:path]), notice: "Deleted."
+    redirect_to_files dir: params[:dir].presence || parent_dir_of(params[:path]), notice: WarpEngine::Admin.t("common.deleted")
   rescue => e
-    redirect_to_files alert: "Delete failed: #{e.message}"
+    redirect_to_files alert: WarpEngine::Admin.t("files.delete_failed", error: e.message)
   end
 
   controller do

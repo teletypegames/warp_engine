@@ -80,7 +80,7 @@ module WarpEngine
       # filters, buttons and sidebars of the page the person may not see.
       def render_access_denied
         host = self #: untyped
-        message = "Your role does not allow this."
+        message = WarpEngine::Admin.t("access_denied.message")
         host.params[:action] = "access_denied"
         host.respond_to do |format|
           format.html { host.render "warp_engine/admin/access_denied", layout: "active_admin", status: :forbidden, locals: { message: message } }

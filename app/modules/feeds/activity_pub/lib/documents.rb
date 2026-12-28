@@ -120,7 +120,7 @@ module WarpEngine
             id: note.uri, type: "Note", attributedTo: actor_url,
             to: [ PUBLIC ], cc: [ "#{actor_url}/followers" ],
             published: note.published_at.utc.iso8601, url: page_of(note.actor) || note.uri,
-            content: content, contentMap: { "en" => content }, sensitive: false,
+            content: content, contentMap: { Languages.default => content }, sensitive: false,
             attachment: [ image(image_url(software), alt: "#{software.title.presence || software.name} — cover") ].compact,
             tag: tags.map { |name, href| { type: "Hashtag", href: href, name: "##{name}" } }
           } #: document

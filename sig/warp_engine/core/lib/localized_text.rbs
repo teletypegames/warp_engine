@@ -1,0 +1,29 @@
+module WarpEngine
+  # A short text of the configuration in one or more languages: the label of a
+  # tag. The host writes it as a String (the default language's) or as a Hash of
+  # language code to text; a language without a text reads the default's.
+  #
+  #   text = WarpEngine::LocalizedText.build({ en: "Origin", hu: "Eredet" }, "the label", %w[en hu])
+  #   text.in("hu") # => "Eredet"
+  #   text.in("de") # => "Origin"
+  class LocalizedText < Data
+    # What a host writes: a text, or a Hash of language code to text.
+    type input = String | Symbol | Hash[String | Symbol, String] | nil
+
+    attr_reader texts: Hash[String, String]
+
+    def self.new: (texts: Hash[String, String]) -> instance
+                | (Hash[String, String] texts) -> instance
+
+    def self.members: () -> Array[Symbol]
+
+    # Returns the LocalizedText of +input+ (a String or a Hash of language to
+    # text), or +nil+ without a text. +what+ names it in the message.
+    # Raises ArgumentError for a language not in +languages+.
+    def self.build: (input input, String what, Array[String] languages) -> LocalizedText?
+
+    # Returns the text in +language+ (a code), else in the default language
+    # (WarpEngine::Languages.default), else the first one given.
+    def in: (?_ToS? language) -> String
+  end
+end

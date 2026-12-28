@@ -15,14 +15,16 @@ module WarpEngine
       # The label of the WarpEngine menu.
       ROOT: String
 
-      # The groups of ROOT in their order, key to label.
+      # The groups of ROOT in their order, key to the name the menu finds them
+      # by, the same in every language; the label is the text <tt>menu.KEY</tt>
+      # (WarpEngine::Admin.t).
       GROUPS: Hash[Symbol, String]
 
       # The priority of the first group; the software list (1) comes before the groups.
       GROUP_PRIORITY: Integer
 
       # Returns the +parent+ of a page in the group +group+ (a key of
-      # GROUPS): <tt>["WarpEngine", label]</tt>. Raises KeyError for
+      # GROUPS): <tt>["WarpEngine", name]</tt>. Raises KeyError for
       # another group.
       def self.parent: (Symbol group) -> [String, String]
 
@@ -32,7 +34,9 @@ module WarpEngine
       def self.build: (untyped menu) -> untyped
 
       # Lets the default namespace of ActiveAdmin build ROOT and its groups
-      # before the pages add themselves. Returns +nil+.
+      # before the pages add themselves, and the language links
+      # (WarpEngine::Admin::Language.add_links) in the utility menu.
+      # Returns +nil+.
       def self.install: () -> nil
     end
   end

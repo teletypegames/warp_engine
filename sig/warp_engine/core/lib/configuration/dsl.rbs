@@ -89,6 +89,12 @@ module WarpEngine
       # [owner] class name of the owner database tokens belong to
       def application_tokens: (from: Symbol | String, ?owner: String | Module | nil) -> String?
 
+      # Sets the languages of the catalog's words and of the admin, the default
+      # first; see WarpEngine::Configuration#locales.
+      #
+      #   locales :en, :hu
+      def locales: (*(String | Symbol) codes) -> void
+
       # Sets the class name of the host's image model.
       def image_class: (String | Symbol | Module name) -> String
 

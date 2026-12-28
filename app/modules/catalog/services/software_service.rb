@@ -93,16 +93,21 @@ module WarpEngine
       # +key+, +label+, +badgeLabel+, +abbr+, +badge+, +position+, +count+);
       # and the +audiences+ a client may ask the catalog to apply (+clients+:
       # its +allow+ and +deny+ lists, WarpEngine::Catalog::TagRule).
-      def vocabulary(subject: nil)
+      #
+      # The texts are in +language+ (a code of WarpEngine::Languages.available;
+      # the default language without one), named in +lang+.
+      def vocabulary(subject: nil, language: nil)
+        language = Languages.resolve(language)
         visible = visible_scope(subject)
         clients = Audiences.rule(Audiences::CLIENTS)
         {
           api: API_VERSION,
-          statuses: builtin_values(Tags::STATUS, visible) do |value, _count|
+          lang: language,
+          statuses: builtin_values(Tags::STATUS, visible, language) do |value, _count|
             { badge: value.badge, defaultVisible: clients.admits_value?(Tags::STATUS, value.key) }
           end,
-          categories: builtin_values(Tags::CATEGORY, visible) { |_value, count| { count: count } },
-          tags: tag_vocabulary(visible),
+          categories: builtin_values(Tags::CATEGORY, visible, language) { |_value, count| { count: count } },
+          tags: tag_vocabulary(visible, language),
           audiences: { Audiences::CLIENTS => clients.to_h }
         }
       end
@@ -121,13 +126,13 @@ module WarpEngine
         SoftwareTaggingRepository.value_counts(key, scope)
       end
 
-      def builtin_values(key, visible)
+      def builtin_values(key, visible, language)
         tag = Tags.find(key)
         return [] unless tag
 
         counts = SoftwareTaggingRepository.value_counts(key, visible)
         tag.values.map do |value|
-          { key: value.key, label: value.label, badgeLabel: value.badge_label, abbr: value.abbr, position: value.position }
+          { key: value.key, label: value.label(language), badgeLabel: value.badge_label(language), abbr: value.abbr, position: value.position }
             .merge(yield(value, counts.fetch(value.key, 0)))
         end
       end
@@ -139,12 +144,12 @@ module WarpEngine
         end
       end
 
-      def tag_vocabulary(visible)
+      def tag_vocabulary(visible, language)
         Tags.own.each_with_index.map do |tag, index|
           counts = SoftwareTaggingRepository.value_counts(tag.key, visible)
-          { key: tag.key, label: tag.label, description: tag.description, position: index + 1,
+          { key: tag.key, label: tag.label(language), description: tag.description(language), position: index + 1,
             values: tag.values.map do |value|
-              { key: value.key, label: value.label, badgeLabel: value.badge_label, abbr: value.abbr, badge: value.badge,
+              { key: value.key, label: value.label(language), badgeLabel: value.badge_label(language), abbr: value.abbr, badge: value.badge,
                 position: value.position, count: counts.fetch(value.key, 0) }
             end }
         end

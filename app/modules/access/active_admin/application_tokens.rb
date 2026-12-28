@@ -5,30 +5,30 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
     params[:action] == "create" ? list + [ :owner_id ] : list
   end
 
-  menu parent: WarpEngine::Admin::Menu.parent(:access), label: "App Tokens"
+  menu parent: WarpEngine::Admin::Menu.parent(:access), label: proc { WarpEngine::Admin.t("application_tokens.menu") }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
 
   scope :all, default: true
-  scope("Active")  { |scope| scope.where("expires_at IS NULL OR expires_at > ?", Time.current) }
-  scope("Expired") { |scope| scope.where("expires_at <= ?", Time.current) }
+  scope(:active)  { |scope| scope.where("expires_at IS NULL OR expires_at > ?", Time.current) }
+  scope(:expired) { |scope| scope.where("expires_at <= ?", Time.current) }
 
   catalog_sql = %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"catalog"'))
   admin_sql = WarpEngine::Access::ApplicationToken::ADMIN_SCOPES
               .map { |s| %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"#{s}"')) }.join(" OR ")
   sync_sql = %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"sync"'))
-  scope("Publishing") { |scope| scope.where("NOT #{catalog_sql} AND NOT (#{admin_sql}) AND NOT #{sync_sql}") }
-  scope("Clients")    { |scope| scope.where(catalog_sql) }
-  scope("Admin API")  { |scope| scope.where(admin_sql) }
-  scope("Sync")       { |scope| scope.where(sync_sql) }
+  scope(:publishing) { |scope| scope.where("NOT #{catalog_sql} AND NOT (#{admin_sql}) AND NOT #{sync_sql}") }
+  scope(:clients)    { |scope| scope.where(catalog_sql) }
+  scope(:admin_api)  { |scope| scope.where(admin_sql) }
+  scope(:sync)       { |scope| scope.where(sync_sql) }
 
   index do
     id_column
     column :name
-    column("Token") { |t| code "#{t.token_prefix}…", style: "font-family:monospace;" }
-    column("Owner") { |t| t.owner.try(:email) || t.owner.try(:name) || "#{t.owner_type} ##{t.owner_id}" }
-    column("Scopes") { |t| t.scopes_string }
+    column(WarpEngine::Admin.t("common.token")) { |t| code "#{t.token_prefix}…", style: "font-family:monospace;" }
+    column(WarpEngine::Admin.t("common.owner")) { |t| t.owner.try(:email) || t.owner.try(:name) || "#{t.owner_type} ##{t.owner_id}" }
+    column(WarpEngine::Admin.t("common.scopes")) { |t| t.scopes_string }
     column :unrestricted
     column :expires_at
     column :last_used_at
@@ -36,8 +36,8 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
     actions
   end
 
-  filter :name_cont, label: "Name"
-  filter :token_prefix_cont, label: "Token prefix"
+  filter :name_cont, label: proc { WarpEngine::Admin.t("common.name") }
+  filter :token_prefix_cont, label: proc { WarpEngine::Admin.t("application_tokens.token_prefix") }
   filter :expires_at
   filter :last_used_at
 
@@ -51,23 +51,23 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
                   include_blank: false
         else
           f.template.concat(f.template.content_tag(:li,
-            "application_token_owner_class is not configured — tokens cannot be created.",
+            WarpEngine::Admin.t("application_tokens.no_owner_class"),
             class: "flash flash_error"))
         end
       end
       f.input :name
-      f.input :scopes_string, label: "Scopes (comma separated)",
-              hint: %(The "update" scope is required for /build/publish, the "upload" scope for /build/upload, the "catalog" scope for a client reading the API. Client tokens are normally issued by device sign-in rather than created here. "admin:read", "admin:write" and "admin:tokens" open the Admin API at /api/admin/v2; only an admin owner may hold them. "sync" tokens are issued on a Sync Peer's page (Issue inbound token), owned by that peer.)
-      f.input :unrestricted, hint: "Internal token: exempt from owner isolation (enforce_software_ownership)."
-      f.input :expires_at, hint: "Leave empty for a token that never expires."
+      f.input :scopes_string, label: WarpEngine::Admin.t("application_tokens.scopes_label"),
+              hint: WarpEngine::Admin.t("application_tokens.scopes_hint")
+      f.input :unrestricted, hint: WarpEngine::Admin.t("application_tokens.unrestricted_hint")
+      f.input :expires_at, hint: WarpEngine::Admin.t("application_tokens.expires_hint")
     end
     f.actions
   end
 
   action_item :rotate, only: :show do
     if WarpEngine.ci.configured? && authorized?(:rotate, resource)
-      link_to "Rotate Token", rotate_admin_application_token_path(resource),
-              method: :post, data: { confirm: "This will revoke the current token, create a new one, and push it to Woodpecker. Continue?" }
+      link_to WarpEngine::Admin.t("application_tokens.rotate"), rotate_admin_application_token_path(resource),
+              method: :post, data: { confirm: WarpEngine::Admin.t("application_tokens.rotate_confirm") }
     end
   end
 
@@ -76,25 +76,25 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
     if result[:rotated]
       session[:warp_engine_plain_token] = result[:new_token].plain_token
       redirect_to resource_path(result[:new_token]),
-        notice: "Token rotated and synced to #{result.dig(:sync_result, :synced)&.size || 0} CI repositories"
+        notice: WarpEngine::Admin.t("application_tokens.rotated", count: result.dig(:sync_result, :synced)&.size || 0)
     else
       redirect_to resource_path(resource),
-        alert: "Rotation failed: #{result[:reason]}"
+        alert: WarpEngine::Admin.t("application_tokens.rotation_failed", reason: result[:reason])
     end
   end
 
   show do
     if (plain = controller.instance_variable_get(:@plain_token))
-      panel "Token: shown only once, copy it now", class: "we-panel-warn" do
+      panel WarpEngine::Admin.t("application_tokens.shown_once"), class: "we-panel-warn" do
         pre plain, class: "we-secret"
       end
     end
     attributes_table do
       row :id
       row :name
-      row("Token") { |t| code "#{t.token_prefix}… (SHA256 digest stored)" }
-      row("Owner") { |t| "#{t.owner_type} ##{t.owner_id} — #{t.owner.try(:email) || t.owner.try(:name)}" }
-      row("Scopes") { |t| t.scopes_string }
+      row(WarpEngine::Admin.t("common.token")) { |t| code WarpEngine::Admin.t("application_tokens.digest", prefix: t.token_prefix) }
+      row(WarpEngine::Admin.t("common.owner")) { |t| "#{t.owner_type} ##{t.owner_id} — #{t.owner.try(:email) || t.owner.try(:name)}" }
+      row(WarpEngine::Admin.t("common.scopes")) { |t| t.scopes_string }
       row :unrestricted
       row :expires_at
       row :last_used_at
@@ -115,9 +115,9 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
 
           result = WarpEngine::Access::ApplicationTokenService.new.provision(resource) # steep:ignore NoMethod
           if result
-            flash[:notice] = "Token created and synced to #{result[:synced].size} CI repositories." # steep:ignore NoMethod
+            flash[:notice] = WarpEngine::Admin.t("application_tokens.created_synced", count: result[:synced].size) # steep:ignore NoMethod
             if result[:failed].any?
-              flash[:alert] = "Failed to sync to #{result[:failed].size} CI repositories." # steep:ignore NoMethod
+              flash[:alert] = WarpEngine::Admin.t("application_tokens.sync_failed", count: result[:failed].size) # steep:ignore NoMethod
             end
           end
 
@@ -132,7 +132,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
       refused = access_rights.refused_scopes(Array(object.scopes)) # steep:ignore NoMethod
       return super if refused.empty? # steep:ignore FallbackAny
 
-      object.errors.add(:scopes_string, "your role does not allow a token with #{refused.join(', ')}")
+      object.errors.add(:scopes_string, WarpEngine::Admin.t("application_tokens.scope_refused", scopes: refused.join(", ")))
       false
     end
 
@@ -143,7 +143,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
 
     def destroy # steep:ignore UndeclaredMethodDefinition
       WarpEngine::Access::ApplicationTokenService.new.revoke(resource) # steep:ignore NoMethod
-      redirect_to collection_path, notice: "Token revoked and Woodpecker secrets cleaned up." # steep:ignore NoMethod
+      redirect_to collection_path, notice: WarpEngine::Admin.t("application_tokens.revoked") # steep:ignore NoMethod
     end
   end
 end

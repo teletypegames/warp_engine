@@ -1,23 +1,23 @@
 ActiveAdmin.register WarpEngine::Access::DeviceGrant, as: "Device Sign-in" do
   actions :index, :show
 
-  menu parent: WarpEngine::Admin::Menu.parent(:access), label: "Device Sign-ins",
+  menu parent: WarpEngine::Admin::Menu.parent(:access), label: proc { WarpEngine::Admin.t("device_grants.menu") },
        if: proc { (WarpEngine.identity_configured? || WarpEngine.config.admin_api.enabled?) && authorized?(:read, WarpEngine::Access::DeviceGrant) }
 
   config.sort_order = "created_at_desc"
   config.batch_actions = false
 
   scope :all, default: true
-  scope("Pending")  { |scope| scope.where(approved_at: nil, denied_at: nil).where(expires_at: Time.current..) }
-  scope("Approved") { |scope| scope.where.not(approved_at: nil) }
-  scope("Denied")   { |scope| scope.where.not(denied_at: nil) }
+  scope(:pending)  { |scope| scope.where(approved_at: nil, denied_at: nil).where(expires_at: Time.current..) }
+  scope(:approved) { |scope| scope.where.not(approved_at: nil) }
+  scope(:denied)   { |scope| scope.where.not(denied_at: nil) }
 
   index do
     id_column
-    column("Code") { |g| code g.formatted_user_code, style: "font-family:monospace;" }
-    column("Device") { |g| g.client_name }
-    column("State") { |g| status_tag g.state.to_s }
-    column("Who") do |g|
+    column(WarpEngine::Admin.t("common.code")) { |g| code g.formatted_user_code, style: "font-family:monospace;" }
+    column(WarpEngine::Admin.t("common.device")) { |g| g.client_name }
+    column(WarpEngine::Admin.t("common.state")) { |g| status_tag g.state.to_s }
+    column(WarpEngine::Admin.t("common.who")) do |g|
       next "—" if g.subject_id.blank?
 
       subject = g.subject
@@ -27,23 +27,23 @@ ActiveAdmin.register WarpEngine::Access::DeviceGrant, as: "Device Sign-in" do
     column :created_at
   end
 
-  filter :client_name_cont, label: "Device"
+  filter :client_name_cont, label: proc { WarpEngine::Admin.t("common.device") }
   filter :created_at
   filter :expires_at
 
   show do
     attributes_table do
-      row("User code") { |g| code g.formatted_user_code, style: "font-family:monospace;" }
-      row("Device") { |g| g.client_name }
-      row("State") { |g| status_tag g.state.to_s }
-      row("Who") do |g|
+      row(WarpEngine::Admin.t("device_grants.user_code")) { |g| code g.formatted_user_code, style: "font-family:monospace;" }
+      row(WarpEngine::Admin.t("common.device")) { |g| g.client_name }
+      row(WarpEngine::Admin.t("common.state")) { |g| status_tag g.state.to_s }
+      row(WarpEngine::Admin.t("common.who")) do |g|
         next "—" if g.subject_id.blank?
 
         subject = g.subject
         subject.try(:email) || subject.try(:name) || "#{g.subject_type} ##{g.subject_id}"
       end
 
-      row("Token") do |g|
+      row(WarpEngine::Admin.t("common.token")) do |g|
         token = g.application_token
         next "—" if token.nil?
 

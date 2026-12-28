@@ -34,6 +34,45 @@ RSpec.describe "GET /api/software/vocabulary", type: :request do
     expect(categories["game"]).to include("count" => 0)
   end
 
+  describe "in more languages" do
+    before do
+      WarpEngine.configure do
+        locales :en, :hu
+        tag :origin, label: { en: "Origin", hu: "Eredet" }, description: "Whose idea it is" do
+          value :original, label: { en: "Original idea", hu: "Eredeti ötlet" }, badge_label: { en: "Original", hu: "Eredeti" }, abbr: "ORIG"
+          value :fan, label: "Fan work", abbr: "FAN"
+        end
+      end
+    end
+
+    def vocabulary_in(language)
+      get "/api/software/vocabulary", params: { lang: language }
+      JSON.parse(response.body)
+    end
+
+    it "answers in the default language without lang" do
+      json = vocabulary
+
+      expect(json["lang"]).to eq("en")
+      expect(json["tags"].first).to include("label" => "Origin")
+    end
+
+    it "answers in the asked language, a text without a translation in the default one" do
+      json = vocabulary_in("hu")
+      origin = json["tags"].first
+
+      expect(json["lang"]).to eq("hu")
+      expect(json["statuses"].first).to include("key" => "released", "label" => "Kiadott", "badgeLabel" => "Kiadott", "abbr" => "REL")
+      expect(origin).to include("label" => "Eredet", "description" => "Whose idea it is")
+      expect(origin["values"].map { |value| value.values_at("label", "badgeLabel") }).to eq([ [ "Eredeti ötlet", "Eredeti" ], [ "Fan work", "Fan work" ] ])
+    end
+
+    it "takes a regional code, and reads the default for a language it does not have" do
+      expect(vocabulary_in("hu-HU")["lang"]).to eq("hu")
+      expect(vocabulary_in("de")["lang"]).to eq("en")
+    end
+  end
+
   it "has no statuses or categories, and an open clients rule, on a catalog without those tags" do
     WarpEngine.config.remove_tag(:status)
     WarpEngine.config.remove_tag(:category)

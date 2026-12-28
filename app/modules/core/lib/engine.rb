@@ -129,7 +129,10 @@ module WarpEngine
           app.config.watchable_dirs[admin_dir] = [ :rb ]
         end
         app.config.assets.precompile += %w[warp_engine/admin.css warp_engine/admin.js] if app.config.respond_to?(:assets)
-        ActiveSupport.on_load(:active_admin_controller) { include Access::AdminGuard if respond_to?(:active_admin_config) }
+        ActiveSupport.on_load(:active_admin_controller) do
+          include Admin::Language
+          include Access::AdminGuard if respond_to?(:active_admin_config)
+        end
       end
     end
 

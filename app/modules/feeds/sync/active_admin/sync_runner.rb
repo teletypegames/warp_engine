@@ -1,7 +1,7 @@
 ActiveAdmin.register_page "Sync Runner" do
-  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: "Sync Runner"
+  menu parent: WarpEngine::Admin::Menu.parent(:feeds), label: proc { WarpEngine::Admin.t("sync_runner.title") }
 
-  content title: "Sync Runner" do
+  content title: proc { WarpEngine::Admin.t("sync_runner.title") } do
     form = WarpEngine::Feeds::Sync::RunnerForm.new(params)
     plan = nil
     error = nil
@@ -21,11 +21,10 @@ ActiveAdmin.register_page "Sync Runner" do
 
     result = WarpEngine::Feeds::Sync::SyncService.new.run(form.criteria, peers: form.peers)
     if result.peers.empty?
-      redirect_to admin_sync_runner_path(form.to_params), alert: "Choose at least one peer that takes outbound pushes."
+      redirect_to admin_sync_runner_path(form.to_params), alert: WarpEngine::Admin.t("sync_runner.choose_peer")
     else
       redirect_to admin_sync_runner_path(form.to_params),
-                  notice: "#{result.queued} push(es) queued: #{result.releases.size} release(s) to " \
-                          "#{result.peers.map(&:label).join(', ')}. Follow them under Sync Events."
+                  notice: WarpEngine::Admin.t("sync_runner.queued", pushes: result.queued, releases: result.releases.size, peers: result.peers.map(&:label).join(", "))
     end
   rescue WarpEngine::Feeds::Sync::SyncService::DisabledError, ArgumentError => e
     redirect_to admin_sync_runner_path(form&.to_params || {}), alert: e.message

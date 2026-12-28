@@ -6,18 +6,22 @@ module WarpEngine
   module Names
     # The characters a name may consist of: capitals, digits and dashes.
     PATTERN = /\A[A-Z0-9-]+\z/
+
+    # The locale of the transliteration, fixed so that a file name does not
+    # depend on the language of the request that writes it.
+    LOCALE = :en
     module_function
     # Returns +value+ as a name: transliterated to ASCII, upcased, every run
     # of other characters than <tt>A-Z 0-9 -</tt> turned into one dash,
     # leading and trailing dashes removed.
     def normalize(value)
-      I18n.transliterate(value.to_s).upcase.gsub(/[^A-Z0-9-]+/, "-").squeeze("-").gsub(/\A-+|-+\z/, "")
+      I18n.transliterate(value.to_s, locale: LOCALE).upcase.gsub(/[^A-Z0-9-]+/, "-").squeeze("-").gsub(/\A-+|-+\z/, "")
     end
     # Returns +text+ as printable ASCII for a listing: transliterated, with
     # <tt>|</tt>, tabs and line breaks turned into spaces, other characters
     # dropped and spaces squeezed.
     def clean(text)
-      I18n.transliterate(text.to_s).gsub(/[|\r\n\t]/, " ").gsub(/[^\x20-\x7E]/, "").squeeze(" ").strip
+      I18n.transliterate(text.to_s, locale: LOCALE).gsub(/[|\r\n\t]/, " ").gsub(/[^\x20-\x7E]/, "").squeeze(" ").strip
     end
     # Returns the file name of +software+: its +directory_name+ or +name+,
     # normalized (#normalize), cut so that it fits +length+ characters with

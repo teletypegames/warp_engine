@@ -1,0 +1,784 @@
+# The texts of the engine's admin pages (WarpEngine::Admin.t) and the names of
+# their ActiveAdmin scopes and sidebars. hu.yml has the same keys.
+en:
+  warp_engine:
+    admin:
+      access_denied:
+        ask: An administrator can give you another role.
+        message: Your role does not allow this.
+        title: Not allowed
+      api_reference:
+        base_url: Base URL
+        body: Request body
+        copied: Copied
+        copy: Copy
+        description: Description
+        docs_page: Docs page
+        error_body: body
+        errors: Errors
+        field: Field
+        filter: 'Filter operations: path, summary, scope…'
+        filter_label: Filter operations
+        header: Header
+        in: In
+        intro: "%{operations} operations in %{groups} groups, read from the OpenAPI document"
+        no_fields: No fields.
+        no_match: No operation matches.
+        operations: "%{count} operations"
+        parameters: Parameters
+        public: Public reference
+        required: required
+        response: Response
+        schemas: Schemas
+        title: Admin API reference
+        type: Type
+      application_tokens:
+        created_synced: Token created and synced to %{count} CI repositories.
+        digest: "%{prefix}… (SHA256 digest stored)"
+        expires_hint: Leave empty for a token that never expires.
+        menu: App Tokens
+        no_owner_class: application_token_owner_class is not configured — tokens cannot be created.
+        revoked: Token revoked and Woodpecker secrets cleaned up.
+        rotate: Rotate Token
+        rotate_confirm: This will revoke the current token, create a new one, and push it to Woodpecker. Continue?
+        rotated: Token rotated and synced to %{count} CI repositories
+        rotation_failed: 'Rotation failed: %{reason}'
+        scope_refused: your role does not allow a token with %{scopes}
+        scopes_hint: The "update" scope is required for /build/publish, the "upload" scope for /build/upload, the "catalog" scope for a client reading the API. Client tokens are normally issued by device sign-in rather than created here. "admin:read", "admin:write" and "admin:tokens" open the Admin API at /api/admin/v2; only an admin owner may hold them. "sync" tokens are issued on a Sync Peer's page (Issue inbound token), owned by that peer.
+        scopes_label: Scopes (comma separated)
+        shown_once: 'Token: shown only once, copy it now'
+        sync_failed: Failed to sync to %{count} CI repositories.
+        token_prefix: Token prefix
+        unrestricted_hint: 'Internal token: exempt from owner isolation (enforce_software_ownership).'
+      ci_repositories:
+        branch: Branch
+        created: Created
+        inactive: This repository is inactive.
+        last_run: Last run
+        menu: CI Repositories
+        no_provider: No CI provider is configured. Set c.ci_adapter in the WarpEngine initializer.
+        no_runs: No pipeline runs found.
+        none: "- none -"
+        number: Number
+        repo_id: Repo id
+        runs: Pipeline runs
+        runs_failed: 'Error fetching pipeline runs: %{error}'
+        software_hint: One repository per software. Picking one that another repository already has moves the link here — that repository is left without a software, and the move is written to the log.
+        sync_failed: 'Sync failed: %{error}'
+        sync_from: Sync from %{ci}
+        synced: 'Synced: %{created} new, %{updated} updated, %{deactivated} deactivated'
+        trigger: Trigger
+        trigger_failed: 'Trigger failed: %{error}'
+        triggered: Pipeline triggered for %{name}
+      common:
+        code: Code
+        delete: Delete
+        delete_selected: Delete the selected records?
+        deleted: Deleted.
+        details: Details
+        device: Device
+        direction: Direction
+        dl: DL
+        download: Download
+        downloads: Downloads
+        feed: Feed
+        file: File
+        last: Last
+        message: Message
+        name: Name
+        never: never
+        none: none
+        'off': 'Off'
+        off_state: 'off'
+        'on': 'On'
+        on_state: 'on'
+        open: open
+        owner: Owner
+        peer: Peer
+        person: Person
+        platform: Platform
+        release: Release
+        role: Role
+        scopes: Scopes
+        select: Select
+        size: Size
+        software: Software
+        state: State
+        status: Status
+        step: Step
+        sync: Sync
+        tag: Tag
+        today: Today
+        token: Token
+        total: Total
+        total_downloads: 'Total downloads: '
+        unknown: unknown
+        upload: Upload
+        value: Value
+        version: Version
+        when: When
+        who: Who
+      device_grants:
+        menu: Device Sign-ins
+        user_code: User code
+      directories:
+        directory: Directory
+        hint: File name on a directory (A-Z, 0-9, -); empty uses the name. The CI metadata's directory_name sets it on publish.
+        name: Directory name
+        path: Path
+        save: Save directory name
+      downloads:
+        client_id: Client-Id
+        file_path: File path
+        ip_address: IP address
+        menu: Download Stats
+        no_data: No data
+        referer: Referer
+        this_month: This month
+        this_week: This week
+        user_agent: User-Agent
+      files:
+        confirm_delete: Delete '%{name}'?
+        create_folder: Create Folder
+        delete_failed: 'Delete failed: %{error}'
+        empty: No files found in %{path}
+        folder_created: Folder created.
+        folder_failed: 'Failed: %{error}'
+        menu: Files
+        modified: Modified
+        new_folder: New folder name
+        new_name: 'New name:'
+        picker: " — select a file or folder"
+        rename: Rename
+        rename_failed: 'Rename failed: %{error}'
+        renamed: Renamed.
+        stats: Stats
+        title: File Manager
+        upload_failed: 'Upload failed: %{error}'
+        uploaded: File uploaded.
+      forks:
+        engine: Engine
+        fork: Fork
+        hide: Hide
+        menu: Forks
+        moderate: Moderate
+        show: Show
+        show_on_page: Show on the software's page
+        unknown_status: Unknown status %{status}
+      language_name: English
+      language_switch: Switch the admin to English
+      menu:
+        access: Access
+        catalog: Catalog
+        feeds: Feeds
+        platform: Platform
+        system: System
+      platform_links:
+        menu: Platform Links
+      publish:
+        drop_pending: Drop pending
+        mode: Mode
+        'off': 'The feed is off: it needs its base URL and API key. Nothing is sent until then.'
+        ours: Ours
+        publish: Publish
+        send_pending: Send pending
+        theirs: Up there
+      releases:
+        assets: Assets
+        by_file: Downloads by File
+        from: from %{peer}
+        from_sync: from %{peer} (sync)
+        html_folder: its html folder
+        last_download: Last download
+        no_assets: No assets for this release.
+        no_downloads: No downloads for this release.
+        plays_in: Plays in
+        published_here: ci (published here)
+      roles:
+        default_role: Whoever has no role here is %{role}.
+        given: The role is given.
+        given_by: Given by
+        menu: Roles
+        taken_back: The role is taken back.
+        undeclared: "%{role} (no longer declared)"
+      runtimes:
+        components: Components
+        files: Files
+        menu: Runtimes
+        platforms: Platforms
+        releases: Releases
+      software_feed:
+        answer: Answer
+        deliveries: Deliveries
+        mapped: 'mapped: %{value}'
+        mapping_hint: A field with a mapping takes its value from the catalog; fill it in here only to override it. A field without a mapping comes only from here.
+        metadata: Metadata
+        none: Nothing sent yet.
+        off_html: 'The <span class="we-fp-mono">%{feed}</span> feed is off: it needs its base URL and API key. Nothing is sent until then.'
+        queued_hint: 'A queued delivery is being sent in the background: reload the page to see its answer.'
+        save: Save metadata
+        sends: What it sends
+        what: What
+        when: " * (when %{condition})"
+      software_feeds:
+        directories: Directories
+        none: No feed has metadata of its own for a software.
+      software_images:
+        image: Image
+        images: Images
+        select: "— select —"
+        upload: Upload new image
+      software_links:
+        in_store: "%{version} is in the store"
+        label_hint: 'Empty: the name of the store, or the host name of the URL'
+        links: Links
+        store_hint: 'Store: %{store} · in the store: %{carried} · latest: %{latest} · %{state}'
+        up_to_date: up to date
+      softwares:
+        all_events: All sync events of %{name}
+        all_forks: All announced forks
+        allow_forks: Allow forks
+        allow_forks_hint: The developer tools offer a fork when the source repository is public
+        ci_repository: CI repository
+        dir: Dir
+        disabled_kinds: Disabled kinds
+        disabled_kinds_hint: 'Not built, not uploaded, left out of the catalog; web: no web play. The CI marker''s disable: key sets them on publish.'
+        fork_of: Fork of %{name} (%{engine})
+        fork_of_engine: 'Fork of: engine'
+        fork_of_engine_hint: Base URL of the parent's engine; empty when this is no fork
+        fork_of_name: 'Fork of: name'
+        fork_of_repo: 'Fork of: repository'
+        fork_of_version: 'Fork of: version'
+        forks: Forks
+        in: in
+        listed_forks: "%{count} listed fork(s)"
+        menu: Softwares
+        metadata_saved: "%{feed} metadata saved."
+        no_downloads: No downloads
+        no_peer: No peer takes part in sync
+        nobody: nobody
+        none: "(none)"
+        not_pushed: 'Not pushed: %{reason}'
+        out: out
+        owner_hint: Who may change it with a role that covers only the own software
+        pending_dropped: Pending %{feed} delivery dropped.
+        product_hint: The name of the main variant of the same program on another platform (impostor for impostor-c64); empty for the main variant or a program of its own.
+        push_now: Push now
+        queued: Queued for %{feed}.
+        ref_hint: Branch or tag; empty for the default branch
+        remove_source: Remove the source
+        repository_url: Repository URL
+        source: Source
+        source_check: 'Source check: %{state} %{error}'
+        source_hint: The git repository the software is built from
+        source_private: private or unreachable
+        source_public: public
+        source_unchecked: not checked yet
+        sync_default: Default (%{state})
+        sync_enabled: Sync to other engines
+        sync_hint: Whether the releases of this software go to the sync peers. The denied_* lists of the outbound settings still win.
+        tags: Tags
+        view_on_site: View on site
+        waiting: "%{count} waiting for moderation"
+      store_engines:
+        clients_audience: the clients audience
+        engine: Store engine
+        logo_urls_hint: One http(s) URL per line, .png or .svg
+        menu: Store Engines
+        name_hint: 'The store''s name on the machine; blank: the catalog''s store name or host'
+        pinned_hint: Every machine runs this release instead of the newest stable one
+        rule: allow %{allow}; deny %{deny} (initializer)
+        software_name_hint: 'The catalog software the engine is released as; blank: we-batocera or we-retroarch'
+        store_key: Store id
+        store_key_hint: 'Folder and file names on the machine; blank: from the host'
+        subfolder_hint: 'Where the games go; blank: the store id'
+      store_updates:
+        all: All
+        carried: Carried
+        due: due
+        every_store: Every store
+        files_notes: Files and notes
+        in_store: In the store
+        intro: The pages of the softwares in other stores (the links under one of the configured external stores). A row is due while the release last carried there is not the latest stable one; a tick names the release seen here, so one that came out meanwhile stays due.
+        latest: Latest
+        mark: Mark the ticked ones carried
+        marked: Marked carried.
+        newer: A newer release came out for %{count} of them meanwhile; they stay due.
+        no_files: no files
+        no_pages: No software with a stable release has a store page.
+        nothing_due: 'Nothing to carry: every store has the latest release.'
+        only_due: Only the due ones
+        store: Store
+        taken_back: The tick is taken back.
+        title: Store Updates
+        undo: Undo
+      sync_events:
+        menu: Sync Events
+        software_name: Software name
+      sync_peers:
+        accepted: Accepted
+        all_allowed: all allowed
+        channels: Channels
+        channels_hint: 'None ticked: every channel of the outbound allowed_channels (%{channels}).'
+        channels_label: Channels pushed to it
+        check: Check connection
+        full_sync: Full sync
+        full_sync_confirm: Queue a push of every allowed release of every software to %{peer}, oldest first? This can be a lot of uploads.
+        full_sync_queued: The full sync to %{peer} is being queued; follow it under Recent events.
+        how_to_reach: "%{transport}: how to reach it"
+        inbound: Inbound
+        inbound_enabled: Accept its pushes (inbound)
+        inbound_hint: It pushes with a token issued on this page.
+        inbound_issued: 'Inbound token issued. Give it to %{peer}: on their side it is the token of the peer that points here.'
+        inbound_off: Inbound sync is off in the initializer (sync { inbound { enabled true } }).
+        inbound_panel: 'Inbound: it pushes to us'
+        inbound_token: Inbound token
+        inbound_token_button: Issue inbound token
+        inbound_token_confirm: The current inbound token of %{peer} stops working. Continue?
+        keep_secret: "%{hint} Leave empty to keep the stored one."
+        label: Label
+        last_used: Last used
+        latest_queued: The pushes of the latest releases to %{peer} are being queued; follow them under Recent events.
+        menu: Sync Peers
+        new_inbound_token: Issue new inbound token
+        no_events: No events yet
+        none_issued: none issued
+        outbound: Outbound
+        outbound_enabled: Push our releases to it (outbound)
+        outbound_off: Outbound sync is off in the initializer (sync { outbound { enabled true } }).
+        outbound_panel: 'Outbound: we push to it'
+        push_latest: Push latest releases
+        push_latest_confirm: Queue a push of the newest allowed release of every software to %{peer}?
+        pushes: Pushes
+        recent: Recent events
+        releases_from: Releases from it
+        removed: Sync peer deleted; its inbound token is revoked.
+        runner: Sync Runner
+        secret: Secret
+        shown_once: 'Inbound token: shown only once, copy it now'
+        stored_encrypted: "%{prefix}… (stored encrypted)"
+        target: Target
+      sync_runner:
+        apply: Apply them
+        categories: Categories
+        channel: Channel
+        channels: Channels
+        choose_peer: Choose at least one peer that takes outbound pushes.
+        confirm: Queue these pushes to the chosen peers?
+        every: Every release, oldest first (full sync)
+        filters: Configured filters
+        filters_hint: Switched off, every software goes with every kind of file, whatever the lists and the per-software switch say. The channels above still apply.
+        held_back: "%{count} held back"
+        intro_html: 'Send releases to the sync peers by hand: the newest release of each software, or every release (a full sync). The configured filters of the initializer apply unless you switch them off here; the choices below narrow the run further. <strong>Preview</strong> shows what would go, <strong>Run</strong> queues the pushes; follow them under %{link}.'
+        names_hint: 'Names separated by commas, * as a wildcard. Empty: every software.'
+        narrow: Narrow down (optional)
+        narrow_hint: Nothing ticked on an axis means no narrowing there.
+        newest: Newest release of each software
+        no_filters: 'None are set: every software and every kind goes either way.'
+        no_peers_html: No peer takes outbound pushes. Add one under %{link}.
+        off_html: Outbound sync is off. Set <span class="we-sr-mono">enabled true</span> in the outbound block of the sync settings of the initializer to run it; until then the page only previews.
+        peers: Peers
+        platforms: Platforms
+        preview: Preview
+        queued: "%{pushes} push(es) queued: %{releases} release(s) to %{peers}. Follow them under Sync Events."
+        result_html: "<strong>%{releases}</strong> release(s) to <strong>%{peers}</strong> peer(s): %{summary}."
+        run: Run
+        skip: Skip what the peer already has
+        skip_hint: Each push first asks the peer; a release it holds with every kind of file this push would bring is left out. Untick it to send them again.
+        skip_note: What a peer already has is found out when its push runs, so the list may hold releases that will be skipped.
+        softwares: Softwares
+        statuses: Statuses
+        title: Sync Runner
+        what: What goes
+      sys_info:
+        accept: Accept announcements
+        accepts: Accepts
+        access_open: 'open: every title is free to download'
+        access_policy: Access policy
+        account_model: Account model
+        adapters: Storage, images and access
+        adapters_intro: The pluggable parts, default unless the host supplied its own
+        all: All
+        all_counted: every client is counted
+        all_resources: all
+        allow: allow %{entry}
+        and: " and "
+        announce: Announce our forks
+        announce_hint: announce is set, but this engine is local or its engine URL is not public
+        any_client: any Client-Id
+        any_host: any host
+        anyone: anyone with an admin-scoped token
+        api_on: On, at %{path}
+        api_read_only: On, at %{path}, read-only
+        broken: "%{count} broken"
+        browser: Browser sessions
+        browser_off: not recognised
+        browser_on: recognised (subject resolver set)
+        builds_platforms: Platforms it builds
+        cards:
+          check: To check
+          check_detail: work, with a catch
+          healthy: Healthy
+          healthy_detail: settings and checks
+          'off': 'Off'
+          off_detail: switched off on purpose
+          problems: Problems
+          problems_detail: need fixing
+        catalog: Catalog
+        catalog_api: catalog API v%{version}
+        catalog_page: Catalog page
+        characters: "%{count} characters"
+        checked: checked %{time}
+        chip_default: default
+        chip_unused: "%{kind} %{component} (unused)"
+        chosen: chosen by the host
+        ci_incomplete: The server URL or the API token is missing.
+        ci_intro: Builds, pipeline configs and secrets
+        ci_off: This host builds nothing; /build/config and the pipeline actions are disabled.
+        ci_setting:
+          api_token: API token
+          config_signature: Config signature
+          repo_owner: Repo owner
+          server: Server
+          webhook_secret: Webhook secret
+        clients: Clients
+        collapse: Collapse all
+        complete: complete
+        components: Components
+        components_hint: rake warp_engine:runtimes:install NAME=%{name} installs what the bindings need.
+        components_missing: "%{count} missing"
+        computed: Computed on every load from WarpEngine.config.
+        configuration: Configuration
+        configuration_invalid: configuration invalid
+        container: File container
+        container_missing: Uploads and directories need the folder; create it or fix file_container_path.
+        container_readonly: Uploads fail until the process may write into it.
+        credentials: Build credentials
+        credentials_database: application tokens from the database
+        credentials_shared: the shared UPDATE_SECRET
+        damaged: "%{count} damaged or missing"
+        default_adapter: built-in default
+        deny_rule: deny %{entry}
+        device_code: Device code
+        device_code_value: valid for %{ttl}, polled every %{interval}
+        docs_hint: Turn it on with docs_ui in the admin_api block.
+        docs_page: Docs page
+        docs_token_hint: It needs an admin token, which a browser does not send; the reference below works here.
+        downloads_detail: today · %{count} in 30 days
+        duration:
+          days:
+            one: "%{count} day"
+            other: "%{count} days"
+          hours:
+            one: "%{count} hour"
+            other: "%{count} hours"
+          minutes:
+            one: "%{count} minute"
+            other: "%{count} minutes"
+          months:
+            one: "%{count} month"
+            other: "%{count} months"
+          seconds:
+            one: "%{count} second"
+            other: "%{count} seconds"
+          weeks:
+            one: "%{count} week"
+            other: "%{count} weeks"
+          years:
+            one: "%{count} year"
+            other: "%{count} years"
+        dynamic: dynamic
+        elsewhere: On another directory
+        engine: Engine
+        engine_intro: Version, file container and catalog paging
+        engine_url: Engine URL
+        engine_url_hint: 'Set forks { engine_url ... } (or site_url): forks name this address as their parent.'
+        entries: "%{count} entries"
+        event_log: Event log
+        events_on: on, kept %{count} days
+        events_verbose: verbose, kept %{count} days
+        everything: everything
+        exists: exists
+        expand: Expand all
+        exporter: exporter
+        extras: Additional resources
+        extras_intro: Host records edited on the engine's admin pages
+        feeds: Feeds
+        feeds_intro: Where the catalog leaves the engine; refreshed by FeedRefreshJob
+        files: Files
+        files_hint: The live checks read every file and compare its SHA-256.
+        filters: Filters
+        folder: Folder
+        folder_missing: The next publish builds it; rake warp_engine:feeds:sync builds it now.
+        folder_readonly: The sync cannot write; readers keep the previous files.
+        folders:
+          one: "%{count} folder"
+          other: "%{count} folders"
+        folders_of: folders of up to %{count}
+        forks: Forks
+        forks_accepts: accepts announcements
+        forks_announces: announces
+        forks_pending: Forks waiting for moderation
+        health: Health
+        host_records: Host records
+        host_supplied: host-supplied
+        identity: Client sign-in
+        identity_intro: Device code sign-in for clients without a browser (RFC 8628)
+        images: Images
+        in_admin_api: in the Admin API
+        inbound: Inbound
+        incomplete: incomplete
+        install_hint: Run rake warp_engine:runtimes:install NAME=%{name}.
+        intact: intact
+        intro: 'The engine as it runs now: the host''s configuration, what follows from it, and live checks against the services it depends on. Secrets only show whether they are set.'
+        invalid: invalid
+        largest_upload: Largest upload
+        layout: Layout
+        left_out: Left out
+        lists: Lists
+        live: Live checks
+        live_check: Live check
+        live_failed: Check the server URL and that the API token is still valid.
+        live_for_good: Turned off for good with sys_info_live_checks false.
+        live_hint_html: Live checks call the CI server; the host turns them off for good with <span class="we-si-chip">sys_info_live_checks false</span>.
+        live_off: live checks off
+        live_turn_on: Turn live checks on to call the CI server.
+        live_unavailable: Turned off with sys_info_live_checks false, or no CI server to ask
+        marker_decides: marker decides
+        mcp: MCP server
+        mcp_hint: The mcp gem is missing from the host's Gemfile.
+        missing: missing
+        model: model %{name}
+        needs_token: needs a token
+        newest: newest
+        no_builder: no builder
+        no_index: no INDEX.TXT
+        no_live_check: no check for this adapter
+        no_match: Nothing matches. Clear the search or show all.
+        no_peer: no peer
+        no_push: no push yet
+        no_runtime: no runtime
+        no_status: no status
+        no_token: no token issued
+        none_bound: none bound
+        none_needed: none needed
+        none_uploaded: none uploaded
+        none_yet: none yet
+        not_built_here: not built here
+        not_built_yet: not built yet
+        not_checked: not checked
+        not_counted: Not counted
+        not_counted_hint: User agents the download statistics leave out.
+        not_installed: "%{version} not installed"
+        not_linked: not linked
+        not_published: not published
+        not_set: not set
+        not_writable: NOT writable
+        nothing: nothing
+        nothing_installed: nothing installed
+        'on': 'On: %{parts}'
+        on_disk: On disk
+        on_moderation: on, moderation %{moderation}
+        one: one
+        open: Open
+        openapi: OpenAPI document
+        origin_builtin: built-in
+        origin_legacy: host (legacy service)
+        origin_replaces: host (replaces built-in)
+        outbound: Outbound
+        ownership: Software ownership
+        ownership_off: 'not enforced: any token publishes any software'
+        ownership_on: 'enforced: a token publishes only its owner''s software'
+        page_size: Page size
+        page_size_value: "%{usual}, at most %{max}"
+        paging: "%{usual} titles by default, at most %{max}"
+        path: Path
+        peers_count: "%{count} peer(s)"
+        pipeline_builds: Pipeline builds
+        platforms: Platforms
+        platforms_count: "%{count} platforms"
+        platforms_intro: "%{count} platforms; a publish fails without a required kind"
+        plays_in: Plays on the web in
+        preview_kind: preview %{kind}
+        problems_only: Problems only
+        public: public
+        public_docs: Public reference
+        public_docs_hint: Name the page everyone may read with public_docs_url in the admin_api block.
+        public_docs_none: 'none: the document needs a token'
+        publishing: Publishing
+        publishing_intro: How a pipeline proves it may upload and publish
+        pushed:
+          days: pushed %{count} days ago
+          hours: pushed %{count} h ago
+          minutes: pushed %{count} min ago
+          now: pushed just now
+        rate_limit: Rate limit
+        rate_limit_hint: Without a rate limit a leaked token can hammer the API.
+        registry_fixed: a fixed list
+        registry_host: the host name of its address
+        registry_off: 'off: GET /api/stores answers 404'
+        registry_own: this catalog alone, as %{name}
+        releases: Releases
+        releases_from: Releases from
+        repository: Repository
+        requests_per: "%{count} requests per %{time}"
+        requires: Requires
+        resources: Resources
+        run: Run checks
+        runtimes: Runtimes
+        runtimes_detail: "%{runtimes} runtimes · %{size} · %{releases} releases play in one"
+        runtimes_intro: Where the releases play on the web; rake warp_engine:runtimes:install fetches them
+        scm_release: scm release
+        search: Search settings
+        search_placeholder: Search settings, values, keys…
+        secret_hint: Every upload and publish is refused until it is set.
+        secret_not_needed: not needed with database tokens
+        selection: Selection
+        served: served
+        served_at: Served at
+        set: set
+        settings:
+          one: "%{count} setting"
+          other: "%{count} settings"
+        several: several
+        show: Show
+        sign_in: Sign-in
+        sign_in_hint: No access_token_owner_class is configured, so clients cannot sign in.
+        site_url: Site URL
+        site_url_hint: Links in the API stay relative; set site_url in the initializer.
+        softwares: Softwares
+        source: Source
+        source_download: downloaded, SHA-256 checked
+        source_links: Source links
+        source_links_value: "%{count} (%{public} public, %{unchecked} not checked)"
+        source_upload: uploaded by a build
+        status:
+          error: Problem
+          info: Info
+          'off': 'Off'
+          ok: OK
+          warn: Check
+        storage: Storage
+        store_registry: Store registry
+        sync: Sync
+        sync_accepts: accepts their pushes
+        sync_failures: Failed pushes, last 24 hours
+        sync_hint: Turn on sync { outbound { enabled true } } to push releases, sync { inbound { enabled true } } to accept them.
+        sync_off: Off in both directions
+        sync_pushes: pushes to its peers
+        this_month: "%{count} this month"
+        title: SysInfo
+        titles:
+          one: "%{count} title"
+          other: "%{count} titles"
+        to_look_at: "%{count} to look at"
+        token: token %{prefix}…
+        token_owners: Token owners
+        tokens_owned: Tokens owned by
+        tools: Tools
+        transports: Transports
+        tree: Configuration tree
+        unreadable: the catalog cannot be read
+        updated:
+          days: updated %{count} days ago
+          hours: updated %{count} h ago
+          minutes: updated %{count} min ago
+          now: updated just now
+        upload_hint: A build installs it through POST /build/runtime; until then its platforms play from html assets.
+        upload_it: Upload it through POST /build/runtime.
+        upload_request: the URL the request came in on
+        upload_to: Pipelines upload to
+        verification: Verification page
+        verification_hint: Clients show the engine's default page; set identity_verification_url to send people to the host's.
+        version_releases: "%{version}: %{count} releases"
+        web_shell: web shell
+        without: without %{name}
+        writable: writable
+      tabs:
+        directories: Directories
+        feeds: Feed metadata
+        images: Images (%{count})
+        links: Links (%{count})
+        releases: Releases (%{count})
+      tags:
+        builtin: builtin
+        default: 'default: %{value}'
+        head_abbr: Abbr
+        head_badge: Badge
+        head_key: Key
+        head_label: Label
+        head_softwares: Softwares
+        head_tag: Tag
+        internal: internal
+        intro: The named tags are declared in the host's configuration (tag ... do value ... end); a software carries at most one value of a tag. status and category are the engine's own; the host may replace or remove them.
+        no_values: No values declared.
+        required: required
+        title: Tags
+        undeclared: Values no longer declared
+      tool_sign_in:
+        approve: Approve
+        asks_for: 'asks for:'
+        code: The code your tool shows
+        continue: Continue
+        denied: Sign-in denied.
+        deny: Deny
+        intro: A tool on your computer (an editor extension, a script) asks for an Admin API token in your name. Approve it only if you started the sign-in and the code matches the one your tool shows.
+        no_pending: No pending tool sign-in has this code.
+        not_found_html: No pending tool sign-in has the code <strong>%{code}</strong>. It may have expired.
+        refused_html: Your role does not allow <strong>%{scopes}</strong>, the tool will not get it.
+        role_limit: The tool can do what your role allows, nothing more.
+        signed_in: Signed in. You can return to your tool.
+        title: Tool sign-in
+        unnamed: Unnamed tool
+      transports:
+        http:
+          host: Host
+          host_hint: The other engine's base URL with its mount, e.g. https://games.example.org
+          token: Token
+          token_hint: 'A sync token the other engine issued for us (its peer page: Issue inbound token)'
+        rsync:
+          host: Host
+          host_hint: The SSH host, e.g. mirror.example.org
+          host_key: Host key
+          host_key_hint: 'Its known_hosts line (ssh-keyscan). Empty: the key it shows first is taken'
+          path: Path
+          path_hint: The base folder there; releases land in <path>/<name>/<version>/
+          port: Port
+          port_hint: Default 22
+          ssh_key: Private key
+          ssh_key_hint: The private key of the user (OpenSSH format, no passphrase)
+          user: User
+          user_hint: The SSH user that may write into the path
+  active_admin:
+    scopes:
+      today: Today
+      this_week: This week
+      this_month: This month
+      active: Active
+      admin_api: Admin API
+      approved: Approved
+      clients: Clients
+      denied: Denied
+      expired: Expired
+      failed: Failed
+      gone: Gone
+      hidden: Hidden
+      inactive: Inactive
+      inbound: Inbound
+      outbound: Outbound
+      pending: Pending
+      publishing: Publishing
+      sync: Sync
+      visible: Visible
+      with_release: With release
+      without_release: Without release
+    sidebars:
+      details: Details
+      download_statistics: Download Statistics
+      forks: Forks
+      publish_to: Publish To
+      quick_links: Quick Links
+      summary: Summary
+      sync: Sync
+      top_10_files: Top 10 Files
+      top_5_software: Top 5 Software

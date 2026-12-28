@@ -246,6 +246,15 @@ module WarpEngine
     @indie2go: Feeds::Indie2go::Configuration?
     @_ignored_ua_patterns: Array[Regexp]?
 
+    # The languages of the catalog's words (the texts of #tag) and of the admin,
+    # as codes, the default first; <tt>["en"]</tt> by default.
+    attr_reader locales: Array[String]
+
+    # Sets #locales from +codes+ (<tt>%w[en hu]</tt>), the default language
+    # first. Call it before #tag, which refuses a text in another language.
+    # Raises ArgumentError for an empty list or a malformed code.
+    def locales=: (Array[String | Symbol] codes) -> void
+
     # Creates a configuration with every setting at its default.
     def initialize: () -> void
 
@@ -337,6 +346,11 @@ module WarpEngine
     #     value :handwritten,  label: "Handwritten content",  badge_label: "Handmade",     abbr: "HAND"
     #   end
     #
+    # A text (+label+, +description+, a value's +label+ and +badge_label+) is a
+    # String, in the default language, or a Hash of language to text for the
+    # languages of #locales: <tt>label: { en: "Origin", hu: "Eredet" }</tt>. A
+    # language left out reads the default one.
+    #
     # [required] a software cannot be saved without a value (default +false+;
     #            the engine's own +status+ is required)
     # [default]  the value key a new software gets when it names none, or +nil+
@@ -351,7 +365,7 @@ module WarpEngine
     # Returns the WarpEngine::Catalog::Tags::Tag. Raises ArgumentError for a
     # malformed key, a text too long, a tag without values or a +default+
     # that is not one of its values.
-    def tag: (String | Symbol key, label: String | Symbol, ?description: String?, ?required: bool, ?default: String | Symbol | nil,
+    def tag: (String | Symbol key, label: LocalizedText::input, ?description: LocalizedText::input, ?required: bool, ?default: String | Symbol | nil,
               ?internal: bool) ?{ (Catalog::Tags::Builder) [self: Catalog::Tags::Builder] -> void } -> Catalog::Tags::Tag
 
     # Removes the named tag +key+, a builtin one (+status+, +category+)
@@ -435,6 +449,8 @@ module WarpEngine
     private
 
     def declare_builtin_tags: () -> void
+
+    def in_shipped_languages: () { () -> void } -> void
 
     def legacy_templates: (Hash[Symbol | String, String | Pathname] templates) -> Hash[Symbol, Pathname]
 

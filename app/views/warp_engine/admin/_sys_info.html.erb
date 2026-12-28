@@ -1,11 +1,11 @@
 <%
-  words = { "ok" => "OK", "warn" => "Check", "error" => "Problem", "off" => "Off", "info" => "Info" }
+  words = { "ok" => WarpEngine::Admin.t("sys_info.status.ok"), "warn" => WarpEngine::Admin.t("sys_info.status.warn"), "error" => WarpEngine::Admin.t("sys_info.status.error"), "off" => WarpEngine::Admin.t("sys_info.status.off"), "info" => WarpEngine::Admin.t("sys_info.status.info") }
   counts = sys_info.counts
   cards = [
-    [ "Problems", counts["error"], "error", "need fixing", true ],
-    [ "To check", counts["warn"], "warn", "work, with a catch", true ],
-    [ "Healthy", counts["ok"], "ok", "settings and checks", false ],
-    [ "Off", counts["off"], "off", "switched off on purpose", false ]
+    [ WarpEngine::Admin.t("sys_info.cards.problems"), counts["error"], "error", WarpEngine::Admin.t("sys_info.cards.problems_detail"), true ],
+    [ WarpEngine::Admin.t("sys_info.cards.check"), counts["warn"], "warn", WarpEngine::Admin.t("sys_info.cards.check_detail"), true ],
+    [ WarpEngine::Admin.t("sys_info.cards.healthy"), counts["ok"], "ok", WarpEngine::Admin.t("sys_info.cards.healthy_detail"), false ],
+    [ WarpEngine::Admin.t("sys_info.cards.off"), counts["off"], "off", WarpEngine::Admin.t("sys_info.cards.off_detail"), false ]
   ]
 %>
 <div class="we-si" id="we-sysinfo">
@@ -92,9 +92,9 @@
     @media (max-width:760px){.we-si-line{grid-template-columns:22px minmax(0,1fr)}.we-si-value,.we-si-hint{grid-column:2 / 3}.we-si-tally{display:none}}
   </style>
 
-  <p class="we-si-intro">The engine as it runs now: the host's configuration, what follows from it, and live checks against the services it depends on. Secrets only show whether they are set.</p>
+  <p class="we-si-intro"><%= WarpEngine::Admin.t("sys_info.intro") %></p>
 
-  <section class="we-si-grid" aria-label="Health">
+  <section class="we-si-grid" aria-label="<%= WarpEngine::Admin.t("sys_info.health") %>">
     <% cards.each do |label, count, status, detail, filters| %>
       <% if filters %>
         <button type="button" class="we-si-card" data-filter-problems aria-pressed="false">
@@ -108,34 +108,34 @@
     <% end %>
   </section>
 
-  <section class="we-si-grid" aria-label="Catalog">
-    <div class="we-si-card"><span class="we-si-card-k">Engine</span><span class="we-si-card-v"><%= WarpEngine::VERSION %></span><span class="we-si-card-s">catalog API v<%= WarpEngine::API_VERSION %><%= " · Admin API v#{WarpEngine::Admin::Api::VERSION}" if WarpEngine.config.admin_api.enabled? %></span></div>
+  <section class="we-si-grid" aria-label="<%= WarpEngine::Admin.t("sys_info.catalog") %>">
+    <div class="we-si-card"><span class="we-si-card-k"><%= WarpEngine::Admin.t("sys_info.engine") %></span><span class="we-si-card-v"><%= WarpEngine::VERSION %></span><span class="we-si-card-s"><%= WarpEngine::Admin.t("sys_info.catalog_api", version: WarpEngine::API_VERSION) %><%= " · Admin API v#{WarpEngine::Admin::Api::VERSION}" if WarpEngine.config.admin_api.enabled? %></span></div>
     <% sys_info.stats.each do |stat| %>
       <div class="we-si-card"><span class="we-si-card-k"><%= stat.label %></span><span class="we-si-card-v"><%= stat.value %></span><span class="we-si-card-s"><%= stat.detail %></span></div>
     <% end %>
   </section>
 
-  <section class="we-si-tools" aria-label="Tools">
+  <section class="we-si-tools" aria-label="<%= WarpEngine::Admin.t("sys_info.tools") %>">
     <div class="we-si-search">
       <%= WarpEngine::Admin::Icons.svg(:search) %>
-      <label for="we-si-search" class="we-si-sr">Search settings</label>
-      <input id="we-si-search" type="search" placeholder="Search settings, values, keys…" autocomplete="off">
+      <label for="we-si-search" class="we-si-sr"><%= WarpEngine::Admin.t("sys_info.search") %></label>
+      <input id="we-si-search" type="search" placeholder="<%= WarpEngine::Admin.t("sys_info.search_placeholder") %>" autocomplete="off">
     </div>
-    <div class="we-si-seg" role="group" aria-label="Show">
-      <button type="button" data-show="all" aria-pressed="true">All</button>
-      <button type="button" data-show="problems" aria-pressed="false">Problems only</button>
+    <div class="we-si-seg" role="group" aria-label="<%= WarpEngine::Admin.t("sys_info.show") %>">
+      <button type="button" data-show="all" aria-pressed="true"><%= WarpEngine::Admin.t("sys_info.all") %></button>
+      <button type="button" data-show="problems" aria-pressed="false"><%= WarpEngine::Admin.t("sys_info.problems_only") %></button>
     </div>
-    <button type="button" class="we-si-btn" data-expand="true"><%= WarpEngine::Admin::Icons.svg(:expand, size: 15) %>Expand all</button>
-    <button type="button" class="we-si-btn" data-expand="false"><%= WarpEngine::Admin::Icons.svg(:collapse, size: 15) %>Collapse all</button>
+    <button type="button" class="we-si-btn" data-expand="true"><%= WarpEngine::Admin::Icons.svg(:expand, size: 15) %><%= WarpEngine::Admin.t("sys_info.expand") %></button>
+    <button type="button" class="we-si-btn" data-expand="false"><%= WarpEngine::Admin::Icons.svg(:collapse, size: 15) %><%= WarpEngine::Admin.t("sys_info.collapse") %></button>
     <span class="we-si-spacer"></span>
-    <a class="we-si-switch" href="<%= request.path %>?live=<%= sys_info.live? ? 0 : 1 %>" role="switch" aria-checked="<%= sys_info.live? %>"<%= ' aria-disabled="true" title="Turned off with sys_info_live_checks false, or no CI server to ask"'.html_safe unless sys_info.live_available? %>>
-      <span class="we-si-track<%= ' on' if sys_info.live? %>"><span class="we-si-knob"></span></span>Live checks
+    <a class="we-si-switch" href="<%= request.path %>?live=<%= sys_info.live? ? 0 : 1 %>" role="switch" aria-checked="<%= sys_info.live? %>"<% unless sys_info.live_available? %> aria-disabled="true" title="<%= WarpEngine::Admin.t("sys_info.live_unavailable") %>"<% end %>>
+      <span class="we-si-track<%= ' on' if sys_info.live? %>"><span class="we-si-knob"></span></span><%= WarpEngine::Admin.t("sys_info.live") %>
     </a>
-    <a class="we-si-btn" href="<%= request.path %>?live=1"><%= WarpEngine::Admin::Icons.svg(:refresh, size: 15) %>Run checks</a>
-    <span class="we-si-mono we-si-time"><%= sys_info.live? ? "checked #{sys_info.checked_at.strftime('%H:%M:%S')}" : "live checks off" %></span>
+    <a class="we-si-btn" href="<%= request.path %>?live=1"><%= WarpEngine::Admin::Icons.svg(:refresh, size: 15) %><%= WarpEngine::Admin.t("sys_info.run") %></a>
+    <span class="we-si-mono we-si-time"><%= sys_info.live? ? WarpEngine::Admin.t("sys_info.checked", time: sys_info.checked_at.strftime('%H:%M:%S')) : WarpEngine::Admin.t("sys_info.live_off") %></span>
   </section>
 
-  <section class="we-si-groups" aria-label="Configuration tree">
+  <section class="we-si-groups" aria-label="<%= WarpEngine::Admin.t("sys_info.tree") %>">
     <% sys_info.tree.each do |group| %>
       <% status = group.rolled_status %>
       <details class="we-si-group we-si-row" data-key="<%= group.key %>" data-status="<%= status %>" data-search="<%= [ group.label, group.intro ].join(' ').downcase %>"<%= " open" if group.problem? %>>
@@ -153,7 +153,7 @@
         </div>
       </details>
     <% end %>
-    <div class="we-si-empty" data-empty hidden>Nothing matches. Clear the search or show all.</div>
+    <div class="we-si-empty" data-empty hidden><%= WarpEngine::Admin.t("sys_info.no_match") %></div>
   </section>
 
   <% admin_api = WarpEngine.config.admin_api %>
@@ -163,8 +163,8 @@
   <% end %>
 
   <footer class="we-si-foot">
-    <span>Computed on every load from WarpEngine.config.</span>
-    <span>Live checks call the CI server; the host turns them off for good with <span class="we-si-chip">sys_info_live_checks false</span>.</span>
+    <span><%= WarpEngine::Admin.t("sys_info.computed") %></span>
+    <span><%= WarpEngine::Admin.t("sys_info.live_hint_html") %></span>
   </footer>
 
   <script>

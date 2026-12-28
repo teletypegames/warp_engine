@@ -5,9 +5,9 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
 
   menu false
 
-  batch_action :destroy, confirm: "Delete the selected records?", if: proc { authorized?(:destroy, WarpEngine::Catalog::SoftwareLink) } do |ids|
+  batch_action :destroy, confirm: proc { WarpEngine::Admin.t("common.delete_selected") }, if: proc { authorized?(:destroy, WarpEngine::Catalog::SoftwareLink) } do |ids|
     scoped_collection.where(id: ids).find_each(&:soft_delete!)
-    redirect_to collection_path, notice: "Deleted."
+    redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
   end
 
   controller do
@@ -19,7 +19,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
 
     def destroy
       resource.soft_delete!
-      redirect_to collection_path, notice: "Deleted."
+      redirect_to collection_path, notice: WarpEngine::Admin.t("common.deleted")
     end
   end
 
@@ -35,7 +35,7 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
 
   form do |f|
     f.inputs do
-      f.input :label, required: false, hint: "Empty: the name of the store, or the host name of the URL"
+      f.input :label, required: false, hint: WarpEngine::Admin.t("software_links.label_hint")
       f.input :url
     end
     f.actions

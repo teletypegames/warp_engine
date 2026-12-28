@@ -76,7 +76,9 @@ Repository: `https://git.teletypegames.org/engines/warp_engine`
 - **Admin (optional)**: if the host runs ActiveAdmin, WarpEngine contributes
   ready-made resources — a catalog editor with nested release/asset forms, a
   file manager with a picker mode, and download statistics. Without ActiveAdmin the engine runs headless
-  (API + updater only).
+  (API + updater only). In English and Hungarian.
+- **More than one language**: the names of statuses, categories and tags in every language of
+  the catalog. See *Languages*.
 - **Admin API (optional, 1.0)**: everything the admin does, as a JSON API under
   `/api/admin/v2`, turned on in the initializer, described by a live OpenAPI 3.1
   document and served to LLM agents as an MCP server. Off unless configured.
@@ -2872,7 +2874,7 @@ how many actors and posts), so fediverse directories and servers can tell what k
 | `GET /api/service` | What this deployment is: version, whether the catalog gates, how to sign in (or that you cannot), and its feeds (directories with their addresses among them) |
 | `GET /api/software` | The catalog with releases, assets, links, download counts, an optional `category` and an `access` block — whole, or one page at a time; see *Paging and filters* |
 | `GET /api/software/facets` | How many softwares each status, platform, category and tag value would show under the other filters |
-| `GET /api/software/vocabulary` | The statuses, categories and named tags this catalog uses, with labels and display order |
+| `GET /api/software/vocabulary` | The statuses, categories and named tags this catalog uses, with labels and display order; `lang` asks for the labels in another language |
 | `GET /api/software/highlighted` | The currently highlighted title |
 | `GET /api/builds` | Expected asset kinds per platform (build matrix) |
 | `GET /api/softwares/:name/builds` | Actual vs. missing build assets per release |
@@ -3010,6 +3012,32 @@ removing one.
   end
   ```
 
+### Languages
+
+`locales` names the languages of the catalog, the default one first. Without it the catalog is
+English only.
+
+```ruby
+WarpEngine.configure do
+  locales :en, :hu
+
+  tag :origin, label: { en: "Origin", hu: "Eredet" },
+               description: { en: "An original idea or an adaptation?", hu: "Eredeti ötlet vagy átirat?" } do
+    value :original,   label: { en: "Original idea", hu: "Eredeti ötlet" }, badge_label: { en: "Original", hu: "Eredeti" }
+    value :adaptation, label: { en: "Adaptation", hu: "Átirat" }
+  end
+end
+```
+
+- Every text of a tag is a string (the same in every language) or a text per language. A
+  language without a text reads the default one. Call `locales` before the tags. `status` and
+  `category` of the engine have their names in English and Hungarian. An `abbr` is one for all.
+- `GET /api/software/vocabulary?lang=hu` answers in that language, and `lang` of the answer says
+  which one it is; an unknown language gets the default. `GET /api/service` lists them:
+  `"languages": { "default": "en", "available": ["en", "hu"] }`.
+- The admin has the same languages, as far as it has texts in them (see *The language of the
+  admin*). What people write about a software (`desc`, `story`, notes) has one language.
+
 ### Audiences
 
 Which softwares go where is a rule over the tags, per audience:
@@ -3088,6 +3116,25 @@ mode switches the engine's pages too. What to copy into a new host:
 
   after its `active_admin` stylesheet. Without them the pages work, but the file
   manager and the asset path picker are unstyled and without their script.
+
+### The language of the admin
+
+The admin pages of the engine are in English and Hungarian. Each person chooses with the
+link in the utility menu; the choice (`?admin_lang=hu`) is kept in the cookie `we_admin_lang`.
+Without a choice the browser's `Accept-Language` decides, then the first of `locales`. With a
+single language there is no link. `WarpEngine::Admin::Language` sets `I18n.locale` for every
+ActiveAdmin controller, the host's own pages and the sign-in page included, so a host page only
+needs its texts in the host's locale files; labels in a class body (`menu`, `scope`, `filter`) have
+to be procs or symbols, or they keep the language the application started in.
+
+- A controller of yours outside ActiveAdmin joins with `include WarpEngine::Admin::Language`.
+- Another language is a locale file of the host with the keys of the engine's
+  `config/locales/en.yml`, `warp_engine.admin.language_name` among them, and the language in `locales`.
+  A missing text is shown in English.
+- A host overrides any text under `warp_engine.admin` in its own locale files.
+- `rails-i18n` comes with the engine for dates, numbers and validation messages.
+- The answers of the API and what the services report (why a publish was refused, the result of a
+  sync check, the OpenAPI document) stay English.
 
 **SysInfo (1.13, a tree since 2.1).** The *WarpEngine → ℹ️ SysInfo* page shows the
 engine as it runs, as one tree: engine, publishing, adapters, client sign-in, CI, platforms,
@@ -3350,6 +3397,17 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.7
+
+No migration, and nothing changes for a catalog in one language, except that the gem depends on `rails-i18n`: run
+`bundle install`. Set `config.i18n.available_locales` if you do not want the locales of every language loaded.
+
+- New: `locales`, texts per language in `tag` and `value`, `lang` on the vocabulary, `languages` in `/api/service`
+  (see *Languages*). The catalog's `api` is **16**.
+- The admin is in Hungarian too (see *The language of the admin*) when `locales` has `:hu`.
+- `label`, `description` and `badge_label` of a `WarpEngine::Catalog::Tags::Tag` and `Value` take a language and are
+  the default one's without it, as before.
 
 ## Upgrading to 20.6
 

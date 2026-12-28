@@ -15,7 +15,9 @@ module WarpEngine
       # The label of the WarpEngine menu.
       ROOT = "WarpEngine".freeze
 
-      # The groups of ROOT in their order, key to label.
+      # The groups of ROOT in their order, key to the name the menu finds them
+      # by, the same in every language; the label is the text <tt>menu.KEY</tt>
+      # (WarpEngine::Admin.t).
       GROUPS = { catalog: "Catalog", platform: "Platform", feeds: "Feeds", access: "Access", system: "System" }.freeze
 
       # The priority of the first group; the software list (1) comes before the groups.
@@ -23,7 +25,7 @@ module WarpEngine
 
       class << self
         # Returns the +parent+ of a page in the group +group+ (a key of
-        # GROUPS): <tt>["WarpEngine", label]</tt>. Raises KeyError for
+        # GROUPS): <tt>["WarpEngine", name]</tt>. Raises KeyError for
         # another group.
         def parent(group) = [ ROOT, GROUPS.fetch(group) ]
 
@@ -31,15 +33,24 @@ module WarpEngine
         # menu +menu+ (an ActiveAdmin::Menu) unless it has them. Returns +menu+.
         def build(menu)
           root = menu[ROOT] || menu.add(label: ROOT)
-          GROUPS.values.each_with_index { |label, index| root[label] || root.add(label: label, priority: GROUP_PRIORITY + index) }
+          GROUPS.each_with_index do |(key, name), index|
+            root[name] || root.add(id: name, label: proc { Admin.t("menu.#{key}") }, priority: GROUP_PRIORITY + index)
+          end
           menu
         end
 
         # Lets the default namespace of ActiveAdmin build ROOT and its groups
-        # before the pages add themselves. Returns +nil+.
+        # before the pages add themselves, and the language links
+        # (WarpEngine::Admin::Language.add_links) in the utility menu.
+        # Returns +nil+.
         def install
           application = ActiveAdmin.application
-          application.namespace(application.default_namespace).build_menu { |menu| build(menu) }
+          namespace = application.namespace(application.default_namespace)
+          namespace.build_menu { |menu| build(menu) }
+          # Not build_menu: a block of its own there would leave out ActiveAdmin's default items.
+          namespace.instance_variable_get(:@menus).on_build do |menus|
+            Language.add_links(menus.menu(:utility_navigation))
+          end
           nil
         end
       end

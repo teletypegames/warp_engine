@@ -5,8 +5,8 @@
   render_field = lambda do |field, prefix, own_value, mapped_value|
     name = "#{prefix}[#{field.name}]"
     out = ActiveSupport::SafeBuffer.new
-    label = content_tag(:span, (field.label.presence || field.name) + (field.required ? " *" : (field.required_if ? " * (when #{field.required_if})" : "")), class: "we-fp-h")
-    hint = mapped_value.nil? ? "".html_safe : content_tag(:div, "mapped: #{mapped_value.is_a?(String) ? mapped_value : mapped_value.to_json}", class: "we-fp-hint we-fp-mono")
+    label = content_tag(:span, (field.label.presence || field.name) + (field.required ? " *" : (field.required_if ? WarpEngine::Admin.t("software_feed.when", condition: field.required_if) : "")), class: "we-fp-h")
+    hint = mapped_value.nil? ? "".html_safe : content_tag(:div, WarpEngine::Admin.t("software_feed.mapped", value: mapped_value.is_a?(String) ? mapped_value : mapped_value.to_json), class: "we-fp-hint we-fp-mono")
     case field.type
     when "object"
       inner = field.fields.map { |sub| render_field.call(sub, name, own_value.to_h[sub.name], mapped_value.is_a?(Hash) ? mapped_value[sub.name] : nil) }
@@ -27,11 +27,11 @@
   end
 %>
 <div class="we-fp">
-  <% unless feed.enabled? %><p class="we-fp-note">The <span class="we-fp-mono"><%= feed.key %></span> feed is off: it needs its base URL and API key. Nothing is sent until then.</p><% end %>
+  <% unless feed.enabled? %><p class="we-fp-note"><%= WarpEngine::Admin.t("software_feed.off_html", feed: feed.key) %></p><% end %>
 
   <% if result %>
-    <div class="we-fp-h">Metadata</div>
-    <p class="we-fp-hint">A field with a mapping takes its value from the catalog; fill it in here only to override it. A field without a mapping comes only from here.</p>
+    <div class="we-fp-h"><%= WarpEngine::Admin.t("software_feed.metadata") %></div>
+    <p class="we-fp-hint"><%= WarpEngine::Admin.t("software_feed.mapping_hint") %></p>
     <% result.problems.each do |problem| %><p class="we-fp-note"><%= problem %></p><% end %>
 
     <%= form_tag feed_metadata_admin_software_path(software), method: :post, class: "we-fp-stack" do %>
@@ -41,22 +41,22 @@
           <div class="we-fp-field"><%= render_field.call(field, "data", own[field.name], mapped[field.name]) %></div>
         <% end %>
       </div>
-      <% if allowed_to?(:update, :feeds, software: software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn">Save metadata</button></div><% end %>
+      <% if allowed_to?(:update, :feeds, software: software) %><div class="we-fp-actions"><button type="submit" class="we-fp-btn"><%= WarpEngine::Admin.t("software_feed.save") %></button></div><% end %>
     <% end %>
 
     <details>
-      <summary>What it sends</summary>
+      <summary><%= WarpEngine::Admin.t("software_feed.sends") %></summary>
       <pre><%= JSON.pretty_generate(result.data) %></pre>
     </details>
   <% end %>
 
   <% if deliveries %>
-  <div class="we-fp-h">Deliveries</div>
+  <div class="we-fp-h"><%= WarpEngine::Admin.t("software_feed.deliveries") %></div>
   <% if deliveries.empty? %>
-    <p class="we-fp-hint">Nothing sent yet.</p>
+    <p class="we-fp-hint"><%= WarpEngine::Admin.t("software_feed.none") %></p>
   <% else %>
     <table class="we-fp-table">
-      <thead><tr><th>When</th><th>What</th><th>Status</th><th>Answer</th></tr></thead>
+      <thead><tr><th><%= WarpEngine::Admin.t("common.when") %></th><th><%= WarpEngine::Admin.t("software_feed.what") %></th><th><%= WarpEngine::Admin.t("common.status") %></th><th><%= WarpEngine::Admin.t("software_feed.answer") %></th></tr></thead>
       <tbody>
         <% deliveries.each do |line| %>
           <tr>
@@ -68,7 +68,7 @@
         <% end %>
       </tbody>
     </table>
-    <% if deliveries.any? { |line| line.status == "queued" } %><p class="we-fp-hint">A queued delivery is being sent in the background: reload the page to see its answer.</p><% end %>
+    <% if deliveries.any? { |line| line.status == "queued" } %><p class="we-fp-hint"><%= WarpEngine::Admin.t("software_feed.queued_hint") %></p><% end %>
   <% end %>
   <% end %>
 </div>

@@ -7,6 +7,10 @@ module WarpEngine
     # The characters a name may consist of: capitals, digits and dashes.
     PATTERN: Regexp
 
+    # The locale of the transliteration, fixed so that a file name does not
+    # depend on the language of the request that writes it.
+    LOCALE: Symbol
+
     # Returns +value+ as a name: transliterated to ASCII, upcased, every run
     # of other characters than <tt>A-Z 0-9 -</tt> turned into one dash,
     # leading and trailing dashes removed.

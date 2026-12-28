@@ -187,6 +187,17 @@ module WarpEngine
       @external_store_names = names.reject { |_base_url, name| name.empty? }
     end
 
+    # The languages of the catalog's words (the texts of #tag) and of the admin,
+    # as codes, the default first; <tt>["en"]</tt> by default.
+    attr_reader :locales
+
+    # Sets #locales from +codes+ (<tt>%w[en hu]</tt>), the default language
+    # first. Call it before #tag, which refuses a text in another language.
+    # Raises ArgumentError for an empty list or a malformed code.
+    def locales=(codes)
+      @locales = Languages.checked(Array(codes))
+    end
+
     # Creates a configuration with every setting at its default.
     def initialize
       @site_url                      = nil
@@ -235,6 +246,7 @@ module WarpEngine
       @client_rules                  = {}
       @external_stores               = []
       @external_store_names          = {}
+      @locales                       = Languages::SHIPPED.first(1)
       declare_builtin_tags
     end
 
@@ -352,6 +364,11 @@ module WarpEngine
     #     value :handwritten,  label: "Handwritten content",  badge_label: "Handmade",     abbr: "HAND"
     #   end
     #
+    # A text (+label+, +description+, a value's +label+ and +badge_label+) is a
+    # String, in the default language, or a Hash of language to text for the
+    # languages of #locales: <tt>label: { en: "Origin", hu: "Eredet" }</tt>. A
+    # language left out reads the default one.
+    #
     # [required] a software cannot be saved without a value (default +false+;
     #            the engine's own +status+ is required)
     # [default]  the value key a new software gets when it names none, or +nil+
@@ -368,7 +385,7 @@ module WarpEngine
     # that is not one of its values.
     def tag(key, label:, description: nil, required: false, default: nil, internal: false, &block)
       key = Catalog::Tags.checked_key(key, "tag")
-      builder = Catalog::Tags::Builder.new(key)
+      builder = Catalog::Tags::Builder.new(key, locales)
       builder.instance_eval(&block) if block
       raise ArgumentError, "the tag #{key} has no values" if builder.values.empty?
 
@@ -377,7 +394,9 @@ module WarpEngine
 
       existing = @tags[key]
       position = existing ? existing.position : @tags.size + 1
-      @tags[key] = Catalog::Tags::Tag.new(key: key, label: label.to_s, description: description&.to_s, position: position,
+      labels = LocalizedText.build(label, "the label of #{key}", locales) || LocalizedText.new(texts: { locales.first.to_s => key })
+      descriptions = LocalizedText.build(description, "the description of #{key}", locales)
+      @tags[key] = Catalog::Tags::Tag.new(key: key, labels: labels, descriptions: descriptions, position: position,
                                           values: builder.values.freeze, required: required == true, default: default,
                                           internal: internal == true)
     end
@@ -508,16 +527,28 @@ module WarpEngine
     private
 
     def declare_builtin_tags
-      tag :status, label: "Status", description: "Where the software is in its life", required: true, default: :development do
-        value :released,    label: "Released",       abbr: "REL",  badge: "released"
-        value :demo,        label: "Demo",           abbr: "DEMO", badge: "demo"
-        value :development, label: "In development", badge_label: "Development", abbr: "DEV", badge: "development"
-        value :archived,    label: "Archived",       abbr: "ARCH"
+      in_shipped_languages do
+        tag :status, label: { en: "Status", hu: "Állapot" }, description: { en: "Where the software is in its life", hu: "Hol tart a szoftver az életében" }, required: true, default: :development do
+          value :released,    label: { en: "Released", hu: "Kiadott" },       abbr: "REL",  badge: "released"
+          value :demo,        label: { en: "Demo", hu: "Demó" },           abbr: "DEMO", badge: "demo"
+          value :development, label: { en: "In development", hu: "Fejlesztés alatt" }, badge_label: { en: "Development", hu: "Fejlesztés" }, abbr: "DEV", badge: "development"
+          value :archived,    label: { en: "Archived", hu: "Archivált" },       abbr: "ARCH"
+        end
+        tag :category, label: { en: "Category", hu: "Kategória" }, description: { en: "What kind of software it is", hu: "Milyen fajta szoftver" } do
+          value :game, label: { en: "Game", hu: "Játék" }, abbr: "GAME"
+          value :tool, label: { en: "Tool", hu: "Eszköz" }, abbr: "TOOL"
+          value :app,  label: { en: "App", hu: "Alkalmazás" },  abbr: "APP"
+        end
       end
-      tag :category, label: "Category", description: "What kind of software it is" do
-        value :game, label: "Game", abbr: "GAME"
-        value :tool, label: "Tool", abbr: "TOOL"
-        value :app,  label: "App",  abbr: "APP"
+    end
+
+    def in_shipped_languages
+      catalog_locales = @locales
+      @locales = Languages::SHIPPED
+      begin
+        yield
+      ensure
+        @locales = catalog_locales
       end
     end
 

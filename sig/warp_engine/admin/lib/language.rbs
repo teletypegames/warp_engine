@@ -1,0 +1,48 @@
+module WarpEngine
+  module Admin
+    # The language of the admin: every action of an ActiveAdmin controller runs
+    # in the one the person chose, the host's own pages included.
+    module Language
+      extend ActiveSupport::Concern
+
+      # The parameter that chooses the language of the admin.
+      PARAM: Symbol
+
+      # The cookie that remembers the choice.
+      COOKIE: Symbol
+
+      # How long COOKIE lives.
+      REMEMBERED: ActiveSupport::Duration
+
+      # Returns the codes of the languages the admin can be in, the
+      # catalog's default first; English when it has none of the catalog's.
+      def self.available: () -> Array[String]
+
+      # Returns the first of +candidates+ (language codes, a regional one
+      # counts as its language) the admin has, or +nil+.
+      def self.pick: (Array[untyped] candidates) -> String?
+
+      # Returns the language codes of the <tt>Accept-Language</tt> header
+      # +header+, the most wanted first.
+      def self.accepted: (String? header) -> Array[String]
+
+      # Returns the address of the page of +request+ in the language +code+.
+      def self.address: (untyped request, String code) -> String
+
+      # Adds a link per language to +menu+ (an ActiveAdmin::Menu); a page
+      # shows the ones of the other languages.
+      # (untyped: ActiveAdmin ships no signatures.)
+      def self.add_links: (untyped menu) -> untyped
+
+      def self.link_url: (String code) -> Proc
+
+      private
+
+      # Runs the action in #admin_language, its error pages and redirects too.
+      def process_action: (*untyped) -> untyped
+
+      # Returns the language code of this request, and remembers a new choice.
+      def admin_language: () -> String
+    end
+  end
+end

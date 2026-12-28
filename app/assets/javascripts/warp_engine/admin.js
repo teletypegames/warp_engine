@@ -1,6 +1,44 @@
 (function() {
   const PATH_INPUT_SELECTOR = 'input[id*="release_assets_attributes"][id$="_path"]:not([data-browse-added])';
-  const DROP_HINT = 'or drag & drop files here';
+  const TEXTS = {
+    en: {
+      browse: 'Browse',
+      dropHint: 'or drag & drop files here',
+      error: 'Error: ',
+      loading: 'Loading...',
+      name: 'Name',
+      newFolder: 'The release folder does not exist yet; the first upload creates it.',
+      pickFirst: 'Select a file first',
+      pickerTitle: 'Select file or folder',
+      select: 'Select',
+      size: 'Size',
+      type: 'Type',
+      unknownError: 'unknown error',
+      upload: 'Upload',
+      uploadError: 'Upload error: ',
+      uploadFailed: 'Upload failed: ',
+      uploading: 'Uploading '
+    },
+    hu: {
+      browse: 'Tallózás',
+      dropHint: 'vagy húzza ide a fájlokat',
+      error: 'Hiba: ',
+      loading: 'Betöltés...',
+      name: 'Név',
+      newFolder: 'A Release mappája még nem létezik; az első feltöltés létrehozza.',
+      pickFirst: 'Előbb válasszon fájlt',
+      pickerTitle: 'Fájl vagy mappa kiválasztása',
+      select: 'Kiválasztás',
+      size: 'Méret',
+      type: 'Típus',
+      unknownError: 'ismeretlen hiba',
+      upload: 'Feltöltés',
+      uploadError: 'Feltöltési hiba: ',
+      uploadFailed: 'A feltöltés nem sikerült: ',
+      uploading: 'Feltöltés: '
+    }
+  };
+  const texts = TEXTS[document.documentElement.lang] || TEXTS.en;
   let pickerTarget = null;
   let releaseFolder = '';
 
@@ -22,7 +60,7 @@
   function addBrowseButtons() {
     document.querySelectorAll(PATH_INPUT_SELECTOR).forEach(function(input) {
       input.setAttribute('data-browse-added', 'true');
-      const button = build('a', { href: '#', class: 'fm-browse-btn' }, 'Browse');
+      const button = build('a', { href: '#', class: 'fm-browse-btn' }, texts.browse);
       button.addEventListener('click', function(event) {
         event.preventDefault();
         pickerTarget = input;
@@ -37,13 +75,13 @@
     closePicker();
     const closeButton = build('button', { class: 'fm-modal-close' }, '×');
     closeButton.addEventListener('click', closePicker);
-    const body = build('div', { class: 'fm-modal-body', id: 'fm-picker-body' }, loadingNote('Loading...'));
+    const body = build('div', { class: 'fm-modal-body', id: 'fm-picker-body' }, loadingNote(texts.loading));
     body.addEventListener('click', handlePickerClick);
 
     const overlay = build('div', { class: 'fm-modal-overlay', id: 'fm-picker-overlay' },
       build('div', { class: 'fm-modal' },
         build('div', { class: 'fm-modal-header' },
-          build('span', { class: 'fm-modal-title' }, 'Select file or folder'),
+          build('span', { class: 'fm-modal-title' }, texts.pickerTitle),
           closeButton),
         body));
     overlay.addEventListener('click', function(event) {
@@ -77,7 +115,7 @@
   function loadFolder(folder) {
     const body = document.getElementById('fm-picker-body');
     if (!body) return;
-    body.replaceChildren(loadingNote('Loading...'));
+    body.replaceChildren(loadingNote(texts.loading));
 
     fetch('/admin/files/list?dir=' + encodeURIComponent(folder))
       .then(function(response) { return response.json(); })
@@ -85,7 +123,7 @@
         renderFolder(listing.entries || [], listing.dir || '', listing.root || '', listing.rootName || 'files', !!listing.error);
       })
       .catch(function(error) {
-        body.replaceChildren(build('div', { class: 'fm-modal-error' }, 'Error: ' + error.message));
+        body.replaceChildren(build('div', { class: 'fm-modal-error' }, texts.error + error.message));
       });
   }
 
@@ -106,8 +144,8 @@
   function uploadArea(folder) {
     const area = build('div', { class: 'fm-actions fm-dropzone', id: 'fm-picker-dropzone' },
       build('input', { type: 'file', id: 'fm-picker-file' }),
-      build('button', { class: 'fm-btn', id: 'fm-picker-upload-btn' }, 'Upload'),
-      build('span', { class: 'fm-drop-hint' }, DROP_HINT));
+      build('button', { class: 'fm-btn', id: 'fm-picker-upload-btn' }, texts.upload),
+      build('span', { class: 'fm-drop-hint' }, texts.dropHint));
     acceptDrops(area, function(file) { uploadToPicker(file, folder); });
     return area;
   }
@@ -128,7 +166,7 @@
       build('td', { class: 'fm-type' }, folder ? 'DIR' : 'FILE'),
       build('td', {}, folder ? folderLink(entry.path, entry.name) : entry.name),
       build('td', {}, entry.size ? humanSize(entry.size) : ''),
-      build('td', {}, build('a', { href: '#', class: 'fm-btn fm-btn-select', 'data-select': absolutePath }, 'Select')));
+      build('td', {}, build('a', { href: '#', class: 'fm-btn fm-btn-select', 'data-select': absolutePath }, texts.select)));
   }
 
   function renderFolder(entries, folder, root, rootName, missing) {
@@ -140,16 +178,16 @@
 
     body.replaceChildren(breadcrumbs(folder, rootName));
     if (missing && folder && folder === releaseFolder) {
-      body.append(loadingNote('The release folder does not exist yet; the first upload creates it.'));
+      body.append(loadingNote(texts.newFolder));
     }
     body.append(
       uploadArea(folder),
       build('table', { class: 'fm-table' },
         build('thead', {},
           build('tr', {},
-            build('th', { class: 'fm-col-type' }, 'Type'),
-            build('th', {}, 'Name'),
-            build('th', { class: 'fm-col-size' }, 'Size'),
+            build('th', { class: 'fm-col-type' }, texts.type),
+            build('th', {}, texts.name),
+            build('th', { class: 'fm-col-size' }, texts.size),
             build('th', { class: 'fm-col-select' }))),
         build('tbody', {}, ...rows)));
   }
@@ -185,7 +223,7 @@
     if (target.id === 'fm-picker-upload-btn') {
       event.preventDefault();
       const fileInput = document.getElementById('fm-picker-file');
-      if (!fileInput || !fileInput.files.length) { alert('Select a file first'); return; }
+      if (!fileInput || !fileInput.files.length) { alert(texts.pickFirst); return; }
       uploadToPicker(fileInput.files[0], currentPickerFolder());
     }
   }
@@ -211,20 +249,20 @@
 
   function uploadToPicker(file, folder) {
     const hint = document.querySelector('.fm-drop-hint');
-    if (hint) hint.textContent = 'Uploading ' + file.name + '...';
+    if (hint) hint.textContent = texts.uploading + file.name + '...';
 
     sendFile(file, folder, !!folder && folder === releaseFolder)
       .then(function(answer) {
         if (answer.ok) {
           loadFolder(folder);
         } else {
-          alert('Upload failed: ' + (answer.error || 'unknown error'));
-          if (hint) hint.textContent = DROP_HINT;
+          alert(texts.uploadFailed + (answer.error || texts.unknownError));
+          if (hint) hint.textContent = texts.dropHint;
         }
       })
       .catch(function(error) {
-        alert('Upload error: ' + error.message);
-        if (hint) hint.textContent = DROP_HINT;
+        alert(texts.uploadError + error.message);
+        if (hint) hint.textContent = texts.dropHint;
       });
   }
 
@@ -243,9 +281,9 @@
       sendFile(file, folderInput ? folderInput.value : '', false)
         .then(function(answer) {
           if (answer.ok) window.location.reload();
-          else alert('Upload failed: ' + (answer.error || 'unknown error'));
+          else alert(texts.uploadFailed + (answer.error || texts.unknownError));
         })
-        .catch(function(error) { alert('Upload error: ' + error.message); });
+        .catch(function(error) { alert(texts.uploadError + error.message); });
     });
   }
 

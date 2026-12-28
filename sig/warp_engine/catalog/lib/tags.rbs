@@ -17,6 +17,10 @@ module WarpEngine
     #   end
     #
     #   WarpEngine::Catalog::Tags.find(:origin).value(:original).badge_label # => "Original"
+    #
+    # A text is a String or, in a catalog with more languages
+    # (WarpEngine::Configuration#locales), a Hash of language to text:
+    # <tt>label: { en: "Origin", hu: "Eredet" }</tt>.
     module Tags
       # What #parse, #filter and #hash_of read: a Hash or
       # ActionController::Parameters of tag key to value key (or value
@@ -49,45 +53,62 @@ module WarpEngine
       # The tags the engine declares itself; a host may replace or remove them.
       BUILTIN: Array[String]
 
-      # One value of a tag: its +key+, the full +label+, the short +badge_label+
-      # (one word or a hyphenated word, the text of a badge), the +abbr+
+      # One value of a tag: its +key+, the full +labels+, the short +badge_labels+
+      # (one word or a hyphenated word, the text of a badge; both a
+      # WarpEngine::LocalizedText, read with #label and #badge_label), the +abbr+
       # (at most ABBR_LENGTH printable ASCII characters, for 40-column and text
-      # screens), a +badge+ style hint (or +nil+) and its +position+ in the tag.
+      # screens, the same in every language), a +badge+ style hint (or +nil+)
+      # and its +position+ in the tag.
       class Value < Data
         attr_reader key: String
-        attr_reader label: String
-        attr_reader badge_label: String
+        attr_reader labels: LocalizedText
+        attr_reader badge_labels: LocalizedText
         attr_reader abbr: String
         attr_reader badge: String?
         attr_reader position: Integer
 
-        def self.new: (key: String, label: String, badge_label: String, abbr: String, badge: String?, position: Integer) -> instance
-                    | (String key, String label, String badge_label, String abbr, String? badge, Integer position) -> instance
+        def self.new: (key: String, labels: LocalizedText, badge_labels: LocalizedText, abbr: String, badge: String?, position: Integer) -> instance
+                    | (String key, LocalizedText labels, LocalizedText badge_labels, String abbr, String? badge, Integer position) -> instance
 
         def self.members: () -> Array[Symbol]
+
+        # Returns the full name in +language+, the default language without one.
+        def label: (?_ToS? language) -> String
+
+        # Returns the badge text in +language+, the default language without one.
+        def badge_label: (?_ToS? language) -> String
       end
 
-      # One tag: its +key+, +label+, +description+ (or +nil+), +position+,
+      # One tag: its +key+, +labels+ and +descriptions+ (a
+      # WarpEngine::LocalizedText each, the latter or +nil+; read with #label
+      # and #description), +position+,
       # +values+ (a list of Value), whether it is +required+ (a software cannot
       # be saved without a value), its +default+ value key (set on a new
       # software that names none), or +nil+, and whether it is +internal+ (not
       # served to the public: see #own).
       class Tag < Data
         attr_reader key: String
-        attr_reader label: String
-        attr_reader description: String?
+        attr_reader labels: LocalizedText
+        attr_reader descriptions: LocalizedText?
         attr_reader position: Integer
         attr_reader values: Array[Value]
         attr_reader required: bool
         attr_reader default: String?
         attr_reader internal: bool
 
-        def self.new: (key: String, label: String, description: String?, position: Integer, values: Array[Value],
+        def self.new: (key: String, labels: LocalizedText, descriptions: LocalizedText?, position: Integer, values: Array[Value],
                        required: bool, default: String?, internal: bool) -> instance
-                    | (String key, String label, String? description, Integer position, Array[Value] values,
+                    | (String key, LocalizedText labels, LocalizedText? descriptions, Integer position, Array[Value] values,
                        bool required, String? default, bool internal) -> instance
 
         def self.members: () -> Array[Symbol]
+
+        # Returns the name in +language+, the default language without one.
+        def label: (?_ToS? language) -> String
+
+        # Returns the description in +language+ (the default language without
+        # one), or +nil+ when the tag has none.
+        def description: (?_ToS? language) -> String?
 
         # Returns the Value with the key +key+, or +nil+.
         def value: (_ToS? key) -> Value?
@@ -106,23 +127,26 @@ module WarpEngine
       class Builder
         @tag_key: String
 
+        @languages: Array[String]
+
         @values: Array[Value]
 
         # The values declared so far, a list of Value.
         attr_reader values: Array[Value]
 
-        # Creates a builder for the tag +tag_key+ with no values.
-        def initialize: (String tag_key) -> void
+        # Creates a builder for the tag +tag_key+ with no values, its texts in
+        # +languages+ (language codes, the default first).
+        def initialize: (String tag_key, Array[String] languages) -> void
 
         # Adds the value +key+ of the tag.
         #
-        # [label]       the full name
-        # [badge_label] the badge text (default: +label+); at most BADGE_LABEL_LENGTH characters
+        # [label]       the full name, a String or a Hash of language to text
+        # [badge_label] the badge text, the same way (default: +label+); at most BADGE_LABEL_LENGTH characters in every language
         # [abbr]        the abbreviation (default: the first ABBR_LENGTH letters of the key, upper-cased)
         # [badge]       a style hint for clients, or +nil+
         #
         # Raises ArgumentError for a malformed or repeated key or a text too long.
-        def value: (String | Symbol key, label: _ToS label, ?badge_label: _ToS? badge_label, ?abbr: _ToS? abbr, ?badge: _ToS? badge) -> Array[Value]
+        def value: (String | Symbol key, label: LocalizedText::input label, ?badge_label: LocalizedText::input badge_label, ?abbr: _ToS? abbr, ?badge: _ToS? badge) -> Array[Value]
       end
 
       # Returns every Tag in order, the BUILTIN ones first.
