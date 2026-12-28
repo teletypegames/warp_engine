@@ -919,7 +919,9 @@ libretro core, `vice_xplus4`, which its web binding starts with the core option
 `vice_drive_true_emulation: disabled`: with the true drive emulation on, that core
 finds no file on a `.d64`. The virtual drive that leaves is the core's only while it
 autostarts the disk, so the binding's `later_options` turn it on for good afterwards:
-a program may load more files from its disk as it runs.
+a program may load more files from its disk as it runs. On the `c64` they start the disk
+through the virtual drive too, in seconds instead of minutes; the core then returns to the
+true drive emulation, and `vice_autoloadwarp` speeds up what the program loads later.
 
 A program too big for one PRG ships on a disk: with `media: d64` the build step
 writes `<name>.d64` around the program with `cc1541` (disk and file name: the

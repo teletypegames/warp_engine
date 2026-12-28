@@ -28,7 +28,13 @@ RSpec.describe WarpEngine::Platform::WebBinding do
     %w[plus4 c16].each do |name|
       expect(platform(name).web_binding.params[:later_options]).to eq("frame" => 400, "steps" => steps)
     end
-    expect(platform("c64").web_binding.params[:later_options]).to be_empty
+  end
+
+  it "starts a C64 disk through the virtual drive and warps the loads after it" do
+    params = platform("c64").web_binding.params
+
+    expect(params[:later_options]).to eq("frame" => 100, "steps" => [ { "vice_drive_true_emulation" => "disabled" } ])
+    expect(params[:options]).to include("vice_autoloadwarp" => "disk_mute", "vice_warp_boost" => "enabled")
   end
 
   it "takes the core from the platform's libretro core" do

@@ -44,7 +44,7 @@ RSpec.describe "GET /play/:name/:version", type: :request do
   it "sets the later options of the binding in the running core" do
     get "/play/rabbit/1.0.0"
 
-    expect(response.body).to include('"later_options":{}', "window.EJS_onGameStart = () =>", "setLaterOptions();")
+    expect(response.body).to include('"later_options":{"frame":100,', "window.EJS_onGameStart = () =>", "setLaterOptions();")
   end
 
   it "does not play when the software turns the web off" do

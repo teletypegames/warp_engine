@@ -87,6 +87,16 @@ module WarpEngine
       "steps" => [ { "vice_drive_true_emulation" => "enabled" }, { "vice_drive_true_emulation" => "disabled" } ]
     }.freeze
 
+    # The later options that start a disk of the +vice_x64sc+ core quickly: the
+    # program itself loads through the virtual drive, turned on before the core
+    # types its LOAD (between frames 60 and 150). At the end of the autostart
+    # the core goes back to the true drive emulation by itself, so a program
+    # with its own loader works; that drive's loads run in warp mode.
+    QUICK_START = {
+      "frame" => 100,
+      "steps" => [ { "vice_drive_true_emulation" => "disabled" } ]
+    }.freeze
+
     # The Commodore machines, built by one template: the label, the libretro
     # core and its name, the graphics profile, the toolchains, the core options
     # the web player starts the core with and the ones it sets later. The C16 is the Plus/4's
@@ -94,7 +104,8 @@ module WarpEngine
     # That core finds no file on a .d64 with the true drive emulation on, so
     # both load their disks through the virtual drive, which VIRTUAL_DRIVE keeps.
     COMMODORE_MACHINES = {
-      c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65], core_options: {}, later_options: {} }, #: commodore_machine
+      c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65],
+               core_options: { "vice_autoloadwarp" => "disk_mute", "vice_warp_boost" => "enabled" }, later_options: QUICK_START }, #: commodore_machine
       plus4: { label: "Plus/4", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
                core_options: { "vice_drive_true_emulation" => "disabled" }, later_options: VIRTUAL_DRIVE }, #: commodore_machine
       c16:   { label: "C16", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],

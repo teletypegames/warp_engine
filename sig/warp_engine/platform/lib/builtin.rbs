@@ -31,6 +31,9 @@ module WarpEngine
     # for a program that loads more files as it runs.
     VIRTUAL_DRIVE: Hash[String, Integer | Array[Hash[String, String]]]
 
+    # The later options that start a disk of the +vice_x64sc+ core quickly.
+    QUICK_START: Hash[String, Integer | Array[Hash[String, String]]]
+
     # The Commodore machines, built by one template: the label, the libretro
     # core and its name, the graphics profile, the toolchains, the core options
     # the web player starts the core with and the ones it sets later. The C16 is the Plus/4's
