@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.license     = "MIT"
   spec.homepage    = "https://teletypegames.org"
 
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.3"
 
   # Must match the --host passed to `gem push`; the scm serves one RubyGems
   # registry per org, and the engine lives in `engines`.

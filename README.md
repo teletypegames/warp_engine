@@ -3351,7 +3351,7 @@ checks all three rules, and the engine's own specs run it.
 
 ## Upgrading to 20.6
 
-No migration. The EmulatorJS binding takes `later_options`, core options set in the running core. The Plus/4 and C16
+No migration. The engine needs Ruby 3.3 or newer. The EmulatorJS binding takes `later_options`, core options set in the running core. The Plus/4 and C16
 web players use it to keep their disk drive, so a program can load files as it runs.
 
 ## Upgrading to 20.5
@@ -4709,8 +4709,8 @@ published:
 
 - **Every commit that touches the engine raises `WarpEngine::VERSION`.** A
   pre-commit hook checks it locally, the pipeline's first step checks it again
-  over the pushed commits, and a `warp_engine-v*` tag must name the version the
-  tree actually holds.
+  over the pushed commits. The same pipeline releases a version that is not out
+  yet and tags it `warp_engine-vX.Y.Z` when everything is published.
 - **RuboCop is green** (`.rubocop.yml`, rubocop-rails-omakase), and the suite
   passes — in that order, before the gem is built.
 

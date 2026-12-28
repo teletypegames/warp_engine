@@ -2,8 +2,8 @@
 
 WarpEngine: the mountable Rails engine behind the teletypegames catalog.
 `README.md` is the user guide; the API reference is the RDoc published to the
-wiki at https://wiki.teletypegames.org/rdoc/warp_engine/latest/ on every
-`warp_engine-vX.Y.Z` tag.
+wiki at https://wiki.teletypegames.org/rdoc/warp_engine/latest/ with every
+release.
 
 ## Documenting code: write for RDoc
 
@@ -137,5 +137,6 @@ never to the screen. `spec/modules/core/lib/tasks_spec.rb` runs them.
 ## Releases
 
 See the release flow in the repo's `.woodpecker/warp_engine.yaml`: bump
-`lib/warp_engine/version.rb`, then tag `warp_engine-vX.Y.Z`. The tag publishes
-the gem and the RDoc.
+`lib/warp_engine/version.rb` and push to master. When the checks pass, the same
+run publishes the gem and the RDoc, and sets the `warp_engine-vX.Y.Z` tag; do
+not tag by hand.

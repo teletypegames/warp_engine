@@ -8,20 +8,30 @@ RSpec::Core::RakeTask.new(:spec)
 task default: :spec
 
 desc "Check the RBS signatures: sig/ alone as a host loads it, then Steep over app/ and lib/"
-task :types do
-  require "English"
-  require "yaml"
-  sh "bundle exec rbs collection install --frozen"
-  sh "bundle exec rbs -I sig -I steep/stubs --collection rbs_collection.yaml validate"
-  stdlib = YAML.load_file("sig/manifest.yaml").fetch("dependencies").map { |dependency| "-r #{dependency.fetch('name')}" }
-  sh "bundle exec rbs -I sig #{stdlib.join(' ')} --collection rbs_collection.yaml validate"
-  log = `bundle exec steep check 2>&1`
-  puts log
-  abort "steep crashed on a file (FATAL in its log), so that file was not checked" if log.include?("FATAL")
-  abort "steep check failed" unless $CHILD_STATUS.success?
-end
+task types: %w[types:validate types:check]
 
 namespace :types do
+  task :collection do
+    sh "bundle exec rbs collection install --frozen"
+  end
+
+  desc "Validate sig/ alone, as a host loads it"
+  task validate: :collection do
+    require "yaml"
+    sh "bundle exec rbs -I sig -I steep/stubs --collection rbs_collection.yaml validate"
+    stdlib = YAML.load_file("sig/manifest.yaml").fetch("dependencies").map { |dependency| "-r #{dependency.fetch('name')}" }
+    sh "bundle exec rbs -I sig #{stdlib.join(' ')} --collection rbs_collection.yaml validate"
+  end
+
+  desc "Check app/ and lib/ against the signatures with Steep"
+  task check: :collection do
+    require "English"
+    log = `bundle exec steep check 2>&1`
+    puts log
+    abort "steep crashed on a file (FATAL in its log), so that file was not checked" if log.include?("FATAL")
+    abort "steep check failed" unless $CHILD_STATUS.success?
+  end
+
   desc "Regenerate sig/rbs_rails (the models' columns, associations and scopes) from the test database (RAILS_ENV=test)"
   task models: "app:db:test:prepare" do
     require File.expand_path("spec/dummy/config/environment", __dir__)
