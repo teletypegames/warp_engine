@@ -750,7 +750,7 @@ description lists the options for the developer tools.
 | --- | --- | --- | --- |
 | `c64`, `plus4`, `c16` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64`, `plus4` and `c16` platforms* |
 | `c64` | `optimize`, `outline`, `net`, `sources` | `0`–`3`, `size`; `on`; `ip65`; up to 4 folders | Oscar64 `-O…`, `-Oo`; cc65 links ip65; more C source folders |
-| `c64`, `plus4`, `c16` | `programs` | up to 4 folders | ACME, Oscar64: one more PRG a folder, onto the disk with `media: d64` |
+| `c64`, `plus4`, `c16` | `programs` | up to 48 folders | ACME, Oscar64: one more PRG a folder, onto the disk with `media: d64` |
 | `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program (and the `programs`) |
 | `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
 | `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
@@ -3342,6 +3342,10 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.5
+
+No migration. The marker option `programs` takes up to 48 folders on `c64`, `plus4` and `c16` (4 before).
 
 ## Upgrading to 20.4
 

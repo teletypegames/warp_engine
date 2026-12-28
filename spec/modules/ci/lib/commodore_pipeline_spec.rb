@@ -37,6 +37,13 @@ RSpec.describe "Commodore pipelines" do
         expect { YAML.safe_load(yaml) }.not_to raise_error
       end
 
+      it "takes dozens of program folders" do
+        folders = (1..30).map { |number| "pictures/picture#{number}" }
+        yaml = render(config_class, { "media" => "d64", "programs" => folders.join(" ") })
+
+        expect(yaml).to include("pictures/picture1/main.asm", "-f 'picture30' -w picture30.prg")
+      end
+
       it "refuses a programs folder outside the repository" do
         expect { render(config_class, { "programs" => "../other" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
       end
