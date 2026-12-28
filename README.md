@@ -750,7 +750,7 @@ description lists the options for the developer tools.
 | --- | --- | --- | --- |
 | `c64`, `plus4`, `c16` | `build` | `acme` (default), `oscar64`, `cc65` (`c64`) | see *The `c64`, `plus4` and `c16` platforms* |
 | `c64` | `optimize`, `outline`, `net`, `sources` | `0`–`3`, `size`; `on`; `ip65`; up to 4 folders | Oscar64 `-O…`, `-Oo`; cc65 links ip65; more C source folders |
-| `c64` | `programs` | up to 4 folders | Oscar64: one more PRG a folder, onto the disk with `media: d64` |
+| `c64`, `plus4`, `c16` | `programs` | up to 4 folders | ACME, Oscar64: one more PRG a folder, onto the disk with `media: d64` |
 | `c64`, `plus4`, `c16` | `media` | `prg` (default), `d64` | `cc1541` writes the disk around the program (and the `programs`) |
 | `c64` | `format` | `clang-format` | check: `clang-format --dry-run -Werror` over `src/` and `test/` |
 | `c64` | `test` | `host`, `all` | check: the tests by the layout convention (below) |
@@ -884,12 +884,15 @@ program sets its C stack size in an `.s` file under `src/`
 sources (relative paths, such as a library pulled into `lib/`): each is built
 like `src/`, put on the include path (`-i=` / `-I`) and into the tests, its
 `platform/c64/` and `host/` folders split the same way (`sources: lib/kit/core`).
-With Oscar64, `programs:` lists up to four folders of more programs on the same
-disk: each is built as `<folder>.prg` from its own C files, `src/` without
-`src/main.c` and `src/app/`, and the `sources` folders (Oscar64 keeps only what
-the program calls), with its folder on the include path and under the format
+With ACME and Oscar64, `programs:` lists up to four folders of more files for the
+same disk, each built as `<folder>.prg`. ACME assembles the folder's `main.asm`
+from the repository's root (`programs: english magyar` → `acme -f cbm -o
+english.prg english/main.asm`), so a file of texts or a level is a program too;
+its `* =` is the address it is loaded to. Oscar64 builds the folder's own C files,
+`src/` without `src/main.c` and `src/app/`, and the `sources` folders (it keeps only
+what the program calls), with the folder on the include path and under the format
 check. With `media: d64` they go onto the disk after the main program, under the
-folder's name (`programs: pxsend` → `"PXSEND"`); a program starts another one
+folder's name (`programs: pxsend` → `"PXSEND"`); a program loads another file
 with the KERNAL's `LOAD` from the disk it was loaded from.
 WE64 is built this way:
 
@@ -3339,6 +3342,11 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.4
+
+No migration. The marker option `programs` works with ACME and on `plus4` and `c16` too: each folder's
+`main.asm` becomes a file of its own on the release disk (see *The `c64`, `plus4` and `c16` platforms*).
 
 ## Upgrading to 20.3
 

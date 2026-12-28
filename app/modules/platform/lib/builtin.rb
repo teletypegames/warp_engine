@@ -111,9 +111,9 @@ module WarpEngine
           option :net, label: "Network stack", group: :build, values: %w[ip65], description: "cc65: ip65 links the builder image's ip65 TCP/IP stack and its C64 drivers"
           option :sources, label: "More sources", group: :build, pattern: %r{\A[A-Za-z0-9_][A-Za-z0-9_/-]*\z}, list: 4,
                            description: "oscar64, cc65: more folders of C sources (relative paths, e.g. a library's), built like src/: in the build, on the include path and in the tests, their platform/c64/ and host/ folders split the same way"
-          option :programs, label: "More programs", group: :build, pattern: %r{\A[A-Za-z0-9_][A-Za-z0-9_/-]*\z}, list: 4,
-                            description: "oscar64: more programs, one folder each (relative paths): the folder's C files with src/ (its main.c and app/ left out) and the sources folders, built as <folder>.prg; with media: d64 they go onto the disk after the main program, under the folder's name"
         end
+        option :programs, label: "More programs", group: :build, pattern: %r{\A[A-Za-z0-9_][A-Za-z0-9_/-]*\z}, list: 4,
+                          description: "more files for the disk, one folder each (relative paths), built as <folder>.prg; with media: d64 they go onto the disk after the main program, under the folder's name. acme: the folder's main.asm, assembled from the repository's root; oscar64: the folder's C files with src/ (its main.c and app/ left out) and the sources folders"
         option :media, label: "Release medium", group: :build, values: %w[prg d64], description: "d64: the release is a disk image the pipeline writes with cc1541 around the program; prg (default): a program file"
         if machine == :c64
           option :format, label: "Code style", group: :check, values: %w[clang-format], description: "clang-format: the check step runs clang-format --dry-run -Werror over src/ and test/ (the repo's .clang-format)"

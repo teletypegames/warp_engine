@@ -29,6 +29,18 @@ RSpec.describe "Commodore pipelines" do
         expect { YAML.safe_load(yaml) }.not_to raise_error
       end
 
+      it "assembles the main.asm of every folder of programs and writes them onto the disk" do
+        yaml = render(config_class, { "media" => "d64", "programs" => "english magyar" })
+
+        expect(yaml).to include("acme -f cbm -o english.prg english/main.asm", "acme -f cbm -o magyar.prg magyar/main.asm",
+                                "cc1541 -q -n 'we-c64' -i 00 -f 'we-c64' -w we-c64.prg -f 'english' -w english.prg -f 'magyar' -w magyar.prg we-c64.d64")
+        expect { YAML.safe_load(yaml) }.not_to raise_error
+      end
+
+      it "refuses a programs folder outside the repository" do
+        expect { render(config_class, { "programs" => "../other" }) }.to raise_error(WarpEngine::Ci::InvalidMarker)
+      end
+
       it "cuts the disk and file name to 16 characters" do
         yaml = config_class.new(platforms: { platform => { builder: "b:1" } })
                            .render(platform: platform, name: "escape-from-prypjat", update_server: "https://g.example", options: { "media" => "d64" })
