@@ -6,10 +6,10 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
   index do
     selectable_column
     id_column
-    column(:software) { |r| link_to r.software.title, admin_software_path(r.software) }
+    column(:software) { |release| link_to release.software.title, admin_software_path(release.software) }
     column :version
-    column(:origin) { |r| r.synced? ? status_tag(WarpEngine::Admin.t("releases.from", peer: r.sync_peer&.label || "sync"), class: "no") : status_tag("ci", class: "yes") }
-    column(:assets) { |r| r.release_assets.map(&:kind).sort.join(", ") }
+    column(:origin) { |release| release.synced? ? status_tag(WarpEngine::Admin.t("releases.from", peer: release.sync_peer&.label || "sync"), class: "no") : status_tag("ci", class: "yes") }
+    column(:assets) { |release| release.release_assets.map(&:kind).sort.join(", ") }
     column :created_at
     actions only: [ :show ]
   end
@@ -27,20 +27,20 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
   show do
     attributes_table do
       row :id
-      row(:software) { |r| link_to r.software.title, admin_software_path(r.software) }
+      row(:software) { |release| link_to release.software.title, admin_software_path(release.software) }
       row :version
-      row(:origin) do |r|
-        if r.synced?
-          r.sync_peer ? link_to(WarpEngine::Admin.t("releases.from_sync", peer: r.sync_peer.label), admin_sync_peer_path(r.sync_peer)) : "sync"
+      row(:origin) do |release|
+        if release.synced?
+          release.sync_peer ? link_to(WarpEngine::Admin.t("releases.from_sync", peer: release.sync_peer.label), admin_sync_peer_path(release.sync_peer)) : "sync"
         else
           WarpEngine::Admin.t("releases.published_here")
         end
       end
-      row(WarpEngine::Admin.t("releases.plays_in")) do |r|
-        if r.runtime_version
-          link_to("#{r.web_binding} · #{r.runtime_version.label}", admin_runtime_path(r.runtime_version))
+      row(WarpEngine::Admin.t("releases.plays_in")) do |release|
+        if release.runtime_version
+          link_to("#{release.web_binding} · #{release.runtime_version.label}", admin_runtime_path(release.runtime_version))
         else
-          r.release_assets.any? { |asset| asset.kind == "html" } ? WarpEngine::Admin.t("releases.html_folder") : "-"
+          release.release_assets.any? { |asset| asset.kind == "html" } ? WarpEngine::Admin.t("releases.html_folder") : "-"
         end
       end
       row :created_at
@@ -51,7 +51,7 @@ ActiveAdmin.register WarpEngine::Catalog::Release, as: "Release" do
       if resource.release_assets.any?
         table_for resource.release_assets.order(:kind) do
           column :kind
-          column(:path) { |a| span a.path, style: "font-family:monospace;font-size:12px;" }
+          column(:path) { |asset| span asset.path, style: "font-family:monospace;font-size:12px;" }
         end
       else
         para WarpEngine::Admin.t("releases.no_assets"), class: "we-muted"

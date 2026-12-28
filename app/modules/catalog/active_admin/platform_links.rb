@@ -7,7 +7,7 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
 
   scope :all, default: true
   WarpEngine::Platform.all.each do |platform|
-    scope(platform.label) { |s| s.where(platform: platform.name) }
+    scope(platform.label) { |scope| scope.where(platform: platform.name) }
   end
 
   batch_action :destroy, confirm: proc { WarpEngine::Admin.t("common.delete_selected") }, if: proc { authorized?(:destroy, WarpEngine::Catalog::PlatformLink) } do |ids|
@@ -42,14 +42,14 @@ ActiveAdmin.register WarpEngine::Catalog::PlatformLink, as: "Platform Link" do
   filter :platform, as: :select, collection: WarpEngine::Platform.names
   filter :name
 
-  form do |f|
-    f.inputs do
-      f.input :platform, as: :select, collection: WarpEngine::Platform.names
-      f.input :name
-      f.input :url
-      f.input :position, as: :number, input_html: { min: 0 }
+  form do |form|
+    form.inputs do
+      form.input :platform, as: :select, collection: WarpEngine::Platform.names
+      form.input :name
+      form.input :url
+      form.input :position, as: :number, input_html: { min: 0 }
     end
-    f.actions
+    form.actions
   end
 
   show do

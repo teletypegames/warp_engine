@@ -35,8 +35,9 @@ module WarpEngine
 
       # Lets the default namespace of ActiveAdmin build ROOT and its groups
       # before the pages add themselves, and the language links
-      # (WarpEngine::Admin::Language.add_links) in the utility menu.
-      # Returns +nil+.
+      # (WarpEngine::Admin::Language.add_links) in the utility menu. The
+      # links are added once the menus are built: <tt>build_menu</tt> would
+      # leave out ActiveAdmin's default items there. Returns +nil+.
       def self.install: () -> nil
     end
   end

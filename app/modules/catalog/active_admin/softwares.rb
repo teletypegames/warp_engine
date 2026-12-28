@@ -158,30 +158,30 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
   show title: proc { |sw| sw.title } do
     render "warp_engine/admin/software_tabs", software: resource, current: "show"
 
-    active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "show"), html: { method: :put, multipart: true } do |f|
-      f.inputs WarpEngine::Admin.t("common.details") do
-        f.input :name
-        f.input :title
-        f.input :author
+    active_admin_form_for [ :admin, resource ], url: admin_software_path(resource, tab: "show"), html: { method: :put, multipart: true } do |form|
+      form.inputs WarpEngine::Admin.t("common.details") do
+        form.input :name
+        form.input :title
+        form.input :author
         owner_class = WarpEngine.config.admin_api.owner_class_name&.safe_constantize
         if owner_class && allowed_to?(:assign_owner, :softwares, software: resource)
-          f.input :owner_id, as: :select, label: WarpEngine::Admin.t("common.owner"), include_blank: WarpEngine::Admin.t("softwares.nobody"),
+          form.input :owner_id, as: :select, label: WarpEngine::Admin.t("common.owner"), include_blank: WarpEngine::Admin.t("softwares.nobody"),
                              collection: owner_class.all.map { |person| [ person.try(:email) || person.try(:name) || "##{person.id}", person.id ] },
                              hint: WarpEngine::Admin.t("softwares.owner_hint")
         end
-        f.input :platform, as: :select, collection: WarpEngine::Platform.names
-        f.input :highlighted
-        f.input :disabled_kinds, as: :check_boxes, label: WarpEngine::Admin.t("softwares.disabled_kinds"),
+        form.input :platform, as: :select, collection: WarpEngine::Platform.names
+        form.input :highlighted
+        form.input :disabled_kinds, as: :check_boxes, label: WarpEngine::Admin.t("softwares.disabled_kinds"),
                 collection: WarpEngine::Platform.find(resource.platform, app: resource.app)&.disableable_kinds || [],
                 hint: WarpEngine::Admin.t("softwares.disabled_kinds_hint")
-        f.input :license
-        f.input :product, hint: WarpEngine::Admin.t("softwares.product_hint")
-        f.input :desc,  as: :text, input_html: { rows: 4 }
-        f.input :story, as: :text, input_html: { rows: 8 }
+        form.input :license
+        form.input :product, hint: WarpEngine::Admin.t("softwares.product_hint")
+        form.input :desc,  as: :text, input_html: { rows: 4 }
+        form.input :story, as: :text, input_html: { rows: 8 }
       end
 
       if WarpEngine::Catalog::Tags.all.any?
-        f.inputs WarpEngine::Admin.t("softwares.tags"), for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags(builtin: true)) ] do |tags|
+        form.inputs WarpEngine::Admin.t("softwares.tags"), for: [ :tags, WarpEngine::Catalog::Tags.form_object(resource.tags(builtin: true)) ] do |tags|
           WarpEngine::Catalog::Tags.all.each do |tag|
             tags.input tag.key, as: :select, label: tag.label(I18n.locale), include_blank: !tag.required, hint: tag.description(I18n.locale),
                                 collection: tag.values.map { |value| [ value.label(I18n.locale), value.key ] }
@@ -191,15 +191,15 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
 
       if WarpEngine::Feeds::Sync.config.outbound.software_switch?
         opt_in = WarpEngine::Feeds::Sync.config.outbound.software_switch == :opt_in
-        f.inputs WarpEngine::Admin.t("common.sync") do
-          f.input :sync_enabled, as: :select, label: WarpEngine::Admin.t("softwares.sync_enabled"),
+        form.inputs WarpEngine::Admin.t("common.sync") do
+          form.input :sync_enabled, as: :select, label: WarpEngine::Admin.t("softwares.sync_enabled"),
                   collection: [ [ WarpEngine::Admin.t("softwares.sync_default", state: WarpEngine::Admin.t(opt_in ? "common.off" : "common.on").downcase), "" ], [ WarpEngine::Admin.t("common.on"), true ], [ WarpEngine::Admin.t("common.off"), false ] ],
                   include_blank: false,
                   hint: WarpEngine::Admin.t("softwares.sync_hint")
         end
       end
 
-      f.inputs WarpEngine::Admin.t("softwares.source"), for: [ :source, f.object.source || f.object.build_source ] do |source|
+      form.inputs WarpEngine::Admin.t("softwares.source"), for: [ :source, form.object.source || form.object.build_source ] do |source|
         state = { true => WarpEngine::Admin.t("softwares.source_public"), false => WarpEngine::Admin.t("softwares.source_private"), nil => WarpEngine::Admin.t("softwares.source_unchecked") }[source.object.public]
         source.input :url, label: WarpEngine::Admin.t("softwares.repository_url"),
                            hint: (source.object.persisted? ? WarpEngine::Admin.t("softwares.source_check", state: state, error: source.object.verify_error) : WarpEngine::Admin.t("softwares.source_hint"))
@@ -207,15 +207,15 @@ ActiveAdmin.register WarpEngine::Catalog::Software, as: "Software" do
         source.input :_destroy, as: :boolean, label: WarpEngine::Admin.t("softwares.remove_source") if source.object.persisted?
       end
 
-      f.inputs WarpEngine::Admin.t("softwares.forks") do
-        f.input :forks_allowed, label: WarpEngine::Admin.t("softwares.allow_forks"), hint: WarpEngine::Admin.t("softwares.allow_forks_hint")
-        f.input :fork_of_engine, label: WarpEngine::Admin.t("softwares.fork_of_engine"), hint: WarpEngine::Admin.t("softwares.fork_of_engine_hint")
-        f.input :fork_of_name, label: WarpEngine::Admin.t("softwares.fork_of_name")
-        f.input :fork_of_version, label: WarpEngine::Admin.t("softwares.fork_of_version")
-        f.input :fork_of_repo, label: WarpEngine::Admin.t("softwares.fork_of_repo")
+      form.inputs WarpEngine::Admin.t("softwares.forks") do
+        form.input :forks_allowed, label: WarpEngine::Admin.t("softwares.allow_forks"), hint: WarpEngine::Admin.t("softwares.allow_forks_hint")
+        form.input :fork_of_engine, label: WarpEngine::Admin.t("softwares.fork_of_engine"), hint: WarpEngine::Admin.t("softwares.fork_of_engine_hint")
+        form.input :fork_of_name, label: WarpEngine::Admin.t("softwares.fork_of_name")
+        form.input :fork_of_version, label: WarpEngine::Admin.t("softwares.fork_of_version")
+        form.input :fork_of_repo, label: WarpEngine::Admin.t("softwares.fork_of_repo")
       end
 
-      f.actions if authorized?(:update, resource)
+      form.actions if authorized?(:update, resource)
     end
   end
 

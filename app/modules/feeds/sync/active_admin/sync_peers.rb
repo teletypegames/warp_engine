@@ -30,34 +30,34 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
   filter :inbound_enabled
   filter :last_synced_at
 
-  form do |f|
-    f.semantic_errors(*f.object.errors.attribute_names)
-    current = f.object.transport.presence || "http"
-    f.inputs WarpEngine::Admin.t("common.peer") do
-      f.input :label
-      f.input :outbound_enabled, label: WarpEngine::Admin.t("sync_peers.outbound_enabled"),
+  form do |form|
+    form.semantic_errors(*form.object.errors.attribute_names)
+    current = form.object.transport.presence || "http"
+    form.inputs WarpEngine::Admin.t("common.peer") do
+      form.input :label
+      form.input :outbound_enabled, label: WarpEngine::Admin.t("sync_peers.outbound_enabled"),
                                  hint: WarpEngine::Feeds::Sync.outbound? ? nil : WarpEngine::Admin.t("sync_peers.outbound_off")
-      f.input :allowed_channels, as: :check_boxes, label: WarpEngine::Admin.t("sync_peers.channels_label"), collection: WarpEngine::Catalog::ReleaseChannel::ALL,
+      form.input :allowed_channels, as: :check_boxes, label: WarpEngine::Admin.t("sync_peers.channels_label"), collection: WarpEngine::Catalog::ReleaseChannel::ALL,
                                  hint: WarpEngine::Admin.t("sync_peers.channels_hint", channels: Array(WarpEngine::Feeds::Sync.config.outbound.allowed_channels).join(", "))
-      f.input :inbound_enabled, label: WarpEngine::Admin.t("sync_peers.inbound_enabled"),
+      form.input :inbound_enabled, label: WarpEngine::Admin.t("sync_peers.inbound_enabled"),
                                 hint: [ WarpEngine::Admin.t("sync_peers.inbound_hint"), (WarpEngine::Admin.t("sync_peers.inbound_off") unless WarpEngine::Feeds::Sync.inbound?) ].compact.join(" ")
-      f.input :transport, as: :select, include_blank: false,
+      form.input :transport, as: :select, include_blank: false,
                           collection: WarpEngine::Feeds::Sync::Transports.classes.map { |klass| [ klass.label, klass.key ] },
                           input_html: { "data-we-transport-select": true }
     end
     WarpEngine::Feeds::Sync::Transports.classes.each do |klass|
       next if klass.options.empty?
 
-      f.inputs WarpEngine::Admin.t("sync_peers.how_to_reach", transport: klass.label), class: "inputs we-transport", "data-we-transport": klass.key,
+      form.inputs WarpEngine::Admin.t("sync_peers.how_to_reach", transport: klass.label), class: "inputs we-transport", "data-we-transport": klass.key,
                                                   style: (klass.key == current ? nil : "display:none") do
         klass.options.each do |option|
           if option.secret
-            f.input :secret, as: option.type == :text ? :text : :password, label: WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}", default: option.label), required: f.object.new_record? && option.required,
+            form.input :secret, as: option.type == :text ? :text : :password, label: WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}", default: option.label), required: form.object.new_record? && option.required,
                              hint: WarpEngine::Admin.t("sync_peers.keep_secret", hint: WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}_hint", default: option.hint.to_s)),
                              input_html: { name: "sync_peer[secret]", id: "sync_peer_secret_#{klass.key}", disabled: klass.key != current,
                                            value: "", rows: 4 }
           else
-            f.input :"transport_option_#{option.name}", label: WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}", default: option.label), required: option.required,
+            form.input :"transport_option_#{option.name}", label: WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}", default: option.label), required: option.required,
                                                          hint: option.hint && WarpEngine::Admin.t("transports.#{klass.key}.#{option.name}_hint", default: option.hint),
                                                          as: option.type == :boolean ? :boolean : :string,
                                                          input_html: { name: "sync_peer[transport_options][#{option.name}]",
@@ -67,7 +67,7 @@ ActiveAdmin.register WarpEngine::Feeds::Sync::Peer, as: "Sync Peer" do
         end
       end
     end
-    f.actions
+    form.actions
   end
 
   action_item :check, only: :show do

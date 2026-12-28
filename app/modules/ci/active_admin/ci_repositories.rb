@@ -9,11 +9,11 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   config.batch_actions = false
 
   scope :all, default: true
-  scope(:active)   { |s| s.where(active: true) }
-  scope(:inactive) { |s| s.where(active: false) }
+  scope(:active)   { |scope| scope.where(active: true) }
+  scope(:inactive) { |scope| scope.where(active: false) }
 
   WarpEngine::Platform.all.each do |platform|
-    scope(platform.label) { |s| s.where(platform: platform.name) }
+    scope(platform.label) { |scope| scope.where(platform: platform.name) }
   end
 
   index do
@@ -21,12 +21,12 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
     column :repo_owner
     column :repo_name
     column :platform
-    column(WarpEngine::Admin.t("common.software")) { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
-    column(:active) { |r| status_tag(r.active ? "active" : "inactive", class: r.active ? "yes" : "no") }
-    column(WarpEngine::Admin.t("ci_repositories.last_run")) { |r|
-      if r.last_pipeline_status
-        status_tag r.last_pipeline_status,
-                   class: r.last_pipeline_status == "success" ? "yes" : "no"
+    column(WarpEngine::Admin.t("common.software")) { |repository| repository.software ? link_to(repository.software.title, admin_software_path(repository.software)) : "-" }
+    column(:active) { |repository| status_tag(repository.active ? "active" : "inactive", class: repository.active ? "yes" : "no") }
+    column(WarpEngine::Admin.t("ci_repositories.last_run")) { |repository|
+      if repository.last_pipeline_status
+        status_tag repository.last_pipeline_status,
+                   class: repository.last_pipeline_status == "success" ? "yes" : "no"
       else
         "-"
       end
@@ -43,26 +43,26 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
   filter :platform, as: :select, collection: -> { WarpEngine::Platform.names }
   filter :active
 
-  form do |f|
-    f.inputs do
-      f.input :platform, as: :select, collection: -> { WarpEngine::Platform.names }
-      f.input :software_id, as: :select,
-              collection: WarpEngine::Catalog::SoftwareRepository.by_title.map { |s| [ s.title, s.id ] },
+  form do |form|
+    form.inputs do
+      form.input :platform, as: :select, collection: -> { WarpEngine::Platform.names }
+      form.input :software_id, as: :select,
+              collection: WarpEngine::Catalog::SoftwareRepository.by_title.map { |software| [ software.title, software.id ] },
               include_blank: WarpEngine::Admin.t("ci_repositories.none"),
               hint: WarpEngine::Admin.t("ci_repositories.software_hint")
     end
-    f.actions
+    form.actions
   end
 
   sidebar :details, only: :show do
     attributes_table_for resource do
       row :id
-      row(WarpEngine::Admin.t("ci_repositories.repo_id")) { |r| r.remote_repo_id }
+      row(WarpEngine::Admin.t("ci_repositories.repo_id")) { |repository| repository.remote_repo_id }
       row :repo_owner
       row :repo_name
       row :platform
-      row(WarpEngine::Admin.t("common.software")) { |r| r.software ? link_to(r.software.title, admin_software_path(r.software)) : "-" }
-      row(:active) { |r| status_tag(r.active ? "active" : "inactive", class: r.active ? "yes" : "no") }
+      row(WarpEngine::Admin.t("common.software")) { |repository| repository.software ? link_to(repository.software.title, admin_software_path(repository.software)) : "-" }
+      row(:active) { |repository| status_tag(repository.active ? "active" : "inactive", class: repository.active ? "yes" : "no") }
       row :last_pipeline_status
       row :last_pipeline_at
       row :created_at
@@ -82,11 +82,11 @@ ActiveAdmin.register WarpEngine::Ci::Repository, as: "CI Repository" do
           runs = WarpEngine::Ci::RepositoryService.new.runs(resource, page: 1)
           if runs.any?
             table_for runs.first(10) do
-              column(WarpEngine::Admin.t("ci_repositories.number")) { |r| r.number }
-              column(WarpEngine::Admin.t("common.status")) { |r| status_tag r.status, class: r.success? ? "yes" : "no" }
-              column(WarpEngine::Admin.t("ci_repositories.branch")) { |r| r.branch }
-              column(WarpEngine::Admin.t("common.message")) { |r| r.message&.truncate(60) }
-              column(WarpEngine::Admin.t("ci_repositories.created")) { |r| r.created_at ? r.created_at.strftime("%Y-%m-%d %H:%M") : "-" }
+              column(WarpEngine::Admin.t("ci_repositories.number")) { |run| run.number }
+              column(WarpEngine::Admin.t("common.status")) { |run| status_tag run.status, class: run.success? ? "yes" : "no" }
+              column(WarpEngine::Admin.t("ci_repositories.branch")) { |run| run.branch }
+              column(WarpEngine::Admin.t("common.message")) { |run| run.message&.truncate(60) }
+              column(WarpEngine::Admin.t("ci_repositories.created")) { |run| run.created_at ? run.created_at.strftime("%Y-%m-%d %H:%M") : "-" }
             end
           else
             para WarpEngine::Admin.t("ci_repositories.no_runs"), class: "we-muted"

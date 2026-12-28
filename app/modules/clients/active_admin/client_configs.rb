@@ -34,17 +34,17 @@ ActiveAdmin.register WarpEngine::Clients::Config, as: "Store Engine" do
     end
   end
 
-  form do |f|
-    f.inputs WarpEngine::Admin.t("store_engines.engine") do
-      f.input :client, as: :select, collection: WarpEngine::Clients.keys, include_blank: false
-      f.input :software_name, hint: WarpEngine::Admin.t("store_engines.software_name_hint")
-      f.input :name, hint: WarpEngine::Admin.t("store_engines.name_hint")
-      f.input :store_key, label: WarpEngine::Admin.t("store_engines.store_key"), hint: WarpEngine::Admin.t("store_engines.store_key_hint")
-      f.input :subfolder, hint: WarpEngine::Admin.t("store_engines.subfolder_hint")
-      f.input :logo_urls, as: :text, input_html: { rows: 3, value: Array(f.object.logo_urls).join("\n") },
+  form do |form|
+    form.inputs WarpEngine::Admin.t("store_engines.engine") do
+      form.input :client, as: :select, collection: WarpEngine::Clients.keys, include_blank: false
+      form.input :software_name, hint: WarpEngine::Admin.t("store_engines.software_name_hint")
+      form.input :name, hint: WarpEngine::Admin.t("store_engines.name_hint")
+      form.input :store_key, label: WarpEngine::Admin.t("store_engines.store_key"), hint: WarpEngine::Admin.t("store_engines.store_key_hint")
+      form.input :subfolder, hint: WarpEngine::Admin.t("store_engines.subfolder_hint")
+      form.input :logo_urls, as: :text, input_html: { rows: 3, value: Array(form.object.logo_urls).join("\n") },
                           hint: WarpEngine::Admin.t("store_engines.logo_urls_hint")
-      f.input :pinned_version, hint: WarpEngine::Admin.t("store_engines.pinned_hint")
+      form.input :pinned_version, hint: WarpEngine::Admin.t("store_engines.pinned_hint")
     end
-    f.actions
+    form.actions
   end
 end

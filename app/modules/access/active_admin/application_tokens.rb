@@ -16,7 +16,7 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
 
   catalog_sql = %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"catalog"'))
   admin_sql = WarpEngine::Access::ApplicationToken::ADMIN_SCOPES
-              .map { |s| %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"#{s}"')) }.join(" OR ")
+              .map { |scope_name| %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"#{scope_name}"')) }.join(" OR ")
   sync_sql = %(JSON_CONTAINS(COALESCE(scopes, '[]'), '"sync"'))
   scope(:publishing) { |scope| scope.where("NOT #{catalog_sql} AND NOT (#{admin_sql}) AND NOT #{sync_sql}") }
   scope(:clients)    { |scope| scope.where(catalog_sql) }
@@ -26,9 +26,9 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
   index do
     id_column
     column :name
-    column(WarpEngine::Admin.t("common.token")) { |t| code "#{t.token_prefix}…", style: "font-family:monospace;" }
-    column(WarpEngine::Admin.t("common.owner")) { |t| t.owner.try(:email) || t.owner.try(:name) || "#{t.owner_type} ##{t.owner_id}" }
-    column(WarpEngine::Admin.t("common.scopes")) { |t| t.scopes_string }
+    column(WarpEngine::Admin.t("common.token")) { |token| code "#{token.token_prefix}…", style: "font-family:monospace;" }
+    column(WarpEngine::Admin.t("common.owner")) { |token| token.owner.try(:email) || token.owner.try(:name) || "#{token.owner_type} ##{token.owner_id}" }
+    column(WarpEngine::Admin.t("common.scopes")) { |token| token.scopes_string }
     column :unrestricted
     column :expires_at
     column :last_used_at
@@ -41,27 +41,27 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
   filter :expires_at
   filter :last_used_at
 
-  form do |f|
+  form do |form|
     owner_class = WarpEngine.config.application_token_owner_class&.safe_constantize
-    f.inputs do
-      if f.object.new_record?
+    form.inputs do
+      if form.object.new_record?
         if owner_class
-          f.input :owner_id, as: :select, label: owner_class.name,
+          form.input :owner_id, as: :select, label: owner_class.name,
                   collection: (allowed_to?(:update, :application_tokens) ? owner_class.all : [ current_active_admin_user ]).map { |owner| [ owner.try(:email) || owner.try(:name) || "##{owner.id}", owner.id ] },
                   include_blank: false
         else
-          f.template.concat(f.template.content_tag(:li,
+          form.template.concat(form.template.content_tag(:li,
             WarpEngine::Admin.t("application_tokens.no_owner_class"),
             class: "flash flash_error"))
         end
       end
-      f.input :name
-      f.input :scopes_string, label: WarpEngine::Admin.t("application_tokens.scopes_label"),
+      form.input :name
+      form.input :scopes_string, label: WarpEngine::Admin.t("application_tokens.scopes_label"),
               hint: WarpEngine::Admin.t("application_tokens.scopes_hint")
-      f.input :unrestricted, hint: WarpEngine::Admin.t("application_tokens.unrestricted_hint")
-      f.input :expires_at, hint: WarpEngine::Admin.t("application_tokens.expires_hint")
+      form.input :unrestricted, hint: WarpEngine::Admin.t("application_tokens.unrestricted_hint")
+      form.input :expires_at, hint: WarpEngine::Admin.t("application_tokens.expires_hint")
     end
-    f.actions
+    form.actions
   end
 
   action_item :rotate, only: :show do
@@ -92,9 +92,9 @@ ActiveAdmin.register WarpEngine::Access::ApplicationToken, as: "Application Toke
     attributes_table do
       row :id
       row :name
-      row(WarpEngine::Admin.t("common.token")) { |t| code WarpEngine::Admin.t("application_tokens.digest", prefix: t.token_prefix) }
-      row(WarpEngine::Admin.t("common.owner")) { |t| "#{t.owner_type} ##{t.owner_id} — #{t.owner.try(:email) || t.owner.try(:name)}" }
-      row(WarpEngine::Admin.t("common.scopes")) { |t| t.scopes_string }
+      row(WarpEngine::Admin.t("common.token")) { |token| code WarpEngine::Admin.t("application_tokens.digest", prefix: token.token_prefix) }
+      row(WarpEngine::Admin.t("common.owner")) { |token| "#{token.owner_type} ##{token.owner_id} — #{token.owner.try(:email) || token.owner.try(:name)}" }
+      row(WarpEngine::Admin.t("common.scopes")) { |token| token.scopes_string }
       row :unrestricted
       row :expires_at
       row :last_used_at

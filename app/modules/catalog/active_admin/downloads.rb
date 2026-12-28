@@ -50,13 +50,13 @@ ActiveAdmin.register WarpEngine::Catalog::Download, as: "Download" do
 
   index do
     id_column
-    column(:file_path) { |d| span d.file_path.truncate(50), style: "font-family:monospace;font-size:12px;" }
-    column(WarpEngine::Admin.t("common.software")) { |d| d.release&.software ? link_to(d.release.software.title, admin_software_path(d.release.software)) : "–" }
-    column(WarpEngine::Admin.t("common.release"))  { |d| d.release&.version || "–" }
+    column(:file_path) { |download| span download.file_path.truncate(50), style: "font-family:monospace;font-size:12px;" }
+    column(WarpEngine::Admin.t("common.software")) { |download| download.release&.software ? link_to(download.release.software.title, admin_software_path(download.release.software)) : "–" }
+    column(WarpEngine::Admin.t("common.release"))  { |download| download.release&.version || "–" }
     column :ip_address
-    column(WarpEngine::Admin.t("downloads.user_agent")) { |d| d.user_agent&.truncate(40) }
-    column(WarpEngine::Admin.t("downloads.referer"))    { |d| d.referer&.truncate(40) }
-    column(WarpEngine::Admin.t("common.feed"))     { |d| d.feed || "–" }
+    column(WarpEngine::Admin.t("downloads.user_agent")) { |download| download.user_agent&.truncate(40) }
+    column(WarpEngine::Admin.t("downloads.referer"))    { |download| download.referer&.truncate(40) }
+    column(WarpEngine::Admin.t("common.feed"))     { |download| download.feed || "–" }
     column :created_at
   end
 
@@ -72,17 +72,17 @@ ActiveAdmin.register WarpEngine::Catalog::Download, as: "Download" do
   show do
     attributes_table do
       row :id
-      row(:file_path) { |d| span d.file_path, style: "font-family:monospace;" }
-      row(WarpEngine::Admin.t("common.software")) do |d|
-        if d.release&.software
-          link_to d.release.software.title, admin_software_path(d.release.software)
+      row(:file_path) { |download| span download.file_path, style: "font-family:monospace;" }
+      row(WarpEngine::Admin.t("common.software")) do |download|
+        if download.release&.software
+          link_to download.release.software.title, admin_software_path(download.release.software)
         else
           "–"
         end
       end
-      row(WarpEngine::Admin.t("common.release")) do |d|
-        if d.release
-          link_to d.release.version, admin_software_release_path(d.release.software, d.release)
+      row(WarpEngine::Admin.t("common.release")) do |download|
+        if download.release
+          link_to download.release.version, admin_software_release_path(download.release.software, download.release)
         else
           "–"
         end
@@ -90,8 +90,8 @@ ActiveAdmin.register WarpEngine::Catalog::Download, as: "Download" do
       row :ip_address
       row :user_agent
       row :referer
-      row(:feed) { |d| d.feed || "–" }
-      row(WarpEngine::Admin.t("downloads.client_id")) { |d| d.client_id || "–" }
+      row(:feed) { |download| download.feed || "–" }
+      row(WarpEngine::Admin.t("downloads.client_id")) { |download| download.client_id || "–" }
       row :created_at
       row :updated_at
     end

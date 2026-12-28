@@ -33,12 +33,12 @@ ActiveAdmin.register WarpEngine::Catalog::SoftwareLink, as: "Link" do
     actions
   end
 
-  form do |f|
-    f.inputs do
-      f.input :label, required: false, hint: WarpEngine::Admin.t("software_links.label_hint")
-      f.input :url
+  form do |form|
+    form.inputs do
+      form.input :label, required: false, hint: WarpEngine::Admin.t("software_links.label_hint")
+      form.input :url
     end
-    f.actions
+    form.actions
   end
 
   show do
