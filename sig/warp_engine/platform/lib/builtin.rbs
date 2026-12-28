@@ -6,8 +6,9 @@ module WarpEngine
   # runtimes its releases play in on the web (WarpEngine::Platform::Runtime).
   class Platform
     # One machine of COMMODORE_MACHINES: its label, libretro core and core
-    # name, graphics profile, toolchains and the core options of the web player.
-    type commodore_machine = { label: String, core: String, core_name: String, graphics: Symbol, builds: Array[String], core_options: Hash[String, String] }
+    # name, graphics profile, toolchains and the core options of the web player,
+    # at the start and later.
+    type commodore_machine = { label: String, core: String, core_name: String, graphics: Symbol, builds: Array[String], core_options: Hash[String, String], later_options: Hash[String, untyped] }
 
     # The keys the web player of a Commodore machine plays its joystick with
     # (<tt>KeyboardEvent.code</tt> values): the arrows and Space, F9 switching
@@ -26,9 +27,13 @@ module WarpEngine
     # gamepad (by key position), gamepads play the four players.
     TIC80_CONTROLS: Array[Runtime::Controls::row]
 
+    # The later options that keep the virtual drive of the +vice_xplus4+ core
+    # for a program that loads more files as it runs.
+    VIRTUAL_DRIVE: Hash[String, Integer | Array[Hash[String, String]]]
+
     # The Commodore machines, built by one template: the label, the libretro
-    # core and its name, the graphics profile, the toolchains and the core
-    # options the web player starts the core with. The C16 is the Plus/4's
+    # core and its name, the graphics profile, the toolchains, the core options
+    # the web player starts the core with and the ones it sets later. The C16 is the Plus/4's
     # TED machine with 16 KB, so it runs on the same core, set to the C16.
     COMMODORE_MACHINES: Hash[Symbol, commodore_machine]
 

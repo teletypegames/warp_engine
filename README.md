@@ -917,7 +917,9 @@ libretro core, `vice_xplus4`, which its web binding starts with the core option
 (`RamMask = 3fff` in `yape.conf`, the Plus/4 players write `ffff`). It shares the
 `plus4` graphics profile and builds with ACME only. The web player starts both with
 `vice_drive_true_emulation: disabled`: with the true drive emulation on, that core
-finds no file on a `.d64`.
+finds no file on a `.d64`. The virtual drive that leaves is the core's only while it
+autostarts the disk, so the binding's `later_options` turn it on for good afterwards:
+a program may load more files from its disk as it runs.
 
 A program too big for one PRG ships on a disk: with `media: d64` the build step
 writes `<name>.d64` around the program with `cc1541` (disk and file name: the
@@ -1592,6 +1594,10 @@ joystick instead of the machine. F9 (`toggle`) switches between the joystick and
 the machine's keyboard; a software of the `categories` (`game`) starts on the
 joystick, the rest (a tool, a store) on the keyboard. A gamepad stays the
 joystick, and on a phone or tablet the page shows a D-pad and a Fire button.
+
+The EmulatorJS binding's `options` are the core options the core starts with; its
+`later_options` are set in the running core: `frame` is how many frames the core has
+drawn by then, `steps` a list of option hashes, set one after the other.
 
 ```ruby
 platform_web :c64, :emulatorjs, as: :wasd, core: "vice_x64sc", options: { "keyboardInput" => "enabled" },
@@ -3342,6 +3348,11 @@ else asks a repository, the rake tasks (`lib/tasks`) too. A repository is an ins
 instance (`Catalog::SoftwareRepository.find_kept_by_name!("pong")`). Which module may refer to which
 is listed in `WarpEngine::LayerCheck::DEPENDENCIES` (a feed type is `feeds/TYPE`, the shared part `feeds`). `rake warp_engine:layers:check` (`RULE=layers|queries|modules`)
 checks all three rules, and the engine's own specs run it.
+
+## Upgrading to 20.6
+
+No migration. The EmulatorJS binding takes `later_options`, core options set in the running core. The Plus/4 and C16
+web players use it to keep their disk drive, so a program can load files as it runs.
 
 ## Upgrading to 20.5
 

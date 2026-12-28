@@ -77,12 +77,30 @@
     addEventListener("keydown", onKey, true);
     addEventListener("keyup", onKey, true);
     addEventListener("blur", releaseAll);
-    window.EJS_onGameStart = showMode;
     window.EJS_VirtualGamepadSettings = [
       { type: "dpad", id: "dpad", location: "left", left: "50%", top: "50%", joystickInput: false, inputValues: [4, 5, 6, 7] },
       { type: "button", text: "Fire", id: "fire", location: "right", left: 40, top: 80, fontSize: 18, bold: true, input_value: 0 }
     ];
   }
+
+  // Core options for the running core, once it has drawn a given number of frames: its own clock, so a slow computer
+  // changes nothing. The core takes up the options of a step before the next one comes.
+  const laterOptions = params.later_options || {};
+  const frameReached = async (manager, frame) => {
+    while (manager.getFrameNum() < frame) await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+  const setLaterOptions = async () => {
+    const manager = window.EJS_emulator.gameManager;
+    await frameReached(manager, laterOptions.frame || 0);
+    for (const step of laterOptions.steps || []) {
+      Object.entries(step).forEach(([name, value]) => manager.setVariable(name, value));
+      await frameReached(manager, manager.getFrameNum() + 3);
+    }
+  };
+  window.EJS_onGameStart = () => {
+    if (hasJoystick) showMode();
+    setLaterOptions();
+  };
 
   Object.assign(window, {
     EJS_player: "#game",

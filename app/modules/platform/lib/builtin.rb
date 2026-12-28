@@ -76,18 +76,29 @@ module WarpEngine
       file "conf.lua", need: :optional, why: "the window and module settings LÖVE reads first"
     end
 
+    # The later options (see the EmulatorJS runtime's +later_options+) that keep
+    # the virtual drive of the +vice_xplus4+ core for a program that loads more
+    # files as it runs. The core has that drive only while it autostarts the
+    # disk; turning the true drive emulation on and off again in the running
+    # core leaves it on. The autostart ends before frame 300: a switch during it
+    # breaks the load, or is undone by its end.
+    VIRTUAL_DRIVE = {
+      "frame" => 400,
+      "steps" => [ { "vice_drive_true_emulation" => "enabled" }, { "vice_drive_true_emulation" => "disabled" } ]
+    }.freeze
+
     # The Commodore machines, built by one template: the label, the libretro
-    # core and its name, the graphics profile, the toolchains and the core
-    # options the web player starts the core with. The C16 is the Plus/4's
+    # core and its name, the graphics profile, the toolchains, the core options
+    # the web player starts the core with and the ones it sets later. The C16 is the Plus/4's
     # TED machine with 16 KB, so it runs on the same core, set to the C16.
     # That core finds no file on a .d64 with the true drive emulation on, so
-    # both load their disks through the virtual drive.
+    # both load their disks through the virtual drive, which VIRTUAL_DRIVE keeps.
     COMMODORE_MACHINES = {
-      c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65], core_options: {} }, #: commodore_machine
+      c64:   { label: "C64", core: "vice_x64sc", core_name: "VICE x64sc", graphics: :c64, builds: %w[acme oscar64 cc65], core_options: {}, later_options: {} }, #: commodore_machine
       plus4: { label: "Plus/4", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
-               core_options: { "vice_drive_true_emulation" => "disabled" } }, #: commodore_machine
+               core_options: { "vice_drive_true_emulation" => "disabled" }, later_options: VIRTUAL_DRIVE }, #: commodore_machine
       c16:   { label: "C16", core: "vice_xplus4", core_name: "VICE xplus4", graphics: :plus4, builds: %w[acme],
-               core_options: { "vice_plus4_model" => "C16 PAL", "vice_drive_true_emulation" => "disabled" } } #: commodore_machine
+               core_options: { "vice_plus4_model" => "C16 PAL", "vice_drive_true_emulation" => "disabled" }, later_options: VIRTUAL_DRIVE } #: commodore_machine
     }.freeze
 
     COMMODORE_MACHINES.each do |machine, spec|
@@ -99,7 +110,7 @@ module WarpEngine
         libretro spec[:core], name: spec[:core_name]
         graphics spec[:graphics]
         web :emulatorjs, core: :libretro, options: { "keyboardInput" => "enabled" }.merge(spec[:core_options]),
-                        joystick: COMMODORE_JOYSTICK, controls: COMMODORE_CONTROLS
+                        later_options: spec[:later_options], joystick: COMMODORE_JOYSTICK, controls: COMMODORE_CONTROLS
         ci template: "commodore", machine: machine.to_s
         file "main.asm", when: { build: [ nil, "acme" ] }, why: "the program ACME assembles"
         file "src/", when: { build: %w[oscar64 cc65] }, why: "the C sources the compiler builds"

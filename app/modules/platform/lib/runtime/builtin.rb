@@ -67,6 +67,7 @@ module WarpEngine
         component :core, "cores/%{key}-*wasm.data", "cores/reports/%{key}.json"
         param :core, required: true, component: :core
         param :options, type: :hash, default: {}
+        param :later_options, type: :hash, default: {}
         param :controls, type: :hash, default: KEYBOARD_TO_MACHINE
         param :joystick, type: :hash, default: {}
         param :launcher

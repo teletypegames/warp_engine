@@ -23,6 +23,14 @@ RSpec.describe WarpEngine::Platform::WebBinding do
     expect(platform("c64").web_binding.params[:options]).not_to have_key("vice_drive_true_emulation")
   end
 
+  it "keeps the virtual drive of the Plus/4 and the C16 once the autostart is over" do
+    steps = [ { "vice_drive_true_emulation" => "enabled" }, { "vice_drive_true_emulation" => "disabled" } ]
+    %w[plus4 c16].each do |name|
+      expect(platform(name).web_binding.params[:later_options]).to eq("frame" => 400, "steps" => steps)
+    end
+    expect(platform("c64").web_binding.params[:later_options]).to be_empty
+  end
+
   it "takes the core from the platform's libretro core" do
     expect(platform("c64").libretro).to have_attributes(key: "vice_x64sc", file: "vice_x64sc_libretro", name: "VICE x64sc")
     expect(platform("dos").libretro.key).to eq(platform("dos").web_binding.params[:core])
